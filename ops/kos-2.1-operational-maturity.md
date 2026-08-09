@@ -35,6 +35,13 @@ Architecture 或 Quality 的“有条件通过”必须列出残余 ID、Owner�
 
 Active Work 是链接和 Current Status 的摘要，不是生命周期事实来源。建议默认最多十个 `Ready` / `Active` 正式工作项；项目可以在 Profile 中收紧该上限。
 
+## G-01 — 可选第三方 Artifact 供应链 Gate
+
+当项目分发、链接、下载或部署预编译第三方二进制、原生插件或模型运行时时，采用
+[第三方二进制 Artifact 供应链 Gate](third-party-artifact-gate.md)。它要求项目固定来源、
+许可证/来源处置、构建输入、目标产物、运行时激活、回滚和独立验证，但不把项目特有的
+技术栈或法律结论写入 KOS，也不自动授权实现。
+
 ## S-02 / S-03
 
 - 堆叠 PR 必须声明 base、tip 与前缀关系，优先合并 tip，随后执行 M-02。

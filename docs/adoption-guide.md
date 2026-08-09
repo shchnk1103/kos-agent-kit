@@ -10,6 +10,10 @@
 
 然后填写 `.kos/project.yaml`，替换所有 `TODO`，为项目增加领域 Playbook，并将项目入口链接到实际文件。
 
+若项目分发或运行第三方预编译二进制、原生插件或模型运行时，额外复制
+`templates/docs/SUPPLY_CHAIN_ARTIFACT_GATE.md`，并在 Reading Maps 中启用对应路由。该文件
+是按项目填写的来源/许可证/构建/运行时/回滚合同；未采用此类 artifact 的项目不需要创建它。
+
 ## One-Link Bootstrap
 
 如果新 AI 已在目标项目工作区中，用户可以只提供 Kit 地址。AI 必须先读根目录的 [`BOOTSTRAP.md`](../BOOTSTRAP.md)，固定一个正式 Release，再只读盘点目标项目并在受限范围内初始化 KOS。它会把不能从仓库证实的身份、授权、验收和外部 Gate 保留为 `UNKNOWN`，并创建 Bootstrap Report；它不会改代码、CI、既有权威文件或推送提交。
