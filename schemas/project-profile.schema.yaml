@@ -1,0 +1,24 @@
+title: KOS Project Profile
+type: object
+required:
+  - version
+  - project
+  - governance
+  - sources
+  - validation
+properties:
+  version:
+    type: integer
+    const: 1
+  project:
+    type: object
+    required: [name, repository]
+  governance:
+    type: object
+    required: [product_approver, architecture_steward, quality_reviewer, active_work_limit]
+  sources:
+    type: object
+    required: [knowledge_index, active_work, reading_maps, assignments, adr, technical_debt]
+  validation:
+    type: object
+    required: [commands]

@@ -1,0 +1,25 @@
+version: 1
+project:
+  name: TODO
+  repository: TODO
+governance:
+  product_approver: TODO
+  architecture_steward: TODO
+  quality_reviewer: TODO
+  active_work_limit: 10
+sources:
+  knowledge_index: docs/KNOWLEDGE_INDEX.md
+  active_work: docs/ACTIVE_WORK.md
+  reading_maps: docs/READING_MAPS.md
+  assignments: docs/assignments/
+  adr: docs/adr/
+  technical_debt: docs/TECH_DEBT.md
+validation:
+  commands:
+    - TODO: add project-specific test or build command
+profiles:
+  enabled_playbooks:
+    - coordinator
+    - context-scout
+    - documentation-maintainer
+    - quality-reviewer

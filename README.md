@@ -1,0 +1,39 @@
+# KOS Agent Kit
+
+KOS Agent Kit 是一套可移植的、仓库内运行的 AI 协作治理骨架。
+
+它把成熟的知识治理分为三层：
+
+1. **KOS 2.0 内核**：权威分离、单一事实来源、Assignment、生命周期与停止条件。
+2. **KOS 2.1 运行包**：当前状态、状态同步、残余项闭环、证据等级和 Active Work 卫生。
+3. **项目 Profile**：项目自己的角色、文档位置、验证命令、发布门和领域 Playbook。
+
+它不是自动授权系统。产品、架构和质量结论仍由项目指定的人或角色作出；校验脚本只报告缺失或矛盾。
+
+## 在新项目中采用
+
+将此仓库作为 Git submodule、subtree，或直接复制 `templates/` 到目标项目。然后：
+
+1. 将 `templates/.kos/project.yaml` 复制为 `<project>/.kos/project.yaml`，替换所有 `TODO`。
+2. 复制 `templates/AGENTS.md` 和 `templates/docs/`，并把其中的项目路径、角色和门禁改为实际事实。
+3. 为该项目编写或链接领域 Playbook、ADR、验证命令与发布证据规则。
+4. 运行 `bash scripts/validate-kos.sh <project-root>`；通过仅表示结构完整，**不表示任何 Product 或 Quality Gate 已通过**。
+
+详细采用步骤见 [docs/adoption-guide.md](docs/adoption-guide.md)，分层边界见 [docs/project-adaptation.md](docs/project-adaptation.md)。
+
+## 版本与兼容性
+
+- `core/` 是稳定治理内核；破坏性改变必须提升主版本。
+- `ops/` 是内核运行卫生包；不可覆盖 `core/` 的权威规则。
+- `templates/` 只生成项目起点。项目内已经记录的决定与事实始终优先于本仓库模板。
+
+## 仓库结构
+
+```text
+core/       KOS 2.0 可移植治理内核（含角色与文档权威合同）
+ops/        KOS 2.1 运行卫生包
+templates/  新项目的最小可用治理文件
+schemas/    Project Profile 字段契约
+scripts/    只读结构校验
+docs/       采用与项目适配指南
+```
