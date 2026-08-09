@@ -2,6 +2,19 @@
 
 本文件记录 Kit 的已发布版本。项目内的事实与决定仍以项目自己的 Source of Truth 为准。
 
+## 0.4.0 — Optional third-party artifact supply-chain gate
+
+### Added
+
+- KOS 2.1 可选 G-01：预编译第三方二进制、原生插件和模型运行时的供应链 Gate；
+- 可复制的 `SUPPLY_CHAIN_ARTIFACT_GATE.md` 模板与 Reading Maps 路由；
+- 通用的来源、许可证/来源处置、可复现构建、目标产物、运行时激活、回滚和独立验证字段。
+
+### Upgrade impact
+
+`v0.4.0` 是兼容的 `minor` 版本。只有采用第三方预编译 artifact 的项目才需要复制模板并在其
+Assignment 中启用 G-01；该 Gate 不改变既有项目事实，也不构成法律或发布批准。
+
 ## 0.3.0 — One-Link Bootstrap
 
 ### Added
