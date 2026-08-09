@@ -10,6 +10,10 @@
 
 然后填写 `.kos/project.yaml`，替换所有 `TODO`，为项目增加领域 Playbook，并将项目入口链接到实际文件。
 
+## One-Link Bootstrap
+
+如果新 AI 已在目标项目工作区中，用户可以只提供 Kit 地址。AI 必须先读根目录的 [`BOOTSTRAP.md`](../BOOTSTRAP.md)，固定一个正式 Release，再只读盘点目标项目并在受限范围内初始化 KOS。它会把不能从仓库证实的身份、授权、验收和外部 Gate 保留为 `UNKNOWN`，并创建 Bootstrap Report；它不会改代码、CI、既有权威文件或推送提交。
+
 ## 上游升级与提醒
 
 填写 Profile 的 `kit_upgrade` 字段，并复制 `docs/kos/`、`scripts/check-kos-update.sh` 与 `.github/workflows/kos-upstream-advisory.yml`。后者每周检查一次上游 GitHub Release；发现版本不同后，在目标项目创建或复用 Upgrade Review Issue，但不会自动修改任何文件。
