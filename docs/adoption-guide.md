@@ -10,6 +10,12 @@
 
 然后填写 `.kos/project.yaml`，替换所有 `TODO`，为项目增加领域 Playbook，并将项目入口链接到实际文件。
 
+## 上游升级与提醒
+
+填写 Profile 的 `kit_upgrade` 字段，并复制 `docs/kos/`、`scripts/check-kos-update.sh` 与 `.github/workflows/kos-upstream-advisory.yml`。后者每周检查一次上游 GitHub Release；发现版本不同后，在目标项目创建或复用 Upgrade Review Issue，但不会自动修改任何文件。
+
+若 Kit 仓库是私有的，目标项目需设置仅有上游读取权限的 `KOS_UPSTREAM_TOKEN` GitHub Actions secret。每次更新的采用、延期或不适用决定必须记录在 `docs/kos/UPGRADE_STATUS.md` 和升级记录中。详见 [`core/upgrade-governance.md`](../core/upgrade-governance.md)。
+
 ## 迁移已有项目
 
 先完成只读盘点：源文件、目标文件、每项事实的 owner、链接改写、验证、回滚与停止条件。规范发布和文档迁移必须有独立 Assignment；不得边复制边把模板宣布为事实来源。

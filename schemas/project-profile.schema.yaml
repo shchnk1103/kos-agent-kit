@@ -3,6 +3,7 @@ type: object
 required:
   - version
   - project
+  - kit_upgrade
   - governance
   - sources
   - validation
@@ -13,6 +14,9 @@ properties:
   project:
     type: object
     required: [name, repository]
+  kit_upgrade:
+    type: object
+    required: [upstream_repository, adopted_version, channel, update_owner, last_checked_at, notification_mode]
   governance:
     type: object
     required: [product_approver, architecture_steward, quality_reviewer, active_work_limit]

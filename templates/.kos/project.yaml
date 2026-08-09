@@ -2,6 +2,13 @@ version: 1
 project:
   name: TODO
   repository: TODO
+kit_upgrade:
+  upstream_repository: shchnk1103/kos-agent-kit
+  adopted_version: TODO
+  channel: stable
+  update_owner: TODO
+  last_checked_at: TODO
+  notification_mode: github-action-issue
 governance:
   product_approver: TODO
   architecture_steward: TODO

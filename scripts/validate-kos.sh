@@ -15,6 +15,9 @@ required_paths=(
   "docs/READING_MAPS.md"
   "docs/ACTIVE_WORK.md"
   "docs/assignments"
+  "docs/VIRTUAL_ENGINEERING_TEAM.md"
+  "docs/DOCUMENTATION_GOVERNANCE.md"
+  "docs/kos/UPGRADE_STATUS.md"
 )
 
 status=0
@@ -31,6 +34,22 @@ profile="$project_root/.kos/project.yaml"
 if [[ -f "$profile" ]] && rg -n 'TODO|UNKNOWN' "$profile" >/dev/null; then
   echo "FAIL  project profile still contains TODO or UNKNOWN" >&2
   status=1
+fi
+
+required_profile_keys=(
+  "upstream_repository"
+  "adopted_version"
+  "update_owner"
+  "last_checked_at"
+  "notification_mode"
+)
+if [[ -f "$profile" ]]; then
+  for key in "${required_profile_keys[@]}"; do
+    if ! rg -n "^[[:space:]]*$key:" "$profile" >/dev/null; then
+      echo "FAIL  project profile missing required key: $key" >&2
+      status=1
+    fi
+  done
 fi
 
 if [[ $status -eq 0 ]]; then

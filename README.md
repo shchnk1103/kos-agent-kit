@@ -19,6 +19,8 @@ KOS Agent Kit 是一套可移植的、仓库内运行的 AI 协作治理骨架�
 3. 为该项目编写或链接领域 Playbook、ADR、验证命令与发布证据规则。
 4. 运行 `bash scripts/validate-kos.sh <project-root>`；通过仅表示结构完整，**不表示任何 Product 或 Quality Gate 已通过**。
 
+对于长期采用，复制 `templates/scripts/check-kos-update.sh` 与 `templates/.github/workflows/kos-upstream-advisory.yml`，并配置私有上游读取 token。上游发布后，工作流会创建可审计的 Upgrade Review Issue；不会自动应用规则。详见 [core/upgrade-governance.md](core/upgrade-governance.md)。
+
 详细采用步骤见 [docs/adoption-guide.md](docs/adoption-guide.md)，分层边界见 [docs/project-adaptation.md](docs/project-adaptation.md)。
 
 ## 版本与兼容性
@@ -26,6 +28,7 @@ KOS Agent Kit 是一套可移植的、仓库内运行的 AI 协作治理骨架�
 - `core/` 是稳定治理内核；破坏性改变必须提升主版本。
 - `ops/` 是内核运行卫生包；不可覆盖 `core/` 的权威规则。
 - `templates/` 只生成项目起点。项目内已经记录的决定与事实始终优先于本仓库模板。
+- Kit 发布使用 GitHub Release；项目必须在 Profile 中记录采用版本与升级决定。
 
 ## 仓库结构
 
