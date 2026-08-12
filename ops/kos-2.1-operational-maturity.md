@@ -42,6 +42,15 @@ Active Work 是链接和 Current Status 的摘要，不是生命周期事实来�
 许可证/来源处置、构建输入、目标产物、运行时激活、回滚和独立验证，但不把项目特有的
 技术栈或法律结论写入 KOS，也不自动授权实现。
 
+## H-01 — 可选人工参与证据运行 Gate
+
+当正式证据依赖真人操作、真实设备、稀缺环境或高成本重复步骤时，采用
+[人工参与证据运行 Gate](human-operated-evidence-gate.md)。它要求项目在第一轮人工操作前声明
+人工轮次预算、冻结实际运行载荷、登记命令副作用、完成证据就绪复核，并对作废证据 fail closed。
+
+H-01 不降低既有 Quality、Architecture 或 Product 标准，也不自动授权人工操作。项目必须把设备、
+二进制、命令、隐私和清理规则参数化到自己的 Profile、Assignment 或领域 Playbook。
+
 ## S-02 / S-03
 
 - 堆叠 PR 必须声明 base、tip 与前缀关系，优先合并 tip，随后执行 M-02。

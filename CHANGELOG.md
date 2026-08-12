@@ -2,6 +2,21 @@
 
 本文件记录 Kit 的已发布版本。项目内的事实与决定仍以项目自己的 Source of Truth 为准。
 
+## 0.5.0 — Human-operated evidence run gate
+
+### Added
+
+- KOS 2.1 可选 H-01：为真人、真实设备和高成本环境证据增加人工成本门；
+- 不可变运行清单、命令副作用账本、证据就绪复核、单向状态机与作废账本；
+- 内容无关的结构化 receipt 与渐进披露输出规则，在不降低验证强度的前提下减少重复操作和上下文成本；
+- 可复制的 `HUMAN_OPERATED_EVIDENCE_RUN.md` 项目模板与 Reading Maps 路由。
+
+### Upgrade impact
+
+`v0.5.0` 是兼容的 `minor` 版本。只有把真人或昂贵环境步骤用于正式证据的项目才需要采用 H-01；
+采用后必须把项目特有的载荷身份、命令副作用、隐私、清理与授权规则写入项目合同。该 Gate 不改变
+既有 Product、Architecture 或 Quality 权威，也不自动批准新的人工轮次。
+
 ## 0.4.0 — Optional third-party artifact supply-chain gate
 
 ### Added
