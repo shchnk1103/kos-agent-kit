@@ -86,3 +86,18 @@ separate pass Review over the same Assignment and fix commit, uses iterative
 UNKNOWN traversal, applies depth limits to the Profile, and checks Authorization
 supersession cycles. The `973d33e` Fail remains historical authority until the
 next exact commit is independently reviewed.
+
+## Independent re-review of `b36f326`
+
+**Verdict: Fail.** Direct self/missing/wrong-input re-review attacks were closed,
+and legal independent re-review plus 500-level depth cases behaved correctly.
+However, two pass Reviews could still reference each other as re-reviews and
+form an A→B→A proof cycle. Runtime also accepted an empty `supersedes_ref`, a
+malformed empty-ID Authorization could crash cycle diagnostics, and the portable
+Schema accepted finding dispositions outside M-03.
+
+The next bounded remediation rejects cycles across the entire re-review graph,
+validates nullable/non-empty supersession references before graph construction,
+guards malformed record IDs and closes the Schema disposition vocabulary. The
+`b36f326` Fail remains authoritative until that exact follow-up is independently
+reviewed.

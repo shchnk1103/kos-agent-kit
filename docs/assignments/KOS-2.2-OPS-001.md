@@ -7,7 +7,7 @@ Policy version: 1.0.0
 | Field | Value |
 |---|---|
 | Lifecycle | Active |
-| Current Phase | Re-review of 973d33e found M-03 fix-binding/depth gaps; third remediation locally green at 38/38 |
+| Current Phase | Re-review of b36f326 found cyclic rereview proof; fourth remediation locally green at 41/41 |
 | Material non-claims | No KOS 2.0 rewrite; no adopting-project migration; no automatic authority or Gate closure; no merge/release |
 | Next handoff / decision | Freeze a remediation commit and request independent Quality re-review |
 | Residuals | Freeze second remediation and independently re-review `Q-KOS22-P0-02` composition paths and P1 authority bindings |
@@ -118,3 +118,9 @@ Policy version: 1.0.0
   38/38 green after independent re-review references, iterative depth handling,
   Assignment-declared authorization actions and supersession-cycle checks; a
   new frozen-commit re-review is required.
+- `2026-08-25`: independent re-review of `b36f326` kept Quality at `Fail`
+  because two or more Reviews could cyclically attest each other; empty
+  supersession and open-ended disposition vocabulary also drifted from Schema.
+  The fourth remediation rejects two/three-node re-review cycles, stabilizes
+  malformed supersession diagnostics and closes the M-03 vocabulary. Executor
+  suite is 41/41 green; a new exact-commit re-review is required.

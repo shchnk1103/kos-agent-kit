@@ -672,6 +672,73 @@ class ValidatorTests(unittest.TestCase):
 
             self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
 
+    def test_rereview_records_cannot_cyclically_attest_each_other(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            fixture = ProjectFixture(root)
+            fixture.populate_valid()
+            for record_id, rereview_ref in (("REVIEW.CYCLE.A", "REVIEW.CYCLE.B"), ("REVIEW.CYCLE.B", "REVIEW.CYCLE.A")):
+                review = fixture.base(record_id, "review", "pass")
+                review["review"] = {
+                    "assignment_ref": "ASSIGN.TEST",
+                    "reviewer_ref": "Quality",
+                    "risk_acceptance_authority": "Product Lead",
+                    "frozen_inputs": [{"kind": "commit", "identity": "abc123"}],
+                    "conclusion": "pass",
+                    "findings": [{
+                        "id": f"FINDING.{record_id.removeprefix('REVIEW.')}",
+                        "severity": "P1",
+                        "owner": "Executor",
+                        "disposition": "fix",
+                        "evidence_ref": "EVIDENCE.TEST",
+                        "fix_commit": "abc123",
+                        "rereview_ref": rereview_ref,
+                        "rereview_status": "closed",
+                    }],
+                }
+                fixture.add(f"{record_id.lower()}.md", review)
+
+            result = self.run_validator(root)
+
+            self.assertNotEqual(result.returncode, 0)
+            self.assertIn("KOS2441", result.stdout)
+
+    def test_three_record_rereview_cycle_is_rejected(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            fixture = ProjectFixture(root)
+            fixture.populate_valid()
+            edges = (
+                ("REVIEW.CYCLE3.A", "REVIEW.CYCLE3.B"),
+                ("REVIEW.CYCLE3.B", "REVIEW.CYCLE3.C"),
+                ("REVIEW.CYCLE3.C", "REVIEW.CYCLE3.A"),
+            )
+            for record_id, rereview_ref in edges:
+                review = fixture.base(record_id, "review", "pass")
+                review["review"] = {
+                    "assignment_ref": "ASSIGN.TEST",
+                    "reviewer_ref": "Quality",
+                    "risk_acceptance_authority": "Product Lead",
+                    "frozen_inputs": [{"kind": "commit", "identity": "abc123"}],
+                    "conclusion": "pass",
+                    "findings": [{
+                        "id": f"FINDING.{record_id.removeprefix('REVIEW.')}",
+                        "severity": "P1",
+                        "owner": "Executor",
+                        "disposition": "fix",
+                        "evidence_ref": "EVIDENCE.TEST",
+                        "fix_commit": "abc123",
+                        "rereview_ref": rereview_ref,
+                        "rereview_status": "closed",
+                    }],
+                }
+                fixture.add(f"{record_id.lower()}.md", review)
+
+            result = self.run_validator(root)
+
+            self.assertNotEqual(result.returncode, 0)
+            self.assertIn("KOS2441", result.stdout)
+
     def test_profile_extensions_obey_json_depth_limit(self) -> None:
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
@@ -785,6 +852,34 @@ class ValidatorTests(unittest.TestCase):
 
             self.assertNotEqual(result.returncode, 0)
             self.assertIn("KOS2438", result.stdout)
+
+    def test_empty_supersession_and_record_id_are_stable_diagnostics(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            fixture = ProjectFixture(root)
+            fixture.populate_valid()
+            malformed = fixture.base("", "authorization", "superseded")
+            malformed["authorization"] = {
+                "action": "documentation",
+                "target": "ASSIGN.OTHER",
+                "scope": "bounded documentation",
+                "exclusions": ["merge"],
+                "issuer_role": "Product Lead",
+                "decision_source": "human decision",
+                "issued_at": "2026-08-25T10:00:00+08:00",
+                "expires_at": None,
+                "supersedes_ref": "",
+                "consumption_state": "consumed",
+            }
+            fixture.add("malformed-authorization.md", malformed)
+
+            result = self.run_validator(root, "json")
+
+            self.assertNotEqual(result.returncode, 0)
+            payload = json.loads(result.stdout)
+            codes = {item["code"] for item in payload["diagnostics"]}
+            self.assertIn("KOS2214", codes)
+            self.assertIn("KOS2297", codes)
 
     def test_valid_substitution_authorization_is_bounded(self) -> None:
         with tempfile.TemporaryDirectory() as directory:

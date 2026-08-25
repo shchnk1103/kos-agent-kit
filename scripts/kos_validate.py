@@ -823,6 +823,8 @@ class Validator:
                 self.add("KOS2296", path, "Authorization expires_at 必须晚于 issued_at")
         if payload.get("consumption_state") not in {"unconsumed", "consumed", "not_applicable"}:
             self.add("KOS2294", path, "consumption_state 无效")
+        if "supersedes_ref" in payload and payload.get("supersedes_ref") is not None and not self._is_nonempty_string(payload.get("supersedes_ref")):
+            self.add("KOS2297", path, "supersedes_ref 必须为 null 或非空 string")
 
     def _validate_review(self, record: Record) -> None:
         payload, path = record.envelope.get("review"), record.relative_path
@@ -1038,6 +1040,7 @@ class Validator:
                             self.add("KOS2424", path, f"finding {expected_scope} owner 不得自行接受 P0/P1 风险")
         self._detect_parent_cycles()
         self._detect_supersession_cycles()
+        self._detect_rereview_cycles()
 
     def _validate_gate_support(self, gate_record: Record, support: Record) -> None:
         gate = gate_record.envelope["gate"]
@@ -1280,8 +1283,10 @@ class Validator:
         for record in self.records:
             if record.record_type != "authorization":
                 continue
+            if not record.record_id or record.record_id not in self.by_id:
+                continue
             payload = record.envelope.get("authorization")
-            if isinstance(payload, dict) and isinstance(payload.get("supersedes_ref"), str):
+            if isinstance(payload, dict) and self._is_nonempty_string(payload.get("supersedes_ref")):
                 links[record.record_id] = payload["supersedes_ref"]
         for start in sorted(links):
             seen: set[str] = set()
@@ -1292,6 +1297,45 @@ class Validator:
                     break
                 seen.add(current)
                 current = links[current]
+
+    def _detect_rereview_cycles(self) -> None:
+        links: dict[str, set[str]] = {}
+        for record in self.records:
+            if record.record_type != "review":
+                continue
+            payload = record.envelope.get("review")
+            if not isinstance(payload, dict) or not isinstance(payload.get("findings"), list):
+                continue
+            references = {
+                finding["rereview_ref"]
+                for finding in payload["findings"]
+                if isinstance(finding, dict)
+                and finding.get("disposition") == "fix"
+                and isinstance(finding.get("rereview_ref"), str)
+            }
+            if references:
+                links[record.record_id] = references
+
+        visiting: set[str] = set()
+        visited: set[str] = set()
+
+        def visit(record_id: str, trail: list[str]) -> None:
+            if record_id in visiting:
+                owner = trail[0] if trail else record_id
+                if owner in self.by_id:
+                    self.add("KOS2441", self.by_id[owner].relative_path, f"Review rereview cycle: {' -> '.join(trail + [record_id])}")
+                return
+            if record_id in visited:
+                return
+            visiting.add(record_id)
+            for target in sorted(links.get(record_id, set())):
+                if target in links:
+                    visit(target, trail + [record_id])
+            visiting.remove(record_id)
+            visited.add(record_id)
+
+        for record_id in sorted(links):
+            visit(record_id, [])
 
     @staticmethod
     def _authority_role(record: Record) -> Any:

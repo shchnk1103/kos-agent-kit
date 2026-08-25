@@ -10,7 +10,9 @@
   its independent re-review remained Fail on composition attacks.
 - Second remediation commit: `973d33eee059d537d00c998faca12f68e69c6681`;
   its re-review found a Review fix-binding composition gap.
-- Third remediation commit is filled after the next local freeze; independent
+- Third remediation commit: `b36f32670ede0f77dfcc94502cf737aeff02b352`;
+  its re-review found cyclic re-review proof and two parity gaps.
+- Fourth remediation commit is filled after the next local freeze; independent
   Quality re-review remains required.
 
 ## Delivered
@@ -44,7 +46,7 @@
 
 | Check | Grade | Result |
 |---|---|---|
-| Python `unittest` validator suite | Executor-recorded | 38 passed / 0 failed |
+| Python `unittest` validator suite | Executor-recorded | 41 passed / 0 failed |
 | v1 wrapper route | Executor-recorded | Pass without v2 runtime or `KOS_AS_OF` |
 | v2 wrapper route | Executor-recorded | Pass through strict validator |
 | Required/advisory behavior | Executor-recorded | Pass |
@@ -90,6 +92,9 @@ rounds:
 - Review finding IDs are unique and `fix_commit` must be a commit frozen input
   whose supporting Evidence is bound to the same Assignment/input; Profile
   extension depth is covered by the configured global JSON depth limit.
+- Re-review and Authorization supersession graphs reject cycles; malformed
+  empty IDs/references remain JSON diagnostics, and the Schema closes finding
+  dispositions to the exact M-03 vocabulary.
 
 ## Harness correction
 
