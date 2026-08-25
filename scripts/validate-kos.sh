@@ -52,6 +52,42 @@ if [[ -f "$profile" ]]; then
   done
 fi
 
+h01_run="$project_root/docs/HUMAN_OPERATED_EVIDENCE_RUN.md"
+if [[ -f "$h01_run" ]]; then
+  if rg -n 'TODO|UNKNOWN' "$h01_run" >/dev/null; then
+    echo "FAIL  H-01 run contract still contains TODO or UNKNOWN" >&2
+    status=1
+  fi
+
+  required_h01_markers=(
+    "## Authority And Budget"
+    "| Round consumption rule |"
+    "| Round extension authority / authorization ref |"
+    "## Immutable Run Manifest Reference"
+    "| Manifest ID / version |"
+    "| Canonical digest |"
+    "## Command Side-effect And Authorization Ledger"
+    "## State Machine"
+    "## Raw Artifact Privacy And Retention"
+    "## Readiness Review"
+    "## Structured Receipt"
+    '"frozenManifestPointer"'
+    '"expectedManifestDigest"'
+    '"observedSnapshotPointer"'
+    '"observedManifestDigest"'
+    '"comparisonStage"'
+    '"rawArtifactPointers"'
+    "## Invalidation Ledger"
+    "## Handoff"
+  )
+  for marker in "${required_h01_markers[@]}"; do
+    if ! rg -F "$marker" "$h01_run" >/dev/null; then
+      echo "FAIL  H-01 run contract missing required marker: $marker" >&2
+      status=1
+    fi
+  done
+fi
+
 if [[ $status -eq 0 ]]; then
   echo "PASS  structural KOS checks completed"
   echo "NOTE  this does not approve Product, Architecture, Quality, or Release gates"

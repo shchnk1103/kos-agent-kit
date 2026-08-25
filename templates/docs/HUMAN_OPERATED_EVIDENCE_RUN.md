@@ -12,9 +12,25 @@
 | Human Dependency | TODO |
 | Human round budget | `1` / TODO explicit authorization |
 | Current round | `0` |
+| Round consumption rule | One bounded human instruction consumes one round when execution starts, regardless of outcome |
+| Round extension authority / authorization ref | TODO |
 | Stop / Hold owner | TODO |
 
-## Immutable Run Manifest
+人工轮次预算只是次数上限，不授权第一次或任何一次人工操作。每次人工动作和每个非只读机器操作仍须
+引用覆盖其目标与副作用的有效 Assignment / Decision 授权。多个动作不得合并解释为一轮；人工动作开始
+前的机器失败不消耗轮次，动作开始后即使取消、失败或作废也已消耗一轮。
+
+## Immutable Run Manifest Reference
+
+| Field | Value |
+|---|---|
+| Manifest ID / version | TODO |
+| Canonical digest | TODO algorithm:digest |
+| Frozen at | TODO ISO-8601 |
+| Supersedes manifest / run | None / TODO |
+
+manifest 是独立冻结对象；本运行记录只引用它。冻结后任何字段变化必须创建新 run，或显式 supersede
+旧 manifest，不能在追加 receipt 时原地改写。
 
 | Payload / environment | Identity / digest / size |
 |---|---|
@@ -24,22 +40,48 @@
 | Device / OS / environment | TODO |
 | Data / fixture / model | TODO |
 
-## Command Side-effect Ledger
+## Command Side-effect And Authorization Ledger
 
-| Order | Command or operation | Class | Allowed state | Invalidates manifest? |
-|---:|---|---|---|---|
-| 1 | TODO | `build` / `install` / `mutate` / `read-only` / `cleanup` | TODO | yes / no |
+| Order | Atomic command or operation | Side-effect set | Allowed state | Authorization ref | Invalidates manifest? |
+|---:|---|---|---|---|---|
+| 1 | TODO | `build` / `install` / `mutate` / `read-only` / `cleanup` | TODO | `Not Required — read-only` / TODO | yes / no |
 
-冻结后，未列出的命令和任何新的 `build` / `install` 默认禁止。
+复合命令必须拆分成可单独审计的原子操作。冻结后，未列出的命令和任何新的 `build` / `install` 默认
+禁止；allowlist 和 `cleanup` 分类本身不产生授权，破坏性清理也必须有单独适用的授权。
 
 ## State Machine
 
-`preflight → freeze → readiness-reviewed → baseline → treatment → cleanup → handoff`
+成功路径：
+
+`preflight → frozen → readiness-reviewed → human-active → cleanup → successful-handoff`
+
+失败路径：
+
+- `preflight|frozen|readiness-reviewed|human-active → held`
+- `frozen|readiness-reviewed|human-active → invalidated`
+- `held|invalidated → cleanup`
+- `cleanup → cleanup-failed → failed-handoff`
+- 曾进入 `held` 或 `invalidated` 的 run 在 cleanup 后只能进入 `failed-handoff`
+
+`held`、`invalidated` 和 `cleanup-failed` 不得直接进入成功交接；cleanup 未通过时 H-01 Gate 未满足。
 
 - Allowed transitions: TODO
 - Invalidation conditions: TODO
 - Cleanup contract: TODO
-- Privacy / sensitive-data exclusions: TODO
+- Failure handoff / reauthorization rule: TODO
+
+## Raw Artifact Privacy And Retention
+
+| Field | Value |
+|---|---|
+| Minimum collection scope | TODO |
+| Redaction before persistence | TODO |
+| Storage location / access roles | TODO |
+| Retention deadline | TODO |
+| Deletion owner / deletion proof | TODO |
+| Test-environment cleanup boundary | TODO — distinguish from evidence retention |
+
+raw artifact pointer 必须是不会泄露用户内容、凭据、用户名或敏感本地路径的稳定标识。
 
 ## Readiness Review
 
@@ -56,18 +98,31 @@ Reviewer / date / conclusion: TODO
 ```json
 {
   "runId": "TODO",
+  "schemaVersion": 1,
+  "runState": "TODO",
+  "expectedManifestId": "TODO",
+  "frozenManifestPointer": "TODO",
+  "expectedManifestDigest": "TODO",
+  "observedManifestId": "TODO",
+  "observedSnapshotPointer": "TODO",
+  "observedManifestDigest": "TODO",
+  "comparisonStage": "TODO",
+  "observedAt": "TODO ISO-8601",
   "manifestMatch": false,
   "preflightPassed": false,
   "humanRoundsUsed": 0,
-  "invalidatedArms": [],
+  "invalidatedSteps": [],
   "cleanupPassed": false,
-  "rawArtifactPointers": []
+  "evidenceGrade": "TODO",
+  "rawArtifactPointers": [
+    {"role": "TODO", "pointer": "TODO", "digest": "TODO"}
+  ]
 }
 ```
 
 ## Invalidation Ledger
 
-| Arm | Reason | Discovered at | Excluded artifacts | Cleanup | Next authority |
+| Step | Reason | Discovered at | Excluded artifacts | Cleanup | Next authority |
 |---|---|---|---|---|---|
 
 ## Handoff

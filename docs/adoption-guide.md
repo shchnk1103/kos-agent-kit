@@ -15,8 +15,9 @@
 是按项目填写的来源/许可证/构建/运行时/回滚合同；未采用此类 artifact 的项目不需要创建它。
 
 若正式证据需要真人、真实设备或高成本环境步骤，额外复制
-`templates/docs/HUMAN_OPERATED_EVIDENCE_RUN.md`，并在 Assignment 中明确是否采用 H-01。模板只提供
-运行合同骨架；项目仍需填写实际载荷身份、命令副作用、隐私、清理和人工授权规则。
+`templates/docs/HUMAN_OPERATED_EVIDENCE_RUN.md`，并在 Assignment 中记录`采用 H-01`、`采用等价且更
+严格的既有合同`或`不适用及理由`。模板只提供运行合同骨架；项目仍需填写实际载荷身份、命令副作用、
+隐私、清理和人工授权规则。
 
 ## One-Link Bootstrap
 
@@ -34,4 +35,5 @@
 
 ## 验证边界
 
-`validate-kos.sh` 只检查目录结构和明显未填配置。还需要运行项目 Profile 中声明的实际测试、构建和人工 Gate。
+`validate-kos.sh` 检查目录结构、Profile，以及项目存在 H-01 运行文件时的必填结构和明显占位符。它不
+验证字段真实性、授权有效性或运行结果；还需要运行项目 Profile 中声明的实际测试、构建和人工 Gate。

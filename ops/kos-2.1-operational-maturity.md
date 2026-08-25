@@ -44,12 +44,14 @@ Active Work 是链接和 Current Status 的摘要，不是生命周期事实来�
 
 ## H-01 — 可选人工参与证据运行 Gate
 
-当正式证据依赖真人操作、真实设备、稀缺环境或高成本重复步骤时，采用
+当正式证据依赖真人操作、真实设备、稀缺环境或高成本重复步骤时，Assignment 必须记录`采用 H-01`、
+`采用等价且更严格的既有合同`或`不适用及理由`，并在选择 H-01 时采用
 [人工参与证据运行 Gate](human-operated-evidence-gate.md)。它要求项目在第一轮人工操作前声明
 人工轮次预算、冻结实际运行载荷、登记命令副作用、完成证据就绪复核，并对作废证据 fail closed。
 
-H-01 不降低既有 Quality、Architecture 或 Product 标准，也不自动授权人工操作。项目必须把设备、
-二进制、命令、隐私和清理规则参数化到自己的 Profile、Assignment 或领域 Playbook。
+“适用条件成立”不会自动启用 H-01。启用后，H-01 不降低既有 Quality、Architecture 或 Product 标准，
+也不自动授权人工操作。项目必须把设备、二进制、命令、隐私和清理规则参数化到自己的 Profile、
+Assignment 或领域 Playbook。
 
 ## S-02 / S-03
 

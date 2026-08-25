@@ -1,8 +1,9 @@
 # Changelog
 
-本文件记录 Kit 的已发布版本。项目内的事实与决定仍以项目自己的 Source of Truth 为准。
+本文件记录 Kit 的已发布版本和明确标为 Unreleased 的候选变更。项目内的事实与决定仍以项目自己的
+Source of Truth 为准。
 
-## 0.5.0 — Human-operated evidence run gate
+## Unreleased — target 0.5.0 — Human-operated evidence run gate
 
 ### Added
 
