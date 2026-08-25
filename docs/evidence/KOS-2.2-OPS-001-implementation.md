@@ -14,8 +14,8 @@
   its re-review found cyclic re-review proof and two parity gaps.
 - Fourth remediation commit: `5b8497dcc3bd70f19d41952c76a49d96326c76a4`;
   its re-review found recursive graph traversal below configured limits.
-- Fifth remediation commit is filled after the next local freeze; independent
-  Quality re-review remains required.
+- Fifth remediation commit: `5e658128f94990466deef0665c5f357cbed3595e`;
+  independent Quality re-review verdict: Pass.
 
 ## Delivered
 
@@ -71,8 +71,8 @@ advisory exit behavior.
 The first independent Quality review of `7f63a5b` returned **Fail** despite a
 13/13 green suite. A second review of `b86c8b1` also returned **Fail** despite a
 22/22 green suite because composition attacks still bypassed Gate dimensions.
-The current second remediation adds executable regressions for both review
-rounds:
+Successive bounded remediations converted every independent review finding into
+an executable regression:
 
 - record symlinks are rejected before read, including targets outside root;
 - Gate support must be current, fresh, environment/reviewer/artifact/claim and
@@ -109,7 +109,6 @@ run is not counted as product or validator coverage.
 
 ## Open Gates
 
-- Independent Quality re-review of the frozen remediation commit.
 - Product Gate for acceptance of residuals and merge authorization.
 - Release/version/tag publication remains separately unauthorized.
 - Universe Keyboard adoption requires its own Upgrade Assignment after a Kit

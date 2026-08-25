@@ -114,3 +114,24 @@ The next remediation uses one explicit-stack graph traversal for both graph
 types and tests 1100-node acyclic pass followed by a stable closed-cycle
 diagnostic. The `5b8497d` Fail remains historical authority until the exact
 follow-up commit is independently reviewed.
+
+## Independent re-review of `5e65812`
+
+**Verdict: Pass.** The reviewer evaluated exact commit
+`5e658128f94990466deef0665c5f357cbed3595e` in an isolated export. P0 and P1 are
+empty; no new actionable P2 was identified.
+
+Independent evidence included:
+
+- 43/43 repository tests;
+- 1100-node acyclic parent and re-review chains returning zero diagnostics;
+- the same chains closed into cycles returning parseable JSON with `KOS2410`
+  and `KOS2441`;
+- branch/merge DAGs and multiple disjoint/shared-root cycles with stable,
+  repeatable diagnostic order;
+- replay of the earlier Gate, claim, Review, Authorization, time, Profile,
+  depth, symlink, resource and Schema/runtime cases.
+
+This Pass closes only the independent Quality re-review for the frozen code
+commit. It does not authorize Product acceptance, merge, Kit release or an
+adopting-project migration.

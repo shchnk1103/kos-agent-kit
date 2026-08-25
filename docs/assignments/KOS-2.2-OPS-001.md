@@ -6,11 +6,11 @@ Policy version: 1.0.0
 
 | Field | Value |
 |---|---|
-| Lifecycle | Active |
-| Current Phase | Re-review of 5b8497d found recursive long-chain failure; iterative graph remediation locally green at 43/43 |
+| Lifecycle | Reviewed |
+| Current Phase | Architecture and independent Quality review complete; awaiting Human Product Gate |
 | Material non-claims | No KOS 2.0 rewrite; no adopting-project migration; no automatic authority or Gate closure; no merge/release |
-| Next handoff / decision | Freeze a remediation commit and request independent Quality re-review |
-| Residuals | Freeze second remediation and independently re-review `Q-KOS22-P0-02` composition paths and P1 authority bindings |
+| Next handoff / decision | Human Product Owner decides whether to accept and authorize a KOS PR; merge/release remain separate |
+| Residuals | No Quality P0/P1/P2 on `5e65812`; adopting-project migration requires a later Upgrade Assignment |
 
 ---
 
@@ -130,3 +130,8 @@ Policy version: 1.0.0
   iterative explicit-stack detector; 1100-node acyclic and closed-cycle cases
   pass with stable results. Executor suite is 43/43 green; exact-commit review
   remains required.
+- `2026-08-25`: independent Quality re-review of exact commit `5e65812` returned
+  `Pass`: 43/43 repository tests, 1100-node parent/re-review chains, branch and
+  multi-cycle graphs, and all historical negative cases were independently
+  verified. Lifecycle entered `Reviewed`; Product, merge, release and adopting-
+  project Gates remain open.
