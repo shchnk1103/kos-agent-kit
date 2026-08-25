@@ -152,12 +152,10 @@ def require_scalar(value, label: str) -> str:
 
 def is_missing_authorization(value: str) -> bool:
     normalized = value.strip().lower()
-    return (
-        normalized in {"none", "n/a", "na", "null", "pending", "not issued"}
-        or normalized.startswith("pending")
-        or normalized.startswith("not issued")
-        or normalized.startswith("not required")
-    )
+    return re.match(
+        r"^(?:none|null|n\s*/?\s*a|pending|not[\s-]+issued|not[\s-]+required)\b",
+        normalized,
+    ) is not None
 
 
 def require_reason(value, label: str) -> str:
@@ -176,6 +174,11 @@ def require_iso8601(value, label: str) -> str:
     if parsed.utcoffset() is None:
         raise ValueError(f"{label} must include an explicit timezone")
     return timestamp
+
+
+def parse_iso8601(value, label: str) -> datetime:
+    timestamp = require_iso8601(value, label)
+    return datetime.fromisoformat(timestamp.replace("Z", "+00:00"))
 
 
 def require_text(mapping: dict, keys, label: str) -> None:
@@ -236,6 +239,7 @@ ledger_rows = re.findall(r"^\|\s*\d+\s*\|(.*?)\|$", ledger_section.group(1), fla
 if not ledger_rows:
     raise ValueError("run contract requires at least one atomic command ledger row")
 executed_commands = []
+executed_operation_ids = set()
 for row in ledger_rows:
     cells = [cell.strip() for cell in row.split("|")]
     if len(cells) != 5:
@@ -243,6 +247,9 @@ for row in ledger_rows:
     for index, cell in enumerate(cells):
         require_scalar(cell, f"command ledger cell {index + 1}")
     operation, side_effect_text, allowed_state, authorization_ref, invalidates = cells
+    if operation in executed_operation_ids:
+        raise ValueError(f"command ledger operation identifier must be unique: {operation}")
+    executed_operation_ids.add(operation)
     match = re.fullmatch(r"\[\s*([a-z-]+(?:\s*,\s*[a-z-]+)*)\s*\]", side_effect_text)
     if match is None:
         raise ValueError(f"command {operation} has an invalid side-effect set")
@@ -308,11 +315,12 @@ history = run["stateHistory"]
 if not isinstance(history, list) or not history:
     raise ValueError("run receipt stateHistory must be a non-empty list")
 history_states = []
+history_times = []
 for index, entry in enumerate(history):
     if not isinstance(entry, dict) or not {"state", "at", "reason"} <= entry.keys():
         raise ValueError("each stateHistory entry requires state, at and reason")
     state = require_scalar(entry["state"], f"run.stateHistory[{index}].state")
-    require_iso8601(entry["at"], f"run.stateHistory[{index}].at")
+    history_times.append(parse_iso8601(entry["at"], f"run.stateHistory[{index}].at"))
     if state not in STANDARD_STATES:
         raise ValueError("stateHistory contains a non-standard state")
     if state in failure_states:
@@ -320,6 +328,8 @@ for index, entry in enumerate(history):
     elif entry["reason"] is not None:
         raise ValueError("non-failure stateHistory entry must not carry a reason")
     history_states.append(state)
+if any(current < previous for previous, current in zip(history_times, history_times[1:])):
+    raise ValueError("stateHistory timestamps must be non-decreasing")
 if history_states[0] != "preflight" or history_states[-1] != run["runState"]:
     raise ValueError("stateHistory must start at preflight and end at runState")
 allowed_transitions = {
@@ -346,7 +356,21 @@ for operation, side_effects, allowed_state, invalidates in executed_commands:
     if allowed_state not in history_states:
         raise ValueError(f"executed command {operation} references a state absent from stateHistory")
     if side_effects & {"build", "install"} and allowed_state != "preflight":
-        if invalidates != "yes" or "invalidated" not in history_states or not run["invalidatedSteps"]:
+        active_post_freeze_states = {"frozen", "readiness-reviewed", "human-active"}
+        if allowed_state not in active_post_freeze_states:
+            raise ValueError(f"post-freeze build/install command {operation} executes in a closed state")
+        operation_state_index = max(
+            index for index, state in enumerate(history_states) if state == allowed_state
+        )
+        later_invalidation = any(
+            state == "invalidated" and index > operation_state_index
+            for index, state in enumerate(history_states)
+        )
+        if (
+            invalidates != "yes"
+            or not later_invalidation
+            or operation not in run["invalidatedSteps"]
+        ):
             raise ValueError(f"executed post-freeze build/install command {operation} must invalidate this run")
 
 manifest = json_block(Path(sys.argv[2]), "## Frozen Manifest")

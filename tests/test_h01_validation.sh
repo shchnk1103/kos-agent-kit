@@ -495,6 +495,24 @@ if bash "$repository_root/scripts/validate-kos.sh" "$stale_extension_root" >/dev
   exit 1
 fi
 
+sentinel_variant_extension_root="$fixture_root/sentinel-variant-extension"
+prepare_project "$sentinel_variant_extension_root"
+prepare_valid_h01 "$sentinel_variant_extension_root"
+replace_literal "$sentinel_variant_extension_root/docs/HUMAN_OPERATED_EVIDENCE_RUN.md" \
+  '| Human round budget | 1 |' '| Human round budget | 2 |'
+replace_literal "$sentinel_variant_extension_root/docs/HUMAN_OPERATED_EVIDENCE_RUN.md" \
+  '| Round extension authorizer | Not issued |' '| Round extension authorizer | None yet |'
+replace_literal "$sentinel_variant_extension_root/docs/HUMAN_OPERATED_EVIDENCE_RUN.md" \
+  '| Round extension authorization ref | Not issued |' '| Round extension authorization ref | AUTH-ROUND-2 |'
+replace_literal "$sentinel_variant_extension_root/docs/HUMAN_OPERATED_EVIDENCE_RUN.md" \
+  '| Round extension new budget | Not issued |' '| Round extension new budget | 2 |'
+replace_literal "$sentinel_variant_extension_root/docs/HUMAN_OPERATED_EVIDENCE_RUN.md" \
+  '| Round extension issued at | Not issued |' '| Round extension issued at | 2026-08-25T12:30:00+08:00 |'
+if bash "$repository_root/scripts/validate-kos.sh" "$sentinel_variant_extension_root" >/dev/null 2>&1; then
+  echo "FAIL  sentinel budget-extension variant produced a false-green" >&2
+  exit 1
+fi
+
 build_without_invalidation_root="$fixture_root/build-without-invalidation"
 prepare_project "$build_without_invalidation_root"
 prepare_valid_h01 "$build_without_invalidation_root"
@@ -561,6 +579,73 @@ set_run_state "$sentinel_failure_reason_root/docs/HUMAN_OPERATED_EVIDENCE_RUN.md
   failed-handoff 'preflight,held,cleanup,failed-handoff' None
 if bash "$repository_root/scripts/validate-kos.sh" "$sentinel_failure_reason_root" >/dev/null 2>&1; then
   echo "FAIL  sentinel failure reason produced a false-green" >&2
+  exit 1
+fi
+
+sentinel_variant_authorization_root="$fixture_root/sentinel-variant-authorization"
+prepare_project "$sentinel_variant_authorization_root"
+prepare_valid_h01 "$sentinel_variant_authorization_root"
+replace_literal "$sentinel_variant_authorization_root/docs/HUMAN_OPERATED_EVIDENCE_RUN.md" \
+  '| 1 | inspect manifest | [read-only] | preflight | Not Required — read-only | no |' \
+  '| 1 | mutate config | [mutate] | preflight | None yet | no |'
+if bash "$repository_root/scripts/validate-kos.sh" "$sentinel_variant_authorization_root" >/dev/null 2>&1; then
+  echo "FAIL  sentinel authorization variant produced a false-green" >&2
+  exit 1
+fi
+
+sentinel_variant_failure_root="$fixture_root/sentinel-variant-failure"
+prepare_project "$sentinel_variant_failure_root"
+prepare_valid_h01 "$sentinel_variant_failure_root"
+set_run_state "$sentinel_variant_failure_root/docs/HUMAN_OPERATED_EVIDENCE_RUN.md" \
+  failed-handoff 'preflight,held,cleanup,failed-handoff' 'N/A pending'
+if bash "$repository_root/scripts/validate-kos.sh" "$sentinel_variant_failure_root" >/dev/null 2>&1; then
+  echo "FAIL  sentinel failure-reason variant produced a false-green" >&2
+  exit 1
+fi
+
+reversed_history_time_root="$fixture_root/reversed-history-time"
+prepare_project "$reversed_history_time_root"
+prepare_valid_h01 "$reversed_history_time_root"
+set_run_state "$reversed_history_time_root/docs/HUMAN_OPERATED_EVIDENCE_RUN.md" \
+  frozen 'preflight,frozen' NONE
+replace_literal "$reversed_history_time_root/docs/HUMAN_OPERATED_EVIDENCE_RUN.md" \
+  '"at": "2026-08-25T12:00:00+08:00"' '"at": "2026-08-25T12:01:00+08:00"'
+if bash "$repository_root/scripts/validate-kos.sh" "$reversed_history_time_root" >/dev/null 2>&1; then
+  echo "FAIL  reversed stateHistory timestamps produced a false-green" >&2
+  exit 1
+fi
+
+late_build_root="$fixture_root/late-build"
+prepare_project "$late_build_root"
+prepare_valid_h01 "$late_build_root"
+set_run_state "$late_build_root/docs/HUMAN_OPERATED_EVIDENCE_RUN.md" \
+  failed-handoff 'preflight,frozen,invalidated,cleanup,failed-handoff' payload-rebuilt
+replace_literal "$late_build_root/docs/HUMAN_OPERATED_EVIDENCE_RUN.md" \
+  '"preflightPassed": false' '"preflightPassed": true'
+replace_literal "$late_build_root/docs/HUMAN_OPERATED_EVIDENCE_RUN.md" \
+  '"invalidatedSteps": []' '"invalidatedSteps": ["rebuild payload"]'
+replace_literal "$late_build_root/docs/HUMAN_OPERATED_EVIDENCE_RUN.md" \
+  '| 1 | inspect manifest | [read-only] | preflight | Not Required — read-only | no |' \
+  '| 1 | rebuild payload | [build] | cleanup | AUTH-BUILD-1 | yes |'
+if bash "$repository_root/scripts/validate-kos.sh" "$late_build_root" >/dev/null 2>&1; then
+  echo "FAIL  build executed after invalidation produced a false-green" >&2
+  exit 1
+fi
+
+unbound_invalidation_step_root="$fixture_root/unbound-invalidation-step"
+prepare_project "$unbound_invalidation_step_root"
+prepare_valid_h01 "$unbound_invalidation_step_root"
+set_run_state "$unbound_invalidation_step_root/docs/HUMAN_OPERATED_EVIDENCE_RUN.md" \
+  failed-handoff 'preflight,frozen,invalidated,cleanup,failed-handoff' payload-rebuilt
+replace_literal "$unbound_invalidation_step_root/docs/HUMAN_OPERATED_EVIDENCE_RUN.md" \
+  '"preflightPassed": false' '"preflightPassed": true'
+replace_literal "$unbound_invalidation_step_root/docs/HUMAN_OPERATED_EVIDENCE_RUN.md" \
+  '"invalidatedSteps": []' '"invalidatedSteps": ["unrelated earlier step"]'
+replace_literal "$unbound_invalidation_step_root/docs/HUMAN_OPERATED_EVIDENCE_RUN.md" \
+  '| 1 | inspect manifest | [read-only] | preflight | Not Required — read-only | no |' \
+  '| 1 | rebuild payload | [build] | frozen | AUTH-BUILD-1 | yes |'
+if bash "$repository_root/scripts/validate-kos.sh" "$unbound_invalidation_step_root" >/dev/null 2>&1; then
+  echo "FAIL  unrelated invalidation step produced a false-green" >&2
   exit 1
 fi
 

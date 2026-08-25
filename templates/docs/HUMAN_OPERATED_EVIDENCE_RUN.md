@@ -46,12 +46,14 @@ mirror；任何不一致都必须由校验器 fail closed。
 |---:|---|---|---|---|---|
 | 1 | {{REQUIRED}} | {{REQUIRED}} | {{REQUIRED}} | {{REQUIRED}} | {{REQUIRED}} |
 
-本表只记录**已执行**的原子操作，不是计划 allowlist。复合命令必须拆分成可单独审计的原子操作。
+本表只记录**已执行**的原子操作，不是计划 allowlist；operation 同时是本 run 内唯一的稳定标识。
+复合命令必须拆分成可单独审计的原子操作。
 每行 `Allowed state` 必须存在于 `stateHistory`；冻结后，未列出的命令和任何新的 `build` / `install` 默认
 禁止。副作用使用集合格式，例如 `[read-only]` 或 `[build, install]`；`Invalidates manifest?` 只能填
 `yes` 或 `no`。纯 `read-only` 操作可填 `Not Required — read-only`，其他副作用必须引用有效授权；
 allowlist 和 `cleanup` 分类本身不产生授权，破坏性清理也必须有单独适用的授权。冻结后实际执行
-`build` / `install` 时，receipt 必须进入 `invalidated`、记录 `invalidatedSteps`，且不得成功交接。
+`build` / `install` 时，只能在 `frozen`、`readiness-reviewed` 或 `human-active` 执行；receipt 必须在该
+执行状态之后进入 `invalidated`，并在 `invalidatedSteps` 逐字记录对应 operation，且不得成功交接。
 
 ## State Machine
 
