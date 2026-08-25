@@ -50,3 +50,24 @@ tests and a frozen-commit independent re-review.
   reviewer evaluates the exact remediation commit.
 - This record must not be rewritten to Pass by the Executor. A re-review result
   is appended only from the independent Quality reviewer.
+
+## Independent re-review of `b86c8b1`
+
+**Verdict: Fail.** The reviewer independently confirmed that the original
+symlink and finding-risk attacks were closed, but `Q-KOS22-P0-02` remained open
+through three composition attacks:
+
+- Evidence could both permit and prohibit a required claim;
+- a closed Gate could have empty artifact and frozen-input requirements;
+- a pass Review could be the sole support and bypass environment, artifact and
+  claim requirements.
+
+The reviewer also reproduced non-object Profile crashes, boolean schema-version
+drift, future Evidence, unbounded substitution Authorization, unrelated finding
+Evidence, non-open tech debt and unresolved supersession references. The exact
+reviewed commit passed 22/22 existing tests, proving that the suite still lacked
+the relevant composition cases. Product, merge, release and adoption Gates
+remain open.
+
+The Executor is performing a second bounded remediation. Only a later exact-
+commit independent re-review may change this Fail verdict.

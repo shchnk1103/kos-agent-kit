@@ -6,7 +6,9 @@
 - No adopting project was migrated.
 - No Gate, merge, release or Kit version publication is claimed.
 - Initial implementation commit: `7f63a5b5c82f375eac2bd386c7a0306a8b85a0c6`.
-- Remediation commit is filled after the second local freeze; independent
+- First remediation commit: `b86c8b1efaf1849c2a6ff2d27e864983a3649a51`;
+  its independent re-review remained Fail on composition attacks.
+- Second remediation commit is filled after the next local freeze; independent
   Quality re-review remains required.
 
 ## Delivered
@@ -40,7 +42,7 @@
 
 | Check | Grade | Result |
 |---|---|---|
-| Python `unittest` validator suite | Executor-recorded | 22 passed / 0 failed |
+| Python `unittest` validator suite | Executor-recorded | 33 passed / 0 failed |
 | v1 wrapper route | Executor-recorded | Pass without v2 runtime or `KOS_AS_OF` |
 | v2 wrapper route | Executor-recorded | Pass through strict validator |
 | Required/advisory behavior | Executor-recorded | Pass |
@@ -61,8 +63,10 @@ advisory exit behavior.
 ## Quality-fail remediation
 
 The first independent Quality review of `7f63a5b` returned **Fail** despite a
-13/13 green suite. The remediation adds executable regressions for all three
-P0 false-green classes and closes the accompanying typed-validation P1 gaps:
+13/13 green suite. A second review of `b86c8b1` also returned **Fail** despite a
+22/22 green suite because composition attacks still bypassed Gate dimensions.
+The current second remediation adds executable regressions for both review
+rounds:
 
 - record symlinks are rejected before read, including targets outside root;
 - Gate support must be current, fresh, environment/reviewer/artifact/claim and
@@ -73,6 +77,14 @@ P0 false-green classes and closes the accompanying typed-validation P1 gaps:
 - every record has a same-record status mirror; payloads, bindings and limits
   are validated before relationship traversal;
 - malformed references remain diagnostics rather than Python exceptions.
+- terminal Gates require non-empty environment, artifact, claim and frozen
+  input dimensions, and at least one current Evidence satisfies all dimensions;
+- permits/prohibits conflicts, future observations, non-object Profiles,
+  boolean schema versions and Profile symlinks fail closed;
+- Assignment/substitution/supersession/finding/debt relationships bind status,
+  action, target, authority, Assignment and frozen input as applicable;
+- record-type conditional Schema vocabularies are parity-checked against the
+  runtime constants.
 
 ## Harness correction
 

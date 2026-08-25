@@ -14,7 +14,7 @@
 
 ## R-03 — Gate records
 
-Gate 明确 owner、evidence reviewer、close authority、risk acceptor、所需环境/制品/证据、substitution、expiry 和 revalidation。`passed` 必须有绑定冻结输入的证据；`closed` 还必须引用独立 closure Decision。Validator 不执行状态迁移。
+Gate 明确 owner、evidence reviewer、close authority、risk acceptor、所需环境/制品/证据、substitution、expiry 和 revalidation。`passed`/`closed` 的环境、制品、claim 与 frozen input 需求不得为空，且至少一条 current Evidence 必须同时满足这些维度；Review 不能单独绕过 Evidence 维度。`closed` 还必须引用独立 closure Decision。Validator 不执行状态迁移。
 
 ## R-04 — Evidence envelopes
 

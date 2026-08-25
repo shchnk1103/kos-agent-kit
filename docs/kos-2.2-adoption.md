@@ -28,6 +28,7 @@ KOS_AS_OF=2026-08-25T12:00:00+08:00 \
 ## Mirror 规范化
 
 - Lifecycle：去除 Markdown `*`/反引号、trim、压缩空白、ASCII 小写，并把空格/连字符转为下划线。
+- Status：使用与 Lifecycle 相同的规范化规则，并与非 Assignment record 的 Envelope `status` 精确对应。
 - Current Phase：去除 Markdown `*`/反引号、trim 并压缩空白；文本必须与 Envelope 相同。
 - 同记录 mirror 永远强制；跨文档 mirror 只能作为可选 advisory。
 

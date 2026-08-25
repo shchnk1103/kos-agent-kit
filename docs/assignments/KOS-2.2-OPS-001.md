@@ -7,10 +7,10 @@ Policy version: 1.0.0
 | Field | Value |
 |---|---|
 | Lifecycle | Active |
-| Current Phase | Remediation locally green at 22/22; freeze exact commit and request independent Quality re-review |
+| Current Phase | Second Quality Fail recorded on b86c8b1; composition and authority hardening locally green at 33/33 |
 | Material non-claims | No KOS 2.0 rewrite; no adopting-project migration; no automatic authority or Gate closure; no merge/release |
 | Next handoff / decision | Freeze a remediation commit and request independent Quality re-review |
-| Residuals | `Q-KOS22-P0-01…03` fix; implementation P1/P2 in Quality review record |
+| Residuals | Freeze second remediation and independently re-review `Q-KOS22-P0-02` composition paths and P1 authority bindings |
 
 ---
 
@@ -104,3 +104,10 @@ Policy version: 1.0.0
   defenses, Gate/Evidence/Decision/finding relationship enforcement and nine
   attack-oriented regressions. Executor suite is 22/22 green; lifecycle remains
   `Active` pending exact-commit independent Quality re-review.
+- `2026-08-25`: independent re-review of `b86c8b1` remained `Fail`: three Gate
+  composition attacks and multiple authority/parity P1 paths were still false
+  green. Second bounded remediation adds aggregate Evidence satisfaction,
+  contradiction checks, non-empty terminal Gate inputs, typed Profile failure,
+  future-time rejection, semantic substitution/finding/debt/supersession
+  bindings and record-type Schema conditions. Executor suite is 33/33 green;
+  independent exact-commit re-review is still required.

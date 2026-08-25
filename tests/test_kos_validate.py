@@ -380,6 +380,67 @@ class ValidatorTests(unittest.TestCase):
             self.assertIn("KOS2425", result.stdout)
             self.assertIn("KOS2418", result.stdout)
 
+    def test_gate_rejects_conflicting_claim_evidence(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            fixture = ProjectFixture(root)
+            fixture.populate_valid()
+            evidence_path = root / "docs" / "records" / "evidence.md"
+            evidence_path.write_text(
+                evidence_path.read_text().replace(
+                    '"prohibits_claim_ids": []',
+                    '"prohibits_claim_ids": ["CLAIM.TESTS_GREEN"]',
+                )
+            )
+
+            result = self.run_validator(root)
+
+            self.assertNotEqual(result.returncode, 0)
+            self.assertIn("KOS2282", result.stdout)
+            self.assertIn("KOS2430", result.stdout)
+            self.assertIn("KOS2431", result.stdout)
+
+    def test_closed_gate_requirements_cannot_be_empty(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            fixture = ProjectFixture(root)
+            fixture.populate_valid()
+            gate_path = root / "docs" / "records" / "gate.md"
+            content = gate_path.read_text()
+            content = content.replace('"required_environment_ids": [\n      "ENV.STABLE_CI"\n    ]', '"required_environment_ids": []')
+            content = content.replace('"required_artifact_bindings": [\n      {\n        "kind": "commit",\n        "identity": "abc123"\n      }\n    ]', '"required_artifact_bindings": []')
+            content = content.replace('"required_claim_ids": [\n      "CLAIM.TESTS_GREEN"\n    ]', '"required_claim_ids": []')
+            content = content.replace('"frozen_inputs": [\n      {\n        "kind": "commit",\n        "identity": "abc123"\n      }\n    ]', '"frozen_inputs": []')
+            gate_path.write_text(content)
+
+            result = self.run_validator(root)
+
+            self.assertNotEqual(result.returncode, 0)
+            self.assertGreaterEqual(result.stdout.count("KOS2261"), 4)
+
+    def test_review_only_cannot_satisfy_gate_evidence_dimensions(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            fixture = ProjectFixture(root)
+            fixture.populate_valid()
+            review = fixture.base("REVIEW.SUPPORT", "review", "pass")
+            review["review"] = {
+                "assignment_ref": "ASSIGN.TEST",
+                "reviewer_ref": "Quality",
+                "risk_acceptance_authority": "Product Lead",
+                "frozen_inputs": [{"kind": "commit", "identity": "abc123"}],
+                "conclusion": "pass",
+                "findings": [],
+            }
+            fixture.add("review-support.md", review)
+            gate_path = root / "docs" / "records" / "gate.md"
+            gate_path.write_text(gate_path.read_text().replace('"EVIDENCE.TEST"', '"REVIEW.SUPPORT"'))
+
+            result = self.run_validator(root)
+
+            self.assertNotEqual(result.returncode, 0)
+            self.assertIn("KOS2431", result.stdout)
+
     def test_p0_risk_acceptance_requires_evidence_authority_and_independence(self) -> None:
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
@@ -432,6 +493,202 @@ class ValidatorTests(unittest.TestCase):
             self.assertNotEqual(result.returncode, 0)
             payload = json.loads(result.stdout)
             self.assertIn("KOS2221", {item["code"] for item in payload["diagnostics"]})
+
+    def test_malformed_profile_config_is_diagnostic_not_crash(self) -> None:
+        for malformed in ([], None, "invalid"):
+            with self.subTest(malformed=malformed), tempfile.TemporaryDirectory() as directory:
+                root = Path(directory)
+                fixture = ProjectFixture(root)
+                fixture.profile["record_envelopes"] = malformed
+                fixture.write_profile()
+
+                result = self.run_validator(root, "json")
+
+                self.assertNotEqual(result.returncode, 0)
+                payload = json.loads(result.stdout)
+                self.assertIn("KOS2011", {item["code"] for item in payload["diagnostics"]})
+
+    def test_boolean_schema_major_is_rejected(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            fixture = ProjectFixture(root)
+            fixture.profile["record_envelopes"]["supported_schema"]["major"] = True
+            fixture.write_profile()
+            result = self.run_validator(root)
+            self.assertNotEqual(result.returncode, 0)
+            self.assertIn("KOS2019", result.stdout)
+
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            fixture = ProjectFixture(root)
+            fixture.populate_valid()
+            gate_path = root / "docs" / "records" / "gate.md"
+            gate_path.write_text(gate_path.read_text().replace('"major": 1', '"major": true'))
+            result = self.run_validator(root)
+            self.assertNotEqual(result.returncode, 0)
+            self.assertIn("KOS2213", result.stdout)
+
+    def test_future_evidence_cannot_close_current_gate(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            fixture = ProjectFixture(root)
+            fixture.populate_valid()
+            evidence_path = root / "docs" / "records" / "evidence.md"
+            evidence_path.write_text(
+                evidence_path.read_text().replace(
+                    "2026-08-25T11:00:00+08:00",
+                    "2027-08-25T11:00:00+08:00",
+                )
+            )
+
+            result = self.run_validator(root)
+
+            self.assertNotEqual(result.returncode, 0)
+            self.assertIn("KOS2283", result.stdout)
+            self.assertIn("KOS2425", result.stdout)
+            self.assertIn("KOS2431", result.stdout)
+
+    def test_profile_symlink_is_rejected_before_read(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            base = Path(directory)
+            root = base / "project"
+            fixture = ProjectFixture(root)
+            outside = base / "profile.json"
+            outside.write_text(json.dumps(fixture.profile))
+            profile_path = root / ".kos" / "project.json"
+            profile_path.unlink()
+            profile_path.symlink_to(outside)
+
+            result = self.run_validator(root)
+
+            self.assertNotEqual(result.returncode, 0)
+            self.assertIn("KOS2002", result.stdout)
+
+    def test_finding_support_must_match_assignment_and_frozen_input(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            fixture = ProjectFixture(root)
+            fixture.populate_valid()
+            review = fixture.base("REVIEW.FINDING", "review", "fail")
+            review["review"] = {
+                "assignment_ref": "ASSIGN.TEST",
+                "reviewer_ref": "Quality",
+                "risk_acceptance_authority": "Product Lead",
+                "frozen_inputs": [{"kind": "commit", "identity": "different"}],
+                "conclusion": "fail",
+                "findings": [{
+                    "id": "FINDING.FIX",
+                    "severity": "P1",
+                    "owner": "Executor",
+                    "disposition": "fix",
+                    "evidence_ref": "EVIDENCE.TEST",
+                    "fix_commit": "different",
+                    "rereview_status": "closed",
+                }],
+            }
+            fixture.add("finding-review.md", review)
+
+            result = self.run_validator(root)
+
+            self.assertNotEqual(result.returncode, 0)
+            self.assertIn("KOS2434", result.stdout)
+
+    def test_debt_supersession_and_substitution_refs_are_semantic(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            fixture = ProjectFixture(root)
+            fixture.populate_valid()
+            fixture.profile["gate_policies"][0]["substitution"] = "explicit"
+            fixture.write_profile()
+
+            debt = fixture.base("DEBT.CLOSED", "tech_debt", "resolved")
+            fixture.add("debt.md", debt)
+            review = fixture.base("REVIEW.DEBT", "review", "pass_with_conditions")
+            review["review"] = {
+                "assignment_ref": "ASSIGN.TEST",
+                "reviewer_ref": "Quality",
+                "risk_acceptance_authority": "Product Lead",
+                "frozen_inputs": [{"kind": "commit", "identity": "abc123"}],
+                "conclusion": "pass_with_conditions",
+                "findings": [{
+                    "id": "FINDING.DEBT",
+                    "severity": "P2",
+                    "owner": "Executor",
+                    "disposition": "tech_debt:DEBT.CLOSED",
+                    "evidence_ref": "EVIDENCE.TEST",
+                }],
+            }
+            fixture.add("debt-review.md", review)
+
+            authorization_path = root / "docs" / "records" / "authorization.md"
+            authorization_path.write_text(
+                authorization_path.read_text()
+                .replace('"consumption_state": "unconsumed"', '"supersedes_ref": "AUTH.MISSING",\n    "consumption_state": "unconsumed"')
+            )
+            gate_path = root / "docs" / "records" / "gate.md"
+            gate_path.write_text(
+                gate_path.read_text().replace(
+                    '"substitution": {\n      "mode": "none",\n      "profile_policy_ref": null\n    }',
+                    '"substitution": {\n      "mode": "authorized",\n      "authorization_ref": "AUTH.TEST",\n      "profile_policy_ref": "GATE_POLICY.QUALITY"\n    }',
+                )
+            )
+
+            result = self.run_validator(root)
+
+            self.assertNotEqual(result.returncode, 0)
+            self.assertIn("KOS2433", result.stdout)
+            self.assertIn("KOS2435", result.stdout)
+            self.assertIn("KOS2432", result.stdout)
+
+    def test_valid_substitution_authorization_is_bounded(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            fixture = ProjectFixture(root)
+            fixture.populate_valid()
+            fixture.profile["gate_policies"][0]["substitution"] = "explicit"
+            fixture.write_profile()
+            authorization = fixture.base("AUTH.SUBSTITUTE", "authorization", "active")
+            authorization["authorization"] = {
+                "action": "substitute",
+                "target": "GATE.QUALITY",
+                "artifact_bindings": [{"kind": "commit", "identity": "abc123"}],
+                "scope": "quality gate evidence substitution",
+                "exclusions": ["merge", "release"],
+                "issuer_role": "Quality",
+                "decision_source": "quality decision",
+                "issued_at": "2026-08-25T10:00:00+08:00",
+                "expires_at": "2026-09-25T10:00:00+08:00",
+                "consumption_state": "unconsumed",
+            }
+            fixture.add("substitution-authorization.md", authorization)
+            gate_path = root / "docs" / "records" / "gate.md"
+            gate_path.write_text(
+                gate_path.read_text().replace(
+                    '"substitution": {\n      "mode": "none",\n      "profile_policy_ref": null\n    }',
+                    '"substitution": {\n      "mode": "authorized",\n      "authorization_ref": "AUTH.SUBSTITUTE",\n      "profile_policy_ref": "GATE_POLICY.QUALITY"\n    }',
+                )
+            )
+
+            result = self.run_validator(root)
+
+            self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+
+    def test_assignment_authorization_must_match_action_target_and_issuer(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            fixture = ProjectFixture(root)
+            fixture.populate_valid()
+            authorization_path = root / "docs" / "records" / "authorization.md"
+            authorization_path.write_text(
+                authorization_path.read_text()
+                .replace('"action": "implementation"', '"action": "substitute"')
+                .replace('"target": "ASSIGN.TEST"', '"target": "GATE.QUALITY"')
+            )
+
+            result = self.run_validator(root)
+
+            self.assertNotEqual(result.returncode, 0)
+            self.assertIn("KOS2437", result.stdout)
 
     def test_non_assignment_status_mirror_is_mandatory_and_exact(self) -> None:
         with tempfile.TemporaryDirectory() as directory:
@@ -524,6 +781,15 @@ class ValidatorTests(unittest.TestCase):
         self.assertEqual(set(record_schema["$defs"]["review"]["properties"]), kos_validate.REVIEW_KEYS)
         self.assertEqual(set(record_schema["$defs"]["finding"]["properties"]), kos_validate.FINDING_KEYS)
         self.assertEqual(set(record_schema["$defs"]["decision"]["properties"]), kos_validate.DECISION_KEYS)
+        self.assertEqual(set(record_schema["$defs"]["assignment_lifecycle"]["enum"]), kos_validate.ASSIGNMENT_LIFECYCLES)
+        for record_type, statuses in kos_validate.STATUS_BY_TYPE.items():
+            self.assertEqual(set(record_schema["$defs"][f"{record_type}_status"]["enum"]), statuses)
+        conditioned_types = {
+            clause["if"]["properties"]["record_type"]["const"]
+            for clause in record_schema["allOf"]
+            if clause.get("if", {}).get("properties", {}).get("record_type", {}).get("const")
+        }
+        self.assertTrue(kos_validate.RECORD_TYPES.issubset(conditioned_types))
         self.assertEqual(record_schema["properties"]["schema_version"]["properties"]["minor"]["const"], kos_validate.SUPPORTED_SCHEMA_MINOR)
         self.assertEqual(profile_schema["properties"]["record_envelopes"]["properties"]["supported_schema"]["properties"]["minor"]["maximum"], kos_validate.SUPPORTED_SCHEMA_MINOR)
 

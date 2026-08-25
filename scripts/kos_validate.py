@@ -203,6 +203,14 @@ class Validator:
         if not profile_path.is_file():
             self.add("KOS2001", ".kos/project.json", "v2 Profile 不存在", structural=True)
             return
+        if profile_path.is_symlink():
+            self.add("KOS2002", ".kos/project.json", "v2 Profile 不得是 symlink", structural=True)
+            return
+        try:
+            profile_path.resolve().relative_to(self.root)
+        except ValueError:
+            self.add("KOS2002", ".kos/project.json", "v2 Profile resolve 越出 project root", structural=True)
+            return
         try:
             if profile_path.stat().st_size > PROFILE_MAX_BYTES:
                 self.add("KOS2002", ".kos/project.json", f"v2 Profile 超过 {PROFILE_MAX_BYTES} bytes", structural=True)
@@ -219,7 +227,8 @@ class Validator:
         if not isinstance(self.profile, dict):
             self.add("KOS2003", ".kos/project.json", "Profile 根节点必须是 object", structural=True)
             return
-        self.mode = str(self.profile.get("record_envelopes", {}).get("mode", "required"))
+        raw_config = self.profile.get("record_envelopes")
+        self.mode = str(raw_config.get("mode", "required")) if isinstance(raw_config, dict) else "required"
         self._reject_unknown_keys(self.profile, PROFILE_KEYS, ".kos/project.json", "KOS2004", structural=True)
         if self.profile.get("version") != 2:
             self.add("KOS2005", ".kos/project.json", "version 必须为 2", structural=True)
@@ -271,7 +280,8 @@ class Validator:
         major = schema.get("major")
         minor = schema.get("minor")
         if (
-            major != SUPPORTED_SCHEMA_MAJOR
+            isinstance(major, bool)
+            or major != SUPPORTED_SCHEMA_MAJOR
             or isinstance(minor, bool)
             or not isinstance(minor, int)
             or minor > SUPPORTED_SCHEMA_MINOR
@@ -382,12 +392,14 @@ class Validator:
             if root is None or not root.exists():
                 self.add("KOS2102", str(root_value), "record root 不存在")
                 continue
-            for path in root.rglob("*.md"):
+            for path in root.rglob("*"):
                 scanned_files += 1
                 if scanned_files > max_files:
-                    self.add("KOS2105", root_value, f"候选文件数超过上限 {max_files}", structural=True)
+                    self.add("KOS2105", root_value, f"扫描条目数超过上限 {max_files}", structural=True)
                     limit_reached = True
                     break
+                if not path.is_file() or path.suffix != ".md":
+                    continue
                 relative = path.relative_to(self.root).as_posix()
                 if not any(fnmatch.fnmatch(relative, pattern) for pattern in include):
                     continue
@@ -522,9 +534,11 @@ class Validator:
             if not isinstance(schema, dict):
                 self.add("KOS2212", path, "schema_version 必须为 object")
             else:
+                self._reject_unknown_keys(schema, {"major", "minor"}, path, "KOS2212")
                 major, minor = schema.get("major"), schema.get("minor")
                 if (
-                    major != SUPPORTED_SCHEMA_MAJOR
+                    isinstance(major, bool)
+                    or major != SUPPORTED_SCHEMA_MAJOR
                     or isinstance(minor, bool)
                     or not isinstance(minor, int)
                     or minor > SUPPORTED_SCHEMA_MINOR
@@ -537,7 +551,9 @@ class Validator:
                 continue
             if not isinstance(envelope.get("title"), str) or not envelope.get("title", "").strip():
                 self.add("KOS2216", path, "title 不得为空")
-            self._parse_time(envelope.get("updated_at"), path, "KOS2217")
+            updated_at = self._parse_time(envelope.get("updated_at"), path, "KOS2217")
+            if updated_at and updated_at > self.as_of:
+                self.add("KOS2222", path, "record updated_at 晚于 validator --as-of")
             triggers = envelope.get("revalidation_triggers")
             if not isinstance(triggers, list) or not all(isinstance(value, str) and value for value in triggers):
                 self.add("KOS2218", path, "revalidation_triggers 必须为非空字符串 array")
@@ -643,7 +659,12 @@ class Validator:
                 self.add("KOS2253", path, "authorized substitution 必须引用 authorization_ref")
             elif substitution.get("mode") == "authorized":
                 policy = self.gate_policies.get(str(substitution.get("profile_policy_ref", "")))
-                if not policy or policy.get("class") != payload.get("class") or policy.get("substitution") != "explicit":
+                if (
+                    not policy
+                    or policy.get("class") != payload.get("class")
+                    or policy.get("substitution") != "explicit"
+                    or policy.get("owner") != payload.get("owner")
+                ):
                     self.add("KOS2253", path, "authorized substitution 必须引用同类 explicit Profile policy")
         status = self._normalize_state(record.envelope.get("status"))
         evidence_refs = payload.get("required_evidence_refs")
@@ -680,6 +701,16 @@ class Validator:
             self._validate_binding(frozen_input, path, "KOS2254")
         if status in {"passed", "closed"} and not evidence_refs:
             self.add("KOS2255", path, f"{status} Gate 必须引用 Evidence/Review")
+        if status in {"passed", "closed"}:
+            terminal_requirements = {
+                "required_environment_ids": environment_ids,
+                "required_artifact_bindings": required_bindings,
+                "required_claim_ids": claim_ids,
+                "frozen_inputs": frozen_inputs,
+            }
+            for key, values in terminal_requirements.items():
+                if not values:
+                    self.add("KOS2261", path, f"{status} Gate 的 {key} 不得为空")
         if status == "closed" and not payload.get("closure_decision_ref"):
             self.add("KOS2256", path, "closed Gate 必须引用独立 closure Decision")
         if status == "accepted_risk":
@@ -689,7 +720,12 @@ class Validator:
             if expires and expires <= self.as_of:
                 self.add("KOS2259", path, "accepted risk 已过期")
             policy = self.gate_policies.get(str(payload.get("profile_risk_policy_ref", "")))
-            if not policy or policy.get("class") != payload.get("class") or policy.get("risk_acceptance") != "explicit":
+            if (
+                not policy
+                or policy.get("class") != payload.get("class")
+                or policy.get("risk_acceptance") != "explicit"
+                or policy.get("owner") != payload.get("risk_acceptance_authority")
+            ):
                 self.add("KOS2260", path, "风险接受必须引用同类 explicit Profile policy")
 
     def _validate_evidence(self, record: Record) -> None:
@@ -713,11 +749,15 @@ class Validator:
             self.add("KOS2272", path, f"未知 evidence coverage: {payload.get('coverage')}")
         if payload.get("environment_id") not in self.environment_ids:
             self.add("KOS2273", path, f"未注册 environment_id: {payload.get('environment_id')}")
-        self._parse_time(payload.get("observed_at"), path, "KOS2274")
+        observed_at = self._parse_time(payload.get("observed_at"), path, "KOS2274")
+        if observed_at and observed_at > self.as_of:
+            self.add("KOS2283", path, "Evidence observed_at 晚于 validator --as-of")
         if payload.get("valid_until"):
             valid_until = self._parse_time(payload.get("valid_until"), path, "KOS2275")
             if valid_until and valid_until <= self.as_of:
                 self.add("KOS2276", path, "Evidence 已过期")
+            if valid_until and observed_at and valid_until <= observed_at:
+                self.add("KOS2284", path, "Evidence valid_until 必须晚于 observed_at")
         bindings = payload.get("artifact_bindings")
         if not isinstance(bindings, list) or not bindings:
             self.add("KOS2277", path, "Evidence 必须绑定至少一个 artifact")
@@ -732,6 +772,12 @@ class Validator:
             for claim in values:
                 if claim not in self.claim_ids:
                     self.add("KOS2279", path, f"未注册 claim ID: {claim}")
+        permits = payload.get("permits_claim_ids", [])
+        prohibits = payload.get("prohibits_claim_ids", [])
+        if self._is_string_array(permits) and self._is_string_array(prohibits):
+            conflict = sorted(set(permits) & set(prohibits))
+            if conflict:
+                self.add("KOS2282", path, f"Evidence 同时允许并禁止 claim: {', '.join(conflict)}")
         provenance = payload.get("provenance")
         if provenance == "quality_reverified" and not payload.get("reviewer_ref"):
             self.add("KOS2280", path, "Quality-reverified Evidence 必须引用 reviewer_ref")
@@ -758,11 +804,15 @@ class Validator:
         else:
             for binding in bindings:
                 self._validate_binding(binding, path, "KOS2290")
-        self._parse_time(payload.get("issued_at"), path, "KOS2291")
+        issued_at = self._parse_time(payload.get("issued_at"), path, "KOS2291")
+        if issued_at and issued_at > self.as_of:
+            self.add("KOS2295", path, "Authorization issued_at 晚于 validator --as-of")
         if payload.get("expires_at"):
             expires = self._parse_time(payload.get("expires_at"), path, "KOS2292")
             if expires and expires <= self.as_of and self._normalize_state(record.envelope.get("status")) == "active":
                 self.add("KOS2293", path, "active Authorization 已过期")
+            if expires and issued_at and expires <= issued_at:
+                self.add("KOS2296", path, "Authorization expires_at 必须晚于 issued_at")
         if payload.get("consumption_state") not in {"unconsumed", "consumed", "not_applicable"}:
             self.add("KOS2294", path, "consumption_state 无效")
 
@@ -841,6 +891,10 @@ class Validator:
                 auth_refs = []
             for auth_ref in auth_refs:
                 self._require_ref(auth_ref, path, "authorization", "KOS2402")
+                if record.record_type == "assignment":
+                    authorization = self.by_id.get(str(auth_ref))
+                    if authorization and not self._valid_assignment_authorization(record, authorization):
+                        self.add("KOS2437", path, "Assignment Authorization 状态/action/target/issuer 无效")
             if envelope.get("decision_source"):
                 self._safe_project_path(str(envelope["decision_source"]), path, "KOS2403", require_file=True)
             if record.record_type == "gate" and isinstance(envelope.get("gate"), dict):
@@ -853,6 +907,14 @@ class Validator:
                     support = self.by_id.get(str(evidence_ref))
                     if support:
                         self._validate_gate_support(record, support)
+                if self._normalize_state(envelope.get("status")) in {"passed", "closed"}:
+                    evidence_supports = [
+                        self.by_id[str(reference)]
+                        for reference in evidence_refs
+                        if str(reference) in self.by_id and self.by_id[str(reference)].record_type == "evidence"
+                    ]
+                    if not any(self._evidence_satisfies_gate(gate, support) for support in evidence_supports):
+                        self.add("KOS2431", path, "passed/closed Gate 缺少满足全部环境、制品、claim 与 frozen input 的 current Evidence")
                 if gate.get("closure_decision_ref"):
                     self._require_ref(gate["closure_decision_ref"], path, "decision", "KOS2405")
                 if gate.get("risk_decision_ref"):
@@ -874,6 +936,10 @@ class Validator:
                     substitution = {}
                 if substitution.get("authorization_ref"):
                     self._require_ref(substitution["authorization_ref"], path, "authorization", "KOS2406")
+                    authorization = self.by_id.get(str(substitution["authorization_ref"]))
+                    policy = self.gate_policies.get(str(substitution.get("profile_policy_ref", "")))
+                    if authorization and not self._valid_substitution_authorization(record, authorization, policy):
+                        self.add("KOS2432", path, "substitution Authorization 状态/action/target/authority/frozen input 无效")
             if record.record_type == "evidence" and isinstance(envelope.get("evidence"), dict):
                 assignment_ref = envelope["evidence"].get("assignment_ref")
                 self._require_ref(assignment_ref, path, "assignment", "KOS2407")
@@ -889,6 +955,13 @@ class Validator:
                         responsibilities.get("environment_executor"), responsibilities.get("human_dependency")
                     }:
                         self.add("KOS2414", path, "Evidence operator_ref 未绑定 Assignment operator/human dependency")
+            if record.record_type == "authorization" and isinstance(envelope.get("authorization"), dict):
+                supersedes_ref = envelope["authorization"].get("supersedes_ref")
+                if supersedes_ref:
+                    self._require_ref(supersedes_ref, path, "authorization", "KOS2433")
+                    superseded = self.by_id.get(str(supersedes_ref))
+                    if superseded and not self._valid_authorization_supersession(record, superseded):
+                        self.add("KOS2436", path, "supersedes_ref 必须绑定同 action/target 且已 superseded/revoked 的 Authorization")
             if record.record_type == "review" and isinstance(envelope.get("review"), dict):
                 assignment_ref = envelope["review"].get("assignment_ref")
                 self._require_ref(assignment_ref, path, "assignment", "KOS2415")
@@ -917,8 +990,14 @@ class Validator:
                         or not self._support_is_current(evidence_record)
                     ):
                         self.add("KOS2421", path, f"finding Evidence/Review 非独立或非 current/pass: {evidence_ref}")
+                    elif evidence_record and not self._finding_support_matches_review(envelope["review"], evidence_record):
+                        self.add("KOS2434", path, f"finding Evidence/Review 未绑定同 Assignment/frozen input: {evidence_ref}")
                     if disposition.startswith("tech_debt:"):
-                        self._require_ref(disposition.removeprefix("tech_debt:"), path, "tech_debt", "KOS2408")
+                        debt_ref = disposition.removeprefix("tech_debt:")
+                        self._require_ref(debt_ref, path, "tech_debt", "KOS2408")
+                        debt = self.by_id.get(debt_ref)
+                        if debt and self._normalize_state(debt.envelope.get("status")) != "open":
+                            self.add("KOS2435", path, f"tech_debt disposition 必须引用 open debt: {debt_ref}")
                     if finding.get("risk_decision_ref"):
                         self._require_ref(finding["risk_decision_ref"], path, {"decision", "authorization"}, "KOS2409")
                     if disposition == "accept":
@@ -959,9 +1038,11 @@ class Validator:
                 self.add("KOS2429", path, f"Evidence 未绑定 Gate frozen input: {support.record_id}")
             permits_values = evidence.get("permits_claim_ids", [])
             permits = set(permits_values) if isinstance(permits_values, list) and all(isinstance(item, str) for item in permits_values) else set()
+            prohibits_values = evidence.get("prohibits_claim_ids", [])
+            prohibits = set(prohibits_values) if isinstance(prohibits_values, list) and all(isinstance(item, str) for item in prohibits_values) else set()
             required_claims = gate.get("required_claim_ids", [])
             required_claim_set = set(required_claims) if isinstance(required_claims, list) and all(isinstance(item, str) for item in required_claims) else set()
-            if not required_claim_set.issubset(permits):
+            if not required_claim_set.issubset(permits) or required_claim_set & prohibits:
                 self.add("KOS2430", path, f"Evidence claim 不满足 Gate: {support.record_id}")
         elif support.record_type == "review":
             review = support.envelope.get("review", {})
@@ -981,6 +1062,12 @@ class Validator:
             if not isinstance(evidence, dict):
                 return False
             valid_until = evidence.get("valid_until")
+            observed_at = evidence.get("observed_at")
+            try:
+                if datetime.fromisoformat(str(observed_at).replace("Z", "+00:00")) > self.as_of:
+                    return False
+            except (TypeError, ValueError):
+                return False
             if valid_until:
                 try:
                     return datetime.fromisoformat(str(valid_until).replace("Z", "+00:00")) > self.as_of
@@ -990,6 +1077,87 @@ class Validator:
         if record.record_type == "review":
             return status in {"pass", "pass_with_conditions"}
         return False
+
+    def _evidence_satisfies_gate(self, gate: dict[str, Any], record: Record) -> bool:
+        if record.record_type != "evidence" or not self._support_is_current(record):
+            return False
+        evidence = record.envelope.get("evidence")
+        if not isinstance(evidence, dict):
+            return False
+        required_environments = gate.get("required_environment_ids")
+        required_claims = gate.get("required_claim_ids")
+        permits = evidence.get("permits_claim_ids")
+        prohibits = evidence.get("prohibits_claim_ids")
+        if not all(self._is_string_array(value) for value in (required_environments, required_claims, permits, prohibits)):
+            return False
+        required_claim_set = set(required_claims)
+        return (
+            evidence.get("environment_id") in required_environments
+            and gate.get("evidence_reviewer") in {evidence.get("reviewer_ref"), evidence.get("operator_ref")}
+            and self._bindings_cover(evidence.get("artifact_bindings"), gate.get("required_artifact_bindings"))
+            and self._bindings_cover(evidence.get("artifact_bindings"), gate.get("frozen_inputs"))
+            and required_claim_set.issubset(set(permits))
+            and not required_claim_set.intersection(set(prohibits))
+        )
+
+    def _finding_support_matches_review(self, review: dict[str, Any], support: Record) -> bool:
+        if support.record_type == "evidence":
+            payload = support.envelope.get("evidence")
+            return (
+                isinstance(payload, dict)
+                and payload.get("assignment_ref") == review.get("assignment_ref")
+                and self._bindings_cover(payload.get("artifact_bindings"), review.get("frozen_inputs"))
+            )
+        if support.record_type == "review":
+            payload = support.envelope.get("review")
+            return (
+                isinstance(payload, dict)
+                and payload.get("assignment_ref") == review.get("assignment_ref")
+                and self._bindings_cover(payload.get("frozen_inputs"), review.get("frozen_inputs"))
+            )
+        return False
+
+    def _valid_substitution_authorization(
+        self,
+        gate_record: Record,
+        authorization_record: Record,
+        policy: dict[str, Any] | None,
+    ) -> bool:
+        payload = authorization_record.envelope.get("authorization")
+        gate = gate_record.envelope.get("gate")
+        if not isinstance(payload, dict) or not isinstance(gate, dict) or not isinstance(policy, dict):
+            return False
+        return (
+            self._normalize_state(authorization_record.envelope.get("status")) == "active"
+            and self._normalize_state(payload.get("action")) == "substitute"
+            and payload.get("target") == gate_record.record_id
+            and payload.get("issuer_role") == policy.get("owner")
+            and self._bindings_cover(payload.get("artifact_bindings"), gate.get("frozen_inputs"))
+        )
+
+    def _valid_authorization_supersession(self, current: Record, previous: Record) -> bool:
+        current_payload = current.envelope.get("authorization")
+        previous_payload = previous.envelope.get("authorization")
+        if not isinstance(current_payload, dict) or not isinstance(previous_payload, dict):
+            return False
+        return (
+            current.record_id != previous.record_id
+            and current_payload.get("action") == previous_payload.get("action")
+            and current_payload.get("target") == previous_payload.get("target")
+            and self._normalize_state(previous.envelope.get("status")) in {"superseded", "revoked"}
+        )
+
+    def _valid_assignment_authorization(self, assignment: Record, authorization: Record) -> bool:
+        payload = authorization.envelope.get("authorization")
+        responsibilities = assignment.envelope.get("responsibilities")
+        if not isinstance(payload, dict) or not isinstance(responsibilities, dict):
+            return False
+        return (
+            self._normalize_state(authorization.envelope.get("status")) == "active"
+            and self._normalize_state(payload.get("action")) == "implementation"
+            and payload.get("target") == assignment.record_id
+            and payload.get("issuer_role") == responsibilities.get("product_approver")
+        )
 
     @staticmethod
     def _bindings_cover(actual: Any, required: Any) -> bool:

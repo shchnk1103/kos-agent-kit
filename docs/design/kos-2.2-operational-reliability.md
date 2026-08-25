@@ -105,8 +105,10 @@ open -> passed -> closed
 open/blocked -> accepted_risk -> closed
 ```
 
-- `passed` must reference Evidence/Review bound to the frozen input and meeting
-  the Gate's configured requirements.
+- `passed` must reference support bound to the frozen input. At least one
+  current Evidence record must satisfy the Gate's environment, artifact, claim
+  and frozen-input dimensions together; a Review may add an independent
+  conclusion but cannot replace those Evidence dimensions by itself.
 - `closed` must additionally reference a separate closure Decision by the close
   authority; the status field cannot prove its own validity.
 - `accepted_risk` must reference a current Risk Decision/Authorization with
@@ -115,7 +117,10 @@ open/blocked -> accepted_risk -> closed
   A project Profile may permit it only through an explicit policy owned by the
   corresponding Product/Release authority.
 - Substitution defaults to `none`. Any environment, artifact or evidence-grade
-  substitution must have a pre-existing authority reference in the Gate.
+  substitution must have a pre-existing active Authorization whose action,
+  target, issuer and frozen input match the Gate. The referenced Profile policy
+  owner must match the Gate owner; risk-policy owner must match the Gate's risk
+  acceptance authority.
 - Expired Evidence makes the Gate structurally unsatisfied. The validator
   reports that fact but never reopens or edits the Gate.
 
