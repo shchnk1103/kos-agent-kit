@@ -64,20 +64,14 @@ if [[ -f "$h01_run" || -f "$h01_manifest" ]]; then
     status=1
   fi
 
-  for h01_path in "$h01_run" "$h01_manifest"; do
-    if [[ -f "$h01_path" ]] && rg -n '\{\{REQUIRED\}\}|(^|[^[:alpha:]])(TODO|UNKNOWN|TBD)([^[:alpha:]]|$)' "$h01_path" >/dev/null; then
-      echo "FAIL  H-01 contract still contains an unresolved placeholder: $h01_path" >&2
-      status=1
-    fi
-  done
-
   required_h01_run_markers=(
     "## Authority And Budget"
     "| Round consumption rule |"
     "| Round extension authority / authorization ref |"
     "## Immutable Run Manifest Reference"
     "| Manifest pointer |"
-    "| Manifest ID / version |"
+    "| Manifest ID |"
+    "| Manifest version |"
     "| Canonical digest |"
     "## Command Side-effect And Authorization Ledger"
     "## State Machine"
@@ -108,6 +102,7 @@ if [[ -f "$h01_run" || -f "$h01_manifest" ]]; then
       '"manifestId"'
       '"canonicalDigest"'
       '"digestScope"'
+      '"canonicalization"'
       '"payloads"'
     )
     for marker in "${required_h01_manifest_markers[@]}"; do
@@ -118,6 +113,7 @@ if [[ -f "$h01_run" || -f "$h01_manifest" ]]; then
     done
 
     if [[ -f "$h01_run" ]] && ! python3 - "$h01_run" "$h01_manifest" <<'PY'
+import hashlib
 import json
 import re
 import sys
@@ -136,47 +132,60 @@ def json_block(path: Path, heading: str) -> dict:
     return value
 
 
+UNRESOLVED = re.compile(r"\{\{REQUIRED\}\}|\b(?:TODO|UNKNOWN|TBD)\b")
+
+
+def require_scalar(value, label: str) -> str:
+    if not isinstance(value, str) or not value.strip() or UNRESOLVED.search(value):
+        raise ValueError(f"{label} must be resolved non-empty text")
+    return value.strip()
+
+
 def require_text(mapping: dict, keys, label: str) -> None:
     for key in keys:
-        value = mapping.get(key)
-        if not isinstance(value, str) or not value.strip():
-            raise ValueError(f"{label}.{key} must be non-empty text")
+        require_scalar(mapping.get(key), f"{label}.{key}")
 
 
-def require_table_value(text: str, label: str) -> None:
+def require_table_value(text: str, label: str) -> str:
     pattern = rf"^\|\s*{re.escape(label)}\s*\|\s*(.*?)\s*\|$"
     matches = re.findall(pattern, text, flags=re.MULTILINE)
-    if len(matches) != 1 or not matches[0].strip():
-        raise ValueError(f"run contract requires one non-empty table value for {label}")
+    if len(matches) != 1:
+        raise ValueError(f"run contract requires exactly one table value for {label}")
+    return require_scalar(matches[0], f"run table {label}")
 
 
-def require_labeled_value(text: str, label: str, prefix: str = "- ") -> None:
+def require_labeled_value(text: str, label: str, prefix: str = "- ") -> str:
     pattern = rf"^{re.escape(prefix)}{re.escape(label)}:\s*(.*?)\s*$"
     matches = re.findall(pattern, text, flags=re.MULTILINE)
-    if len(matches) != 1 or not matches[0].strip():
-        raise ValueError(f"run contract requires one non-empty value for {label}")
+    if len(matches) != 1:
+        raise ValueError(f"run contract requires exactly one value for {label}")
+    return require_scalar(matches[0], f"run field {label}")
 
 
 run_path = Path(sys.argv[1])
 run_text = run_path.read_text(encoding="utf-8")
+table_values = {}
 for field in (
     "Run ID", "Assignment / Product Decision", "Human Dependency",
     "Human round budget", "Current round", "Round consumption rule",
     "Round extension authority / authorization ref", "Stop / Hold owner",
-    "Manifest pointer", "Manifest ID / version", "Canonical digest", "Frozen at",
+    "Manifest pointer", "Manifest ID", "Manifest version", "Canonical digest", "Frozen at",
     "Supersedes manifest / run", "Minimum collection scope",
     "Redaction before persistence", "Storage location / access roles",
     "Retention deadline", "Deletion owner / deletion proof",
     "Test-environment cleanup boundary",
 ):
-    require_table_value(run_text, field)
+    table_values[field] = require_table_value(run_text, field)
+labeled_values = {}
 for field in (
     "Allowed transitions", "Invalidation conditions", "Cleanup contract",
     "Failure handoff / reauthorization rule", "Evidence grade",
     "Result / non-claims", "Remaining decision",
 ):
-    require_labeled_value(run_text, field)
-require_labeled_value(run_text, "Reviewer / date / conclusion", prefix="")
+    labeled_values[field] = require_labeled_value(run_text, field)
+labeled_values["Reviewer / date / conclusion"] = require_labeled_value(
+    run_text, "Reviewer / date / conclusion", prefix=""
+)
 
 ledger_section = re.search(
     r"## Command Side-effect And Authorization Ledger\s*(.*?)(?=\n## )",
@@ -190,8 +199,10 @@ if not ledger_rows:
     raise ValueError("run contract requires at least one atomic command ledger row")
 for row in ledger_rows:
     cells = [cell.strip() for cell in row.split("|")]
-    if len(cells) != 5 or any(not cell for cell in cells):
+    if len(cells) != 5:
         raise ValueError("each command ledger row requires operation, side effects, state, authorization and invalidation")
+    for index, cell in enumerate(cells):
+        require_scalar(cell, f"command ledger cell {index + 1}")
 
 run = json_block(run_path, "## Structured Receipt")
 required_run = {
@@ -217,6 +228,8 @@ if isinstance(run["humanRoundsUsed"], bool) or not isinstance(run["humanRoundsUs
     raise ValueError("run receipt humanRoundsUsed must be a non-negative integer")
 if not isinstance(run["invalidatedSteps"], list):
     raise ValueError("run receipt invalidatedSteps must be a list")
+for index, step in enumerate(run["invalidatedSteps"]):
+    require_scalar(step, f"run.invalidatedSteps[{index}]")
 if not isinstance(run["rawArtifactPointers"], list) or not run["rawArtifactPointers"]:
     raise ValueError("run receipt rawArtifactPointers must be a non-empty list")
 for pointer in run["rawArtifactPointers"]:
@@ -224,24 +237,40 @@ for pointer in run["rawArtifactPointers"]:
         raise ValueError("each raw artifact pointer requires role, pointer and digest")
     require_text(pointer, {"role", "pointer", "digest"}, "rawArtifactPointer")
 
+run_states = {
+    "preflight", "frozen", "readiness-reviewed", "human-active", "held",
+    "invalidated", "cleanup", "cleanup-failed", "successful-handoff", "failed-handoff",
+}
+if run["runState"] not in run_states:
+    raise ValueError("run receipt runState is not a standard H-01 state")
+
 manifest = json_block(Path(sys.argv[2]), "## Frozen Manifest")
 required_manifest = {
     "schemaVersion", "manifestId", "manifestVersion", "canonicalDigest",
-    "digestScope", "frozenAt", "supersedes", "payloads",
+    "digestScope", "canonicalization", "frozenAt", "supersedes", "payloads",
 }
 if missing := required_manifest - manifest.keys():
     raise ValueError(f"manifest missing keys: {sorted(missing)}")
-require_text(manifest, {"manifestId", "manifestVersion", "digestScope", "frozenAt"}, "manifest")
+require_text(manifest, {"manifestId", "manifestVersion", "canonicalization", "frozenAt"}, "manifest")
 if manifest["schemaVersion"] != 1 or isinstance(manifest["schemaVersion"], bool):
     raise ValueError("manifest schemaVersion must be integer 1")
 if manifest["supersedes"] is not None and (
     not isinstance(manifest["supersedes"], str) or not manifest["supersedes"].strip()
 ):
     raise ValueError("manifest supersedes must be null or non-empty text")
+if manifest["supersedes"] is not None:
+    require_scalar(manifest["supersedes"], "manifest.supersedes")
 digest = manifest["canonicalDigest"]
 if not isinstance(digest, dict) or not {"algorithm", "value"} <= digest.keys():
     raise ValueError("manifest canonicalDigest requires algorithm and value")
 require_text(digest, {"algorithm", "value"}, "manifest.canonicalDigest")
+expected_scope = ["manifestId", "manifestVersion", "frozenAt", "supersedes", "payloads"]
+if manifest["digestScope"] != expected_scope:
+    raise ValueError("manifest digestScope must use the canonical H-01 v1 field order")
+if manifest["canonicalization"] != "utf8-json-sort-keys-compact-v1":
+    raise ValueError("manifest canonicalization must be utf8-json-sort-keys-compact-v1")
+if digest["algorithm"] != "sha256":
+    raise ValueError("manifest canonicalDigest algorithm must be sha256")
 payloads = manifest["payloads"]
 if not isinstance(payloads, list) or not payloads:
     raise ValueError("manifest payloads must be a non-empty list")
@@ -253,6 +282,69 @@ for payload in payloads:
     size = payload["sizeBytes"]
     if isinstance(size, bool) or not isinstance(size, int) or size < 0:
         raise ValueError("manifest payload sizeBytes must be a non-negative integer")
+
+canonical_object = {key: manifest[key] for key in expected_scope}
+canonical_bytes = json.dumps(
+    canonical_object, ensure_ascii=False, sort_keys=True, separators=(",", ":")
+).encode("utf-8")
+computed_digest = hashlib.sha256(canonical_bytes).hexdigest()
+if digest["value"] != computed_digest:
+    raise ValueError("manifest canonicalDigest does not match the canonical payload")
+
+manifest_pointer = "docs/HUMAN_OPERATED_EVIDENCE_MANIFEST.md"
+manifest_digest = f"sha256:{computed_digest}"
+expected_bindings = {
+    "Run ID": run["runId"],
+    "Manifest pointer": manifest_pointer,
+    "Manifest ID": manifest["manifestId"],
+    "Manifest version": manifest["manifestVersion"],
+    "Canonical digest": manifest_digest,
+    "Frozen at": manifest["frozenAt"],
+    "Supersedes manifest / run": "None" if manifest["supersedes"] is None else manifest["supersedes"],
+}
+for field, expected in expected_bindings.items():
+    if table_values[field] != expected:
+        raise ValueError(f"run table {field} does not match its canonical source")
+if run["frozenManifestPointer"] != manifest_pointer:
+    raise ValueError("run receipt frozenManifestPointer does not identify the colocated manifest")
+if run["expectedManifestId"] != manifest["manifestId"]:
+    raise ValueError("run receipt expectedManifestId does not match the frozen manifest")
+if run["expectedManifestDigest"] != manifest_digest:
+    raise ValueError("run receipt expectedManifestDigest does not match the frozen manifest")
+if labeled_values["Evidence grade"] != run["evidenceGrade"]:
+    raise ValueError("handoff Evidence grade does not match the receipt")
+
+try:
+    round_budget = int(table_values["Human round budget"])
+    current_round = int(table_values["Current round"])
+except ValueError as error:
+    raise ValueError("human round budget and current round must be integers") from error
+if round_budget < 0 or current_round < 0 or current_round > round_budget:
+    raise ValueError("human round accounting is outside the declared budget")
+if current_round != run["humanRoundsUsed"]:
+    raise ValueError("Current round does not match receipt humanRoundsUsed")
+
+observed_matches = (
+    run["observedManifestId"] == run["expectedManifestId"]
+    and run["observedManifestDigest"] == run["expectedManifestDigest"]
+)
+if run["manifestMatch"] != observed_matches:
+    raise ValueError("manifestMatch contradicts the expected and observed manifest identity")
+
+success_invariants = (
+    run["manifestMatch"]
+    and run["preflightPassed"]
+    and run["cleanupPassed"]
+    and not run["invalidatedSteps"]
+)
+if run["runState"] == "successful-handoff" and not success_invariants:
+    raise ValueError("successful-handoff requires all success invariants")
+if run["runState"] == "invalidated" and not run["invalidatedSteps"]:
+    raise ValueError("invalidated state requires at least one invalidated step")
+if run["runState"] == "failed-handoff" and success_invariants:
+    raise ValueError("failed-handoff contradicts all-success invariants")
+if run["runState"] == "cleanup-failed" and run["cleanupPassed"]:
+    raise ValueError("cleanup-failed contradicts cleanupPassed")
 PY
     then
       echo "FAIL  H-01 JSON structure is invalid" >&2

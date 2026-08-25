@@ -19,6 +19,118 @@ prepare_project() {
     'notification_mode: manual' > "$root/.kos/project.yaml"
 }
 
+prepare_valid_h01() {
+  local root=$1
+  local run_path="$root/docs/HUMAN_OPERATED_EVIDENCE_RUN.md"
+  local manifest_path="$root/docs/HUMAN_OPERATED_EVIDENCE_MANIFEST.md"
+  sed -e 's/{{REQUIRED}}/FILLED/g' \
+    "$repository_root/templates/docs/HUMAN_OPERATED_EVIDENCE_RUN.md" > "$run_path"
+  sed -e 's/{{REQUIRED}}/FILLED/g' \
+    "$repository_root/templates/docs/HUMAN_OPERATED_EVIDENCE_MANIFEST.md" > "$manifest_path"
+
+  python3 - "$run_path" "$manifest_path" <<'PY'
+import hashlib
+import json
+import re
+import sys
+from pathlib import Path
+
+
+def read_block(path: Path, heading: str):
+    text = path.read_text(encoding="utf-8")
+    pattern = rf"({re.escape(heading)}\s*```json\s*)(.*?)(\s*```)"
+    match = re.search(pattern, text, flags=re.DOTALL)
+    if match is None:
+        raise RuntimeError(f"missing JSON block after {heading}")
+    return text, json.loads(match.group(2))
+
+
+def write_block(path: Path, text: str, heading: str, value: dict) -> None:
+    pattern = rf"({re.escape(heading)}\s*```json\s*)(.*?)(\s*```)"
+    replacement = rf"\g<1>{json.dumps(value, ensure_ascii=False, indent=2)}\g<3>"
+    path.write_text(re.sub(pattern, replacement, text, count=1, flags=re.DOTALL), encoding="utf-8")
+
+
+def replace_table(text: str, label: str, value: str) -> str:
+    pattern = rf"^\|\s*{re.escape(label)}\s*\|.*?\|$"
+    replacement = f"| {label} | {value} |"
+    updated, count = re.subn(pattern, replacement, text, count=1, flags=re.MULTILINE)
+    if count != 1:
+        raise RuntimeError(f"missing table row {label}")
+    return updated
+
+
+run_path = Path(sys.argv[1])
+manifest_path = Path(sys.argv[2])
+manifest_text, manifest = read_block(manifest_path, "## Frozen Manifest")
+manifest.update({
+    "manifestId": "MANIFEST-1",
+    "manifestVersion": "1",
+    "frozenAt": "2026-08-25T12:00:00+08:00",
+})
+manifest["payloads"] = [{
+    "role": "runtime",
+    "identity": "PAYLOAD-1",
+    "digest": "sha256:payload",
+    "sizeBytes": 1,
+    "environment": "ENV-1",
+}]
+scope = manifest["digestScope"]
+canonical = {key: manifest[key] for key in scope}
+encoded = json.dumps(canonical, ensure_ascii=False, sort_keys=True, separators=(",", ":")).encode("utf-8")
+digest_value = hashlib.sha256(encoded).hexdigest()
+manifest["canonicalDigest"] = {"algorithm": "sha256", "value": digest_value}
+write_block(manifest_path, manifest_text, "## Frozen Manifest", manifest)
+
+manifest_pointer = "docs/HUMAN_OPERATED_EVIDENCE_MANIFEST.md"
+manifest_digest = f"sha256:{digest_value}"
+run_text, run = read_block(run_path, "## Structured Receipt")
+run.update({
+    "runId": "RUN-1",
+    "runState": "preflight",
+    "expectedManifestId": manifest["manifestId"],
+    "frozenManifestPointer": manifest_pointer,
+    "expectedManifestDigest": manifest_digest,
+    "observedManifestId": manifest["manifestId"],
+    "observedSnapshotPointer": "artifacts/observed-manifest.json",
+    "observedManifestDigest": manifest_digest,
+    "observedAt": "2026-08-25T12:01:00+08:00",
+    "manifestMatch": True,
+    "evidenceGrade": "Executor-recorded",
+})
+write_block(run_path, run_text, "## Structured Receipt", run)
+run_text = run_path.read_text(encoding="utf-8")
+for label, value in {
+    "Run ID": run["runId"],
+    "Manifest pointer": manifest_pointer,
+    "Manifest ID": manifest["manifestId"],
+    "Manifest version": manifest["manifestVersion"],
+    "Canonical digest": manifest_digest,
+    "Frozen at": manifest["frozenAt"],
+    "Supersedes manifest / run": "None",
+}.items():
+    run_text = replace_table(run_text, label, value)
+run_text = re.sub(r"^- Evidence grade:.*$", "- Evidence grade: Executor-recorded", run_text, count=1, flags=re.MULTILINE)
+run_path.write_text(run_text, encoding="utf-8")
+PY
+}
+
+replace_literal() {
+  local path=$1
+  local old=$2
+  local new=$3
+  python3 - "$path" "$old" "$new" <<'PY'
+import sys
+from pathlib import Path
+
+path = Path(sys.argv[1])
+text = path.read_text(encoding="utf-8")
+if sys.argv[2] not in text:
+    raise SystemExit(f"missing attack target: {sys.argv[2]}")
+path.write_text(text.replace(sys.argv[2], sys.argv[3], 1), encoding="utf-8")
+PY
+}
+
 negative_root="$fixture_root/negative"
 prepare_project "$negative_root"
 cp "$repository_root/templates/docs/HUMAN_OPERATED_EVIDENCE_RUN.md" \
@@ -32,23 +144,14 @@ fi
 
 positive_root="$fixture_root/positive"
 prepare_project "$positive_root"
-sed -e 's/{{REQUIRED}}/FILLED/g' \
-  "$repository_root/templates/docs/HUMAN_OPERATED_EVIDENCE_RUN.md" \
-  > "$positive_root/docs/HUMAN_OPERATED_EVIDENCE_RUN.md"
-sed -e 's/{{REQUIRED}}/FILLED/g' \
-  "$repository_root/templates/docs/HUMAN_OPERATED_EVIDENCE_MANIFEST.md" \
-  > "$positive_root/docs/HUMAN_OPERATED_EVIDENCE_MANIFEST.md"
+prepare_valid_h01 "$positive_root"
 bash "$repository_root/scripts/validate-kos.sh" "$positive_root" >/dev/null
 
 malformed_root="$fixture_root/malformed"
 prepare_project "$malformed_root"
-sed -e 's/{{REQUIRED}}/FILLED/g' \
-  -e 's/"schemaVersion": 1,/"schemaVersion": 1,,/' \
-  "$repository_root/templates/docs/HUMAN_OPERATED_EVIDENCE_RUN.md" \
-  > "$malformed_root/docs/HUMAN_OPERATED_EVIDENCE_RUN.md"
-sed -e 's/{{REQUIRED}}/FILLED/g' \
-  "$repository_root/templates/docs/HUMAN_OPERATED_EVIDENCE_MANIFEST.md" \
-  > "$malformed_root/docs/HUMAN_OPERATED_EVIDENCE_MANIFEST.md"
+prepare_valid_h01 "$malformed_root"
+replace_literal "$malformed_root/docs/HUMAN_OPERATED_EVIDENCE_RUN.md" \
+  '"schemaVersion": 1,' '"schemaVersion": 1,,'
 if bash "$repository_root/scripts/validate-kos.sh" "$malformed_root" >/dev/null 2>&1; then
   echo "FAIL  malformed H-01 receipt JSON produced a false-green" >&2
   exit 1
@@ -69,15 +172,92 @@ fi
 
 empty_root="$fixture_root/empty"
 prepare_project "$empty_root"
-sed -e 's/{{REQUIRED}}/FILLED/g' \
-  -e 's/"runId": "FILLED"/"runId": ""/' \
-  "$repository_root/templates/docs/HUMAN_OPERATED_EVIDENCE_RUN.md" \
-  > "$empty_root/docs/HUMAN_OPERATED_EVIDENCE_RUN.md"
-sed -e 's/{{REQUIRED}}/FILLED/g' \
-  "$repository_root/templates/docs/HUMAN_OPERATED_EVIDENCE_MANIFEST.md" \
-  > "$empty_root/docs/HUMAN_OPERATED_EVIDENCE_MANIFEST.md"
+prepare_valid_h01 "$empty_root"
+replace_literal "$empty_root/docs/HUMAN_OPERATED_EVIDENCE_RUN.md" \
+  '"runId": "RUN-1"' '"runId": ""'
 if bash "$repository_root/scripts/validate-kos.sh" "$empty_root" >/dev/null 2>&1; then
   echo "FAIL  empty required H-01 value produced a false-green" >&2
+  exit 1
+fi
+
+mismatched_id_root="$fixture_root/mismatched-id"
+prepare_project "$mismatched_id_root"
+prepare_valid_h01 "$mismatched_id_root"
+replace_literal "$mismatched_id_root/docs/HUMAN_OPERATED_EVIDENCE_RUN.md" \
+  '"expectedManifestId": "MANIFEST-1"' '"expectedManifestId": "OTHER-MANIFEST"'
+if bash "$repository_root/scripts/validate-kos.sh" "$mismatched_id_root" >/dev/null 2>&1; then
+  echo "FAIL  mismatched manifest ID produced a false-green" >&2
+  exit 1
+fi
+
+mismatched_digest_root="$fixture_root/mismatched-digest"
+prepare_project "$mismatched_digest_root"
+prepare_valid_h01 "$mismatched_digest_root"
+replace_literal "$mismatched_digest_root/docs/HUMAN_OPERATED_EVIDENCE_RUN.md" \
+  '"expectedManifestDigest": "sha256:' '"expectedManifestDigest": "sha256:deadbeef'
+if bash "$repository_root/scripts/validate-kos.sh" "$mismatched_digest_root" >/dev/null 2>&1; then
+  echo "FAIL  mismatched manifest digest produced a false-green" >&2
+  exit 1
+fi
+
+mismatched_pointer_root="$fixture_root/mismatched-pointer"
+prepare_project "$mismatched_pointer_root"
+prepare_valid_h01 "$mismatched_pointer_root"
+replace_literal "$mismatched_pointer_root/docs/HUMAN_OPERATED_EVIDENCE_RUN.md" \
+  '"frozenManifestPointer": "docs/HUMAN_OPERATED_EVIDENCE_MANIFEST.md"' \
+  '"frozenManifestPointer": "docs/OTHER_MANIFEST.md"'
+if bash "$repository_root/scripts/validate-kos.sh" "$mismatched_pointer_root" >/dev/null 2>&1; then
+  echo "FAIL  mismatched manifest pointer produced a false-green" >&2
+  exit 1
+fi
+
+mismatched_table_manifest_root="$fixture_root/mismatched-table-manifest"
+prepare_project "$mismatched_table_manifest_root"
+prepare_valid_h01 "$mismatched_table_manifest_root"
+replace_literal "$mismatched_table_manifest_root/docs/HUMAN_OPERATED_EVIDENCE_RUN.md" \
+  '| Manifest ID | MANIFEST-1 |' '| Manifest ID | OTHER-MANIFEST |'
+if bash "$repository_root/scripts/validate-kos.sh" "$mismatched_table_manifest_root" >/dev/null 2>&1; then
+  echo "FAIL  mismatched table manifest ID produced a false-green" >&2
+  exit 1
+fi
+
+mismatched_run_root="$fixture_root/mismatched-run"
+prepare_project "$mismatched_run_root"
+prepare_valid_h01 "$mismatched_run_root"
+replace_literal "$mismatched_run_root/docs/HUMAN_OPERATED_EVIDENCE_RUN.md" \
+  '| Run ID | RUN-1 |' '| Run ID | RUN-TABLE |'
+if bash "$repository_root/scripts/validate-kos.sh" "$mismatched_run_root" >/dev/null 2>&1; then
+  echo "FAIL  mismatched run ID produced a false-green" >&2
+  exit 1
+fi
+
+tampered_payload_root="$fixture_root/tampered-payload"
+prepare_project "$tampered_payload_root"
+prepare_valid_h01 "$tampered_payload_root"
+replace_literal "$tampered_payload_root/docs/HUMAN_OPERATED_EVIDENCE_MANIFEST.md" \
+  '"identity": "PAYLOAD-1"' '"identity": "TAMPERED-PAYLOAD"'
+if bash "$repository_root/scripts/validate-kos.sh" "$tampered_payload_root" >/dev/null 2>&1; then
+  echo "FAIL  payload tampering without a new digest produced a false-green" >&2
+  exit 1
+fi
+
+contradictory_success_root="$fixture_root/contradictory-success"
+prepare_project "$contradictory_success_root"
+prepare_valid_h01 "$contradictory_success_root"
+replace_literal "$contradictory_success_root/docs/HUMAN_OPERATED_EVIDENCE_RUN.md" \
+  '"runState": "preflight"' '"runState": "successful-handoff"'
+if bash "$repository_root/scripts/validate-kos.sh" "$contradictory_success_root" >/dev/null 2>&1; then
+  echo "FAIL  contradictory successful-handoff produced a false-green" >&2
+  exit 1
+fi
+
+contradictory_match_root="$fixture_root/contradictory-match"
+prepare_project "$contradictory_match_root"
+prepare_valid_h01 "$contradictory_match_root"
+replace_literal "$contradictory_match_root/docs/HUMAN_OPERATED_EVIDENCE_RUN.md" \
+  '"manifestMatch": true' '"manifestMatch": false'
+if bash "$repository_root/scripts/validate-kos.sh" "$contradictory_match_root" >/dev/null 2>&1; then
+  echo "FAIL  contradictory manifestMatch produced a false-green" >&2
   exit 1
 fi
 
@@ -105,4 +285,4 @@ legacy_root="$fixture_root/legacy"
 prepare_project "$legacy_root"
 bash "$repository_root/scripts/validate-kos.sh" "$legacy_root" >/dev/null
 
-echo "PASS  H-01 placeholders, positive, malformed JSON, TBD, empty, missing pair and optional-absence fixtures"
+echo "PASS  H-01 structure, cross-binding, digest, state invariants and optional-absence fixtures"

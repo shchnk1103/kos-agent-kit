@@ -10,8 +10,8 @@
 | Run ID | {{REQUIRED}} |
 | Assignment / Product Decision | {{REQUIRED}} |
 | Human Dependency | {{REQUIRED}} |
-| Human round budget | `1` |
-| Current round | `0` |
+| Human round budget | 1 |
+| Current round | 0 |
 | Round consumption rule | One bounded human instruction consumes one round when execution starts, regardless of outcome |
 | Round extension authority / authorization ref | Not issued |
 | Stop / Hold owner | {{REQUIRED}} |
@@ -25,13 +25,15 @@
 | Field | Value |
 |---|---|
 | Manifest pointer | {{REQUIRED}} |
-| Manifest ID / version | {{REQUIRED}} |
+| Manifest ID | {{REQUIRED}} |
+| Manifest version | {{REQUIRED}} |
 | Canonical digest | {{REQUIRED}} algorithm:digest |
 | Frozen at | {{REQUIRED}} ISO-8601 |
 | Supersedes manifest / run | None |
 
 manifest 是独立冻结对象；本运行记录只引用它。冻结后任何字段变化必须创建新 run，或显式 supersede
-旧 manifest，不能在追加 receipt 时原地改写。
+旧 manifest，不能在追加 receipt 时原地改写。以上表格是由冻结 manifest 和 receipt 派生的非权威
+mirror；任何不一致都必须由校验器 fail closed。
 
 ## Command Side-effect And Authorization Ledger
 

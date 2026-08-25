@@ -59,6 +59,11 @@ Decision 中覆盖该目标和副作用的有效授权。Dry run 必须证明正
 一边改写 manifest。冻结后任何 `build` 或 `install` 默认禁止；如确有必要，必须作废当前 run，创建
 新 run 或显式 supersede 原 manifest，并重新取得超出原预算的人工授权。
 
+H-01 v1 manifest 使用 `utf8-json-sort-keys-compact-v1`：只选取 `manifestId`、`manifestVersion`、
+`frozenAt`、`supersedes` 与 `payloads`，以 UTF-8 JSON、字典序键和无额外空格分隔符序列化，再计算
+SHA-256。run 表格和 receipt 的 pointer、ID、version 与 digest 都是该独立对象的派生 mirror；校验器
+必须重算摘要并对不一致 fail closed。
+
 ### 3. Evidence readiness review
 
 由 Assignment 指定的 reviewer 在人工开始前检查一页 readiness：manifest、状态机、命令 allowlist、
@@ -79,9 +84,10 @@ Reviewer 独立复核相应证据时，才能使用该等级。
 
 ### 6. Cleanup and handoff
 
-按固定身份和单独授权清理，并输出零残留或明确失败。成功交接只允许发生在清理通过且本轮未作废时；
-作废、Hold 或 cleanup failure 必须进入失败交接，且 H-01 Gate 保持未满足。交接必须同时包含结构化
-receipt、原始 artifact 摘要、Evidence grade、作废项和仍需人类决定的事项。
+按固定身份和单独授权清理，并输出零残留或明确失败。成功交接只允许发生在 preflight 通过、预期与
+观测 manifest 一致、清理通过且本轮没有作废步骤时；作废、Hold 或 cleanup failure 必须进入失败交接，
+且 H-01 Gate 保持未满足。交接必须同时包含结构化 receipt、原始 artifact 摘要、Evidence grade、
+作废项和仍需人类决定的事项。
 
 ## 标准状态机
 
