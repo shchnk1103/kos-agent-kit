@@ -7,7 +7,7 @@ Policy version: 1.0.0
 | Field | Value |
 |---|---|
 | Lifecycle | Active |
-| Current Phase | Second Quality Fail recorded on b86c8b1; composition and authority hardening locally green at 33/33 |
+| Current Phase | Re-review of 973d33e found M-03 fix-binding/depth gaps; third remediation locally green at 38/38 |
 | Material non-claims | No KOS 2.0 rewrite; no adopting-project migration; no automatic authority or Gate closure; no merge/release |
 | Next handoff / decision | Freeze a remediation commit and request independent Quality re-review |
 | Residuals | Freeze second remediation and independently re-review `Q-KOS22-P0-02` composition paths and P1 authority bindings |
@@ -109,5 +109,12 @@ Policy version: 1.0.0
   green. Second bounded remediation adds aggregate Evidence satisfaction,
   contradiction checks, non-empty terminal Gate inputs, typed Profile failure,
   future-time rejection, semantic substitution/finding/debt/supersession
-  bindings and record-type Schema conditions. Executor suite is 33/33 green;
-  independent exact-commit re-review is still required.
+  bindings and record-type Schema conditions. Executor suite reached 33/33
+  before re-review.
+- `2026-08-25`: re-review of `973d33e` found that duplicate finding IDs and an
+  arbitrary `fix_commit` could still support a Gate, plus unbounded Profile
+  extension depth. The bounded fix requires unique IDs, binds `fix_commit` to a
+  Review commit frozen input and applies Profile depth limits. Executor suite is
+  38/38 green after independent re-review references, iterative depth handling,
+  Assignment-declared authorization actions and supersession-cycle checks; a
+  new frozen-commit re-review is required.

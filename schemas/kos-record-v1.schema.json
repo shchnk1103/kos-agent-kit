@@ -29,11 +29,12 @@
     "title": {"type": "string", "minLength": 1},
     "lifecycle": {"type": "string"},
     "status": {"type": "string"},
-    "current_phase": {"type": "string"},
+    "current_phase": {"type": "string", "minLength": 1},
     "updated_at": {"type": "string", "format": "date-time"},
     "revalidation_triggers": {"type": "array", "items": {"type": "string", "minLength": 1}},
     "parent_refs": {"type": "array", "items": {"type": "string"}},
     "authorization_refs": {"type": "array", "items": {"type": "string"}},
+    "authorization_action": {"type": "string", "minLength": 1},
     "responsibilities": {"$ref": "#/$defs/responsibilities"},
     "gate": {"$ref": "#/$defs/gate"},
     "evidence": {"$ref": "#/$defs/evidence"},
@@ -47,7 +48,7 @@
     {
       "if": {"properties": {"record_type": {"const": "assignment"}}, "required": ["record_type"]},
       "then": {
-        "required": ["lifecycle", "current_phase", "responsibilities", "authorization_refs"],
+        "required": ["lifecycle", "current_phase", "responsibilities", "authorization_refs", "authorization_action"],
         "properties": {
           "lifecycle": {"$ref": "#/$defs/assignment_lifecycle"},
           "authorization_refs": {"type": "array", "minItems": 1, "items": {"type": "string", "minLength": 1}}
@@ -184,7 +185,7 @@
         "decision_source": {"type": "string", "minLength": 1},
         "issued_at": {"type": "string", "format": "date-time"},
         "expires_at": {"type": ["string", "null"], "format": "date-time"},
-        "supersedes_ref": {"type": ["string", "null"]},
+        "supersedes_ref": {"type": ["string", "null"], "minLength": 1},
         "consumption_state": {"enum": ["unconsumed", "consumed", "not_applicable"]}
       }
     },
@@ -199,9 +200,27 @@
         "disposition": {"type": "string", "minLength": 1},
         "evidence_ref": {"type": "string", "minLength": 1},
         "fix_commit": {"type": "string", "minLength": 1},
+        "rereview_ref": {"type": "string", "minLength": 1},
         "rereview_status": {"type": "string"},
         "risk_decision_ref": {"type": "string", "minLength": 1}
-      }
+      },
+      "allOf": [
+        {
+          "if": {"properties": {"disposition": {"const": "fix"}}, "required": ["disposition"]},
+          "then": {
+            "required": ["fix_commit", "rereview_ref", "rereview_status"],
+            "properties": {"rereview_status": {"const": "closed"}}
+          }
+        },
+        {
+          "if": {"properties": {"disposition": {"const": "accept"}}, "required": ["disposition"]},
+          "then": {"required": ["risk_decision_ref"]}
+        },
+        {
+          "if": {"properties": {"disposition": {"pattern": "^tech_debt:"}}, "required": ["disposition"]},
+          "then": {"properties": {"disposition": {"pattern": "^tech_debt:[A-Z][A-Z0-9_.-]+$"}}}
+        }
+      ]
     },
     "review": {
       "type": "object",

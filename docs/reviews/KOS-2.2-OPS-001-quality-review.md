@@ -71,3 +71,18 @@ remain open.
 
 The Executor is performing a second bounded remediation. Only a later exact-
 commit independent re-review may change this Fail verdict.
+
+## Independent re-review of `973d33e`
+
+**Verdict: Fail.** All attacks from the `b86c8b1` review were correctly rejected,
+but a new M-03 composition attack remained: duplicate P1 `fix` findings could
+claim an arbitrary unreviewed `fix_commit` with only a self-asserted
+`rereview_status=closed`, then support a closed Gate. Deep Profile/record
+extensions could also bypass the configured depth limit or trigger recursive
+failure after a diagnostic.
+
+The bounded follow-up requires unique finding IDs, makes `fix` resolve a
+separate pass Review over the same Assignment and fix commit, uses iterative
+UNKNOWN traversal, applies depth limits to the Profile, and checks Authorization
+supersession cycles. The `973d33e` Fail remains historical authority until the
+next exact commit is independently reviewed.

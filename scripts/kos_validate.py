@@ -45,6 +45,7 @@ ENVELOPE_KEYS = {
     "revalidation_triggers",
     "parent_refs",
     "authorization_refs",
+    "authorization_action",
     "responsibilities",
     "gate",
     "evidence",
@@ -131,7 +132,7 @@ REVIEW_KEYS = {
 }
 FINDING_KEYS = {
     "id", "severity", "owner", "disposition", "evidence_ref",
-    "fix_commit", "rereview_status", "risk_decision_ref",
+    "fix_commit", "rereview_ref", "rereview_status", "risk_decision_ref",
 }
 DECISION_KEYS = {"authority_role", "decision_source", "scope", "outcome", "expires_at"}
 PROVENANCE = {"executor_recorded", "quality_reverified", "device_attested"}
@@ -313,6 +314,11 @@ class Validator:
             value = limits.get(key)
             if isinstance(value, bool) or not isinstance(value, int) or not minimum <= value <= maximum:
                 self.add("KOS2023", path, f"{key} 必须位于 {minimum}...{maximum}", structural=True)
+        max_profile_depth = limits.get("max_json_depth")
+        if isinstance(max_profile_depth, int) and not isinstance(max_profile_depth, bool):
+            profile_depth = self._json_depth(self.profile)
+            if profile_depth > max_profile_depth:
+                self.add("KOS2024", path, f"Profile JSON depth {profile_depth} 超过上限 {max_profile_depth}", structural=True)
         self.claim_ids = self._validate_registry("claims", {"id", "description", "owner"}, "KOS2030")
         self.environment_ids = self._validate_registry("environments", {"id", "class", "description"}, "KOS2040")
         for environment in self.profile.get("environments", []):
@@ -593,6 +599,8 @@ class Validator:
             self.add("KOS2231", path, "Assignment 使用 lifecycle，不得使用 status")
         if not isinstance(envelope.get("current_phase"), str) or not envelope["current_phase"].strip():
             self.add("KOS2232", path, "Assignment current_phase 不得为空")
+        if not self._is_nonempty_string(envelope.get("authorization_action")):
+            self.add("KOS2239", path, "Assignment authorization_action 不得为空")
         responsibilities = envelope.get("responsibilities")
         if not self._required_object(responsibilities, RESPONSIBILITIES, path, "KOS2233"):
             return
@@ -837,6 +845,7 @@ class Validator:
         if not isinstance(findings, list):
             self.add("KOS2302", path, "findings 必须为 array")
             return
+        finding_ids: set[str] = set()
         for index, finding in enumerate(findings):
             finding_path = f"{path}#finding[{index}]"
             required_finding = {"id", "severity", "owner", "disposition", "evidence_ref"}
@@ -848,13 +857,24 @@ class Validator:
                     self.add("KOS2303", finding_path, f"finding.{field} 必须为非空 string")
             if not isinstance(finding.get("id"), str) or not RECORD_ID.fullmatch(finding["id"]):
                 self.add("KOS2303", finding_path, "finding id 格式无效")
+            elif finding["id"] in finding_ids:
+                self.add("KOS2313", finding_path, f"同一 Review 内 finding id 重复: {finding['id']}")
+            else:
+                finding_ids.add(finding["id"])
             severity = finding.get("severity")
             disposition = str(finding.get("disposition", ""))
             if severity not in {"P0", "P1", "P2", "P3"}:
                 self.add("KOS2304", finding_path, f"未知 severity: {severity}")
             if disposition == "fix":
-                if not isinstance(finding.get("fix_commit"), str) or not finding["fix_commit"].strip() or finding.get("rereview_status") != "closed":
-                    self.add("KOS2305", finding_path, "fix 必须绑定 fix_commit 且 re-review closed")
+                if (
+                    not isinstance(finding.get("fix_commit"), str)
+                    or not finding["fix_commit"].strip()
+                    or not self._is_nonempty_string(finding.get("rereview_ref"))
+                    or finding.get("rereview_status") != "closed"
+                ):
+                    self.add("KOS2305", finding_path, "fix 必须绑定 fix_commit、独立 rereview_ref 且 re-review closed")
+                elif not self._review_freezes_commit(payload, finding["fix_commit"]):
+                    self.add("KOS2314", finding_path, "fix_commit 必须是 Review frozen_inputs 中的 commit")
             elif disposition == "accept":
                 if not finding.get("risk_decision_ref"):
                     self.add("KOS2306", finding_path, "accept 必须引用风险接受 Decision")
@@ -998,6 +1018,12 @@ class Validator:
                         debt = self.by_id.get(debt_ref)
                         if debt and self._normalize_state(debt.envelope.get("status")) != "open":
                             self.add("KOS2435", path, f"tech_debt disposition 必须引用 open debt: {debt_ref}")
+                    if disposition == "fix" and finding.get("rereview_ref"):
+                        rereview_ref = finding["rereview_ref"]
+                        self._require_ref(rereview_ref, path, "review", "KOS2439")
+                        rereview = self.by_id.get(str(rereview_ref))
+                        if rereview and not self._valid_fix_rereview(record, finding, rereview):
+                            self.add("KOS2440", path, f"finding {finding.get('id')} rereview 未独立绑定 fix commit")
                     if finding.get("risk_decision_ref"):
                         self._require_ref(finding["risk_decision_ref"], path, {"decision", "authorization"}, "KOS2409")
                     if disposition == "accept":
@@ -1011,6 +1037,7 @@ class Validator:
                         if finding.get("severity") in {"P0", "P1"} and finding.get("owner") == risk_authority:
                             self.add("KOS2424", path, f"finding {expected_scope} owner 不得自行接受 P0/P1 风险")
         self._detect_parent_cycles()
+        self._detect_supersession_cycles()
 
     def _validate_gate_support(self, gate_record: Record, support: Record) -> None:
         gate = gate_record.envelope["gate"]
@@ -1154,9 +1181,35 @@ class Validator:
             return False
         return (
             self._normalize_state(authorization.envelope.get("status")) == "active"
-            and self._normalize_state(payload.get("action")) == "implementation"
+            and self._normalize_state(payload.get("action"))
+            == self._normalize_state(assignment.envelope.get("authorization_action"))
             and payload.get("target") == assignment.record_id
             and payload.get("issuer_role") == responsibilities.get("product_approver")
+        )
+
+    def _valid_fix_rereview(self, owning_review: Record, finding: dict[str, Any], rereview: Record) -> bool:
+        if rereview.record_id == owning_review.record_id or not self._support_is_current(rereview):
+            return False
+        owning_payload = owning_review.envelope.get("review")
+        rereview_payload = rereview.envelope.get("review")
+        if not isinstance(owning_payload, dict) or not isinstance(rereview_payload, dict):
+            return False
+        fix_binding = [{"kind": "commit", "identity": finding.get("fix_commit")}]
+        return (
+            rereview_payload.get("assignment_ref") == owning_payload.get("assignment_ref")
+            and self._bindings_cover(rereview_payload.get("frozen_inputs"), fix_binding)
+        )
+
+    @staticmethod
+    def _review_freezes_commit(review: dict[str, Any], commit: str) -> bool:
+        frozen_inputs = review.get("frozen_inputs")
+        if not isinstance(frozen_inputs, list):
+            return False
+        return any(
+            isinstance(binding, dict)
+            and binding.get("kind") == "commit"
+            and binding.get("identity") == commit
+            for binding in frozen_inputs
         )
 
     @staticmethod
@@ -1221,6 +1274,24 @@ class Validator:
 
         for record_id in sorted(self.by_id):
             visit(record_id, [])
+
+    def _detect_supersession_cycles(self) -> None:
+        links: dict[str, str] = {}
+        for record in self.records:
+            if record.record_type != "authorization":
+                continue
+            payload = record.envelope.get("authorization")
+            if isinstance(payload, dict) and isinstance(payload.get("supersedes_ref"), str):
+                links[record.record_id] = payload["supersedes_ref"]
+        for start in sorted(links):
+            seen: set[str] = set()
+            current = start
+            while current in links:
+                if current in seen:
+                    self.add("KOS2438", self.by_id[start].relative_path, f"Authorization supersession cycle from {start}")
+                    break
+                seen.add(current)
+                current = links[current]
 
     @staticmethod
     def _authority_role(record: Record) -> Any:
@@ -1324,12 +1395,15 @@ class Validator:
 
     @classmethod
     def _contains_unknown(cls, value: Any) -> bool:
-        if isinstance(value, str):
-            return cls._normalize_state(value) in {"unknown", "todo"}
-        if isinstance(value, list):
-            return any(cls._contains_unknown(item) for item in value)
-        if isinstance(value, dict):
-            return any(cls._contains_unknown(item) for item in value.values())
+        stack = [value]
+        while stack:
+            item = stack.pop()
+            if isinstance(item, str) and cls._normalize_state(item) in {"unknown", "todo"}:
+                return True
+            if isinstance(item, list):
+                stack.extend(item)
+            elif isinstance(item, dict):
+                stack.extend(item.values())
         return False
 
     @staticmethod

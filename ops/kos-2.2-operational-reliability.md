@@ -26,7 +26,7 @@ Receipt 记录一项权威决定的 action、target、scope、exclusions、issue
 
 ## R-06 — Review findings
 
-Finding 使用稳定 ID，并沿用 KOS 2.1 M-03 的 `fix`、`accept`、`tech_debt:<ID>`。`fix` 绑定 commit 与 re-review；`accept` 绑定有权风险决定；tech debt 引用现存开放记录。
+Finding 在 Review 内使用唯一稳定 ID，并沿用 KOS 2.1 M-03 的 `fix`、`accept`、`tech_debt:<ID>`。`fix` commit 必须属于冻结输入，并引用绑定该 commit 的独立 pass re-review；`accept` 绑定有权风险决定；tech debt 引用现存开放记录。
 
 ## R-07 — Human Test Packet 与 Handoff Snapshot
 

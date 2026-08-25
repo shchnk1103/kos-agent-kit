@@ -140,6 +140,7 @@ class ProjectFixture:
             "title": "Test Assignment",
             "lifecycle": "active",
             "current_phase": "Run stable validation",
+            "authorization_action": "implementation",
             "updated_at": "2026-08-25T10:00:00+08:00",
             "revalidation_triggers": ["scope_changed"],
             "authorization_refs": ["AUTH.TEST"],
@@ -593,6 +594,125 @@ class ValidatorTests(unittest.TestCase):
             self.assertNotEqual(result.returncode, 0)
             self.assertIn("KOS2434", result.stdout)
 
+    def test_fix_finding_commit_and_identity_are_review_bound(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            fixture = ProjectFixture(root)
+            fixture.populate_valid()
+            finding = {
+                "id": "FINDING.FIX",
+                "severity": "P1",
+                "owner": "Executor",
+                "disposition": "fix",
+                "evidence_ref": "EVIDENCE.TEST",
+                "fix_commit": "not-reviewed-commit",
+                "rereview_ref": "REVIEW.MISSING",
+                "rereview_status": "closed",
+            }
+            review = fixture.base("REVIEW.FALSE.FIX", "review", "pass")
+            review["review"] = {
+                "assignment_ref": "ASSIGN.TEST",
+                "reviewer_ref": "Quality",
+                "risk_acceptance_authority": "Product Lead",
+                "frozen_inputs": [{"kind": "commit", "identity": "abc123"}],
+                "conclusion": "pass",
+                "findings": [finding, dict(finding)],
+            }
+            fixture.add("false-fix-review.md", review)
+            gate_path = root / "docs" / "records" / "gate.md"
+            gate_path.write_text(
+                gate_path.read_text().replace(
+                    '"EVIDENCE.TEST"',
+                    '"EVIDENCE.TEST",\n      "REVIEW.FALSE.FIX"',
+                )
+            )
+
+            result = self.run_validator(root)
+
+            self.assertNotEqual(result.returncode, 0)
+            self.assertIn("KOS2313", result.stdout)
+            self.assertIn("KOS2314", result.stdout)
+
+    def test_valid_fix_finding_requires_independent_commit_rereview(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            fixture = ProjectFixture(root)
+            fixture.populate_valid()
+            rereview = fixture.base("REVIEW.REREVIEW", "review", "pass")
+            rereview["review"] = {
+                "assignment_ref": "ASSIGN.TEST",
+                "reviewer_ref": "Quality",
+                "risk_acceptance_authority": "Product Lead",
+                "frozen_inputs": [{"kind": "commit", "identity": "abc123"}],
+                "conclusion": "pass",
+                "findings": [],
+            }
+            fixture.add("rereview.md", rereview)
+            review = fixture.base("REVIEW.FIXED", "review", "pass")
+            review["review"] = {
+                "assignment_ref": "ASSIGN.TEST",
+                "reviewer_ref": "Quality",
+                "risk_acceptance_authority": "Product Lead",
+                "frozen_inputs": [{"kind": "commit", "identity": "abc123"}],
+                "conclusion": "pass",
+                "findings": [{
+                    "id": "FINDING.FIXED",
+                    "severity": "P1",
+                    "owner": "Executor",
+                    "disposition": "fix",
+                    "evidence_ref": "EVIDENCE.TEST",
+                    "fix_commit": "abc123",
+                    "rereview_ref": "REVIEW.REREVIEW",
+                    "rereview_status": "closed",
+                }],
+            }
+            fixture.add("fixed-review.md", review)
+
+            result = self.run_validator(root)
+
+            self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+
+    def test_profile_extensions_obey_json_depth_limit(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            fixture = ProjectFixture(root)
+            nested: dict[str, object] = {}
+            cursor = nested
+            for _ in range(500):
+                child: dict[str, object] = {}
+                cursor["nested"] = child
+                cursor = child
+            fixture.profile["extensions"] = nested
+            fixture.write_profile()
+
+            result = self.run_validator(root)
+
+            self.assertNotEqual(result.returncode, 0)
+            self.assertIn("KOS2024", result.stdout)
+
+    def test_deep_record_extensions_are_stable_diagnostics(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            fixture = ProjectFixture(root)
+            fixture.populate_valid()
+            gate_path = root / "docs" / "records" / "gate.md"
+            content = gate_path.read_text()
+            marker = '\n  "status": "closed",'
+            nested: dict[str, object] = {}
+            cursor = nested
+            for _ in range(500):
+                child: dict[str, object] = {}
+                cursor["nested"] = child
+                cursor = child
+            content = content.replace(marker, f'\n  "extensions": {json.dumps(nested)},' + marker)
+            gate_path.write_text(content)
+
+            result = self.run_validator(root, "json")
+
+            self.assertNotEqual(result.returncode, 0)
+            payload = json.loads(result.stdout)
+            self.assertIn("KOS2116", {item["code"] for item in payload["diagnostics"]})
+
     def test_debt_supersession_and_substitution_refs_are_semantic(self) -> None:
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
@@ -639,6 +759,32 @@ class ValidatorTests(unittest.TestCase):
             self.assertIn("KOS2433", result.stdout)
             self.assertIn("KOS2435", result.stdout)
             self.assertIn("KOS2432", result.stdout)
+
+    def test_authorization_supersession_cycle_is_rejected(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            fixture = ProjectFixture(root)
+            fixture.populate_valid()
+            for record_id, supersedes_ref in (("AUTH.CYCLE.A", "AUTH.CYCLE.B"), ("AUTH.CYCLE.B", "AUTH.CYCLE.A")):
+                authorization = fixture.base(record_id, "authorization", "superseded")
+                authorization["authorization"] = {
+                    "action": "documentation",
+                    "target": "ASSIGN.OTHER",
+                    "scope": "bounded documentation",
+                    "exclusions": ["merge", "release"],
+                    "issuer_role": "Product Lead",
+                    "decision_source": "human decision",
+                    "issued_at": "2026-08-25T10:00:00+08:00",
+                    "expires_at": None,
+                    "supersedes_ref": supersedes_ref,
+                    "consumption_state": "consumed",
+                }
+                fixture.add(f"{record_id.lower()}.md", authorization)
+
+            result = self.run_validator(root)
+
+            self.assertNotEqual(result.returncode, 0)
+            self.assertIn("KOS2438", result.stdout)
 
     def test_valid_substitution_authorization_is_bounded(self) -> None:
         with tempfile.TemporaryDirectory() as directory:

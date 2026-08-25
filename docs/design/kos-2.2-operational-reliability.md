@@ -45,6 +45,7 @@ standard library and still reviewed in ordinary Markdown:
   "record_id": "EXAMPLE-001",
   "record_type": "assignment",
   "lifecycle": "ready",
+  "authorization_action": "implementation",
   "authorization_refs": ["AUTH-EXAMPLE-001"],
   "updated_at": "2026-08-25T00:00:00+08:00",
   "revalidation_triggers": ["scope_changed"]
@@ -152,7 +153,9 @@ An authorization receipt records action, target, frozen commit/artifact where
 applicable, scope, exclusions, issuer role, decision source, issued/expiry time,
 supersession and consumption state. It is evidence that a bounded authority
 decision was recorded, not a bearer token, authentication mechanism or machine
-permission source. Assignment envelopes contain only `authorization_refs`.
+permission source. Assignment envelopes declare a bounded
+`authorization_action` and contain only `authorization_refs`; the validator
+binds active status, action, target and issuer to that Assignment.
 Program, intake, evidence and review records cannot carry execution authority.
 Consumption state is an audit observation; the validator never changes it and
 it provides no replay protection.
@@ -168,7 +171,8 @@ materially broaden external or destructive action.
 Every finding has a stable ID, severity, owner, disposition, evidence pointer,
 fix commit when applicable and re-review status. Dispositions reuse KOS 2.1
 M-03 exactly: `fix`, `accept` or `tech_debt:<ID>`. `fix` requires a frozen fix
-commit and re-review; `accept` requires a decision from the authorized risk
+commit and an independently resolvable pass re-review bound to that commit;
+`accept` requires a decision from the authorized risk
 acceptor; `tech_debt` must resolve to an existing open debt record. Finding
 owners cannot accept their own P0/P1 risk merely by being owners. P0/P1 findings
 without a valid disposition block the configured review Gate. Review conclusions

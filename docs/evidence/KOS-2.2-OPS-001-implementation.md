@@ -8,7 +8,9 @@
 - Initial implementation commit: `7f63a5b5c82f375eac2bd386c7a0306a8b85a0c6`.
 - First remediation commit: `b86c8b1efaf1849c2a6ff2d27e864983a3649a51`;
   its independent re-review remained Fail on composition attacks.
-- Second remediation commit is filled after the next local freeze; independent
+- Second remediation commit: `973d33eee059d537d00c998faca12f68e69c6681`;
+  its re-review found a Review fix-binding composition gap.
+- Third remediation commit is filled after the next local freeze; independent
   Quality re-review remains required.
 
 ## Delivered
@@ -42,11 +44,11 @@
 
 | Check | Grade | Result |
 |---|---|---|
-| Python `unittest` validator suite | Executor-recorded | 33 passed / 0 failed |
+| Python `unittest` validator suite | Executor-recorded | 38 passed / 0 failed |
 | v1 wrapper route | Executor-recorded | Pass without v2 runtime or `KOS_AS_OF` |
 | v2 wrapper route | Executor-recorded | Pass through strict validator |
 | Required/advisory behavior | Executor-recorded | Pass |
-| JSON Schema top-level, typed payload and enum parity | Executor-recorded | Pass |
+| JSON Schema/runtime static vocabulary and enum parity | Executor-recorded | Pass |
 | Full fixture-tree before/after digest | Executor-recorded | Identical; validator read-only |
 | `bash -n` | Executor-recorded | Pass |
 | `python3 -m py_compile` | Executor-recorded | Pass |
@@ -85,6 +87,9 @@ rounds:
   action, target, authority, Assignment and frozen input as applicable;
 - record-type conditional Schema vocabularies are parity-checked against the
   runtime constants.
+- Review finding IDs are unique and `fix_commit` must be a commit frozen input
+  whose supporting Evidence is bound to the same Assignment/input; Profile
+  extension depth is covered by the configured global JSON depth limit.
 
 ## Harness correction
 

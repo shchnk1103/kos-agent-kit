@@ -8,6 +8,7 @@
   "title": "Title",
   "lifecycle": "assignment_pending",
   "current_phase": "Awaiting complete Assignment Decision",
+  "authorization_action": "TODO: bounded action",
   "updated_at": "TODO: ISO-8601 with timezone",
   "revalidation_triggers": ["scope_changed"],
   "authorization_refs": ["AUTH-TASK-ID"],
