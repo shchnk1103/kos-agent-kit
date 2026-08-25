@@ -14,6 +14,12 @@
 `templates/docs/SUPPLY_CHAIN_ARTIFACT_GATE.md`，并在 Reading Maps 中启用对应路由。该文件
 是按项目填写的来源/许可证/构建/运行时/回滚合同；未采用此类 artifact 的项目不需要创建它。
 
+若正式证据需要真人、真实设备或高成本环境步骤，额外复制
+`templates/docs/HUMAN_OPERATED_EVIDENCE_RUN.md` 与
+`templates/docs/HUMAN_OPERATED_EVIDENCE_MANIFEST.md`，并在 Assignment 中记录`采用 H-01`、`采用等价
+且更严格的既有合同`或`不适用及理由`。模板只提供运行合同骨架；项目仍需填写实际载荷身份、命令
+副作用、隐私、清理和人工授权规则。
+
 ## One-Link Bootstrap
 
 如果新 AI 已在目标项目工作区中，用户可以只提供 Kit 地址。AI 必须先读根目录的 [`BOOTSTRAP.md`](../BOOTSTRAP.md)，固定一个正式 Release，再只读盘点目标项目并在受限范围内初始化 KOS。它会把不能从仓库证实的身份、授权、验收和外部 Gate 保留为 `UNKNOWN`，并创建 Bootstrap Report；它不会改代码、CI、既有权威文件或推送提交。
@@ -30,4 +36,5 @@
 
 ## 验证边界
 
-`validate-kos.sh` 只检查目录结构和明显未填配置。还需要运行项目 Profile 中声明的实际测试、构建和人工 Gate。
+`validate-kos.sh` 检查目录结构、Profile，以及项目存在 H-01 运行文件时的必填结构和明显占位符。它不
+验证字段真实性、授权有效性或运行结果；还需要运行项目 Profile 中声明的实际测试、构建和人工 Gate。

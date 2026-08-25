@@ -4,10 +4,10 @@
 
 | Field | Value |
 |---|---|
-| Lifecycle | Recorded — bounded implementation independently reviewed |
-| Current phase | Prepare a reviewable PR for Human Product Gate; merge and release remain separate |
-| Material non-claims | KOS 2.0 remains frozen; no adopting project is upgraded automatically; no Product, Quality, Release or merge authority is created |
-| Next | Human Product Owner reviews the PR and separately decides merge/release |
+| Lifecycle | Accepted — merge authorized |
+| Current phase | Integrate merged H-01 changes, revalidate the combined commit, then merge PR #3 |
+| Material non-claims | KOS 2.0 remains frozen; no adopting project is upgraded automatically; no tag or Release is authorized |
+| Next | Independent integration review, then the already-authorized merge |
 
 ---
 
@@ -59,3 +59,7 @@ projects without their own Upgrade Decision.
 
 Implementation and independent review may produce a reviewable PR. Merge and
 release of a new Kit version remain separate Human Product decisions.
+
+`2026-08-26`：Human Product Owner accepted the reviewed PR and authorized its
+merge. This decision does not authorize a Git tag, GitHub Release or automatic
+adopting-project migration.

@@ -7,10 +7,10 @@ Policy version: 1.0.0
 | Field | Value |
 |---|---|
 | Lifecycle | Reviewed |
-| Current Phase | Architecture and independent Quality review complete; awaiting Human Product Gate |
-| Material non-claims | No KOS 2.0 rewrite; no adopting-project migration; no automatic authority or Gate closure; no merge/release |
-| Next handoff / decision | Human Product Owner decides whether to accept and authorize a KOS PR; merge/release remain separate |
-| Residuals | No Quality P0/P1/P2 on `5e65812`; adopting-project migration requires a later Upgrade Assignment |
+| Current Phase | Human Product Gate and merge authorized; PR #2 integration awaiting exact-commit re-review |
+| Material non-claims | No KOS 2.0 rewrite; no adopting-project migration; no automatic authority or Gate closure; no tag/release |
+| Next handoff / decision | Architecture and Quality verify the combined commit, then Executor merges PR #3 |
+| Residuals | Original semantics passed at `5e65812`; combined H-01/KOS 2.2 wrapper and documentation require integration review |
 
 ---
 
@@ -135,3 +135,8 @@ Policy version: 1.0.0
   multi-cycle graphs, and all historical negative cases were independently
   verified. Lifecycle entered `Reviewed`; Product, merge, release and adopting-
   project Gates remain open.
+- `2026-08-26`: Human Product Owner accepted the reviewed PR and explicitly
+  authorized merge. After PR #2 merged, Executor integrated its H-01 validator,
+  templates and adoption boundaries into PR #3 without authorizing a tag,
+  Release or adopting-project migration. The combined commit requires exact-
+  commit Architecture and Quality re-review before merge.
