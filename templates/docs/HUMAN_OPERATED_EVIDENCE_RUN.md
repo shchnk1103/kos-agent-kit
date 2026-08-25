@@ -39,10 +39,12 @@ mirror；任何不一致都必须由校验器 fail closed。
 
 | Order | Atomic command or operation | Side-effect set | Allowed state | Authorization ref | Invalidates manifest? |
 |---:|---|---|---|---|---|
-| 1 | {{REQUIRED}} | `[read-only]` / `[build, install]` / `[mutate]` / `[cleanup]` | {{REQUIRED}} | `Not Required — read-only` / {{REQUIRED}} | yes / no |
+| 1 | {{REQUIRED}} | {{REQUIRED}} | {{REQUIRED}} | {{REQUIRED}} | {{REQUIRED}} |
 
 复合命令必须拆分成可单独审计的原子操作。冻结后，未列出的命令和任何新的 `build` / `install` 默认
-禁止；allowlist 和 `cleanup` 分类本身不产生授权，破坏性清理也必须有单独适用的授权。
+禁止。副作用使用集合格式，例如 `[read-only]` 或 `[build, install]`；`Invalidates manifest?` 只能填
+`yes` 或 `no`。纯 `read-only` 操作可填 `Not Required — read-only`，其他副作用必须引用有效授权；
+allowlist 和 `cleanup` 分类本身不产生授权，破坏性清理也必须有单独适用的授权。
 
 ## State Machine
 
@@ -95,6 +97,7 @@ Reviewer / date / conclusion: {{REQUIRED}}
   "runId": "{{REQUIRED}}",
   "schemaVersion": 1,
   "runState": "{{REQUIRED}}",
+  "terminalReason": null,
   "expectedManifestId": "{{REQUIRED}}",
   "frozenManifestPointer": "{{REQUIRED}}",
   "expectedManifestDigest": "{{REQUIRED}}",
@@ -114,6 +117,10 @@ Reviewer / date / conclusion: {{REQUIRED}}
   ]
 }
 ```
+
+`held`、`invalidated`、`cleanup-failed` 或 `failed-handoff` 必须把 `terminalReason` 设为内容无关的稳定原因
+码或说明；正常进行中和 `successful-handoff` 使用 `null`。失败原因不得通过伪造 manifest、preflight、
+cleanup 或 invalidation 字段表达。
 
 ## Invalidation Ledger
 

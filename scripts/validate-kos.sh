@@ -133,6 +133,11 @@ def json_block(path: Path, heading: str) -> dict:
 
 
 UNRESOLVED = re.compile(r"\{\{REQUIRED\}\}|\b(?:TODO|UNKNOWN|TBD)\b")
+STANDARD_STATES = {
+    "preflight", "frozen", "readiness-reviewed", "human-active", "held",
+    "invalidated", "cleanup", "cleanup-failed", "successful-handoff", "failed-handoff",
+}
+SIDE_EFFECTS = {"read-only", "build", "install", "mutate", "cleanup"}
 
 
 def require_scalar(value, label: str) -> str:
@@ -203,10 +208,23 @@ for row in ledger_rows:
         raise ValueError("each command ledger row requires operation, side effects, state, authorization and invalidation")
     for index, cell in enumerate(cells):
         require_scalar(cell, f"command ledger cell {index + 1}")
+    operation, side_effect_text, allowed_state, authorization_ref, invalidates = cells
+    match = re.fullmatch(r"\[\s*([a-z-]+(?:\s*,\s*[a-z-]+)*)\s*\]", side_effect_text)
+    if match is None:
+        raise ValueError(f"command {operation} has an invalid side-effect set")
+    side_effects = {item.strip() for item in match.group(1).split(",")}
+    if not side_effects <= SIDE_EFFECTS or ("read-only" in side_effects and len(side_effects) != 1):
+        raise ValueError(f"command {operation} has contradictory or unknown side effects")
+    if allowed_state not in STANDARD_STATES:
+        raise ValueError(f"command {operation} uses a non-standard allowed state")
+    if side_effects != {"read-only"} and authorization_ref.startswith("Not Required"):
+        raise ValueError(f"command {operation} requires an authorization reference")
+    if invalidates not in {"yes", "no"}:
+        raise ValueError(f"command {operation} must declare invalidation as yes or no")
 
 run = json_block(run_path, "## Structured Receipt")
 required_run = {
-    "runId", "schemaVersion", "runState", "expectedManifestId",
+    "runId", "schemaVersion", "runState", "terminalReason", "expectedManifestId",
     "frozenManifestPointer", "expectedManifestDigest", "observedManifestId",
     "observedSnapshotPointer", "observedManifestDigest", "comparisonStage",
     "observedAt", "manifestMatch", "preflightPassed", "humanRoundsUsed",
@@ -237,12 +255,13 @@ for pointer in run["rawArtifactPointers"]:
         raise ValueError("each raw artifact pointer requires role, pointer and digest")
     require_text(pointer, {"role", "pointer", "digest"}, "rawArtifactPointer")
 
-run_states = {
-    "preflight", "frozen", "readiness-reviewed", "human-active", "held",
-    "invalidated", "cleanup", "cleanup-failed", "successful-handoff", "failed-handoff",
-}
-if run["runState"] not in run_states:
+if run["runState"] not in STANDARD_STATES:
     raise ValueError("run receipt runState is not a standard H-01 state")
+failure_states = {"held", "invalidated", "cleanup-failed", "failed-handoff"}
+if run["runState"] in failure_states:
+    require_scalar(run["terminalReason"], "run.terminalReason")
+elif run["terminalReason"] is not None:
+    raise ValueError("non-failure state must not carry terminalReason")
 
 manifest = json_block(Path(sys.argv[2]), "## Frozen Manifest")
 required_manifest = {
@@ -323,6 +342,16 @@ if round_budget < 0 or current_round < 0 or current_round > round_budget:
     raise ValueError("human round accounting is outside the declared budget")
 if current_round != run["humanRoundsUsed"]:
     raise ValueError("Current round does not match receipt humanRoundsUsed")
+if round_budget > 1 and table_values["Round extension authority / authorization ref"] == "Not issued":
+    raise ValueError("a human round budget above one requires an authorization reference")
+if run["runState"] in {"preflight", "frozen", "readiness-reviewed"} and run["humanRoundsUsed"] != 0:
+    raise ValueError("a pre-human state cannot consume a human round")
+if run["runState"] in {"human-active", "successful-handoff"} and run["humanRoundsUsed"] < 1:
+    raise ValueError("human-active and successful-handoff require a consumed human round")
+if run["runState"] in {"frozen", "readiness-reviewed", "human-active", "invalidated"} and not run["preflightPassed"]:
+    raise ValueError("state requires a passed machine preflight")
+if run["runState"] in {"frozen", "readiness-reviewed", "human-active"} and not run["manifestMatch"]:
+    raise ValueError("state requires the observed frozen manifest to match")
 
 observed_matches = (
     run["observedManifestId"] == run["expectedManifestId"]
@@ -341,8 +370,6 @@ if run["runState"] == "successful-handoff" and not success_invariants:
     raise ValueError("successful-handoff requires all success invariants")
 if run["runState"] == "invalidated" and not run["invalidatedSteps"]:
     raise ValueError("invalidated state requires at least one invalidated step")
-if run["runState"] == "failed-handoff" and success_invariants:
-    raise ValueError("failed-handoff contradicts all-success invariants")
 if run["runState"] == "cleanup-failed" and run["cleanupPassed"]:
     raise ValueError("cleanup-failed contradicts cleanupPassed")
 PY

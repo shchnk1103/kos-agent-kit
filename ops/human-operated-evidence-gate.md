@@ -104,6 +104,10 @@ Reviewer 独立复核相应证据时，才能使用该等级。
 - 曾进入 `held` 或 `invalidated` 的 run 即使清理成功也只能进入 `failed-handoff`；重新执行必须创建新 run；
 - `cleanup-failed`、`failed-handoff`、预算耗尽或关键事实为 `UNKNOWN` 时，H-01 Gate 保持未满足。
 
+`human-active` 与 `successful-handoff` 至少消耗一轮；`preflight`、`frozen`、`readiness-reviewed` 尚未进入
+人工阶段，已用轮次必须为零。失败状态必须记录独立的 `terminalReason`，不得为了表达 Hold、授权停止或
+人工未完成而伪造 manifest mismatch、preflight failure、cleanup failure 或 invalidated step。
+
 采用项目可以增加领域状态，但不能删除这些失败语义或把失败终态映射成成功交接。
 
 ## 作废与重新授权

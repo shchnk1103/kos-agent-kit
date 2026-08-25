@@ -110,6 +110,15 @@ for label, value in {
     "Supersedes manifest / run": "None",
 }.items():
     run_text = replace_table(run_text, label, value)
+run_text, ledger_count = re.subn(
+    r"^\|\s*1\s*\|.*$",
+    "| 1 | inspect manifest | [read-only] | preflight | Not Required — read-only | no |",
+    run_text,
+    count=1,
+    flags=re.MULTILINE,
+)
+if ledger_count != 1:
+    raise RuntimeError("missing command ledger fixture row")
 run_text = re.sub(r"^- Evidence grade:.*$", "- Evidence grade: Executor-recorded", run_text, count=1, flags=re.MULTILINE)
 run_path.write_text(run_text, encoding="utf-8")
 PY
@@ -258,6 +267,118 @@ replace_literal "$contradictory_match_root/docs/HUMAN_OPERATED_EVIDENCE_RUN.md" 
   '"manifestMatch": true' '"manifestMatch": false'
 if bash "$repository_root/scripts/validate-kos.sh" "$contradictory_match_root" >/dev/null 2>&1; then
   echo "FAIL  contradictory manifestMatch produced a false-green" >&2
+  exit 1
+fi
+
+zero_round_success_root="$fixture_root/zero-round-success"
+prepare_project "$zero_round_success_root"
+prepare_valid_h01 "$zero_round_success_root"
+replace_literal "$zero_round_success_root/docs/HUMAN_OPERATED_EVIDENCE_RUN.md" \
+  '"runState": "preflight"' '"runState": "successful-handoff"'
+replace_literal "$zero_round_success_root/docs/HUMAN_OPERATED_EVIDENCE_RUN.md" \
+  '"preflightPassed": false' '"preflightPassed": true'
+replace_literal "$zero_round_success_root/docs/HUMAN_OPERATED_EVIDENCE_RUN.md" \
+  '"cleanupPassed": false' '"cleanupPassed": true'
+if bash "$repository_root/scripts/validate-kos.sh" "$zero_round_success_root" >/dev/null 2>&1; then
+  echo "FAIL  zero-round successful-handoff produced a false-green" >&2
+  exit 1
+fi
+
+valid_success_root="$fixture_root/valid-success"
+prepare_project "$valid_success_root"
+prepare_valid_h01 "$valid_success_root"
+replace_literal "$valid_success_root/docs/HUMAN_OPERATED_EVIDENCE_RUN.md" \
+  '| Current round | 0 |' '| Current round | 1 |'
+replace_literal "$valid_success_root/docs/HUMAN_OPERATED_EVIDENCE_RUN.md" \
+  '"humanRoundsUsed": 0' '"humanRoundsUsed": 1'
+replace_literal "$valid_success_root/docs/HUMAN_OPERATED_EVIDENCE_RUN.md" \
+  '"runState": "preflight"' '"runState": "successful-handoff"'
+replace_literal "$valid_success_root/docs/HUMAN_OPERATED_EVIDENCE_RUN.md" \
+  '"preflightPassed": false' '"preflightPassed": true'
+replace_literal "$valid_success_root/docs/HUMAN_OPERATED_EVIDENCE_RUN.md" \
+  '"cleanupPassed": false' '"cleanupPassed": true'
+bash "$repository_root/scripts/validate-kos.sh" "$valid_success_root" >/dev/null
+
+valid_held_failure_root="$fixture_root/valid-held-failure"
+prepare_project "$valid_held_failure_root"
+prepare_valid_h01 "$valid_held_failure_root"
+replace_literal "$valid_held_failure_root/docs/HUMAN_OPERATED_EVIDENCE_RUN.md" \
+  '| Current round | 0 |' '| Current round | 1 |'
+replace_literal "$valid_held_failure_root/docs/HUMAN_OPERATED_EVIDENCE_RUN.md" \
+  '"humanRoundsUsed": 0' '"humanRoundsUsed": 1'
+replace_literal "$valid_held_failure_root/docs/HUMAN_OPERATED_EVIDENCE_RUN.md" \
+  '"runState": "preflight"' '"runState": "failed-handoff"'
+replace_literal "$valid_held_failure_root/docs/HUMAN_OPERATED_EVIDENCE_RUN.md" \
+  '"terminalReason": null' '"terminalReason": "budget-exhausted"'
+replace_literal "$valid_held_failure_root/docs/HUMAN_OPERATED_EVIDENCE_RUN.md" \
+  '"preflightPassed": false' '"preflightPassed": true'
+replace_literal "$valid_held_failure_root/docs/HUMAN_OPERATED_EVIDENCE_RUN.md" \
+  '"cleanupPassed": false' '"cleanupPassed": true'
+bash "$repository_root/scripts/validate-kos.sh" "$valid_held_failure_root" >/dev/null
+
+human_active_zero_root="$fixture_root/human-active-zero"
+prepare_project "$human_active_zero_root"
+prepare_valid_h01 "$human_active_zero_root"
+replace_literal "$human_active_zero_root/docs/HUMAN_OPERATED_EVIDENCE_RUN.md" \
+  '"runState": "preflight"' '"runState": "human-active"'
+replace_literal "$human_active_zero_root/docs/HUMAN_OPERATED_EVIDENCE_RUN.md" \
+  '"preflightPassed": false' '"preflightPassed": true'
+if bash "$repository_root/scripts/validate-kos.sh" "$human_active_zero_root" >/dev/null 2>&1; then
+  echo "FAIL  zero-round human-active state produced a false-green" >&2
+  exit 1
+fi
+
+valid_human_active_root="$fixture_root/valid-human-active"
+prepare_project "$valid_human_active_root"
+prepare_valid_h01 "$valid_human_active_root"
+replace_literal "$valid_human_active_root/docs/HUMAN_OPERATED_EVIDENCE_RUN.md" \
+  '| Current round | 0 |' '| Current round | 1 |'
+replace_literal "$valid_human_active_root/docs/HUMAN_OPERATED_EVIDENCE_RUN.md" \
+  '"humanRoundsUsed": 0' '"humanRoundsUsed": 1'
+replace_literal "$valid_human_active_root/docs/HUMAN_OPERATED_EVIDENCE_RUN.md" \
+  '"runState": "preflight"' '"runState": "human-active"'
+replace_literal "$valid_human_active_root/docs/HUMAN_OPERATED_EVIDENCE_RUN.md" \
+  '"preflightPassed": false' '"preflightPassed": true'
+bash "$repository_root/scripts/validate-kos.sh" "$valid_human_active_root" >/dev/null
+
+failure_without_reason_root="$fixture_root/failure-without-reason"
+prepare_project "$failure_without_reason_root"
+prepare_valid_h01 "$failure_without_reason_root"
+replace_literal "$failure_without_reason_root/docs/HUMAN_OPERATED_EVIDENCE_RUN.md" \
+  '"runState": "preflight"' '"runState": "failed-handoff"'
+if bash "$repository_root/scripts/validate-kos.sh" "$failure_without_reason_root" >/dev/null 2>&1; then
+  echo "FAIL  failed-handoff without terminalReason produced a false-green" >&2
+  exit 1
+fi
+
+cleanup_without_auth_root="$fixture_root/cleanup-without-auth"
+prepare_project "$cleanup_without_auth_root"
+prepare_valid_h01 "$cleanup_without_auth_root"
+replace_literal "$cleanup_without_auth_root/docs/HUMAN_OPERATED_EVIDENCE_RUN.md" \
+  '| 1 | inspect manifest | [read-only] | preflight | Not Required — read-only | no |' \
+  '| 1 | destructive cleanup | [cleanup] | cleanup | Not Required — read-only | no |'
+if bash "$repository_root/scripts/validate-kos.sh" "$cleanup_without_auth_root" >/dev/null 2>&1; then
+  echo "FAIL  cleanup without authorization produced a false-green" >&2
+  exit 1
+fi
+
+unresolved_ledger_root="$fixture_root/unresolved-ledger"
+prepare_project "$unresolved_ledger_root"
+prepare_valid_h01 "$unresolved_ledger_root"
+replace_literal "$unresolved_ledger_root/docs/HUMAN_OPERATED_EVIDENCE_RUN.md" \
+  '[read-only]' '[read-only] / [cleanup]'
+if bash "$repository_root/scripts/validate-kos.sh" "$unresolved_ledger_root" >/dev/null 2>&1; then
+  echo "FAIL  unresolved ledger choice produced a false-green" >&2
+  exit 1
+fi
+
+extended_budget_root="$fixture_root/extended-budget"
+prepare_project "$extended_budget_root"
+prepare_valid_h01 "$extended_budget_root"
+replace_literal "$extended_budget_root/docs/HUMAN_OPERATED_EVIDENCE_RUN.md" \
+  '| Human round budget | 1 |' '| Human round budget | 2 |'
+if bash "$repository_root/scripts/validate-kos.sh" "$extended_budget_root" >/dev/null 2>&1; then
+  echo "FAIL  extended human budget without authorization produced a false-green" >&2
   exit 1
 fi
 
