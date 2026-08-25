@@ -67,7 +67,10 @@ if [[ -f "$h01_run" || -f "$h01_manifest" ]]; then
   required_h01_run_markers=(
     "## Authority And Budget"
     "| Round consumption rule |"
-    "| Round extension authority / authorization ref |"
+    "| Round extension authorizer |"
+    "| Round extension authorization ref |"
+    "| Round extension new budget |"
+    "| Round extension issued at |"
     "## Immutable Run Manifest Reference"
     "| Manifest pointer |"
     "| Manifest ID |"
@@ -146,6 +149,15 @@ def require_scalar(value, label: str) -> str:
     return value.strip()
 
 
+def is_missing_authorization(value: str) -> bool:
+    normalized = value.strip().lower()
+    return (
+        normalized in {"none", "n/a", "na", "null", "pending", "not issued"}
+        or normalized.startswith("not issued")
+        or normalized.startswith("not required")
+    )
+
+
 def require_text(mapping: dict, keys, label: str) -> None:
     for key in keys:
         require_scalar(mapping.get(key), f"{label}.{key}")
@@ -173,7 +185,8 @@ table_values = {}
 for field in (
     "Run ID", "Assignment / Product Decision", "Human Dependency",
     "Human round budget", "Current round", "Round consumption rule",
-    "Round extension authority / authorization ref", "Stop / Hold owner",
+    "Round extension authorizer", "Round extension authorization ref",
+    "Round extension new budget", "Round extension issued at", "Stop / Hold owner",
     "Manifest pointer", "Manifest ID", "Manifest version", "Canonical digest", "Frozen at",
     "Supersedes manifest / run", "Minimum collection scope",
     "Redaction before persistence", "Storage location / access roles",
@@ -217,14 +230,17 @@ for row in ledger_rows:
         raise ValueError(f"command {operation} has contradictory or unknown side effects")
     if allowed_state not in STANDARD_STATES:
         raise ValueError(f"command {operation} uses a non-standard allowed state")
-    if side_effects != {"read-only"} and authorization_ref.startswith("Not Required"):
+    if side_effects != {"read-only"} and is_missing_authorization(authorization_ref):
         raise ValueError(f"command {operation} requires an authorization reference")
     if invalidates not in {"yes", "no"}:
         raise ValueError(f"command {operation} must declare invalidation as yes or no")
+    post_freeze_states = STANDARD_STATES - {"preflight"}
+    if side_effects & {"build", "install"} and allowed_state in post_freeze_states and invalidates != "yes":
+        raise ValueError(f"post-freeze build/install command {operation} must invalidate the manifest")
 
 run = json_block(run_path, "## Structured Receipt")
 required_run = {
-    "runId", "schemaVersion", "runState", "terminalReason", "expectedManifestId",
+    "runId", "schemaVersion", "runState", "terminalReason", "stateHistory", "expectedManifestId",
     "frozenManifestPointer", "expectedManifestDigest", "observedManifestId",
     "observedSnapshotPointer", "observedManifestDigest", "comparisonStage",
     "observedAt", "manifestMatch", "preflightPassed", "humanRoundsUsed",
@@ -260,8 +276,50 @@ if run["runState"] not in STANDARD_STATES:
 failure_states = {"held", "invalidated", "cleanup-failed", "failed-handoff"}
 if run["runState"] in failure_states:
     require_scalar(run["terminalReason"], "run.terminalReason")
+elif run["runState"] == "cleanup":
+    if run["terminalReason"] is not None:
+        require_scalar(run["terminalReason"], "run.terminalReason")
 elif run["terminalReason"] is not None:
     raise ValueError("non-failure state must not carry terminalReason")
+
+history = run["stateHistory"]
+if not isinstance(history, list) or not history:
+    raise ValueError("run receipt stateHistory must be a non-empty list")
+history_states = []
+for index, entry in enumerate(history):
+    if not isinstance(entry, dict) or not {"state", "at", "reason"} <= entry.keys():
+        raise ValueError("each stateHistory entry requires state, at and reason")
+    state = require_scalar(entry["state"], f"run.stateHistory[{index}].state")
+    require_scalar(entry["at"], f"run.stateHistory[{index}].at")
+    if state not in STANDARD_STATES:
+        raise ValueError("stateHistory contains a non-standard state")
+    if state in failure_states:
+        require_scalar(entry["reason"], f"run.stateHistory[{index}].reason")
+    elif entry["reason"] is not None:
+        raise ValueError("non-failure stateHistory entry must not carry a reason")
+    history_states.append(state)
+if history_states[0] != "preflight" or history_states[-1] != run["runState"]:
+    raise ValueError("stateHistory must start at preflight and end at runState")
+allowed_transitions = {
+    "preflight": {"frozen", "held"},
+    "frozen": {"readiness-reviewed", "held", "invalidated"},
+    "readiness-reviewed": {"human-active", "held", "invalidated"},
+    "human-active": {"human-active", "cleanup", "held", "invalidated"},
+    "held": {"cleanup"},
+    "invalidated": {"cleanup"},
+    "cleanup": {"successful-handoff", "cleanup-failed", "failed-handoff"},
+    "cleanup-failed": {"failed-handoff"},
+    "successful-handoff": set(),
+    "failed-handoff": set(),
+}
+for previous, current in zip(history_states, history_states[1:]):
+    if current not in allowed_transitions[previous]:
+        raise ValueError(f"illegal H-01 state transition: {previous} -> {current}")
+history_has_failure = any(state in {"held", "invalidated", "cleanup-failed"} for state in history_states)
+if run["runState"] == "successful-handoff" and history_has_failure:
+    raise ValueError("a failure-path run cannot enter successful-handoff")
+if run["runState"] == "cleanup" and history_has_failure and run["terminalReason"] is None:
+    raise ValueError("failure-path cleanup must retain terminalReason")
 
 manifest = json_block(Path(sys.argv[2]), "## Frozen Manifest")
 required_manifest = {
@@ -342,8 +400,22 @@ if round_budget < 0 or current_round < 0 or current_round > round_budget:
     raise ValueError("human round accounting is outside the declared budget")
 if current_round != run["humanRoundsUsed"]:
     raise ValueError("Current round does not match receipt humanRoundsUsed")
-if round_budget > 1 and table_values["Round extension authority / authorization ref"] == "Not issued":
-    raise ValueError("a human round budget above one requires an authorization reference")
+if round_budget > 1:
+    extension_fields = {
+        "authorizer": table_values["Round extension authorizer"],
+        "authorization ref": table_values["Round extension authorization ref"],
+        "new budget": table_values["Round extension new budget"],
+        "issued at": table_values["Round extension issued at"],
+    }
+    for label, value in extension_fields.items():
+        if is_missing_authorization(value):
+            raise ValueError(f"human budget extension requires a resolved {label}")
+    try:
+        extension_budget = int(extension_fields["new budget"])
+    except ValueError as error:
+        raise ValueError("human budget extension new budget must be an integer") from error
+    if extension_budget != round_budget:
+        raise ValueError("human budget extension new budget must equal Human round budget")
 if run["runState"] in {"preflight", "frozen", "readiness-reviewed"} and run["humanRoundsUsed"] != 0:
     raise ValueError("a pre-human state cannot consume a human round")
 if run["runState"] in {"human-active", "successful-handoff"} and run["humanRoundsUsed"] < 1:
@@ -368,8 +440,8 @@ success_invariants = (
 )
 if run["runState"] == "successful-handoff" and not success_invariants:
     raise ValueError("successful-handoff requires all success invariants")
-if run["runState"] == "invalidated" and not run["invalidatedSteps"]:
-    raise ValueError("invalidated state requires at least one invalidated step")
+if "invalidated" in history_states and not run["invalidatedSteps"]:
+    raise ValueError("invalidated history requires at least one invalidated step")
 if run["runState"] == "cleanup-failed" and run["cleanupPassed"]:
     raise ValueError("cleanup-failed contradicts cleanupPassed")
 PY

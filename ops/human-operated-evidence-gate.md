@@ -40,8 +40,9 @@
 
 一个 human round 是向 Human Dependency 发出的一个有界动作指令及其对应回执。动作一旦开始执行即消耗
 一轮，无论成功、失败、取消或随后作废；人工动作开始前的机器失败不消耗轮次。多个独立人工动作不能
-合并解释为一轮。预算扩展必须记录 Assignment 指定的扩展授权者、Authorization/Decision 引用、新上限
-和签发时间；仅修改 `Current round` 或预算数字无效。
+合并解释为一轮。预算扩展必须分别记录 Assignment 指定的扩展授权者、Authorization/Decision 引用、
+新上限和签发时间，并使新上限等于当前预算；仅修改 `Current round`、预算数字或填写 `None/Pending`
+之类哨兵值无效。
 
 ## 运行顺序
 
@@ -107,6 +108,8 @@ Reviewer 独立复核相应证据时，才能使用该等级。
 `human-active` 与 `successful-handoff` 至少消耗一轮；`preflight`、`frozen`、`readiness-reviewed` 尚未进入
 人工阶段，已用轮次必须为零。失败状态必须记录独立的 `terminalReason`，不得为了表达 Hold、授权停止或
 人工未完成而伪造 manifest mismatch、preflight failure、cleanup failure 或 invalidated step。
+receipt 还必须保存从 `preflight` 到当前状态的合法 `stateHistory`；一旦历史进入 `held`、`invalidated`
+或 `cleanup-failed`，就只能沿 cleanup/failure handoff 路径前进，不能通过清空当前原因恢复成功路径。
 
 采用项目可以增加领域状态，但不能删除这些失败语义或把失败终态映射成成功交接。
 

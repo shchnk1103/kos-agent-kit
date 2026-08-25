@@ -13,7 +13,10 @@
 | Human round budget | 1 |
 | Current round | 0 |
 | Round consumption rule | One bounded human instruction consumes one round when execution starts, regardless of outcome |
-| Round extension authority / authorization ref | Not issued |
+| Round extension authorizer | Not issued |
+| Round extension authorization ref | Not issued |
+| Round extension new budget | Not issued |
+| Round extension issued at | Not issued |
 | Stop / Hold owner | {{REQUIRED}} |
 
 人工轮次预算只是次数上限，不授权第一次或任何一次人工操作。每次人工动作和每个非只读机器操作仍须
@@ -98,6 +101,9 @@ Reviewer / date / conclusion: {{REQUIRED}}
   "schemaVersion": 1,
   "runState": "{{REQUIRED}}",
   "terminalReason": null,
+  "stateHistory": [
+    {"state": "preflight", "at": "{{REQUIRED}}", "reason": null}
+  ],
   "expectedManifestId": "{{REQUIRED}}",
   "frozenManifestPointer": "{{REQUIRED}}",
   "expectedManifestDigest": "{{REQUIRED}}",
@@ -121,6 +127,10 @@ Reviewer / date / conclusion: {{REQUIRED}}
 `held`、`invalidated`、`cleanup-failed` 或 `failed-handoff` 必须把 `terminalReason` 设为内容无关的稳定原因
 码或说明；正常进行中和 `successful-handoff` 使用 `null`。失败原因不得通过伪造 manifest、preflight、
 cleanup 或 invalidation 字段表达。
+
+`stateHistory` 必须从 `preflight` 开始、以当前 `runState` 结束，并保留每次标准状态转换。失败状态的
+history entry 必须带原因；曾经过 `held`、`invalidated` 或 `cleanup-failed` 的 run 不得进入
+`successful-handoff`。
 
 ## Invalidation Ledger
 
