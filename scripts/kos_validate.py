@@ -22,6 +22,7 @@ from typing import Any, Iterable
 
 SUPPORTED_SCHEMA_MAJOR = 1
 SUPPORTED_SCHEMA_MINOR = 0
+PROFILE_MAX_BYTES = 1024 * 1024
 PROFILE_KEYS = {
     "version",
     "project",
@@ -106,6 +107,33 @@ GATE_CLASSES = {
     "product",
     "release",
 }
+GATE_KEYS = {
+    "class", "owner", "evidence_reviewer", "close_authority",
+    "risk_acceptance_authority", "required_evidence_refs",
+    "required_environment_ids", "required_artifact_bindings",
+    "required_claim_ids", "frozen_inputs", "closure_decision_ref",
+    "risk_decision_ref", "risk_expires_at", "profile_risk_policy_ref",
+    "substitution",
+}
+EVIDENCE_KEYS = {
+    "provenance", "environment_id", "assignment_ref", "operator_ref",
+    "reviewer_ref", "coverage", "observed_at", "valid_until",
+    "artifact_bindings", "permits_claim_ids", "prohibits_claim_ids",
+}
+AUTHORIZATION_KEYS = {
+    "action", "target", "artifact_bindings", "scope", "exclusions",
+    "issuer_role", "decision_source", "issued_at", "expires_at",
+    "supersedes_ref", "consumption_state",
+}
+REVIEW_KEYS = {
+    "assignment_ref", "reviewer_ref", "risk_acceptance_authority",
+    "frozen_inputs", "conclusion", "findings",
+}
+FINDING_KEYS = {
+    "id", "severity", "owner", "disposition", "evidence_ref",
+    "fix_commit", "rereview_status", "risk_decision_ref",
+}
+DECISION_KEYS = {"authority_role", "decision_source", "scope", "outcome", "expires_at"}
 PROVENANCE = {"executor_recorded", "quality_reverified", "device_attested"}
 COVERAGE = {"focused", "suite", "matrix", "exploratory"}
 RECORD_ID = re.compile(r"^[A-Z][A-Z0-9_.-]+$")
@@ -176,8 +204,16 @@ class Validator:
             self.add("KOS2001", ".kos/project.json", "v2 Profile 不存在", structural=True)
             return
         try:
-            self.profile = json.loads(profile_path.read_text(encoding="utf-8"))
-        except (OSError, UnicodeError, json.JSONDecodeError) as error:
+            if profile_path.stat().st_size > PROFILE_MAX_BYTES:
+                self.add("KOS2002", ".kos/project.json", f"v2 Profile 超过 {PROFILE_MAX_BYTES} bytes", structural=True)
+                return
+            with profile_path.open("r", encoding="utf-8") as handle:
+                content = handle.read(PROFILE_MAX_BYTES + 1)
+            if len(content.encode("utf-8")) > PROFILE_MAX_BYTES:
+                self.add("KOS2002", ".kos/project.json", f"v2 Profile 超过 {PROFILE_MAX_BYTES} bytes", structural=True)
+                return
+            self.profile = json.loads(content)
+        except (OSError, UnicodeError, json.JSONDecodeError, RecursionError, MemoryError) as error:
             self.add("KOS2002", ".kos/project.json", f"v2 Profile 无法解析: {error}", structural=True)
             return
         if not isinstance(self.profile, dict):
@@ -198,6 +234,9 @@ class Validator:
         if not self._required_object(project, project_keys, path, "KOS2010"):
             return
         self._reject_unknown_keys(project, project_keys, path, "KOS2010")
+        for key in project_keys:
+            if not isinstance(project.get(key), str) or not project[key].strip():
+                self.add("KOS2010", path, f"project.{key} 必须为非空 string")
         config = self.profile.get("record_envelopes")
         required_config = {
             "mode",
@@ -231,7 +270,12 @@ class Validator:
         self._reject_unknown_keys(schema, {"major", "minor"}, path, "KOS2018", structural=True)
         major = schema.get("major")
         minor = schema.get("minor")
-        if major != SUPPORTED_SCHEMA_MAJOR or not isinstance(minor, int) or minor > SUPPORTED_SCHEMA_MINOR:
+        if (
+            major != SUPPORTED_SCHEMA_MAJOR
+            or isinstance(minor, bool)
+            or not isinstance(minor, int)
+            or minor > SUPPORTED_SCHEMA_MINOR
+        ):
             self.add(
                 "KOS2019",
                 path,
@@ -244,17 +288,20 @@ class Validator:
         if not config.get("record_roots"):
             self.add("KOS2021", path, "record_roots 不得为空", structural=True)
         limits = config.get("limits")
-        if not self._required_object(limits, {"max_records", "max_envelope_bytes", "max_json_depth"}, path, "KOS2022"):
+        limit_keys = {"max_files", "max_records", "max_document_bytes", "max_envelope_bytes", "max_json_depth"}
+        if not self._required_object(limits, limit_keys, path, "KOS2022"):
             return
-        self._reject_unknown_keys(limits, {"max_records", "max_envelope_bytes", "max_json_depth"}, path, "KOS2022", structural=True)
+        self._reject_unknown_keys(limits, limit_keys, path, "KOS2022", structural=True)
         limit_ranges = {
+            "max_files": (1, 100000),
             "max_records": (1, 10000),
+            "max_document_bytes": (1024, 10485760),
             "max_envelope_bytes": (256, 1048576),
             "max_json_depth": (2, 64),
         }
         for key, (minimum, maximum) in limit_ranges.items():
             value = limits.get(key)
-            if not isinstance(value, int) or not minimum <= value <= maximum:
+            if isinstance(value, bool) or not isinstance(value, int) or not minimum <= value <= maximum:
                 self.add("KOS2023", path, f"{key} 必须位于 {minimum}...{maximum}", structural=True)
         self.claim_ids = self._validate_registry("claims", {"id", "description", "owner"}, "KOS2030")
         self.environment_ids = self._validate_registry("environments", {"id", "class", "description"}, "KOS2040")
@@ -287,6 +334,9 @@ class Validator:
                 if not self._required_object(exemption, {"path", "owner", "reason", "expires_at"}, item_path, "KOS2051"):
                     continue
                 self._reject_unknown_keys(exemption, {"path", "owner", "reason", "expires_at"}, item_path, "KOS2051")
+                for field in ("path", "owner", "reason"):
+                    if not self._is_nonempty_string(exemption.get(field)):
+                        self.add("KOS2051", item_path, f"{field} 必须为非空 string")
                 expires = self._parse_time(exemption.get("expires_at"), item_path, "KOS2052")
                 if expires and expires <= self.as_of:
                     self.add("KOS2053", item_path, "legacy exemption 已过期")
@@ -302,6 +352,9 @@ class Validator:
             if not self._required_object(value, required, item_path, code):
                 continue
             self._reject_unknown_keys(value, required, item_path, code)
+            for field in required:
+                if not isinstance(value.get(field), str) or not value[field].strip():
+                    self.add(code, item_path, f"{field} 必须为非空 string")
             identity = value.get("id")
             if not isinstance(identity, str) or not RECORD_ID.fullmatch(identity):
                 self.add(code, item_path, "id 格式无效")
@@ -318,13 +371,23 @@ class Validator:
         exclude = config["exclude"]
         exemptions = [item.get("path", "") for item in self.profile.get("legacy_exemptions", []) if isinstance(item, dict)]
         max_records = config["limits"]["max_records"]
+        max_files = config["limits"]["max_files"]
         candidates: set[Path] = set()
+        scanned_files = 0
+        limit_reached = False
         for root_value in roots:
+            if limit_reached:
+                break
             root = self._safe_project_path(root_value, ".kos/project.json", "KOS2101")
             if root is None or not root.exists():
                 self.add("KOS2102", str(root_value), "record root 不存在")
                 continue
             for path in root.rglob("*.md"):
+                scanned_files += 1
+                if scanned_files > max_files:
+                    self.add("KOS2105", root_value, f"候选文件数超过上限 {max_files}", structural=True)
+                    limit_reached = True
+                    break
                 relative = path.relative_to(self.root).as_posix()
                 if not any(fnmatch.fnmatch(relative, pattern) for pattern in include):
                     continue
@@ -333,6 +396,15 @@ class Validator:
                 candidates.add(path)
         for path in sorted(candidates):
             relative = path.relative_to(self.root).as_posix()
+            resolved = path.resolve()
+            try:
+                resolved.relative_to(self.root)
+            except ValueError:
+                self.add("KOS2106", relative, "record symlink/path resolve 越出 project root")
+                continue
+            if path.is_symlink():
+                self.add("KOS2107", relative, "record 文件不得是 symlink")
+                continue
             envelope, mirrors = self._extract_record(path, relative)
             if envelope is None:
                 exempt = any(fnmatch.fnmatch(relative, pattern) for pattern in exemptions)
@@ -345,8 +417,18 @@ class Validator:
                 break
 
     def _extract_record(self, path: Path, relative: str) -> tuple[dict[str, Any] | None, dict[str, str]]:
+        max_document_bytes = self.profile["record_envelopes"]["limits"]["max_document_bytes"]
         try:
-            lines = path.read_text(encoding="utf-8").splitlines()
+            size = path.stat().st_size
+            if size > max_document_bytes:
+                self.add("KOS2108", relative, f"Markdown 超过 {max_document_bytes} bytes")
+                return None, {}
+            with path.open("r", encoding="utf-8") as handle:
+                content = handle.read(max_document_bytes + 1)
+            if len(content.encode("utf-8")) > max_document_bytes:
+                self.add("KOS2108", relative, f"Markdown 超过 {max_document_bytes} bytes")
+                return None, {}
+            lines = content.splitlines()
         except (OSError, UnicodeError) as error:
             self.add("KOS2110", relative, f"Markdown 无法读取: {error}")
             return None, {}
@@ -386,7 +468,7 @@ class Validator:
             return None, self._current_status_mirrors(lines)
         try:
             envelope = json.loads(payloads[0])
-        except json.JSONDecodeError as error:
+        except (json.JSONDecodeError, RecursionError, MemoryError) as error:
             self.add("KOS2114", relative, f"envelope JSON 无法解析: {error}")
             return None, self._current_status_mirrors(lines)
         if not isinstance(envelope, dict):
@@ -415,7 +497,7 @@ class Validator:
                 continue
             key = re.sub(r"[*`]", "", match.group(1)).strip()
             value = re.sub(r"[*`]", "", match.group(2)).strip()
-            if key in {"Lifecycle", "Current Phase"}:
+            if key in {"Lifecycle", "Status", "Current Phase"}:
                 mirrors[key] = value
         return mirrors
 
@@ -441,7 +523,12 @@ class Validator:
                 self.add("KOS2212", path, "schema_version 必须为 object")
             else:
                 major, minor = schema.get("major"), schema.get("minor")
-                if major != SUPPORTED_SCHEMA_MAJOR or not isinstance(minor, int) or minor > SUPPORTED_SCHEMA_MINOR:
+                if (
+                    major != SUPPORTED_SCHEMA_MAJOR
+                    or isinstance(minor, bool)
+                    or not isinstance(minor, int)
+                    or minor > SUPPORTED_SCHEMA_MINOR
+                ):
                     self.add("KOS2213", path, f"不支持 record schema {major}.{minor}")
             if not RECORD_ID.fullmatch(str(envelope.get("record_id", ""))):
                 self.add("KOS2214", path, "record_id 格式无效")
@@ -456,6 +543,12 @@ class Validator:
                 self.add("KOS2218", path, "revalidation_triggers 必须为非空字符串 array")
             if self._contains_unknown(envelope):
                 self.add("KOS2219", path, "machine-readable 必填状态不得含 UNKNOWN")
+            for refs_key in ("parent_refs", "authorization_refs"):
+                if refs_key in envelope and (
+                    not isinstance(envelope[refs_key], list)
+                    or not all(isinstance(value, str) and value for value in envelope[refs_key])
+                ):
+                    self.add("KOS2221", path, f"{refs_key} 必须为非空 string array")
             if record.record_type == "assignment":
                 self._validate_assignment(record)
             else:
@@ -487,6 +580,10 @@ class Validator:
         responsibilities = envelope.get("responsibilities")
         if not self._required_object(responsibilities, RESPONSIBILITIES, path, "KOS2233"):
             return
+        self._reject_unknown_keys(responsibilities, RESPONSIBILITIES, path, "KOS2233")
+        for role in RESPONSIBILITIES:
+            if not self._is_nonempty_string(responsibilities.get(role)):
+                self.add("KOS2233", path, f"responsibilities.{role} 必须为非空 string")
         if lifecycle in {"ready", "active"} and self._contains_unknown(responsibilities):
             self.add("KOS2234", path, f"{lifecycle} Assignment 的职责不得为 UNKNOWN")
         auth_refs = envelope.get("authorization_refs")
@@ -510,31 +607,77 @@ class Validator:
         allowed = STATUS_BY_TYPE.get(record.record_type, set())
         if status not in allowed:
             self.add("KOS2241", path, f"{record.record_type} status 无效: {envelope.get('status')}")
+        mirror = record.mirrors.get("Status")
+        if mirror is None:
+            self.add("KOS2242", path, "Current Status 必须包含 Status mirror")
+        elif self._normalize_state(mirror) != status:
+            self.add("KOS2243", path, "Status mirror 与 canonical envelope 不一致")
 
     def _validate_gate(self, record: Record) -> None:
         payload, path = record.envelope.get("gate"), record.relative_path
         required = {
             "class", "owner", "evidence_reviewer", "close_authority",
-            "risk_acceptance_authority", "required_evidence_refs", "substitution"
+            "risk_acceptance_authority", "required_evidence_refs",
+            "required_environment_ids", "required_artifact_bindings",
+            "required_claim_ids", "frozen_inputs", "substitution"
         }
         if not self._required_object(payload, required, path, "KOS2250"):
             return
+        self._reject_unknown_keys(payload, GATE_KEYS, path, "KOS2250")
+        for field in ("owner", "evidence_reviewer", "close_authority", "risk_acceptance_authority"):
+            if not self._is_nonempty_string(payload.get(field)):
+                self.add("KOS2250", path, f"gate.{field} 必须为非空 string")
         if payload.get("class") not in GATE_CLASSES:
             self.add("KOS2251", path, f"未知 Gate class: {payload.get('class')}")
         substitution = payload.get("substitution")
         if not isinstance(substitution, dict) or substitution.get("mode") not in {"none", "authorized"}:
             self.add("KOS2252", path, "substitution.mode 必须为 none 或 authorized")
-        elif substitution.get("mode") == "authorized" and not substitution.get("authorization_ref"):
-            self.add("KOS2253", path, "authorized substitution 必须引用 authorization_ref")
-        elif substitution.get("mode") == "authorized":
-            policy = self.gate_policies.get(str(substitution.get("profile_policy_ref", "")))
-            if not policy or policy.get("class") != payload.get("class") or policy.get("substitution") != "explicit":
-                self.add("KOS2253", path, "authorized substitution 必须引用同类 explicit Profile policy")
+        else:
+            self._reject_unknown_keys(
+                substitution,
+                {"mode", "authorization_ref", "profile_policy_ref"},
+                path,
+                "KOS2252",
+            )
+            if substitution.get("mode") == "authorized" and not self._is_nonempty_string(substitution.get("authorization_ref")):
+                self.add("KOS2253", path, "authorized substitution 必须引用 authorization_ref")
+            elif substitution.get("mode") == "authorized":
+                policy = self.gate_policies.get(str(substitution.get("profile_policy_ref", "")))
+                if not policy or policy.get("class") != payload.get("class") or policy.get("substitution") != "explicit":
+                    self.add("KOS2253", path, "authorized substitution 必须引用同类 explicit Profile policy")
         status = self._normalize_state(record.envelope.get("status"))
         evidence_refs = payload.get("required_evidence_refs")
-        if not isinstance(evidence_refs, list):
+        if not self._is_string_array(evidence_refs):
             self.add("KOS2254", path, "required_evidence_refs 必须为 array")
             evidence_refs = []
+        for key in ("required_environment_ids", "required_claim_ids"):
+            if not self._is_string_array(payload.get(key)):
+                self.add("KOS2254", path, f"{key} 必须为非空 string array")
+        for key in ("required_artifact_bindings", "frozen_inputs"):
+            if not isinstance(payload.get(key), list):
+                self.add("KOS2254", path, f"{key} 必须为 array")
+        environment_ids = payload.get("required_environment_ids", [])
+        if not isinstance(environment_ids, list):
+            environment_ids = []
+        for environment_id in environment_ids:
+            if environment_id not in self.environment_ids:
+                self.add("KOS2254", path, f"Gate 引用未注册 environment: {environment_id}")
+        claim_ids = payload.get("required_claim_ids", [])
+        if not isinstance(claim_ids, list):
+            claim_ids = []
+        for claim_id in claim_ids:
+            if claim_id not in self.claim_ids:
+                self.add("KOS2254", path, f"Gate 引用未注册 claim: {claim_id}")
+        required_bindings = payload.get("required_artifact_bindings", [])
+        if not isinstance(required_bindings, list):
+            required_bindings = []
+        for binding in required_bindings:
+            self._validate_binding(binding, path, "KOS2254")
+        frozen_inputs = payload.get("frozen_inputs", [])
+        if not isinstance(frozen_inputs, list):
+            frozen_inputs = []
+        for frozen_input in frozen_inputs:
+            self._validate_binding(frozen_input, path, "KOS2254")
         if status in {"passed", "closed"} and not evidence_refs:
             self.add("KOS2255", path, f"{status} Gate 必须引用 Evidence/Review")
         if status == "closed" and not payload.get("closure_decision_ref"):
@@ -557,6 +700,13 @@ class Validator:
         }
         if not self._required_object(payload, required, path, "KOS2270"):
             return
+        self._reject_unknown_keys(payload, EVIDENCE_KEYS, path, "KOS2270")
+        for field in ("environment_id", "assignment_ref"):
+            if not self._is_nonempty_string(payload.get(field)):
+                self.add("KOS2270", path, f"evidence.{field} 必须为非空 string")
+        for field in ("operator_ref", "reviewer_ref"):
+            if payload.get(field) is not None and not self._is_nonempty_string(payload.get(field)):
+                self.add("KOS2270", path, f"evidence.{field} 必须为 null 或非空 string")
         if payload.get("provenance") not in PROVENANCE:
             self.add("KOS2271", path, f"未知 evidence provenance: {payload.get('provenance')}")
         if payload.get("coverage") not in COVERAGE:
@@ -571,10 +721,13 @@ class Validator:
         bindings = payload.get("artifact_bindings")
         if not isinstance(bindings, list) or not bindings:
             self.add("KOS2277", path, "Evidence 必须绑定至少一个 artifact")
+        else:
+            for binding in bindings:
+                self._validate_binding(binding, path, "KOS2277")
         for claim_key in ("permits_claim_ids", "prohibits_claim_ids"):
             values = payload.get(claim_key)
-            if not isinstance(values, list):
-                self.add("KOS2278", path, f"{claim_key} 必须为 array")
+            if not self._is_string_array(values):
+                self.add("KOS2278", path, f"{claim_key} 必须为非空 string array")
                 continue
             for claim in values:
                 if claim not in self.claim_ids:
@@ -593,6 +746,18 @@ class Validator:
         }
         if not self._required_object(payload, required, path, "KOS2290"):
             return
+        self._reject_unknown_keys(payload, AUTHORIZATION_KEYS, path, "KOS2290")
+        for field in ("action", "target", "scope", "issuer_role", "decision_source"):
+            if not self._is_nonempty_string(payload.get(field)):
+                self.add("KOS2290", path, f"authorization.{field} 必须为非空 string")
+        if not self._is_string_array(payload.get("exclusions")):
+            self.add("KOS2290", path, "authorization.exclusions 必须为非空 string array")
+        bindings = payload.get("artifact_bindings", [])
+        if not isinstance(bindings, list):
+            self.add("KOS2290", path, "authorization.artifact_bindings 必须为 array")
+        else:
+            for binding in bindings:
+                self._validate_binding(binding, path, "KOS2290")
         self._parse_time(payload.get("issued_at"), path, "KOS2291")
         if payload.get("expires_at"):
             expires = self._parse_time(payload.get("expires_at"), path, "KOS2292")
@@ -603,11 +768,21 @@ class Validator:
 
     def _validate_review(self, record: Record) -> None:
         payload, path = record.envelope.get("review"), record.relative_path
-        required = {"assignment_ref", "reviewer_ref", "frozen_inputs", "conclusion", "findings"}
+        required = {"assignment_ref", "reviewer_ref", "risk_acceptance_authority", "frozen_inputs", "conclusion", "findings"}
         if not self._required_object(payload, required, path, "KOS2300"):
             return
+        self._reject_unknown_keys(payload, REVIEW_KEYS, path, "KOS2300")
+        for field in ("assignment_ref", "reviewer_ref", "risk_acceptance_authority"):
+            if not self._is_nonempty_string(payload.get(field)):
+                self.add("KOS2300", path, f"review.{field} 必须为非空 string")
         if not isinstance(payload.get("frozen_inputs"), list) or not payload["frozen_inputs"]:
             self.add("KOS2301", path, "Review 必须绑定 frozen_inputs")
+        else:
+            for frozen_input in payload["frozen_inputs"]:
+                self._validate_binding(frozen_input, path, "KOS2301")
+        expected_conclusion = self._normalize_state(record.envelope.get("status"))
+        if self._normalize_state(payload.get("conclusion")) != expected_conclusion:
+            self.add("KOS2309", path, "review.conclusion 必须与 record status 一致")
         findings = payload.get("findings")
         if not isinstance(findings, list):
             self.add("KOS2302", path, "findings 必须为 array")
@@ -617,12 +792,18 @@ class Validator:
             required_finding = {"id", "severity", "owner", "disposition", "evidence_ref"}
             if not self._required_object(finding, required_finding, finding_path, "KOS2303"):
                 continue
+            self._reject_unknown_keys(finding, FINDING_KEYS, finding_path, "KOS2303")
+            for field in ("owner", "evidence_ref"):
+                if not self._is_nonempty_string(finding.get(field)):
+                    self.add("KOS2303", finding_path, f"finding.{field} 必须为非空 string")
+            if not isinstance(finding.get("id"), str) or not RECORD_ID.fullmatch(finding["id"]):
+                self.add("KOS2303", finding_path, "finding id 格式无效")
             severity = finding.get("severity")
             disposition = str(finding.get("disposition", ""))
             if severity not in {"P0", "P1", "P2", "P3"}:
                 self.add("KOS2304", finding_path, f"未知 severity: {severity}")
             if disposition == "fix":
-                if not finding.get("fix_commit") or finding.get("rereview_status") != "closed":
+                if not isinstance(finding.get("fix_commit"), str) or not finding["fix_commit"].strip() or finding.get("rereview_status") != "closed":
                     self.add("KOS2305", finding_path, "fix 必须绑定 fix_commit 且 re-review closed")
             elif disposition == "accept":
                 if not finding.get("risk_decision_ref"):
@@ -638,6 +819,10 @@ class Validator:
         required = {"authority_role", "decision_source", "scope", "outcome", "expires_at"}
         if not self._required_object(payload, required, path, "KOS2310"):
             return
+        self._reject_unknown_keys(payload, DECISION_KEYS, path, "KOS2310")
+        for key in ("authority_role", "decision_source", "scope", "outcome"):
+            if not isinstance(payload.get(key), str) or not payload[key].strip():
+                self.add("KOS2310", path, f"decision.{key} 必须为非空 string")
         if payload.get("expires_at"):
             expires = self._parse_time(payload.get("expires_at"), path, "KOS2311")
             if expires and expires <= self.as_of and self._normalize_state(record.envelope.get("status")) in {"recorded", "accepted"}:
@@ -646,26 +831,47 @@ class Validator:
     def _validate_relationships(self) -> None:
         for record in self.records:
             envelope, path = record.envelope, record.relative_path
-            for parent in envelope.get("parent_refs", []):
+            parent_refs = envelope.get("parent_refs", [])
+            if not isinstance(parent_refs, list):
+                parent_refs = []
+            for parent in parent_refs:
                 self._require_ref(parent, path, None, "KOS2401")
-            for auth_ref in envelope.get("authorization_refs", []):
+            auth_refs = envelope.get("authorization_refs", [])
+            if not isinstance(auth_refs, list):
+                auth_refs = []
+            for auth_ref in auth_refs:
                 self._require_ref(auth_ref, path, "authorization", "KOS2402")
             if envelope.get("decision_source"):
                 self._safe_project_path(str(envelope["decision_source"]), path, "KOS2403", require_file=True)
             if record.record_type == "gate" and isinstance(envelope.get("gate"), dict):
                 gate = envelope["gate"]
-                for evidence_ref in gate.get("required_evidence_refs", []):
+                evidence_refs = gate.get("required_evidence_refs", [])
+                if not isinstance(evidence_refs, list):
+                    evidence_refs = []
+                for evidence_ref in evidence_refs:
                     self._require_ref(evidence_ref, path, {"evidence", "review"}, "KOS2404")
-                for key in ("closure_decision_ref", "risk_decision_ref"):
-                    if gate.get(key):
-                        self._require_ref(gate[key], path, {"decision", "authorization"}, "KOS2405")
+                    support = self.by_id.get(str(evidence_ref))
+                    if support:
+                        self._validate_gate_support(record, support)
+                if gate.get("closure_decision_ref"):
+                    self._require_ref(gate["closure_decision_ref"], path, "decision", "KOS2405")
+                if gate.get("risk_decision_ref"):
+                    self._require_ref(gate["risk_decision_ref"], path, {"decision", "authorization"}, "KOS2405")
                 closure = self.by_id.get(str(gate.get("closure_decision_ref", "")))
-                if closure and self._authority_role(closure) != gate.get("close_authority"):
-                    self.add("KOS2411", path, "closure Decision authority 与 Gate close_authority 不一致")
+                if closure:
+                    if self._authority_role(closure) != gate.get("close_authority"):
+                        self.add("KOS2411", path, "closure Decision authority 与 Gate close_authority 不一致")
+                    if not self._valid_decision_for(closure, "close", record.record_id):
+                        self.add("KOS2418", path, "closure Decision 状态/outcome/scope 无效")
                 risk = self.by_id.get(str(gate.get("risk_decision_ref", "")))
-                if risk and self._authority_role(risk) != gate.get("risk_acceptance_authority"):
-                    self.add("KOS2412", path, "risk Decision authority 与 Gate risk_acceptance_authority 不一致")
+                if risk:
+                    if self._authority_role(risk) != gate.get("risk_acceptance_authority"):
+                        self.add("KOS2412", path, "risk Decision authority 与 Gate risk_acceptance_authority 不一致")
+                    if not self._valid_risk_record_for(risk, record.record_id):
+                        self.add("KOS2419", path, "risk Decision/Authorization 状态/outcome/target/scope 无效")
                 substitution = gate.get("substitution", {})
+                if not isinstance(substitution, dict):
+                    substitution = {}
                 if substitution.get("authorization_ref"):
                     self._require_ref(substitution["authorization_ref"], path, "authorization", "KOS2406")
             if record.record_type == "evidence" and isinstance(envelope.get("evidence"), dict):
@@ -674,6 +880,8 @@ class Validator:
                 assignment = self.by_id.get(str(assignment_ref))
                 if assignment:
                     responsibilities = assignment.envelope.get("responsibilities", {})
+                    if not isinstance(responsibilities, dict):
+                        responsibilities = {}
                     provenance = envelope["evidence"].get("provenance")
                     if provenance == "quality_reverified" and envelope["evidence"].get("reviewer_ref") != responsibilities.get("quality_reviewer"):
                         self.add("KOS2413", path, "Evidence reviewer_ref 与 Assignment quality_reviewer 不一致")
@@ -687,20 +895,140 @@ class Validator:
                 assignment = self.by_id.get(str(assignment_ref))
                 if assignment:
                     responsibilities = assignment.envelope.get("responsibilities", {})
+                    if not isinstance(responsibilities, dict):
+                        responsibilities = {}
                     reviewer = envelope["review"].get("reviewer_ref")
                     if reviewer not in {responsibilities.get("architecture_reviewer"), responsibilities.get("quality_reviewer")}:
                         self.add("KOS2416", path, "Review reviewer_ref 未绑定 Assignment reviewer")
                     if reviewer == responsibilities.get("executor"):
                         self.add("KOS2417", path, "Review reviewer 与 Executor 不独立")
-                for finding in envelope["review"].get("findings", []):
+                findings = envelope["review"].get("findings", [])
+                if not isinstance(findings, list):
+                    findings = []
+                for finding in findings:
                     if not isinstance(finding, dict):
                         continue
                     disposition = str(finding.get("disposition", ""))
+                    evidence_ref = finding.get("evidence_ref")
+                    self._require_ref(evidence_ref, path, {"evidence", "review"}, "KOS2420")
+                    evidence_record = self.by_id.get(str(evidence_ref))
+                    if evidence_record and (
+                        evidence_record.record_id == record.record_id
+                        or not self._support_is_current(evidence_record)
+                    ):
+                        self.add("KOS2421", path, f"finding Evidence/Review 非独立或非 current/pass: {evidence_ref}")
                     if disposition.startswith("tech_debt:"):
                         self._require_ref(disposition.removeprefix("tech_debt:"), path, "tech_debt", "KOS2408")
                     if finding.get("risk_decision_ref"):
                         self._require_ref(finding["risk_decision_ref"], path, {"decision", "authorization"}, "KOS2409")
+                    if disposition == "accept":
+                        risk = self.by_id.get(str(finding.get("risk_decision_ref", "")))
+                        expected_scope = str(finding.get("id", ""))
+                        risk_authority = envelope["review"].get("risk_acceptance_authority")
+                        if not risk or not self._valid_risk_record_for(risk, expected_scope):
+                            self.add("KOS2422", path, f"finding {expected_scope} 缺少有效 risk Decision")
+                        elif self._authority_role(risk) != risk_authority:
+                            self.add("KOS2423", path, f"finding {expected_scope} risk authority 不匹配")
+                        if finding.get("severity") in {"P0", "P1"} and finding.get("owner") == risk_authority:
+                            self.add("KOS2424", path, f"finding {expected_scope} owner 不得自行接受 P0/P1 风险")
         self._detect_parent_cycles()
+
+    def _validate_gate_support(self, gate_record: Record, support: Record) -> None:
+        gate = gate_record.envelope["gate"]
+        path = gate_record.relative_path
+        if not self._support_is_current(support):
+            self.add("KOS2425", path, f"Gate support 非 current/pass: {support.record_id}")
+            return
+        required_inputs = gate.get("frozen_inputs", [])
+        if not isinstance(required_inputs, list):
+            required_inputs = []
+        if support.record_type == "evidence":
+            evidence = support.envelope.get("evidence", {})
+            if not isinstance(evidence, dict):
+                evidence = {}
+            required_environments = gate.get("required_environment_ids", [])
+            if not isinstance(required_environments, list):
+                required_environments = []
+            if evidence.get("environment_id") not in required_environments:
+                self.add("KOS2426", path, f"Evidence environment 不满足 Gate: {support.record_id}")
+            if gate.get("evidence_reviewer") not in {evidence.get("reviewer_ref"), evidence.get("operator_ref")}:
+                self.add("KOS2427", path, f"Evidence reviewer/operator 不满足 Gate: {support.record_id}")
+            if not self._bindings_cover(evidence.get("artifact_bindings", []), gate.get("required_artifact_bindings", [])):
+                self.add("KOS2428", path, f"Evidence artifact 不满足 Gate: {support.record_id}")
+            if not self._bindings_cover(evidence.get("artifact_bindings", []), required_inputs):
+                self.add("KOS2429", path, f"Evidence 未绑定 Gate frozen input: {support.record_id}")
+            permits_values = evidence.get("permits_claim_ids", [])
+            permits = set(permits_values) if isinstance(permits_values, list) and all(isinstance(item, str) for item in permits_values) else set()
+            required_claims = gate.get("required_claim_ids", [])
+            required_claim_set = set(required_claims) if isinstance(required_claims, list) and all(isinstance(item, str) for item in required_claims) else set()
+            if not required_claim_set.issubset(permits):
+                self.add("KOS2430", path, f"Evidence claim 不满足 Gate: {support.record_id}")
+        elif support.record_type == "review":
+            review = support.envelope.get("review", {})
+            if not isinstance(review, dict):
+                review = {}
+            if review.get("reviewer_ref") != gate.get("evidence_reviewer"):
+                self.add("KOS2427", path, f"Review reviewer 不满足 Gate: {support.record_id}")
+            if not self._bindings_cover(review.get("frozen_inputs", []), required_inputs):
+                self.add("KOS2429", path, f"Review 未绑定 Gate frozen input: {support.record_id}")
+
+    def _support_is_current(self, record: Record) -> bool:
+        status = self._normalize_state(record.envelope.get("status"))
+        if record.record_type == "evidence":
+            if status != "current":
+                return False
+            evidence = record.envelope.get("evidence", {})
+            if not isinstance(evidence, dict):
+                return False
+            valid_until = evidence.get("valid_until")
+            if valid_until:
+                try:
+                    return datetime.fromisoformat(str(valid_until).replace("Z", "+00:00")) > self.as_of
+                except ValueError:
+                    return False
+            return True
+        if record.record_type == "review":
+            return status in {"pass", "pass_with_conditions"}
+        return False
+
+    @staticmethod
+    def _bindings_cover(actual: Any, required: Any) -> bool:
+        if not isinstance(actual, list) or not isinstance(required, list):
+            return False
+        def identity(binding: Any) -> tuple[Any, Any, Any] | None:
+            if not isinstance(binding, dict):
+                return None
+            if binding.get("kind") not in {"commit", "build", "archive", "file", "sha256"}:
+                return None
+            if not isinstance(binding.get("identity"), str) or not binding["identity"].strip():
+                return None
+            return binding.get("kind"), binding.get("identity"), binding.get("sha256")
+        actual_ids = {value for item in actual if (value := identity(item)) is not None}
+        return all(identity(item) in actual_ids for item in required)
+
+    def _valid_decision_for(self, record: Record, outcome: str, scope: str) -> bool:
+        if record.record_type != "decision":
+            return False
+        if self._normalize_state(record.envelope.get("status")) not in {"recorded", "accepted"}:
+            return False
+        payload = record.envelope.get("decision", {})
+        if not isinstance(payload, dict):
+            return False
+        return self._normalize_state(payload.get("outcome")) == outcome and payload.get("scope") == scope
+
+    def _valid_risk_record_for(self, record: Record, scope: str) -> bool:
+        if record.record_type == "decision":
+            return self._valid_decision_for(record, "accept_risk", scope)
+        if record.record_type == "authorization":
+            payload = record.envelope.get("authorization", {})
+            if not isinstance(payload, dict):
+                return False
+            return (
+                self._normalize_state(record.envelope.get("status")) == "active"
+                and self._normalize_state(payload.get("action")) == "accept_risk"
+                and payload.get("target") == scope
+            )
+        return False
 
     def _detect_parent_cycles(self) -> None:
         visiting: set[str] = set()
@@ -714,8 +1042,12 @@ class Validator:
                 return
             visiting.add(record_id)
             record = self.by_id[record_id]
-            for parent in record.envelope.get("parent_refs", []):
-                visit(parent, trail + [record_id])
+            parents = record.envelope.get("parent_refs", [])
+            if not isinstance(parents, list):
+                parents = []
+            for parent in parents:
+                if isinstance(parent, str):
+                    visit(parent, trail + [record_id])
             visiting.remove(record_id)
             visited.add(record_id)
 
@@ -763,6 +1095,37 @@ class Validator:
             return False
         return True
 
+    def _validate_binding(self, value: Any, path: str, code: str) -> bool:
+        if not isinstance(value, dict):
+            self.add(code, path, "artifact/frozen binding 必须为 object")
+            return False
+        required = {"kind", "identity"}
+        if not required.issubset(value):
+            self.add(code, path, "artifact/frozen binding 缺少 kind/identity")
+            return False
+        if set(value) - {"kind", "identity", "sha256"}:
+            self.add(code, path, "artifact/frozen binding 含未知字段")
+            return False
+        if value.get("kind") not in {"commit", "build", "archive", "file", "sha256"}:
+            self.add(code, path, f"未知 binding kind: {value.get('kind')}")
+            return False
+        if not isinstance(value.get("identity"), str) or not value["identity"].strip():
+            self.add(code, path, "binding identity 必须为非空 string")
+            return False
+        sha = value.get("sha256")
+        if sha is not None and (not isinstance(sha, str) or re.fullmatch(r"[0-9a-fA-F]{64}", sha) is None):
+            self.add(code, path, "binding sha256 必须为 64 位十六进制")
+            return False
+        return True
+
+    @staticmethod
+    def _is_nonempty_string(value: Any) -> bool:
+        return isinstance(value, str) and bool(value.strip())
+
+    @classmethod
+    def _is_string_array(cls, value: Any) -> bool:
+        return isinstance(value, list) and all(cls._is_nonempty_string(item) for item in value)
+
     def _reject_unknown_keys(self, value: dict[str, Any], allowed: set[str], path: str, code: str, *, structural: bool = False) -> None:
         unknown = sorted(value.keys() - allowed)
         if unknown:
@@ -801,13 +1164,20 @@ class Validator:
             return any(cls._contains_unknown(item) for item in value.values())
         return False
 
-    @classmethod
-    def _json_depth(cls, value: Any) -> int:
-        if isinstance(value, dict):
-            return 1 + max((cls._json_depth(item) for item in value.values()), default=0)
-        if isinstance(value, list):
-            return 1 + max((cls._json_depth(item) for item in value), default=0)
-        return 1
+    @staticmethod
+    def _json_depth(value: Any) -> int:
+        """计算 JSON 深度但不依赖 Python 递归栈。"""
+
+        maximum = 0
+        stack: list[tuple[Any, int]] = [(value, 1)]
+        while stack:
+            item, depth = stack.pop()
+            maximum = max(maximum, depth)
+            if isinstance(item, dict):
+                stack.extend((child, depth + 1) for child in item.values())
+            elif isinstance(item, list):
+                stack.extend((child, depth + 1) for child in item)
+        return maximum
 
 
 def parse_as_of(value: str) -> datetime:

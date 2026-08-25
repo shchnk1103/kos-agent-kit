@@ -34,13 +34,146 @@
     "revalidation_triggers": {"type": "array", "items": {"type": "string", "minLength": 1}},
     "parent_refs": {"type": "array", "items": {"type": "string"}},
     "authorization_refs": {"type": "array", "items": {"type": "string"}},
-    "responsibilities": {"type": "object"},
-    "gate": {"type": "object"},
-    "evidence": {"type": "object"},
-    "authorization": {"type": "object"},
-    "review": {"type": "object"},
-    "decision": {"type": "object"},
+    "responsibilities": {"$ref": "#/$defs/responsibilities"},
+    "gate": {"$ref": "#/$defs/gate"},
+    "evidence": {"$ref": "#/$defs/evidence"},
+    "authorization": {"$ref": "#/$defs/authorization"},
+    "review": {"$ref": "#/$defs/review"},
+    "decision": {"$ref": "#/$defs/decision"},
     "decision_source": {"type": "string"},
     "extensions": {"type": "object"}
+  },
+  "$defs": {
+    "binding": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["kind", "identity"],
+      "properties": {
+        "kind": {"enum": ["commit", "build", "archive", "file", "sha256"]},
+        "identity": {"type": "string", "minLength": 1},
+        "sha256": {"type": "string", "pattern": "^[0-9a-fA-F]{64}$"}
+      }
+    },
+    "responsibilities": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["domain_owner", "executor", "environment_executor", "human_dependency", "architecture_reviewer", "quality_reviewer", "product_approver"],
+      "properties": {
+        "domain_owner": {"type": "string", "minLength": 1},
+        "executor": {"type": "string", "minLength": 1},
+        "environment_executor": {"type": "string", "minLength": 1},
+        "human_dependency": {"type": "string", "minLength": 1},
+        "architecture_reviewer": {"type": "string", "minLength": 1},
+        "quality_reviewer": {"type": "string", "minLength": 1},
+        "product_approver": {"type": "string", "minLength": 1}
+      }
+    },
+    "gate": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["class", "owner", "evidence_reviewer", "close_authority", "risk_acceptance_authority", "required_evidence_refs", "required_environment_ids", "required_artifact_bindings", "required_claim_ids", "frozen_inputs", "substitution"],
+      "properties": {
+        "class": {"enum": ["code", "architecture", "quality", "environment", "human_operated", "external_service", "product", "release"]},
+        "owner": {"type": "string", "minLength": 1},
+        "evidence_reviewer": {"type": "string", "minLength": 1},
+        "close_authority": {"type": "string", "minLength": 1},
+        "risk_acceptance_authority": {"type": "string", "minLength": 1},
+        "required_evidence_refs": {"type": "array", "items": {"type": "string", "minLength": 1}},
+        "required_environment_ids": {"type": "array", "items": {"type": "string", "minLength": 1}},
+        "required_artifact_bindings": {"type": "array", "items": {"$ref": "#/$defs/binding"}},
+        "required_claim_ids": {"type": "array", "items": {"type": "string", "minLength": 1}},
+        "frozen_inputs": {"type": "array", "items": {"$ref": "#/$defs/binding"}},
+        "closure_decision_ref": {"type": ["string", "null"]},
+        "risk_decision_ref": {"type": ["string", "null"]},
+        "risk_expires_at": {"type": ["string", "null"], "format": "date-time"},
+        "profile_risk_policy_ref": {"type": ["string", "null"]},
+        "substitution": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["mode"],
+          "properties": {
+            "mode": {"enum": ["none", "authorized"]},
+            "authorization_ref": {"type": ["string", "null"]},
+            "profile_policy_ref": {"type": ["string", "null"]}
+          }
+        }
+      }
+    },
+    "evidence": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["provenance", "environment_id", "assignment_ref", "coverage", "observed_at", "artifact_bindings", "permits_claim_ids", "prohibits_claim_ids"],
+      "properties": {
+        "provenance": {"enum": ["executor_recorded", "quality_reverified", "device_attested"]},
+        "environment_id": {"type": "string", "minLength": 1},
+        "assignment_ref": {"type": "string", "minLength": 1},
+        "operator_ref": {"type": ["string", "null"]},
+        "reviewer_ref": {"type": ["string", "null"]},
+        "coverage": {"enum": ["focused", "suite", "matrix", "exploratory"]},
+        "observed_at": {"type": "string", "format": "date-time"},
+        "valid_until": {"type": ["string", "null"], "format": "date-time"},
+        "artifact_bindings": {"type": "array", "minItems": 1, "items": {"$ref": "#/$defs/binding"}},
+        "permits_claim_ids": {"type": "array", "items": {"type": "string", "minLength": 1}},
+        "prohibits_claim_ids": {"type": "array", "items": {"type": "string", "minLength": 1}}
+      }
+    },
+    "authorization": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["action", "target", "scope", "exclusions", "issuer_role", "decision_source", "issued_at", "consumption_state"],
+      "properties": {
+        "action": {"type": "string", "minLength": 1},
+        "target": {"type": "string", "minLength": 1},
+        "artifact_bindings": {"type": "array", "items": {"$ref": "#/$defs/binding"}},
+        "scope": {"type": "string", "minLength": 1},
+        "exclusions": {"type": "array", "items": {"type": "string", "minLength": 1}},
+        "issuer_role": {"type": "string", "minLength": 1},
+        "decision_source": {"type": "string", "minLength": 1},
+        "issued_at": {"type": "string", "format": "date-time"},
+        "expires_at": {"type": ["string", "null"], "format": "date-time"},
+        "supersedes_ref": {"type": ["string", "null"]},
+        "consumption_state": {"enum": ["unconsumed", "consumed", "not_applicable"]}
+      }
+    },
+    "finding": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "severity", "owner", "disposition", "evidence_ref"],
+      "properties": {
+        "id": {"type": "string", "pattern": "^[A-Z][A-Z0-9_.-]+$"},
+        "severity": {"enum": ["P0", "P1", "P2", "P3"]},
+        "owner": {"type": "string", "minLength": 1},
+        "disposition": {"type": "string", "minLength": 1},
+        "evidence_ref": {"type": "string", "minLength": 1},
+        "fix_commit": {"type": "string", "minLength": 1},
+        "rereview_status": {"type": "string"},
+        "risk_decision_ref": {"type": "string", "minLength": 1}
+      }
+    },
+    "review": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["assignment_ref", "reviewer_ref", "risk_acceptance_authority", "frozen_inputs", "conclusion", "findings"],
+      "properties": {
+        "assignment_ref": {"type": "string", "minLength": 1},
+        "reviewer_ref": {"type": "string", "minLength": 1},
+        "risk_acceptance_authority": {"type": "string", "minLength": 1},
+        "frozen_inputs": {"type": "array", "minItems": 1, "items": {"$ref": "#/$defs/binding"}},
+        "conclusion": {"enum": ["draft", "pass", "pass_with_conditions", "fail"]},
+        "findings": {"type": "array", "items": {"$ref": "#/$defs/finding"}}
+      }
+    },
+    "decision": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["authority_role", "decision_source", "scope", "outcome", "expires_at"],
+      "properties": {
+        "authority_role": {"type": "string", "minLength": 1},
+        "decision_source": {"type": "string", "minLength": 1},
+        "scope": {"type": "string", "minLength": 1},
+        "outcome": {"type": "string", "minLength": 1},
+        "expires_at": {"type": ["string", "null"], "format": "date-time"}
+      }
+    }
   }
 }

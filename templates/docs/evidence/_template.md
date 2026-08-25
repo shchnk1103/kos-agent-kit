@@ -25,6 +25,14 @@
 }
 ```
 
+## Current Status
+
+| Field | Value |
+|---|---|
+| Status | current |
+
+---
+
 ## Method and observations
 
 记录命令、输入边界、输出、原始 artifact 指针和不能由本次证据推出的结论。

@@ -5,7 +5,9 @@
 - Executor-recorded implementation evidence only.
 - No adopting project was migrated.
 - No Gate, merge, release or Kit version publication is claimed.
-- Reviewed commit is filled after the local freeze commit.
+- Initial implementation commit: `7f63a5b5c82f375eac2bd386c7a0306a8b85a0c6`.
+- Remediation commit is filled after the second local freeze; independent
+  Quality re-review remains required.
 
 ## Delivered
 
@@ -38,20 +40,39 @@
 
 | Check | Grade | Result |
 |---|---|---|
-| Python `unittest` validator suite | Executor-recorded | 13 passed / 0 failed |
+| Python `unittest` validator suite | Executor-recorded | 22 passed / 0 failed |
 | v1 wrapper route | Executor-recorded | Pass without v2 runtime or `KOS_AS_OF` |
 | v2 wrapper route | Executor-recorded | Pass through strict validator |
 | Required/advisory behavior | Executor-recorded | Pass |
-| JSON Schema top-level/enum parity | Executor-recorded | Pass |
+| JSON Schema top-level, typed payload and enum parity | Executor-recorded | Pass |
 | Full fixture-tree before/after digest | Executor-recorded | Identical; validator read-only |
 | `bash -n` | Executor-recorded | Pass |
 | `python3 -m py_compile` | Executor-recorded | Pass |
 | `git diff --check` | Executor-recorded | Pass |
 
-The negative suite covers UNKNOWN in Ready, duplicate IDs, cyclic parents,
-expired Evidence, missing Gate closure, close-authority mismatch, reviewer
-non-independence, project-root path escape, duplicate/quoted/nested envelopes,
-unsupported schema minor, Profile coexistence policy and advisory exit behavior.
+The negative suite covers UNKNOWN in Ready, duplicate IDs, cyclic/malformed
+parents, expired/invalidated Evidence, rejected or missing Gate closure,
+close-authority mismatch, reviewer non-independence, P0/P1 risk self-acceptance,
+missing finding evidence, project-root and symlink escape, malformed bindings,
+status/conclusion mirror drift, duplicate/quoted/nested envelopes, unsupported
+schema minor, Profile coexistence policy, file-count limits, off mode and
+advisory exit behavior.
+
+## Quality-fail remediation
+
+The first independent Quality review of `7f63a5b` returned **Fail** despite a
+13/13 green suite. The remediation adds executable regressions for all three
+P0 false-green classes and closes the accompanying typed-validation P1 gaps:
+
+- record symlinks are rejected before read, including targets outside root;
+- Gate support must be current, fresh, environment/reviewer/artifact/claim and
+  frozen-input compatible;
+- closure and risk records must match type, state, outcome, scope and authority;
+- P0/P1 findings cannot use missing/stale/self Evidence or owner self-accepted
+  risk;
+- every record has a same-record status mirror; payloads, bindings and limits
+  are validated before relationship traversal;
+- malformed references remain diagnostics rather than Python exceptions.
 
 ## Harness correction
 
@@ -62,7 +83,7 @@ run is not counted as product or validator coverage.
 
 ## Open Gates
 
-- Independent Quality review and independent test execution.
+- Independent Quality re-review of the frozen remediation commit.
 - Product Gate for acceptance of residuals and merge authorization.
 - Release/version/tag publication remains separately unauthorized.
 - Universe Keyboard adoption requires its own Upgrade Assignment after a Kit

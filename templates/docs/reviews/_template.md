@@ -12,12 +12,21 @@
   "review": {
     "assignment_ref": "TODO_ASSIGNMENT_ID",
     "reviewer_ref": "TODO",
+    "risk_acceptance_authority": "TODO",
     "frozen_inputs": [{"kind": "commit", "identity": "TODO"}],
     "conclusion": "draft",
     "findings": []
   }
 }
 ```
+
+## Current Status
+
+| Field | Value |
+|---|---|
+| Status | draft |
+
+---
 
 Finding disposition 只能是 `fix`、`accept` 或 `tech_debt:<ID>`。P0/P1
 不能由 finding owner 仅凭 owner 身份自行接受。

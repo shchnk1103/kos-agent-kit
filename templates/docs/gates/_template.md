@@ -16,14 +16,26 @@
     "close_authority": "TODO",
     "risk_acceptance_authority": "TODO",
     "required_evidence_refs": [],
+    "required_environment_ids": [],
+    "required_artifact_bindings": [],
+    "required_claim_ids": [],
+    "frozen_inputs": [],
     "closure_decision_ref": null,
     "risk_decision_ref": null,
     "risk_expires_at": null,
     "profile_risk_policy_ref": null,
-    "substitution": {"mode": "none"}
+    "substitution": {"mode": "none", "profile_policy_ref": null}
   }
 }
 ```
+
+## Current Status
+
+| Field | Value |
+|---|---|
+| Status | open |
+
+---
 
 `passed` 需要冻结输入的 Evidence/Review；`closed` 还需要独立 closure
 Decision。Validator 不改变 Gate 状态。

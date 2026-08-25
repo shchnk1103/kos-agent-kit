@@ -6,11 +6,11 @@ Policy version: 1.0.0
 
 | Field | Value |
 |---|---|
-| Lifecycle | Completed |
-| Current Phase | Executor implementation and local evidence complete; awaiting independent Quality review of a frozen commit |
+| Lifecycle | Active |
+| Current Phase | Remediation locally green at 22/22; freeze exact commit and request independent Quality re-review |
 | Material non-claims | No KOS 2.0 rewrite; no adopting-project migration; no automatic authority or Gate closure; no merge/release |
-| Next handoff / decision | Freeze a local commit and hand it to independent Quality Review |
-| Residuals | P0 closed in Architecture re-review; implementation P1/P2 listed in the Architecture review record |
+| Next handoff / decision | Freeze a remediation commit and request independent Quality re-review |
+| Residuals | `Q-KOS22-P0-01…03` fix; implementation P1/P2 in Quality review record |
 
 ---
 
@@ -97,3 +97,10 @@ Policy version: 1.0.0
   validator, fixtures, templates and adoption guidance. Thirteen local tests,
   shell syntax, Python compile and diff checks pass. Lifecycle entered
   `Completed`; this is not independent Quality or Product acceptance.
+- `2026-08-25`: independent Quality review of `7f63a5b` returned `Fail` despite
+  13/13 existing tests passing. Three P0 false-green classes and typed/schema
+  P1 gaps reopened lifecycle to `Active` for bounded remediation.
+- `2026-08-25`: bounded remediation added typed payload checks, resource/symlink
+  defenses, Gate/Evidence/Decision/finding relationship enforcement and nine
+  attack-oriented regressions. Executor suite is 22/22 green; lifecycle remains
+  `Active` pending exact-commit independent Quality re-review.

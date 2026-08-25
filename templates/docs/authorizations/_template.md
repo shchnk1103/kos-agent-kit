@@ -25,5 +25,13 @@
 }
 ```
 
+## Current Status
+
+| Field | Value |
+|---|---|
+| Status | active |
+
+---
+
 本记录只证明一项权威决定被记录。它不是认证令牌，也不能让工具仅凭
 `status: active` 执行外部、破坏性、merge 或 release 动作。

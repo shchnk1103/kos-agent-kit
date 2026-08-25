@@ -185,9 +185,10 @@ parsing of nested configuration and avoids introducing a YAML dependency into
 the strict validator.
 
 The two profiles are never merged. If `project.json` exists, it is the sole v2
-Profile and the legacy YAML may exist only as a compatibility artifact; the
-validator reports conflicting project identity or source paths. Without JSON,
-the wrapper runs only the legacy v1 structural checks.
+Profile. With `legacy_yaml_policy: ignored`, legacy YAML is treated as opaque
+compatibility history and is not parsed, compared or used by strict validation;
+with `absent`, its presence is an error. Without JSON, the wrapper runs only the
+legacy v1 structural checks.
 
 The strict validator is a self-contained Python standard-library program. JSON
 Schema files document the portable contract; the implementation validates the

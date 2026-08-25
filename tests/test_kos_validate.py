@@ -43,10 +43,15 @@ def envelope_markdown(envelope: dict, mirrors: dict[str, str] | None = None) -> 
             "",
             "| Field | Value |",
             "|---|---|",
-            f"| Lifecycle | {mirrors['Lifecycle']} |",
-            f"| Current Phase | {mirrors['Current Phase']} |",
-            "",
         ])
+        if "Lifecycle" in mirrors:
+            content.extend([
+                f"| Lifecycle | {mirrors['Lifecycle']} |",
+                f"| Current Phase | {mirrors['Current Phase']} |",
+            ])
+        else:
+            content.append(f"| Status | {mirrors['Status']} |")
+        content.append("")
     return "\n".join(content)
 
 
@@ -67,7 +72,13 @@ class ProjectFixture:
                 "legacy_yaml_policy": "absent",
                 "intra_record_mirrors": "required",
                 "cross_document_mirrors": "off",
-                "limits": {"max_records": 100, "max_envelope_bytes": 65536, "max_json_depth": 24},
+                "limits": {
+                    "max_files": 100,
+                    "max_records": 100,
+                    "max_document_bytes": 1048576,
+                    "max_envelope_bytes": 65536,
+                    "max_json_depth": 24,
+                },
             },
             "claims": [{"id": "CLAIM.TESTS_GREEN", "description": "Tests passed", "owner": "Quality"}],
             "environments": [{"id": "ENV.STABLE_CI", "class": "ci", "description": "Stable CI"}],
@@ -90,6 +101,8 @@ class ProjectFixture:
 
     def add(self, name: str, envelope: dict, mirrors: dict[str, str] | None = None) -> Path:
         path = self.root / "docs" / "records" / name
+        if mirrors is None and envelope.get("record_type") != "assignment" and "status" in envelope:
+            mirrors = {"Status": str(envelope["status"])}
         path.write_text(envelope_markdown(envelope, mirrors))
         return path
 
@@ -175,8 +188,12 @@ class ProjectFixture:
             "close_authority": "Quality",
             "risk_acceptance_authority": "Product Lead",
             "required_evidence_refs": ["EVIDENCE.TEST"],
+            "required_environment_ids": ["ENV.STABLE_CI"],
+            "required_artifact_bindings": [{"kind": "commit", "identity": "abc123"}],
+            "required_claim_ids": ["CLAIM.TESTS_GREEN"],
+            "frozen_inputs": [{"kind": "commit", "identity": "abc123"}],
             "closure_decision_ref": "DECISION.CLOSE",
-            "substitution": {"mode": "none"},
+            "substitution": {"mode": "none", "profile_policy_ref": None},
         }
         self.add("gate.md", gate)
 
@@ -293,6 +310,7 @@ class ValidatorTests(unittest.TestCase):
             review["review"] = {
                 "assignment_ref": "ASSIGN.TEST",
                 "reviewer_ref": "Executor",
+                "risk_acceptance_authority": "Product Lead",
                 "frozen_inputs": [{"kind": "commit", "identity": "abc123"}],
                 "conclusion": "pass",
                 "findings": [],
@@ -323,6 +341,164 @@ class ValidatorTests(unittest.TestCase):
             self.assertNotEqual(result.returncode, 0)
             self.assertIn("KOS2112", result.stdout)
 
+    def test_symlinked_record_cannot_escape_or_be_trusted(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            base = Path(directory)
+            root = base / "project"
+            fixture = ProjectFixture(root, mode="advisory")
+            outside = base / "outside.md"
+            outside.write_text("# External record\n")
+            (root / "docs" / "records" / "external.md").symlink_to(outside)
+
+            result = self.run_validator(root)
+
+            self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+            self.assertIn("KOS2106", result.stdout)
+            self.assertNotIn("KOS2103", result.stdout)
+
+    def test_closed_gate_rejects_invalidated_evidence_and_rejected_decision(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            fixture = ProjectFixture(root)
+            fixture.populate_valid()
+            evidence_path = root / "docs" / "records" / "evidence.md"
+            evidence_path.write_text(
+                evidence_path.read_text()
+                .replace('"status": "current"', '"status": "invalidated"')
+                .replace("| Status | current |", "| Status | invalidated |")
+            )
+            decision_path = root / "docs" / "records" / "decision.md"
+            decision_path.write_text(
+                decision_path.read_text()
+                .replace('"status": "recorded"', '"status": "rejected"')
+                .replace("| Status | recorded |", "| Status | rejected |")
+            )
+
+            result = self.run_validator(root)
+
+            self.assertNotEqual(result.returncode, 0)
+            self.assertIn("KOS2425", result.stdout)
+            self.assertIn("KOS2418", result.stdout)
+
+    def test_p0_risk_acceptance_requires_evidence_authority_and_independence(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            fixture = ProjectFixture(root)
+            fixture.populate_valid()
+            risk = fixture.base("DECISION.RISK", "decision", "accepted")
+            risk["decision"] = {
+                "authority_role": "Executor",
+                "decision_source": "risk review",
+                "scope": "FINDING.P0",
+                "outcome": "accept_risk",
+                "expires_at": "2026-09-25T10:00:00+08:00",
+            }
+            fixture.add("risk.md", risk)
+            review = fixture.base("REVIEW.RISK", "review", "pass_with_conditions")
+            review["review"] = {
+                "assignment_ref": "ASSIGN.TEST",
+                "reviewer_ref": "Quality",
+                "risk_acceptance_authority": "Product Lead",
+                "frozen_inputs": [{"kind": "commit", "identity": "abc123"}],
+                "conclusion": "pass_with_conditions",
+                "findings": [{
+                    "id": "FINDING.P0",
+                    "severity": "P0",
+                    "owner": "Product Lead",
+                    "disposition": "accept",
+                    "evidence_ref": "EVIDENCE.MISSING",
+                    "risk_decision_ref": "DECISION.RISK",
+                }],
+            }
+            fixture.add("risk-review.md", review)
+
+            result = self.run_validator(root)
+
+            self.assertNotEqual(result.returncode, 0)
+            self.assertIn("KOS2420", result.stdout)
+            self.assertIn("KOS2423", result.stdout)
+            self.assertIn("KOS2424", result.stdout)
+
+    def test_malformed_parent_refs_is_diagnostic_not_crash(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            fixture = ProjectFixture(root)
+            fixture.populate_valid()
+            gate_path = root / "docs" / "records" / "gate.md"
+            gate_path.write_text(gate_path.read_text().replace('"record_type": "gate",', '"record_type": "gate",\n  "parent_refs": 1,'))
+
+            result = self.run_validator(root, "json")
+
+            self.assertNotEqual(result.returncode, 0)
+            payload = json.loads(result.stdout)
+            self.assertIn("KOS2221", {item["code"] for item in payload["diagnostics"]})
+
+    def test_non_assignment_status_mirror_is_mandatory_and_exact(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            fixture = ProjectFixture(root)
+            fixture.populate_valid()
+            evidence_path = root / "docs" / "records" / "evidence.md"
+            evidence_path.write_text(evidence_path.read_text().replace("| Status | current |", "| Status | expired |"))
+
+            result = self.run_validator(root)
+
+            self.assertNotEqual(result.returncode, 0)
+            self.assertIn("KOS2243", result.stdout)
+
+    def test_empty_artifact_binding_and_review_conclusion_mismatch_fail(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            fixture = ProjectFixture(root)
+            fixture.populate_valid()
+            evidence_path = root / "docs" / "records" / "evidence.md"
+            evidence_path.write_text(
+                evidence_path.read_text().replace(
+                    '{\n        "kind": "commit",\n        "identity": "abc123"\n      }',
+                    "{}",
+                )
+            )
+            review = fixture.base("REVIEW.CONCLUSION", "review", "pass")
+            review["review"] = {
+                "assignment_ref": "ASSIGN.TEST",
+                "reviewer_ref": "Quality",
+                "risk_acceptance_authority": "Product Lead",
+                "frozen_inputs": [{"kind": "commit", "identity": "abc123"}],
+                "conclusion": "fail",
+                "findings": [],
+            }
+            fixture.add("review-conclusion.md", review)
+
+            result = self.run_validator(root)
+
+            self.assertNotEqual(result.returncode, 0)
+            self.assertIn("KOS2277", result.stdout)
+            self.assertIn("KOS2309", result.stdout)
+
+    def test_off_mode_skips_record_scanning(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            fixture = ProjectFixture(root, mode="off")
+            (root / "docs" / "records" / "malformed.md").write_text("# No envelope\n")
+
+            result = self.run_validator(root)
+
+            self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+            self.assertNotIn("KOS2103", result.stdout)
+
+    def test_file_limit_is_enforced_before_unbounded_scan(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            fixture = ProjectFixture(root)
+            fixture.profile["record_envelopes"]["limits"]["max_files"] = 1
+            fixture.write_profile()
+            fixture.populate_valid()
+
+            result = self.run_validator(root)
+
+            self.assertNotEqual(result.returncode, 0)
+            self.assertIn("KOS2105", result.stdout)
+
     def test_quoted_and_nested_examples_are_not_canonical_envelopes(self) -> None:
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
@@ -342,6 +518,20 @@ class ValidatorTests(unittest.TestCase):
         self.assertEqual(set(record_schema["properties"]), kos_validate.ENVELOPE_KEYS)
         self.assertEqual(set(record_schema["properties"]["record_type"]["enum"]), kos_validate.RECORD_TYPES)
         self.assertEqual(set(profile_schema["properties"]), kos_validate.PROFILE_KEYS)
+        self.assertEqual(set(record_schema["$defs"]["gate"]["properties"]), kos_validate.GATE_KEYS)
+        self.assertEqual(set(record_schema["$defs"]["evidence"]["properties"]), kos_validate.EVIDENCE_KEYS)
+        self.assertEqual(set(record_schema["$defs"]["authorization"]["properties"]), kos_validate.AUTHORIZATION_KEYS)
+        self.assertEqual(set(record_schema["$defs"]["review"]["properties"]), kos_validate.REVIEW_KEYS)
+        self.assertEqual(set(record_schema["$defs"]["finding"]["properties"]), kos_validate.FINDING_KEYS)
+        self.assertEqual(set(record_schema["$defs"]["decision"]["properties"]), kos_validate.DECISION_KEYS)
+        self.assertEqual(record_schema["properties"]["schema_version"]["properties"]["minor"]["const"], kos_validate.SUPPORTED_SCHEMA_MINOR)
+        self.assertEqual(profile_schema["properties"]["record_envelopes"]["properties"]["supported_schema"]["properties"]["minor"]["maximum"], kos_validate.SUPPORTED_SCHEMA_MINOR)
+
+    def test_template_profile_includes_complete_record_roots(self) -> None:
+        profile = json.loads((REPOSITORY / "templates" / ".kos" / "project.json").read_text())
+        roots = set(profile["record_envelopes"]["record_roots"])
+        self.assertIn("docs/authorizations", roots)
+        self.assertTrue({"docs/assignments", "docs/decisions", "docs/gates", "docs/evidence", "docs/reviews"}.issubset(roots))
 
     def test_legacy_wrapper_routes_without_v2_runtime(self) -> None:
         with tempfile.TemporaryDirectory() as directory:

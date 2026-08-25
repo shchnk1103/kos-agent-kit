@@ -8,7 +8,8 @@
 
 1. 建立项目自己的 KOS Upgrade Assignment。
 2. 复制 `.kos/project.json` 模板，填写项目、record roots、claim 和 environment registry。
-3. 若保留 legacy YAML，设置 `legacy_yaml_policy: ignored`；两个 Profile 永不合并。
+3. 若保留 legacy YAML，设置 `legacy_yaml_policy: ignored`；此时 v2 validator
+   不读取、不比较也不合并 YAML。若必须避免双文件，使用 `absent`。
 4. 以 `record_envelopes.mode: advisory` 运行 validator。
 5. 把现有缺陷分为修复、带 owner/reason/expiry 的 legacy exemption，或明确不适用。
 6. 先迁移一个完整 workflow：Authorization → Assignment → Evidence/Review → Gate → closure Decision。

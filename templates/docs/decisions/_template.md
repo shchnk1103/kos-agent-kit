@@ -19,4 +19,12 @@
 }
 ```
 
+## Current Status
+
+| Field | Value |
+|---|---|
+| Status | recorded |
+
+---
+
 Decision 的 `authority_role` 必须与引用它的 Gate close/risk authority 一致。
