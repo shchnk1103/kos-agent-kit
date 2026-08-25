@@ -120,6 +120,7 @@ import hashlib
 import json
 import re
 import sys
+from datetime import datetime
 from pathlib import Path
 
 
@@ -153,9 +154,28 @@ def is_missing_authorization(value: str) -> bool:
     normalized = value.strip().lower()
     return (
         normalized in {"none", "n/a", "na", "null", "pending", "not issued"}
+        or normalized.startswith("pending")
         or normalized.startswith("not issued")
         or normalized.startswith("not required")
     )
+
+
+def require_reason(value, label: str) -> str:
+    reason = require_scalar(value, label)
+    if is_missing_authorization(reason):
+        raise ValueError(f"{label} must preserve a meaningful failure reason")
+    return reason
+
+
+def require_iso8601(value, label: str) -> str:
+    timestamp = require_scalar(value, label)
+    try:
+        parsed = datetime.fromisoformat(timestamp.replace("Z", "+00:00"))
+    except ValueError as error:
+        raise ValueError(f"{label} must be an ISO-8601 timestamp") from error
+    if parsed.utcoffset() is None:
+        raise ValueError(f"{label} must include an explicit timezone")
+    return timestamp
 
 
 def require_text(mapping: dict, keys, label: str) -> None:
@@ -215,6 +235,7 @@ if ledger_section is None:
 ledger_rows = re.findall(r"^\|\s*\d+\s*\|(.*?)\|$", ledger_section.group(1), flags=re.MULTILINE)
 if not ledger_rows:
     raise ValueError("run contract requires at least one atomic command ledger row")
+executed_commands = []
 for row in ledger_rows:
     cells = [cell.strip() for cell in row.split("|")]
     if len(cells) != 5:
@@ -237,6 +258,7 @@ for row in ledger_rows:
     post_freeze_states = STANDARD_STATES - {"preflight"}
     if side_effects & {"build", "install"} and allowed_state in post_freeze_states and invalidates != "yes":
         raise ValueError(f"post-freeze build/install command {operation} must invalidate the manifest")
+    executed_commands.append((operation, side_effects, allowed_state, invalidates))
 
 run = json_block(run_path, "## Structured Receipt")
 required_run = {
@@ -275,10 +297,10 @@ if run["runState"] not in STANDARD_STATES:
     raise ValueError("run receipt runState is not a standard H-01 state")
 failure_states = {"held", "invalidated", "cleanup-failed", "failed-handoff"}
 if run["runState"] in failure_states:
-    require_scalar(run["terminalReason"], "run.terminalReason")
+    require_reason(run["terminalReason"], "run.terminalReason")
 elif run["runState"] == "cleanup":
     if run["terminalReason"] is not None:
-        require_scalar(run["terminalReason"], "run.terminalReason")
+        require_reason(run["terminalReason"], "run.terminalReason")
 elif run["terminalReason"] is not None:
     raise ValueError("non-failure state must not carry terminalReason")
 
@@ -290,11 +312,11 @@ for index, entry in enumerate(history):
     if not isinstance(entry, dict) or not {"state", "at", "reason"} <= entry.keys():
         raise ValueError("each stateHistory entry requires state, at and reason")
     state = require_scalar(entry["state"], f"run.stateHistory[{index}].state")
-    require_scalar(entry["at"], f"run.stateHistory[{index}].at")
+    require_iso8601(entry["at"], f"run.stateHistory[{index}].at")
     if state not in STANDARD_STATES:
         raise ValueError("stateHistory contains a non-standard state")
     if state in failure_states:
-        require_scalar(entry["reason"], f"run.stateHistory[{index}].reason")
+        require_reason(entry["reason"], f"run.stateHistory[{index}].reason")
     elif entry["reason"] is not None:
         raise ValueError("non-failure stateHistory entry must not carry a reason")
     history_states.append(state)
@@ -320,6 +342,12 @@ if run["runState"] == "successful-handoff" and history_has_failure:
     raise ValueError("a failure-path run cannot enter successful-handoff")
 if run["runState"] == "cleanup" and history_has_failure and run["terminalReason"] is None:
     raise ValueError("failure-path cleanup must retain terminalReason")
+for operation, side_effects, allowed_state, invalidates in executed_commands:
+    if allowed_state not in history_states:
+        raise ValueError(f"executed command {operation} references a state absent from stateHistory")
+    if side_effects & {"build", "install"} and allowed_state != "preflight":
+        if invalidates != "yes" or "invalidated" not in history_states or not run["invalidatedSteps"]:
+            raise ValueError(f"executed post-freeze build/install command {operation} must invalidate this run")
 
 manifest = json_block(Path(sys.argv[2]), "## Frozen Manifest")
 required_manifest = {
@@ -400,16 +428,30 @@ if round_budget < 0 or current_round < 0 or current_round > round_budget:
     raise ValueError("human round accounting is outside the declared budget")
 if current_round != run["humanRoundsUsed"]:
     raise ValueError("Current round does not match receipt humanRoundsUsed")
-if round_budget > 1:
-    extension_fields = {
-        "authorizer": table_values["Round extension authorizer"],
-        "authorization ref": table_values["Round extension authorization ref"],
-        "new budget": table_values["Round extension new budget"],
-        "issued at": table_values["Round extension issued at"],
-    }
-    for label, value in extension_fields.items():
-        if is_missing_authorization(value):
-            raise ValueError(f"human budget extension requires a resolved {label}")
+if history_states.count("human-active") != run["humanRoundsUsed"]:
+    raise ValueError("each consumed human round requires exactly one human-active history entry")
+extension_fields = {
+    "authorizer": table_values["Round extension authorizer"],
+    "authorization ref": table_values["Round extension authorization ref"],
+    "new budget": table_values["Round extension new budget"],
+    "issued at": table_values["Round extension issued at"],
+}
+extension_missing = {
+    label: is_missing_authorization(value) for label, value in extension_fields.items()
+}
+if any(extension_missing.values()) and not all(extension_missing.values()):
+    raise ValueError("human budget extension fields must be issued together or all remain Not issued")
+if all(extension_missing.values()):
+    if any(value.strip() != "Not issued" for value in extension_fields.values()):
+        raise ValueError("unissued human budget extension fields must all equal Not issued")
+    if round_budget != 1:
+        raise ValueError("a human round budget above 1 requires an issued extension")
+else:
+    if round_budget <= 1:
+        raise ValueError("an issued extension must increase the human round budget")
+    require_scalar(extension_fields["authorizer"], "human budget extension authorizer")
+    require_scalar(extension_fields["authorization ref"], "human budget extension authorization ref")
+    require_iso8601(extension_fields["issued at"], "human budget extension issued at")
     try:
         extension_budget = int(extension_fields["new budget"])
     except ValueError as error:

@@ -433,6 +433,68 @@ replace_literal "$valid_extended_budget_root/docs/HUMAN_OPERATED_EVIDENCE_RUN.md
   '| Round extension issued at | Not issued |' '| Round extension issued at | 2026-08-25T12:30:00+08:00 |'
 bash "$repository_root/scripts/validate-kos.sh" "$valid_extended_budget_root" >/dev/null
 
+partial_extended_budget_root="$fixture_root/partial-extended-budget"
+prepare_project "$partial_extended_budget_root"
+prepare_valid_h01 "$partial_extended_budget_root"
+replace_literal "$partial_extended_budget_root/docs/HUMAN_OPERATED_EVIDENCE_RUN.md" \
+  '| Round extension authorizer | Not issued |' '| Round extension authorizer | Product Lead |'
+if bash "$repository_root/scripts/validate-kos.sh" "$partial_extended_budget_root" >/dev/null 2>&1; then
+  echo "FAIL  partial human budget extension produced a false-green" >&2
+  exit 1
+fi
+
+pending_extended_budget_root="$fixture_root/pending-extended-budget"
+prepare_project "$pending_extended_budget_root"
+prepare_valid_h01 "$pending_extended_budget_root"
+replace_literal "$pending_extended_budget_root/docs/HUMAN_OPERATED_EVIDENCE_RUN.md" \
+  '| Human round budget | 1 |' '| Human round budget | 2 |'
+replace_literal "$pending_extended_budget_root/docs/HUMAN_OPERATED_EVIDENCE_RUN.md" \
+  '| Round extension authorizer | Not issued |' '| Round extension authorizer | Product Lead |'
+replace_literal "$pending_extended_budget_root/docs/HUMAN_OPERATED_EVIDENCE_RUN.md" \
+  '| Round extension authorization ref | Not issued |' '| Round extension authorization ref | Pending approval |'
+replace_literal "$pending_extended_budget_root/docs/HUMAN_OPERATED_EVIDENCE_RUN.md" \
+  '| Round extension new budget | Not issued |' '| Round extension new budget | 2 |'
+replace_literal "$pending_extended_budget_root/docs/HUMAN_OPERATED_EVIDENCE_RUN.md" \
+  '| Round extension issued at | Not issued |' '| Round extension issued at | 2026-08-25T12:30:00+08:00 |'
+if bash "$repository_root/scripts/validate-kos.sh" "$pending_extended_budget_root" >/dev/null 2>&1; then
+  echo "FAIL  pending budget authorization produced a false-green" >&2
+  exit 1
+fi
+
+relative_extension_time_root="$fixture_root/relative-extension-time"
+prepare_project "$relative_extension_time_root"
+prepare_valid_h01 "$relative_extension_time_root"
+replace_literal "$relative_extension_time_root/docs/HUMAN_OPERATED_EVIDENCE_RUN.md" \
+  '| Human round budget | 1 |' '| Human round budget | 2 |'
+replace_literal "$relative_extension_time_root/docs/HUMAN_OPERATED_EVIDENCE_RUN.md" \
+  '| Round extension authorizer | Not issued |' '| Round extension authorizer | Product Lead |'
+replace_literal "$relative_extension_time_root/docs/HUMAN_OPERATED_EVIDENCE_RUN.md" \
+  '| Round extension authorization ref | Not issued |' '| Round extension authorization ref | AUTH-ROUND-2 |'
+replace_literal "$relative_extension_time_root/docs/HUMAN_OPERATED_EVIDENCE_RUN.md" \
+  '| Round extension new budget | Not issued |' '| Round extension new budget | 2 |'
+replace_literal "$relative_extension_time_root/docs/HUMAN_OPERATED_EVIDENCE_RUN.md" \
+  '| Round extension issued at | Not issued |' '| Round extension issued at | yesterday |'
+if bash "$repository_root/scripts/validate-kos.sh" "$relative_extension_time_root" >/dev/null 2>&1; then
+  echo "FAIL  relative budget-extension time produced a false-green" >&2
+  exit 1
+fi
+
+stale_extension_root="$fixture_root/stale-extension"
+prepare_project "$stale_extension_root"
+prepare_valid_h01 "$stale_extension_root"
+replace_literal "$stale_extension_root/docs/HUMAN_OPERATED_EVIDENCE_RUN.md" \
+  '| Round extension authorizer | Not issued |' '| Round extension authorizer | Product Lead |'
+replace_literal "$stale_extension_root/docs/HUMAN_OPERATED_EVIDENCE_RUN.md" \
+  '| Round extension authorization ref | Not issued |' '| Round extension authorization ref | AUTH-ROUND-2 |'
+replace_literal "$stale_extension_root/docs/HUMAN_OPERATED_EVIDENCE_RUN.md" \
+  '| Round extension new budget | Not issued |' '| Round extension new budget | 2 |'
+replace_literal "$stale_extension_root/docs/HUMAN_OPERATED_EVIDENCE_RUN.md" \
+  '| Round extension issued at | Not issued |' '| Round extension issued at | 2026-08-25T12:30:00+08:00 |'
+if bash "$repository_root/scripts/validate-kos.sh" "$stale_extension_root" >/dev/null 2>&1; then
+  echo "FAIL  extension inconsistent with the current budget produced a false-green" >&2
+  exit 1
+fi
+
 build_without_invalidation_root="$fixture_root/build-without-invalidation"
 prepare_project "$build_without_invalidation_root"
 prepare_valid_h01 "$build_without_invalidation_root"
@@ -444,6 +506,43 @@ if bash "$repository_root/scripts/validate-kos.sh" "$build_without_invalidation_
   exit 1
 fi
 
+post_freeze_build_success_root="$fixture_root/post-freeze-build-success"
+prepare_project "$post_freeze_build_success_root"
+prepare_valid_h01 "$post_freeze_build_success_root"
+replace_literal "$post_freeze_build_success_root/docs/HUMAN_OPERATED_EVIDENCE_RUN.md" \
+  '| Current round | 0 |' '| Current round | 1 |'
+replace_literal "$post_freeze_build_success_root/docs/HUMAN_OPERATED_EVIDENCE_RUN.md" \
+  '"humanRoundsUsed": 0' '"humanRoundsUsed": 1'
+set_run_state "$post_freeze_build_success_root/docs/HUMAN_OPERATED_EVIDENCE_RUN.md" \
+  successful-handoff 'preflight,frozen,readiness-reviewed,human-active,cleanup,successful-handoff' NONE
+replace_literal "$post_freeze_build_success_root/docs/HUMAN_OPERATED_EVIDENCE_RUN.md" \
+  '"preflightPassed": false' '"preflightPassed": true'
+replace_literal "$post_freeze_build_success_root/docs/HUMAN_OPERATED_EVIDENCE_RUN.md" \
+  '"cleanupPassed": false' '"cleanupPassed": true'
+replace_literal "$post_freeze_build_success_root/docs/HUMAN_OPERATED_EVIDENCE_RUN.md" \
+  '| 1 | inspect manifest | [read-only] | preflight | Not Required — read-only | no |' \
+  '| 1 | rebuild payload | [build] | frozen | AUTH-BUILD-1 | yes |'
+if bash "$repository_root/scripts/validate-kos.sh" "$post_freeze_build_success_root" >/dev/null 2>&1; then
+  echo "FAIL  executed post-freeze build retained a successful handoff" >&2
+  exit 1
+fi
+
+valid_post_freeze_invalidation_root="$fixture_root/valid-post-freeze-invalidation"
+prepare_project "$valid_post_freeze_invalidation_root"
+prepare_valid_h01 "$valid_post_freeze_invalidation_root"
+set_run_state "$valid_post_freeze_invalidation_root/docs/HUMAN_OPERATED_EVIDENCE_RUN.md" \
+  failed-handoff 'preflight,frozen,invalidated,cleanup,failed-handoff' payload-rebuilt
+replace_literal "$valid_post_freeze_invalidation_root/docs/HUMAN_OPERATED_EVIDENCE_RUN.md" \
+  '"preflightPassed": false' '"preflightPassed": true'
+replace_literal "$valid_post_freeze_invalidation_root/docs/HUMAN_OPERATED_EVIDENCE_RUN.md" \
+  '"invalidatedSteps": []' '"invalidatedSteps": ["rebuild payload"]'
+replace_literal "$valid_post_freeze_invalidation_root/docs/HUMAN_OPERATED_EVIDENCE_RUN.md" \
+  '"cleanupPassed": false' '"cleanupPassed": true'
+replace_literal "$valid_post_freeze_invalidation_root/docs/HUMAN_OPERATED_EVIDENCE_RUN.md" \
+  '| 1 | inspect manifest | [read-only] | preflight | Not Required — read-only | no |' \
+  '| 1 | rebuild payload | [build] | frozen | AUTH-BUILD-1 | yes |'
+bash "$repository_root/scripts/validate-kos.sh" "$valid_post_freeze_invalidation_root" >/dev/null
+
 mutate_none_root="$fixture_root/mutate-none"
 prepare_project "$mutate_none_root"
 prepare_valid_h01 "$mutate_none_root"
@@ -452,6 +551,58 @@ replace_literal "$mutate_none_root/docs/HUMAN_OPERATED_EVIDENCE_RUN.md" \
   '| 1 | mutate config | [mutate] | preflight | None | no |'
 if bash "$repository_root/scripts/validate-kos.sh" "$mutate_none_root" >/dev/null 2>&1; then
   echo "FAIL  mutate with a None authorization produced a false-green" >&2
+  exit 1
+fi
+
+sentinel_failure_reason_root="$fixture_root/sentinel-failure-reason"
+prepare_project "$sentinel_failure_reason_root"
+prepare_valid_h01 "$sentinel_failure_reason_root"
+set_run_state "$sentinel_failure_reason_root/docs/HUMAN_OPERATED_EVIDENCE_RUN.md" \
+  failed-handoff 'preflight,held,cleanup,failed-handoff' None
+if bash "$repository_root/scripts/validate-kos.sh" "$sentinel_failure_reason_root" >/dev/null 2>&1; then
+  echo "FAIL  sentinel failure reason produced a false-green" >&2
+  exit 1
+fi
+
+round_history_underreported_root="$fixture_root/round-history-underreported"
+prepare_project "$round_history_underreported_root"
+prepare_valid_h01 "$round_history_underreported_root"
+replace_literal "$round_history_underreported_root/docs/HUMAN_OPERATED_EVIDENCE_RUN.md" \
+  '| Human round budget | 1 |' '| Human round budget | 2 |'
+replace_literal "$round_history_underreported_root/docs/HUMAN_OPERATED_EVIDENCE_RUN.md" \
+  '| Current round | 0 |' '| Current round | 2 |'
+replace_literal "$round_history_underreported_root/docs/HUMAN_OPERATED_EVIDENCE_RUN.md" \
+  '| Round extension authorizer | Not issued |' '| Round extension authorizer | Product Lead |'
+replace_literal "$round_history_underreported_root/docs/HUMAN_OPERATED_EVIDENCE_RUN.md" \
+  '| Round extension authorization ref | Not issued |' '| Round extension authorization ref | AUTH-ROUND-2 |'
+replace_literal "$round_history_underreported_root/docs/HUMAN_OPERATED_EVIDENCE_RUN.md" \
+  '| Round extension new budget | Not issued |' '| Round extension new budget | 2 |'
+replace_literal "$round_history_underreported_root/docs/HUMAN_OPERATED_EVIDENCE_RUN.md" \
+  '| Round extension issued at | Not issued |' '| Round extension issued at | 2026-08-25T12:30:00+08:00 |'
+replace_literal "$round_history_underreported_root/docs/HUMAN_OPERATED_EVIDENCE_RUN.md" \
+  '"humanRoundsUsed": 0' '"humanRoundsUsed": 2'
+set_run_state "$round_history_underreported_root/docs/HUMAN_OPERATED_EVIDENCE_RUN.md" \
+  human-active 'preflight,frozen,readiness-reviewed,human-active' NONE
+replace_literal "$round_history_underreported_root/docs/HUMAN_OPERATED_EVIDENCE_RUN.md" \
+  '"preflightPassed": false' '"preflightPassed": true'
+if bash "$repository_root/scripts/validate-kos.sh" "$round_history_underreported_root" >/dev/null 2>&1; then
+  echo "FAIL  two consumed rounds with one history entry produced a false-green" >&2
+  exit 1
+fi
+
+round_history_overreported_root="$fixture_root/round-history-overreported"
+prepare_project "$round_history_overreported_root"
+prepare_valid_h01 "$round_history_overreported_root"
+replace_literal "$round_history_overreported_root/docs/HUMAN_OPERATED_EVIDENCE_RUN.md" \
+  '| Current round | 0 |' '| Current round | 1 |'
+replace_literal "$round_history_overreported_root/docs/HUMAN_OPERATED_EVIDENCE_RUN.md" \
+  '"humanRoundsUsed": 0' '"humanRoundsUsed": 1'
+set_run_state "$round_history_overreported_root/docs/HUMAN_OPERATED_EVIDENCE_RUN.md" \
+  human-active 'preflight,frozen,readiness-reviewed,human-active,human-active' NONE
+replace_literal "$round_history_overreported_root/docs/HUMAN_OPERATED_EVIDENCE_RUN.md" \
+  '"preflightPassed": false' '"preflightPassed": true'
+if bash "$repository_root/scripts/validate-kos.sh" "$round_history_overreported_root" >/dev/null 2>&1; then
+  echo "FAIL  one consumed round with two history entries produced a false-green" >&2
   exit 1
 fi
 

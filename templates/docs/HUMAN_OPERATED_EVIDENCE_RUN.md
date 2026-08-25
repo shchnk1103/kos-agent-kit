@@ -21,7 +21,9 @@
 
 人工轮次预算只是次数上限，不授权第一次或任何一次人工操作。每次人工动作和每个非只读机器操作仍须
 引用覆盖其目标与副作用的有效 Assignment / Decision 授权。多个动作不得合并解释为一轮；人工动作开始
-前的机器失败不消耗轮次，动作开始后即使取消、失败或作废也已消耗一轮。
+前的机器失败不消耗轮次，动作开始后即使取消、失败或作废也已消耗一轮。没有扩展时四个 extension
+字段必须统一填写 `Not issued`；签发扩展时四项必须同时填写，new budget 必须等于当前预算，issued at
+必须是带时区的 ISO-8601 时间。
 
 ## Immutable Run Manifest Reference
 
@@ -44,10 +46,12 @@ mirror；任何不一致都必须由校验器 fail closed。
 |---:|---|---|---|---|---|
 | 1 | {{REQUIRED}} | {{REQUIRED}} | {{REQUIRED}} | {{REQUIRED}} | {{REQUIRED}} |
 
-复合命令必须拆分成可单独审计的原子操作。冻结后，未列出的命令和任何新的 `build` / `install` 默认
+本表只记录**已执行**的原子操作，不是计划 allowlist。复合命令必须拆分成可单独审计的原子操作。
+每行 `Allowed state` 必须存在于 `stateHistory`；冻结后，未列出的命令和任何新的 `build` / `install` 默认
 禁止。副作用使用集合格式，例如 `[read-only]` 或 `[build, install]`；`Invalidates manifest?` 只能填
 `yes` 或 `no`。纯 `read-only` 操作可填 `Not Required — read-only`，其他副作用必须引用有效授权；
-allowlist 和 `cleanup` 分类本身不产生授权，破坏性清理也必须有单独适用的授权。
+allowlist 和 `cleanup` 分类本身不产生授权，破坏性清理也必须有单独适用的授权。冻结后实际执行
+`build` / `install` 时，receipt 必须进入 `invalidated`、记录 `invalidatedSteps`，且不得成功交接。
 
 ## State Machine
 
@@ -130,7 +134,8 @@ cleanup 或 invalidation 字段表达。
 
 `stateHistory` 必须从 `preflight` 开始、以当前 `runState` 结束，并保留每次标准状态转换。失败状态的
 history entry 必须带原因；曾经过 `held`、`invalidated` 或 `cleanup-failed` 的 run 不得进入
-`successful-handoff`。
+`successful-handoff`。每个已消耗的人工轮次必须对应一个 `human-active` history entry；第一次进入
+`human-active` 记录第一轮，后续每轮以 `human-active → human-active` 记录，二者数量必须相等。
 
 ## Invalidation Ledger
 
