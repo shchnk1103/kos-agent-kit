@@ -10,7 +10,8 @@ Source of Truth 为准。
 - KOS 2.1 可选 H-01：为真人、真实设备和高成本环境证据增加人工成本门；
 - 不可变运行清单、命令副作用账本、证据就绪复核、单向状态机与作废账本；
 - 内容无关的结构化 receipt 与渐进披露输出规则，在不降低验证强度的前提下减少重复操作和上下文成本；
-- 可复制的 `HUMAN_OPERATED_EVIDENCE_RUN.md` 项目模板与 Reading Maps 路由。
+- 分离的 `HUMAN_OPERATED_EVIDENCE_RUN.md` 和冻结 `HUMAN_OPERATED_EVIDENCE_MANIFEST.md` 项目模板，
+  以及 Reading Maps 路由。
 
 ### Upgrade impact
 

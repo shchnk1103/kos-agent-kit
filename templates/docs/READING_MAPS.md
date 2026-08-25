@@ -22,8 +22,9 @@
 ## 真人、真实设备或昂贵环境证据
 
 若正式证据需要真人操作、真实设备或高成本重复步骤，先阅读项目的
-`HUMAN_OPERATED_EVIDENCE_RUN.md`（若项目采用）及对应 Assignment。人工开始前必须确认运行清单、
-命令副作用、停止条件、清理路径与人工轮次预算；机器前置条件未通过时不得消耗人工轮次。
+`HUMAN_OPERATED_EVIDENCE_RUN.md`、独立冻结的 `HUMAN_OPERATED_EVIDENCE_MANIFEST.md`（若项目采用）
+及对应 Assignment。人工开始前必须确认运行清单、命令副作用、停止条件、清理路径与人工轮次预算；
+机器前置条件未通过时不得消耗人工轮次。
 
 ## 文档或治理
 
