@@ -4,10 +4,10 @@
 
 | Field | Value |
 |---|---|
-| Lifecycle | Recorded — design and bounded implementation authorized |
-| Current phase | Architecture review before implementation |
+| Lifecycle | Recorded — bounded implementation independently reviewed |
+| Current phase | Prepare a reviewable PR for Human Product Gate; merge and release remain separate |
 | Material non-claims | KOS 2.0 remains frozen; no adopting project is upgraded automatically; no Product, Quality, Release or merge authority is created |
-| Next | Independent Architecture review of the design and Assignment |
+| Next | Human Product Owner reviews the PR and separately decides merge/release |
 
 ---
 
