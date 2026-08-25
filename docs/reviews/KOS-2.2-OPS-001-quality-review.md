@@ -101,3 +101,16 @@ validates nullable/non-empty supersession references before graph construction,
 guards malformed record IDs and closes the Schema disposition vocabulary. The
 `b36f326` Fail remains authoritative until that exact follow-up is independently
 reviewed.
+
+## Independent re-review of `5b8497d`
+
+**Verdict: Fail.** Two/three-node re-review cycles, malformed supersession and
+the M-03 Schema vocabulary were closed. No new P0 was found. However, both
+parent and re-review graph detectors still used recursive DFS: legal acyclic
+chains of 1100 records, below configured limits, crashed with `RecursionError`
+and emitted no JSON diagnostics.
+
+The next remediation uses one explicit-stack graph traversal for both graph
+types and tests 1100-node acyclic pass followed by a stable closed-cycle
+diagnostic. The `5b8497d` Fail remains historical authority until the exact
+follow-up commit is independently reviewed.

@@ -1255,28 +1255,12 @@ class Validator:
         return False
 
     def _detect_parent_cycles(self) -> None:
-        visiting: set[str] = set()
-        visited: set[str] = set()
-
-        def visit(record_id: str, trail: list[str]) -> None:
-            if record_id in visiting:
-                self.add("KOS2410", self.by_id[record_id].relative_path, f"parent cycle: {' -> '.join(trail + [record_id])}")
-                return
-            if record_id in visited or record_id not in self.by_id:
-                return
-            visiting.add(record_id)
-            record = self.by_id[record_id]
+        links: dict[str, set[str]] = {}
+        for record_id, record in self.by_id.items():
             parents = record.envelope.get("parent_refs", [])
-            if not isinstance(parents, list):
-                parents = []
-            for parent in parents:
-                if isinstance(parent, str):
-                    visit(parent, trail + [record_id])
-            visiting.remove(record_id)
-            visited.add(record_id)
-
-        for record_id in sorted(self.by_id):
-            visit(record_id, [])
+            if isinstance(parents, list):
+                links[record_id] = {parent for parent in parents if isinstance(parent, str)}
+        self._detect_graph_cycles(links, "KOS2410", "parent")
 
     def _detect_supersession_cycles(self) -> None:
         links: dict[str, str] = {}
@@ -1316,26 +1300,47 @@ class Validator:
             if references:
                 links[record.record_id] = references
 
-        visiting: set[str] = set()
-        visited: set[str] = set()
+        self._detect_graph_cycles(links, "KOS2441", "Review rereview")
 
-        def visit(record_id: str, trail: list[str]) -> None:
-            if record_id in visiting:
-                owner = trail[0] if trail else record_id
-                if owner in self.by_id:
-                    self.add("KOS2441", self.by_id[owner].relative_path, f"Review rereview cycle: {' -> '.join(trail + [record_id])}")
-                return
-            if record_id in visited:
-                return
-            visiting.add(record_id)
-            for target in sorted(links.get(record_id, set())):
-                if target in links:
-                    visit(target, trail + [record_id])
-            visiting.remove(record_id)
-            visited.add(record_id)
+    def _detect_graph_cycles(self, links: dict[str, set[str]], code: str, label: str) -> None:
+        """以显式栈检测有向图环，避免长治理链耗尽 Python 递归栈。"""
 
-        for record_id in sorted(links):
-            visit(record_id, [])
+        state: dict[str, int] = {}
+        reported: set[frozenset[str]] = set()
+        for root in sorted(links):
+            if state.get(root) == 2:
+                continue
+            stack: list[tuple[str, list[str], int]] = [(root, sorted(links.get(root, set())), 0)]
+            ancestry: list[str] = []
+            positions: dict[str, int] = {}
+            while stack:
+                node, neighbors, index = stack[-1]
+                if state.get(node, 0) == 0:
+                    state[node] = 1
+                    positions[node] = len(ancestry)
+                    ancestry.append(node)
+                if index >= len(neighbors):
+                    stack.pop()
+                    state[node] = 2
+                    positions.pop(node, None)
+                    if ancestry and ancestry[-1] == node:
+                        ancestry.pop()
+                    continue
+                target = neighbors[index]
+                stack[-1] = (node, neighbors, index + 1)
+                if target not in links:
+                    continue
+                target_state = state.get(target, 0)
+                if target_state == 0:
+                    stack.append((target, sorted(links.get(target, set())), 0))
+                elif target_state == 1:
+                    cycle = ancestry[positions[target]:] + [target]
+                    identity = frozenset(cycle)
+                    if identity not in reported:
+                        reported.add(identity)
+                        owner = self.by_id.get(target) or self.by_id.get(root)
+                        if owner:
+                            self.add(code, owner.relative_path, f"{label} cycle: {' -> '.join(cycle)}")
 
     @staticmethod
     def _authority_role(record: Record) -> Any:

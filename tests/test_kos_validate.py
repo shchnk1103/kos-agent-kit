@@ -739,6 +739,83 @@ class ValidatorTests(unittest.TestCase):
             self.assertNotEqual(result.returncode, 0)
             self.assertIn("KOS2441", result.stdout)
 
+    def test_long_rereview_graph_is_iterative_and_stable(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            fixture = ProjectFixture(root)
+            fixture.profile["record_envelopes"]["limits"]["max_files"] = 2000
+            fixture.profile["record_envelopes"]["limits"]["max_records"] = 2000
+            fixture.write_profile()
+            fixture.populate_valid()
+            count = 1100
+
+            def add_review(index: int, next_ref: str | None) -> None:
+                record_id = f"REVIEW.LONG.{index:04d}"
+                review = fixture.base(record_id, "review", "pass")
+                findings = []
+                if next_ref is not None:
+                    findings.append({
+                        "id": f"FINDING.LONG.{index:04d}",
+                        "severity": "P1",
+                        "owner": "Executor",
+                        "disposition": "fix",
+                        "evidence_ref": "EVIDENCE.TEST",
+                        "fix_commit": "abc123",
+                        "rereview_ref": next_ref,
+                        "rereview_status": "closed",
+                    })
+                review["review"] = {
+                    "assignment_ref": "ASSIGN.TEST",
+                    "reviewer_ref": "Quality",
+                    "risk_acceptance_authority": "Product Lead",
+                    "frozen_inputs": [{"kind": "commit", "identity": "abc123"}],
+                    "conclusion": "pass",
+                    "findings": findings,
+                }
+                fixture.add(f"review-long-{index:04d}.md", review)
+
+            for index in range(count):
+                next_ref = f"REVIEW.LONG.{index + 1:04d}" if index + 1 < count else None
+                add_review(index, next_ref)
+
+            acyclic = self.run_validator(root, "json")
+            self.assertEqual(acyclic.returncode, 0, acyclic.stdout + acyclic.stderr)
+
+            add_review(count - 1, "REVIEW.LONG.0000")
+            cyclic = self.run_validator(root, "json")
+            self.assertNotEqual(cyclic.returncode, 0)
+            payload = json.loads(cyclic.stdout)
+            self.assertIn("KOS2441", {item["code"] for item in payload["diagnostics"]})
+
+    def test_long_parent_graph_is_iterative_and_stable(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            fixture = ProjectFixture(root)
+            fixture.profile["record_envelopes"]["limits"]["max_files"] = 2000
+            fixture.profile["record_envelopes"]["limits"]["max_records"] = 2000
+            fixture.write_profile()
+            fixture.populate_valid()
+            count = 1100
+
+            def add_program(index: int, parent_ref: str | None) -> None:
+                program = fixture.base(f"PROGRAM.LONG.{index:04d}", "program", "active")
+                if parent_ref is not None:
+                    program["parent_refs"] = [parent_ref]
+                fixture.add(f"program-long-{index:04d}.md", program)
+
+            for index in range(count):
+                parent_ref = f"PROGRAM.LONG.{index + 1:04d}" if index + 1 < count else None
+                add_program(index, parent_ref)
+
+            acyclic = self.run_validator(root, "json")
+            self.assertEqual(acyclic.returncode, 0, acyclic.stdout + acyclic.stderr)
+
+            add_program(count - 1, "PROGRAM.LONG.0000")
+            cyclic = self.run_validator(root, "json")
+            self.assertNotEqual(cyclic.returncode, 0)
+            payload = json.loads(cyclic.stdout)
+            self.assertIn("KOS2410", {item["code"] for item in payload["diagnostics"]})
+
     def test_profile_extensions_obey_json_depth_limit(self) -> None:
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)

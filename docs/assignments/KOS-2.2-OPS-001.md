@@ -7,7 +7,7 @@ Policy version: 1.0.0
 | Field | Value |
 |---|---|
 | Lifecycle | Active |
-| Current Phase | Re-review of b36f326 found cyclic rereview proof; fourth remediation locally green at 41/41 |
+| Current Phase | Re-review of 5b8497d found recursive long-chain failure; iterative graph remediation locally green at 43/43 |
 | Material non-claims | No KOS 2.0 rewrite; no adopting-project migration; no automatic authority or Gate closure; no merge/release |
 | Next handoff / decision | Freeze a remediation commit and request independent Quality re-review |
 | Residuals | Freeze second remediation and independently re-review `Q-KOS22-P0-02` composition paths and P1 authority bindings |
@@ -124,3 +124,9 @@ Policy version: 1.0.0
   The fourth remediation rejects two/three-node re-review cycles, stabilizes
   malformed supersession diagnostics and closes the M-03 vocabulary. Executor
   suite is 41/41 green; a new exact-commit re-review is required.
+- `2026-08-25`: independent re-review of `5b8497d` found no new P0 but kept
+  Quality at `Fail`: legal 1100-node parent/re-review chains exhausted recursive
+  DFS and broke JSON output below configured limits. Both graphs now share an
+  iterative explicit-stack detector; 1100-node acyclic and closed-cycle cases
+  pass with stable results. Executor suite is 43/43 green; exact-commit review
+  remains required.
