@@ -32,3 +32,11 @@
 - `Not applicable`：说明该 Release 为何不适用于本项目。
 
 `Deferred` 不是永久忽略。到期日到达或上游再次发布时必须复核。
+
+## KOS 2.2 required 模式
+
+从 legacy Profile 或 `advisory` 迁移到 `required` 是项目治理变化，即使 Kit
+Release 仍是 minor。项目必须建立 Upgrade Assignment，清点 legacy exemption，
+注册 claim/environment，修复或有期限地豁免现有 record，并由项目自己的
+Architecture/Product 权威决定启用。Kit 更新、validator 绿测或模板存在都不能
+自动完成该决定。

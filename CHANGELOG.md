@@ -1,5 +1,13 @@
 # Changelog
 
+## Unreleased — KOS 2.2 operational reliability
+
+- Added an additive KOS 2.2 operations contract without changing the frozen KOS 2.0 kernel.
+- Added versioned JSON Project Profile and record-envelope schemas.
+- Added a deterministic, read-only standard-library validator with advisory/required modes, stable diagnostics, explicit evaluation time and parity fixtures.
+- Added Gate, Evidence, Authorization, Review Finding, Human Test Packet and Handoff Snapshot templates.
+- Added gradual-adoption guidance; validation does not create Product, Quality, Gate, merge or release authority.
+
 本文件记录 Kit 的已发布版本。项目内的事实与决定仍以项目自己的 Source of Truth 为准。
 
 ## 0.4.0 — Optional third-party artifact supply-chain gate

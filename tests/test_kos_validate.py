@@ -1,0 +1,390 @@
+#!/usr/bin/env python3
+"""Parity, relationship, determinism, and read-only tests for KOS 2.2."""
+
+from __future__ import annotations
+
+import hashlib
+import importlib.util
+import json
+import os
+import subprocess
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+
+
+REPOSITORY = Path(__file__).resolve().parents[1]
+VALIDATOR_PATH = REPOSITORY / "scripts" / "kos_validate.py"
+WRAPPER_PATH = REPOSITORY / "scripts" / "validate-kos.sh"
+
+spec = importlib.util.spec_from_file_location("kos_validate", VALIDATOR_PATH)
+assert spec and spec.loader
+kos_validate = importlib.util.module_from_spec(spec)
+sys.modules[spec.name] = kos_validate
+spec.loader.exec_module(kos_validate)
+
+
+def tree_digest(root: Path) -> str:
+    digest = hashlib.sha256()
+    for path in sorted(item for item in root.rglob("*") if item.is_file()):
+        digest.update(path.relative_to(root).as_posix().encode())
+        digest.update(b"\0")
+        digest.update(path.read_bytes())
+        digest.update(b"\0")
+    return digest.hexdigest()
+
+
+def envelope_markdown(envelope: dict, mirrors: dict[str, str] | None = None) -> str:
+    content = ["# Record", "", "```kos-record", json.dumps(envelope, ensure_ascii=False, indent=2), "```", ""]
+    if mirrors is not None:
+        content.extend([
+            "## Current Status",
+            "",
+            "| Field | Value |",
+            "|---|---|",
+            f"| Lifecycle | {mirrors['Lifecycle']} |",
+            f"| Current Phase | {mirrors['Current Phase']} |",
+            "",
+        ])
+    return "\n".join(content)
+
+
+class ProjectFixture:
+    def __init__(self, root: Path, mode: str = "required"):
+        self.root = root
+        (root / ".kos").mkdir(parents=True)
+        (root / "docs" / "records").mkdir(parents=True)
+        self.profile = {
+            "version": 2,
+            "project": {"name": "Fixture", "repository": "example/fixture"},
+            "record_envelopes": {
+                "mode": mode,
+                "supported_schema": {"major": 1, "minor": 0},
+                "record_roots": ["docs/records"],
+                "include": ["**/*.md"],
+                "exclude": [],
+                "legacy_yaml_policy": "absent",
+                "intra_record_mirrors": "required",
+                "cross_document_mirrors": "off",
+                "limits": {"max_records": 100, "max_envelope_bytes": 65536, "max_json_depth": 24},
+            },
+            "claims": [{"id": "CLAIM.TESTS_GREEN", "description": "Tests passed", "owner": "Quality"}],
+            "environments": [{"id": "ENV.STABLE_CI", "class": "ci", "description": "Stable CI"}],
+            "gate_policies": [
+                {
+                    "id": "GATE_POLICY.QUALITY",
+                    "class": "quality",
+                    "owner": "Quality",
+                    "risk_acceptance": "explicit",
+                    "substitution": "explicit",
+                }
+            ],
+            "legacy_exemptions": [],
+            "extensions": {},
+        }
+        self.write_profile()
+
+    def write_profile(self) -> None:
+        (self.root / ".kos" / "project.json").write_text(json.dumps(self.profile, indent=2) + "\n")
+
+    def add(self, name: str, envelope: dict, mirrors: dict[str, str] | None = None) -> Path:
+        path = self.root / "docs" / "records" / name
+        path.write_text(envelope_markdown(envelope, mirrors))
+        return path
+
+    @staticmethod
+    def base(record_id: str, record_type: str, status: str) -> dict:
+        return {
+            "schema_version": {"major": 1, "minor": 0},
+            "record_id": record_id,
+            "record_type": record_type,
+            "title": record_id,
+            "status": status,
+            "updated_at": "2026-08-25T10:00:00+08:00",
+            "revalidation_triggers": ["input_changed"],
+        }
+
+    def populate_valid(self) -> None:
+        authorization = self.base("AUTH.TEST", "authorization", "active")
+        authorization["authorization"] = {
+            "action": "implementation",
+            "target": "ASSIGN.TEST",
+            "scope": "bounded implementation",
+            "exclusions": ["merge", "release"],
+            "issuer_role": "Product Lead",
+            "decision_source": "human decision",
+            "issued_at": "2026-08-25T10:00:00+08:00",
+            "expires_at": "2026-09-25T10:00:00+08:00",
+            "consumption_state": "unconsumed",
+        }
+        self.add("authorization.md", authorization)
+
+        assignment = {
+            "schema_version": {"major": 1, "minor": 0},
+            "record_id": "ASSIGN.TEST",
+            "record_type": "assignment",
+            "title": "Test Assignment",
+            "lifecycle": "active",
+            "current_phase": "Run stable validation",
+            "updated_at": "2026-08-25T10:00:00+08:00",
+            "revalidation_triggers": ["scope_changed"],
+            "authorization_refs": ["AUTH.TEST"],
+            "responsibilities": {
+                "domain_owner": "Architecture",
+                "executor": "Executor",
+                "environment_executor": "Executor",
+                "human_dependency": "Product Lead",
+                "architecture_reviewer": "Architect",
+                "quality_reviewer": "Quality",
+                "product_approver": "Product Lead",
+            },
+        }
+        self.add("assignment.md", assignment, {"Lifecycle": "active", "Current Phase": "Run stable validation"})
+
+        evidence = self.base("EVIDENCE.TEST", "evidence", "current")
+        evidence["evidence"] = {
+            "provenance": "quality_reverified",
+            "environment_id": "ENV.STABLE_CI",
+            "assignment_ref": "ASSIGN.TEST",
+            "reviewer_ref": "Quality",
+            "coverage": "suite",
+            "observed_at": "2026-08-25T11:00:00+08:00",
+            "valid_until": "2026-09-25T11:00:00+08:00",
+            "artifact_bindings": [{"kind": "commit", "identity": "abc123"}],
+            "permits_claim_ids": ["CLAIM.TESTS_GREEN"],
+            "prohibits_claim_ids": [],
+        }
+        self.add("evidence.md", evidence)
+
+        decision = self.base("DECISION.CLOSE", "decision", "recorded")
+        decision["decision"] = {
+            "authority_role": "Quality",
+            "decision_source": "quality review",
+            "scope": "GATE.QUALITY",
+            "outcome": "close",
+            "expires_at": None,
+        }
+        self.add("decision.md", decision)
+
+        gate = self.base("GATE.QUALITY", "gate", "closed")
+        gate["gate"] = {
+            "class": "quality",
+            "owner": "Quality",
+            "evidence_reviewer": "Quality",
+            "close_authority": "Quality",
+            "risk_acceptance_authority": "Product Lead",
+            "required_evidence_refs": ["EVIDENCE.TEST"],
+            "closure_decision_ref": "DECISION.CLOSE",
+            "substitution": {"mode": "none"},
+        }
+        self.add("gate.md", gate)
+
+
+class ValidatorTests(unittest.TestCase):
+    as_of = "2026-08-26T00:00:00+08:00"
+
+    def run_validator(self, root: Path, output_format: str = "text") -> subprocess.CompletedProcess[str]:
+        return subprocess.run(
+            ["python3", str(VALIDATOR_PATH), str(root), "--as-of", self.as_of, "--format", output_format],
+            text=True,
+            capture_output=True,
+            check=False,
+        )
+
+    def test_valid_required_project_passes_and_is_read_only(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            fixture = ProjectFixture(root)
+            fixture.populate_valid()
+            before = tree_digest(root)
+            result = self.run_validator(root)
+            after = tree_digest(root)
+            self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+            self.assertIn("结构满足已配置规则", result.stdout)
+            self.assertEqual(before, after)
+
+    def test_ready_assignment_with_unknown_fails(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            fixture = ProjectFixture(root)
+            fixture.populate_valid()
+            path = root / "docs" / "records" / "assignment.md"
+            content = path.read_text().replace('"executor": "Executor"', '"executor": "UNKNOWN"').replace('"lifecycle": "active"', '"lifecycle": "ready"').replace("| Lifecycle | active |", "| Lifecycle | ready |")
+            path.write_text(content)
+            result = self.run_validator(root)
+            self.assertNotEqual(result.returncode, 0)
+            self.assertIn("KOS2219", result.stdout)
+
+    def test_duplicate_id_and_parent_cycle_fail_in_stable_order(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            fixture = ProjectFixture(root)
+            fixture.populate_valid()
+            first = fixture.base("PROGRAM.A", "program", "active")
+            first["parent_refs"] = ["PROGRAM.B"]
+            second = fixture.base("PROGRAM.B", "program", "active")
+            second["parent_refs"] = ["PROGRAM.A"]
+            fixture.add("program-a.md", first)
+            fixture.add("program-b.md", second)
+            fixture.add("duplicate.md", first)
+            result = self.run_validator(root, "json")
+            self.assertNotEqual(result.returncode, 0)
+            payload = json.loads(result.stdout)
+            codes = [item["code"] for item in payload["diagnostics"]]
+            self.assertIn("KOS2201", codes)
+            self.assertIn("KOS2410", codes)
+            self.assertEqual(payload["diagnostics"], sorted(payload["diagnostics"], key=lambda item: (item["path"], item["code"], item["message"])))
+
+    def test_expired_evidence_and_closed_gate_without_decision_fail(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            fixture = ProjectFixture(root)
+            fixture.populate_valid()
+            evidence_path = root / "docs" / "records" / "evidence.md"
+            evidence_path.write_text(evidence_path.read_text().replace("2026-09-25T11:00:00+08:00", "2026-08-25T12:00:00+08:00"))
+            gate_path = root / "docs" / "records" / "gate.md"
+            gate_data = gate_path.read_text().replace('    "closure_decision_ref": "DECISION.CLOSE",\n', "")
+            gate_path.write_text(gate_data)
+            result = self.run_validator(root)
+            self.assertNotEqual(result.returncode, 0)
+            self.assertIn("KOS2276", result.stdout)
+            self.assertIn("KOS2256", result.stdout)
+
+    def test_advisory_reports_record_defects_without_failure(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            fixture = ProjectFixture(root, mode="advisory")
+            (root / "docs" / "records" / "legacy.md").write_text("# No envelope\n")
+            result = self.run_validator(root)
+            self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+            self.assertIn("WARNING KOS2103", result.stdout)
+
+    def test_profile_minor_and_legacy_policy_fail_closed(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            fixture = ProjectFixture(root)
+            fixture.profile["record_envelopes"]["supported_schema"]["minor"] = 1
+            fixture.profile["record_envelopes"]["legacy_yaml_policy"] = "absent"
+            fixture.write_profile()
+            (root / ".kos" / "project.yaml").write_text("version: 1\n")
+            result = self.run_validator(root)
+            self.assertNotEqual(result.returncode, 0)
+            self.assertIn("KOS2015", result.stdout)
+            self.assertIn("KOS2019", result.stdout)
+
+    def test_gate_closure_authority_must_match_decision(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            fixture = ProjectFixture(root)
+            fixture.populate_valid()
+            decision_path = root / "docs" / "records" / "decision.md"
+            decision_path.write_text(decision_path.read_text().replace('"authority_role": "Quality"', '"authority_role": "Executor"'))
+            result = self.run_validator(root)
+            self.assertNotEqual(result.returncode, 0)
+            self.assertIn("KOS2411", result.stdout)
+
+    def test_review_must_bind_assignment_and_remain_independent(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            fixture = ProjectFixture(root)
+            fixture.populate_valid()
+            review = fixture.base("REVIEW.TEST", "review", "pass")
+            review["review"] = {
+                "assignment_ref": "ASSIGN.TEST",
+                "reviewer_ref": "Executor",
+                "frozen_inputs": [{"kind": "commit", "identity": "abc123"}],
+                "conclusion": "pass",
+                "findings": [],
+            }
+            fixture.add("review.md", review)
+            result = self.run_validator(root)
+            self.assertNotEqual(result.returncode, 0)
+            self.assertIn("KOS2416", result.stdout)
+            self.assertIn("KOS2417", result.stdout)
+
+    def test_path_escape_and_duplicate_envelope_fail(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            fixture = ProjectFixture(root)
+            fixture.profile["record_envelopes"]["record_roots"] = ["../outside"]
+            fixture.write_profile()
+            result = self.run_validator(root)
+            self.assertNotEqual(result.returncode, 0)
+            self.assertIn("KOS2101", result.stdout)
+
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            fixture = ProjectFixture(root)
+            fixture.populate_valid()
+            assignment_path = root / "docs" / "records" / "assignment.md"
+            assignment_path.write_text(assignment_path.read_text() + assignment_path.read_text())
+            result = self.run_validator(root)
+            self.assertNotEqual(result.returncode, 0)
+            self.assertIn("KOS2112", result.stdout)
+
+    def test_quoted_and_nested_examples_are_not_canonical_envelopes(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            fixture = ProjectFixture(root, mode="advisory")
+            path = root / "docs" / "records" / "examples.md"
+            path.write_text(
+                "> ```kos-record\n> {\"record_id\": \"FAKE\"}\n> ```\n\n"
+                "```markdown\n```kos-record\n{\"record_id\": \"NESTED\"}\n```\n```\n"
+            )
+            result = self.run_validator(root)
+            self.assertEqual(result.returncode, 0)
+            self.assertIn("KOS2103", result.stdout)
+
+    def test_json_schema_parity_for_enums_and_top_level_fields(self) -> None:
+        record_schema = json.loads((REPOSITORY / "schemas" / "kos-record-v1.schema.json").read_text())
+        profile_schema = json.loads((REPOSITORY / "schemas" / "project-profile-v2.schema.json").read_text())
+        self.assertEqual(set(record_schema["properties"]), kos_validate.ENVELOPE_KEYS)
+        self.assertEqual(set(record_schema["properties"]["record_type"]["enum"]), kos_validate.RECORD_TYPES)
+        self.assertEqual(set(profile_schema["properties"]), kos_validate.PROFILE_KEYS)
+
+    def test_legacy_wrapper_routes_without_v2_runtime(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            for relative in (
+                "AGENTS.md", ".kos/project.yaml", "docs/KNOWLEDGE_INDEX.md",
+                "docs/READING_MAPS.md", "docs/ACTIVE_WORK.md",
+                "docs/VIRTUAL_ENGINEERING_TEAM.md", "docs/DOCUMENTATION_GOVERNANCE.md",
+                "docs/kos/UPGRADE_STATUS.md",
+            ):
+                path = root / relative
+                path.parent.mkdir(parents=True, exist_ok=True)
+                if relative == ".kos/project.yaml":
+                    path.write_text("upstream_repository: example/kit\nadopted_version: v1\nupdate_owner: Owner\nlast_checked_at: 2026-08-25\nnotification_mode: manual\n")
+                else:
+                    path.write_text("# Fixture\n")
+            (root / "docs" / "assignments").mkdir()
+            environment = os.environ.copy()
+            environment.pop("KOS_AS_OF", None)
+            result = subprocess.run(["bash", str(WRAPPER_PATH), str(root)], text=True, capture_output=True, env=environment, check=False)
+            self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+            self.assertNotIn("KOS_AS_OF is required", result.stdout + result.stderr)
+
+    def test_v2_wrapper_routes_to_strict_validator(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            fixture = ProjectFixture(root)
+            fixture.populate_valid()
+            for relative in (
+                "AGENTS.md", "docs/KNOWLEDGE_INDEX.md", "docs/READING_MAPS.md",
+                "docs/ACTIVE_WORK.md", "docs/VIRTUAL_ENGINEERING_TEAM.md",
+                "docs/DOCUMENTATION_GOVERNANCE.md", "docs/kos/UPGRADE_STATUS.md",
+            ):
+                path = root / relative
+                path.parent.mkdir(parents=True, exist_ok=True)
+                path.write_text("# Fixture\n")
+            (root / "docs" / "assignments").mkdir(exist_ok=True)
+            environment = os.environ.copy()
+            environment["KOS_AS_OF"] = self.as_of
+            result = subprocess.run(["bash", str(WRAPPER_PATH), str(root)], text=True, capture_output=True, env=environment, check=False)
+            self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+            self.assertIn("KOS2000", result.stdout)
+
+
+if __name__ == "__main__":
+    unittest.main()

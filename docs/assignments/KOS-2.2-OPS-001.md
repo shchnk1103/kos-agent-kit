@@ -1,0 +1,99 @@
+# Assignment: KOS-2.2-OPS-001 — Operational Reliability
+
+Policy version: 1.0.0
+
+## Current Status
+
+| Field | Value |
+|---|---|
+| Lifecycle | Completed |
+| Current Phase | Executor implementation and local evidence complete; awaiting independent Quality review of a frozen commit |
+| Material non-claims | No KOS 2.0 rewrite; no adopting-project migration; no automatic authority or Gate closure; no merge/release |
+| Next handoff / decision | Freeze a local commit and hand it to independent Quality Review |
+| Residuals | P0 closed in Architecture re-review; implementation P1/P2 listed in the Architecture review record |
+
+---
+
+## Authority
+
+- Assignment Authority: Product Lead
+- Decision Source / Date: active Codex task, `2026-08-25 Asia/Shanghai`
+- Product Approver: Human Product Owner acting as Product Lead
+- Product Decision:
+  [`PD-KOS-2.2-OPS-001`](../product-decisions/KOS-2.2-OPS-001-authorization.md)
+
+## Boundary
+
+- Scope: design, implement, validate and independently review the additive KOS
+  2.2 operational-reliability package described by the Product Decision.
+- Non-goals: frozen-kernel changes; automatic decisions or lifecycle mutation;
+  adopting-project migration; hosted services; Universe Keyboard product code;
+  merge or release.
+- Required Inputs: KOS 2.0 core, KOS 2.1 operations, Assignment Policy,
+  Upgrade Governance, Project Profile schema, existing validator/templates and
+  the accepted retrospective.
+
+## Assignment
+
+- Domain Owner: Architecture & Knowledge Steward
+- Executor: current Codex root agent
+- Environment Executor: current Codex root agent — local schema, fixture and
+  shell-validator execution only
+- Human Dependency: Human Product Owner — Product Gate, merge and release
+- Architecture Reviewer: independent existing subagent `architecture_review`
+  (Hilbert), design/read-only review; no implementation edits
+- Quality Reviewer: independent existing subagent `quality_review` (Galileo),
+  implementation/schema/validator review and independent test execution; no
+  implementation edits
+
+## Gates
+
+- Entry Criteria: Product Decision recorded; scope and roles complete; design
+  identifies single sources, compatibility boundary and false-authority risks.
+- Exit Criteria:
+  - additive 2.2 contract and schemas are internally consistent;
+  - validator catches lifecycle/UNKNOWN/reference/evidence/gate drift without
+    claiming semantic approval;
+  - positive and negative fixtures exercise every enforced rule;
+  - templates remain readable without tooling;
+  - upgrade guidance requires per-project review rather than auto-adoption;
+  - Architecture and Quality findings have explicit dispositions;
+  - documentation, shell and fixture tests pass.
+- Stop Conditions: any design weakens Product/Architecture/Quality authority;
+  a validator writes project state; compatibility requires changing frozen 2.0;
+  a required reviewer loses independence; or implementation expands into an
+  adopting project without a separate project Assignment.
+
+## Handoff
+
+- Handoff Target: Architecture Reviewer, then Quality Reviewer, then Human
+  Product Owner for Product Gate.
+- Required Handoff Content: reviewed commit, schema/contract map, validator
+  rules, fixture results, compatibility notes, residual ledger and adoption
+  impact.
+- Revalidation Trigger: scope, schema version, lifecycle/authority semantics,
+  validator write behavior, reviewer independence or release target changes.
+
+## Planned slices
+
+1. Contract and record model.
+2. Read-only validator with fixtures.
+3. Templates and project-profile extension.
+4. Independent implementation review and adoption handoff.
+
+## History
+
+- `2026-08-25`: Product Lead accepted the retrospective recommendations and
+  authorized optimization of the independent KOS system. Assignment entered
+  `Ready`; implementation remains behind Architecture review.
+- `2026-08-25`: independent Architecture review returned `Pass with
+  conditions`. P0 findings require one canonical field owner, non-authorizing
+  receipts, closed Gate authority transitions and an executable fail-closed
+  validator/Profile contract before implementation.
+- `2026-08-25`: Architecture re-review closed `AR-KOS22-P0-01…04` at the
+  design-contract layer and authorized Slices 1–3. Lifecycle entered `Active`;
+  implementation, Quality, Product, merge and release Gates remain open.
+- `2026-08-25`: Executor completed the additive ops contract, schemas,
+  validator, fixtures, templates and adoption guidance. Thirteen local tests,
+  shell syntax, Python compile and diff checks pass. Lifecycle entered
+  `Completed`; this is not independent Quality or Product acceptance.

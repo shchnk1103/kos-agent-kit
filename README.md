@@ -8,7 +8,8 @@ KOS Agent Kit 是一套可移植的、仓库内运行的 AI 协作治理骨架�
 
 1. **KOS 2.0 内核**：权威分离、单一事实来源、Assignment、生命周期与停止条件。
 2. **KOS 2.1 运行包**：当前状态、状态同步、残余项闭环、证据等级和 Active Work 卫生。
-3. **项目 Profile**：项目自己的角色、文档位置、验证命令、发布门和领域 Playbook。
+3. **KOS 2.2 可靠性包**：机器可读记录、显式 Gate/Evidence/Authorization、只读一致性校验和渐进采用。
+4. **项目 Profile**：项目自己的角色、文档位置、验证命令、发布门和领域 Playbook。
 
 对于会分发预编译第三方二进制、原生插件或模型运行时的项目，KOS 2.1 提供可选的
 [Artifact 供应链 Gate](ops/third-party-artifact-gate.md)。它固定通用准入字段；技术栈与
@@ -20,10 +21,10 @@ KOS Agent Kit 是一套可移植的、仓库内运行的 AI 协作治理骨架�
 
 将此仓库作为 Git submodule、subtree，或直接复制 `templates/` 到目标项目。然后：
 
-1. 将 `templates/.kos/project.yaml` 复制为 `<project>/.kos/project.yaml`，替换所有 `TODO`。
+1. KOS 2.0/2.1 项目使用 `templates/.kos/project.yaml`；准备采用 KOS 2.2 时，另由项目 Upgrade Assignment 审查 `templates/.kos/project.json`，先以 `advisory` 启用。
 2. 复制 `templates/AGENTS.md` 和 `templates/docs/`，并把其中的项目路径、角色和门禁改为实际事实。
 3. 为该项目编写或链接领域 Playbook、ADR、验证命令与发布证据规则。
-4. 运行 `bash scripts/validate-kos.sh <project-root>`；通过仅表示结构完整，**不表示任何 Product 或 Quality Gate 已通过**。
+4. 运行 `bash scripts/validate-kos.sh <project-root>`。KOS 2.2 需要显式 `KOS_AS_OF=<ISO-8601>`；通过仅表示结构满足配置规则，**不表示任何 Product、Quality、Gate、merge 或 release 已通过**。
 
 对于长期采用，复制 `templates/scripts/check-kos-update.sh` 与 `templates/.github/workflows/kos-upstream-advisory.yml`，并配置私有上游读取 token。上游发布后，工作流会创建可审计的 Upgrade Review Issue；不会自动应用规则。详见 [core/upgrade-governance.md](core/upgrade-governance.md)。
 
@@ -46,3 +47,5 @@ schemas/    Project Profile 字段契约
 scripts/    只读结构校验
 docs/       采用与项目适配指南
 ```
+
+KOS 2.2 的合同见 [`ops/kos-2.2-operational-reliability.md`](ops/kos-2.2-operational-reliability.md)，渐进采用见 [`docs/kos-2.2-adoption.md`](docs/kos-2.2-adoption.md)。

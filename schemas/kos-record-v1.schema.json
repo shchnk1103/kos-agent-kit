@@ -1,0 +1,46 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/shchnk1103/kos-agent-kit/schemas/kos-record-v1.schema.json",
+  "title": "KOS Record Envelope v1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "record_id",
+    "record_type",
+    "title",
+    "updated_at",
+    "revalidation_triggers"
+  ],
+  "properties": {
+    "schema_version": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["major", "minor"],
+      "properties": {
+        "major": {"const": 1},
+        "minor": {"const": 0}
+      }
+    },
+    "record_id": {"type": "string", "pattern": "^[A-Z][A-Z0-9_.-]+$"},
+    "record_type": {
+      "enum": ["program", "intake", "assignment", "decision", "gate", "evidence", "review", "tech_debt", "authorization"]
+    },
+    "title": {"type": "string", "minLength": 1},
+    "lifecycle": {"type": "string"},
+    "status": {"type": "string"},
+    "current_phase": {"type": "string"},
+    "updated_at": {"type": "string", "format": "date-time"},
+    "revalidation_triggers": {"type": "array", "items": {"type": "string", "minLength": 1}},
+    "parent_refs": {"type": "array", "items": {"type": "string"}},
+    "authorization_refs": {"type": "array", "items": {"type": "string"}},
+    "responsibilities": {"type": "object"},
+    "gate": {"type": "object"},
+    "evidence": {"type": "object"},
+    "authorization": {"type": "object"},
+    "review": {"type": "object"},
+    "decision": {"type": "object"},
+    "decision_source": {"type": "string"},
+    "extensions": {"type": "object"}
+  }
+}
