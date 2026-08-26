@@ -36,7 +36,8 @@ if [[ ! -f "$legacy_profile" && ! -f "$v2_profile" ]]; then
   status=1
 fi
 
-if [[ -f "$legacy_profile" ]] && rg -n 'TODO|UNKNOWN' "$legacy_profile" >/dev/null; then
+if [[ -f "$legacy_profile" && ! -f "$v2_profile" ]] \
+  && rg -n 'TODO|UNKNOWN' "$legacy_profile" >/dev/null; then
   echo "FAIL  project profile still contains TODO or UNKNOWN" >&2
   status=1
 fi

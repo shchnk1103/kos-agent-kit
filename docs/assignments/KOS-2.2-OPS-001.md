@@ -140,3 +140,9 @@ Policy version: 1.0.0
   templates and adoption boundaries into PR #3 without authorizing a tag,
   Release or adopting-project migration. The combined commit requires exact-
   commit Architecture and Quality re-review before merge.
+- `2026-08-26`: Architecture passed combined commit `159e207`, but independent
+  Quality found a wrapper false-negative: v2 `legacy_yaml_policy: ignored`
+  still triggered the legacy YAML placeholder scan. The bounded integration
+  fix limits legacy content checks to legacy-only routing, adds an executable
+  ignored-YAML wrapper regression and labels the older evidence Open Gates as
+  a historical handoff snapshot. Exact-commit re-review remains required.

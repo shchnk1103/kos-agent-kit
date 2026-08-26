@@ -107,7 +107,11 @@ dynamically imported dataclass module to be registered in `sys.modules`. The
 test loader was corrected and the complete suite was rerun. The failed harness
 run is not counted as product or validator coverage.
 
-## Open Gates
+## Open Gates At Implementation Handoff
+
+The following list is the Executor evidence snapshot before the later Human
+Product decision; current authority remains in the Assignment and Product
+Decision rather than this historical record.
 
 - Product Gate for acceptance of residuals and merge authorization.
 - Release/version/tag publication remains separately unauthorized.

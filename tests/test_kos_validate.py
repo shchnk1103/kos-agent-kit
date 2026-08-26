@@ -1159,6 +1159,35 @@ class ValidatorTests(unittest.TestCase):
             self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
             self.assertIn("KOS2000", result.stdout)
 
+    def test_v2_wrapper_does_not_read_ignored_legacy_yaml(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            fixture = ProjectFixture(root)
+            fixture.populate_valid()
+            fixture.profile["record_envelopes"]["legacy_yaml_policy"] = "ignored"
+            fixture.write_profile()
+            (root / ".kos" / "project.yaml").write_text("legacy_value: UNKNOWN\n")
+            for relative in (
+                "AGENTS.md", "docs/KNOWLEDGE_INDEX.md", "docs/READING_MAPS.md",
+                "docs/ACTIVE_WORK.md", "docs/VIRTUAL_ENGINEERING_TEAM.md",
+                "docs/DOCUMENTATION_GOVERNANCE.md", "docs/kos/UPGRADE_STATUS.md",
+            ):
+                path = root / relative
+                path.parent.mkdir(parents=True, exist_ok=True)
+                path.write_text("# Fixture\n")
+            (root / "docs" / "assignments").mkdir(exist_ok=True)
+            environment = os.environ.copy()
+            environment["KOS_AS_OF"] = self.as_of
+            result = subprocess.run(
+                ["bash", str(WRAPPER_PATH), str(root)],
+                text=True,
+                capture_output=True,
+                env=environment,
+                check=False,
+            )
+            self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+            self.assertIn("KOS2000", result.stdout)
+
 
 if __name__ == "__main__":
     unittest.main()
