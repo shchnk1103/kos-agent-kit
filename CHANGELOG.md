@@ -1,11 +1,19 @@
 # Changelog
 
+## Unreleased — target 0.5.0
+
+### KOS 2.2 operational reliability
+
+- Added an additive KOS 2.2 operations contract without changing the frozen KOS 2.0 kernel.
+- Added versioned JSON Project Profile and record-envelope schemas.
+- Added a deterministic, read-only standard-library validator with advisory/required modes, stable diagnostics, explicit evaluation time and parity fixtures.
+- Added Gate, Evidence, Authorization, Review Finding, Human Test Packet and Handoff Snapshot templates.
+- Added gradual-adoption guidance; validation does not create Product, Quality, Gate, merge or release authority.
+
 本文件记录 Kit 的已发布版本和明确标为 Unreleased 的候选变更。项目内的事实与决定仍以项目自己的
 Source of Truth 为准。
 
-## Unreleased — target 0.5.0 — Human-operated evidence run gate
-
-### Added
+### Human-operated evidence run gate
 
 - KOS 2.1 可选 H-01：为真人、真实设备和高成本环境证据增加人工成本门；
 - 不可变运行清单、命令副作用账本、证据就绪复核、单向状态机与作废账本；
@@ -13,7 +21,7 @@ Source of Truth 为准。
 - 分离的 `HUMAN_OPERATED_EVIDENCE_RUN.md` 和冻结 `HUMAN_OPERATED_EVIDENCE_MANIFEST.md` 项目模板，
   以及 Reading Maps 路由。
 
-### Upgrade impact
+### 0.5.0 upgrade impact
 
 `v0.5.0` 是兼容的 `minor` 版本。只有把真人或昂贵环境步骤用于正式证据的项目才需要采用 H-01；
 采用后必须把项目特有的载荷身份、命令副作用、隐私、清理与授权规则写入项目合同。该 Gate 不改变

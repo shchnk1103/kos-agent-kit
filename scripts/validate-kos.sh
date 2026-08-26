@@ -10,7 +10,6 @@ fi
 
 required_paths=(
   "AGENTS.md"
-  ".kos/project.yaml"
   "docs/KNOWLEDGE_INDEX.md"
   "docs/READING_MAPS.md"
   "docs/ACTIVE_WORK.md"
@@ -30,8 +29,15 @@ for relative_path in "${required_paths[@]}"; do
   fi
 done
 
-profile="$project_root/.kos/project.yaml"
-if [[ -f "$profile" ]] && rg -n 'TODO|UNKNOWN' "$profile" >/dev/null; then
+legacy_profile="$project_root/.kos/project.yaml"
+v2_profile="$project_root/.kos/project.json"
+if [[ ! -f "$legacy_profile" && ! -f "$v2_profile" ]]; then
+  echo "FAIL  missing: .kos/project.yaml or .kos/project.json" >&2
+  status=1
+fi
+
+if [[ -f "$legacy_profile" && ! -f "$v2_profile" ]] \
+  && rg -n 'TODO|UNKNOWN' "$legacy_profile" >/dev/null; then
   echo "FAIL  project profile still contains TODO or UNKNOWN" >&2
   status=1
 fi
@@ -43,9 +49,9 @@ required_profile_keys=(
   "last_checked_at"
   "notification_mode"
 )
-if [[ -f "$profile" ]]; then
+if [[ -f "$legacy_profile" && ! -f "$v2_profile" ]]; then
   for key in "${required_profile_keys[@]}"; do
-    if ! rg -n "^[[:space:]]*$key:" "$profile" >/dev/null; then
+    if ! rg -n "^[[:space:]]*$key:" "$legacy_profile" >/dev/null; then
       echo "FAIL  project profile missing required key: $key" >&2
       status=1
     fi
@@ -513,6 +519,21 @@ if run["runState"] == "cleanup-failed" and run["cleanupPassed"]:
 PY
     then
       echo "FAIL  H-01 JSON structure is invalid" >&2
+      status=1
+    fi
+  fi
+fi
+
+if [[ -f "$v2_profile" ]]; then
+  if [[ -z "${KOS_AS_OF:-}" ]]; then
+    echo "FAIL  KOS_AS_OF is required for deterministic KOS 2.2 validation" >&2
+    status=1
+  elif ! command -v python3 >/dev/null 2>&1; then
+    echo "FAIL  python3 is required for KOS 2.2 validation" >&2
+    status=1
+  else
+    script_dir=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)
+    if ! python3 "$script_dir/kos_validate.py" "$project_root" --as-of "$KOS_AS_OF"; then
       status=1
     fi
   fi

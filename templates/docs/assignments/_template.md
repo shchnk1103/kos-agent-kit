@@ -1,11 +1,35 @@
 # Assignment: <TASK-ID — Title>
 
+```kos-record
+{
+  "schema_version": {"major": 1, "minor": 0},
+  "record_id": "TASK-ID",
+  "record_type": "assignment",
+  "title": "Title",
+  "lifecycle": "assignment_pending",
+  "current_phase": "Awaiting complete Assignment Decision",
+  "authorization_action": "TODO: bounded action",
+  "updated_at": "TODO: ISO-8601 with timezone",
+  "revalidation_triggers": ["scope_changed"],
+  "authorization_refs": ["AUTH-TASK-ID"],
+  "responsibilities": {
+    "domain_owner": "UNKNOWN",
+    "executor": "UNKNOWN",
+    "environment_executor": "UNKNOWN",
+    "human_dependency": "UNKNOWN",
+    "architecture_reviewer": "UNKNOWN",
+    "quality_reviewer": "UNKNOWN",
+    "product_approver": "UNKNOWN"
+  }
+}
+```
+
 ## Current Status
 
 | Field | Value |
 |---|---|
-| Lifecycle | Assignment Pending |
-| Current Phase | |
+| Lifecycle | assignment_pending |
+| Current Phase | Awaiting complete Assignment Decision |
 | Material non-claims | |
 | Next handoff / decision | |
 | Residuals | None / link |
@@ -48,3 +72,6 @@
 ## History
 
 阶段日志和关闭清单放在这里。
+
+> Envelope 是 lifecycle/current phase 的 canonical owner；上表为 derived
+> mirror。进入 `ready` 或 `active` 前必须替换全部 `UNKNOWN`。
