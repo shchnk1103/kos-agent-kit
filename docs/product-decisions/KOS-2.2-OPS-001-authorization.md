@@ -5,9 +5,9 @@
 | Field | Value |
 |---|---|
 | Lifecycle | Accepted — merge authorized |
-| Current phase | Integrate merged H-01 changes, revalidate the combined commit, then merge PR #3 |
+| Current phase | Combined H-01/KOS 2.2 commit independently passed; authorized PR #3 merge pending |
 | Material non-claims | KOS 2.0 remains frozen; no adopting project is upgraded automatically; no tag or Release is authorized |
-| Next | Independent integration review, then the already-authorized merge |
+| Next | Executor performs the already-authorized PR #3 merge |
 
 ---
 

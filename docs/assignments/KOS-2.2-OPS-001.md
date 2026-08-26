@@ -7,10 +7,10 @@ Policy version: 1.0.0
 | Field | Value |
 |---|---|
 | Lifecycle | Reviewed |
-| Current Phase | Human Product Gate and merge authorized; PR #2 integration awaiting exact-commit re-review |
+| Current Phase | Human Product Gate accepted; integrated commit independently reviewed; authorized merge pending |
 | Material non-claims | No KOS 2.0 rewrite; no adopting-project migration; no automatic authority or Gate closure; no tag/release |
-| Next handoff / decision | Architecture and Quality verify the combined commit, then Executor merges PR #3 |
-| Residuals | Original semantics passed at `5e65812`; combined H-01/KOS 2.2 wrapper and documentation require integration review |
+| Next handoff / decision | Executor pushes and merges PR #3; tag, Release and adoption remain separate |
+| Residuals | No P0/P1 at reviewed integration commit `841d3ae`; status-only closure commit does not change reviewed semantics |
 
 ---
 
@@ -146,3 +146,7 @@ Policy version: 1.0.0
   fix limits legacy content checks to legacy-only routing, adds an executable
   ignored-YAML wrapper regression and labels the older evidence Open Gates as
   a historical handoff snapshot. Exact-commit re-review remains required.
+- `2026-08-26`: independent Architecture and Quality reviewers both returned
+  `Pass` for exact integration commit
+  `841d3aeff442caeaada9e741c65004b289206092`, with P0=0 and P1=0. The
+  remaining action is the already-authorized PR #3 merge only.
