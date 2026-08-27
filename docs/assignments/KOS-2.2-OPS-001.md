@@ -7,9 +7,9 @@ Policy version: 1.0.0
 | Field | Value |
 |---|---|
 | Lifecycle | Reviewed |
-| Current Phase | Human Product Gate accepted; integrated commit independently reviewed; authorized merge pending |
-| Material non-claims | No KOS 2.0 rewrite; no adopting-project migration; no automatic authority or Gate closure; no tag/release |
-| Next handoff / decision | Executor pushes and merges PR #3; tag, Release and adoption remain separate |
+| Current Phase | PR #3 merged; Human Product Owner authorized Kit `v0.5.0` tag and GitHub Release |
+| Material non-claims | No KOS 2.0 rewrite; no adopting-project migration; no automatic authority or Gate closure |
+| Next handoff / decision | Publish `v0.5.0`; project adoption remains a separate Upgrade Assignment |
 | Residuals | No P0/P1 at reviewed integration commit `841d3ae`; status-only closure commit does not change reviewed semantics |
 
 ---
@@ -150,3 +150,8 @@ Policy version: 1.0.0
   `Pass` for exact integration commit
   `841d3aeff442caeaada9e741c65004b289206092`, with P0=0 and P1=0. The
   remaining action is the already-authorized PR #3 merge only.
+- `2026-08-26`: PR #3 merged as `82d964e`. Tag, GitHub Release and adopting-
+  project migration remained unauthorized.
+- `2026-08-27`: Human Product Owner authorized publishing Kit `v0.5.0`.
+  Executor suite `tests/run.sh` passed (H-01 fixtures + 44 Python tests).
+  Adopting-project migration remains a separate Assignment.

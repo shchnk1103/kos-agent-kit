@@ -45,7 +45,7 @@ KOS Agent Kit 是一套可移植的、仓库内运行的 AI 协作治理骨架�
 
 ```text
 core/       KOS 2.0 可移植治理内核（含角色与文档权威合同）
-ops/        KOS 2.1 运行卫生包
+ops/        KOS 2.1 运行卫生包与 KOS 2.2 可靠性包
 templates/  新项目的最小可用治理文件
 schemas/    Project Profile 字段契约
 scripts/    只读结构校验

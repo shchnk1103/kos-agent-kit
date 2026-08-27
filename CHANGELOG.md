@@ -1,31 +1,30 @@
 # Changelog
 
-## Unreleased — target 0.5.0
-
-### KOS 2.2 operational reliability
-
-- Added an additive KOS 2.2 operations contract without changing the frozen KOS 2.0 kernel.
-- Added versioned JSON Project Profile and record-envelope schemas.
-- Added a deterministic, read-only standard-library validator with advisory/required modes, stable diagnostics, explicit evaluation time and parity fixtures.
-- Added Gate, Evidence, Authorization, Review Finding, Human Test Packet and Handoff Snapshot templates.
-- Added gradual-adoption guidance; validation does not create Product, Quality, Gate, merge or release authority.
-
 本文件记录 Kit 的已发布版本和明确标为 Unreleased 的候选变更。项目内的事实与决定仍以项目自己的
 Source of Truth 为准。
 
-### Human-operated evidence run gate
+## Unreleased
 
-- KOS 2.1 可选 H-01：为真人、真实设备和高成本环境证据增加人工成本门；
-- 不可变运行清单、命令副作用账本、证据就绪复核、单向状态机与作废账本；
-- 内容无关的结构化 receipt 与渐进披露输出规则，在不降低验证强度的前提下减少重复操作和上下文成本；
-- 分离的 `HUMAN_OPERATED_EVIDENCE_RUN.md` 和冻结 `HUMAN_OPERATED_EVIDENCE_MANIFEST.md` 项目模板，
-  以及 Reading Maps 路由。
+## 0.5.0 — KOS 2.2 operational reliability and H-01
 
-### 0.5.0 upgrade impact
+### Added
 
-`v0.5.0` 是兼容的 `minor` 版本。只有把真人或昂贵环境步骤用于正式证据的项目才需要采用 H-01；
-采用后必须把项目特有的载荷身份、命令副作用、隐私、清理与授权规则写入项目合同。该 Gate 不改变
-既有 Product、Architecture 或 Quality 权威，也不自动批准新的人工轮次。
+- 可叠加的 KOS 2.2 运行可靠性包：不改冻结 KOS 2.0 内核。
+- 版本化 JSON Project Profile 与 `kos-record` Envelope schema。
+- 只读、确定性 validator：`advisory` / `required`、稳定诊断、显式 `KOS_AS_OF` 与 parity fixtures。
+- Gate、Evidence、Authorization、Review Finding、Human Test Packet 与 Handoff Snapshot 模板。
+- 渐进采用指南；校验通过只表示结构满足配置规则，不产生 Product、Quality、Gate、merge 或 Release 权威。
+- KOS 2.1 可选 H-01：真人 / 真机 / 高成本环境证据的人工成本门。
+- 不可变运行清单、命令副作用账本、证据就绪复核、单向状态机与作废账本。
+- 内容无关 receipt、`HUMAN_OPERATED_EVIDENCE_RUN.md` / `HUMAN_OPERATED_EVIDENCE_MANIFEST.md` 模板与 Reading Maps 路由。
+
+### Upgrade impact
+
+`v0.5.0` 是兼容的 `minor` 版本。发现此 Release 不等于已经采用新规则。
+
+- H-01 仅当项目把真人或昂贵环境步骤用于正式证据时才需要采用；采用后必须写入项目特有的载荷身份、命令副作用、隐私、清理与授权规则。它不自动批准新的人工轮次。
+- KOS 2.2 Envelope / validator 默认 `advisory`。切到 `required` 必须由采用项目自己的 Upgrade Assignment 决定，即使本 Kit 版本仍是 minor。
+- 本 Release 不自动迁移任何采用项目，不改变既有 Product / Architecture / Quality 结论。
 
 ## 0.4.0 — Optional third-party artifact supply-chain gate
 

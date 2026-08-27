@@ -4,10 +4,10 @@
 
 | Field | Value |
 |---|---|
-| Lifecycle | Accepted — merge authorized |
-| Current phase | Combined H-01/KOS 2.2 commit independently passed; authorized PR #3 merge pending |
-| Material non-claims | KOS 2.0 remains frozen; no adopting project is upgraded automatically; no tag or Release is authorized |
-| Next | Executor performs the already-authorized PR #3 merge |
+| Lifecycle | Accepted — merge complete; Kit `v0.5.0` Release authorized |
+| Current phase | Human Product Owner authorized publishing Git tag and GitHub Release `v0.5.0` |
+| Material non-claims | KOS 2.0 remains frozen; no adopting project is upgraded automatically; Release is not Universe Keyboard adoption |
+| Next | Executor publishes `v0.5.0`; Universe Keyboard Upgrade Assignment remains separate |
 
 ---
 
@@ -61,5 +61,10 @@ Implementation and independent review may produce a reviewable PR. Merge and
 release of a new Kit version remain separate Human Product decisions.
 
 `2026-08-26`：Human Product Owner accepted the reviewed PR and authorized its
-merge. This decision does not authorize a Git tag, GitHub Release or automatic
+merge. That decision did not authorize a Git tag, GitHub Release or automatic
 adopting-project migration.
+
+`2026-08-27`：Human Product Owner separately authorized publishing Kit
+`v0.5.0` as a GitHub Release so subsequent project workflows can adopt it as
+an auditable version. This still does not migrate Universe Keyboard or any
+other adopting project, and does not enable `required` mode anywhere.
