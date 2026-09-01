@@ -1,0 +1,82 @@
+# Product Decision: KOS-AGENT-ORCH-001 — Provider-Neutral Agent Orchestration
+
+## Current Status
+
+| Field | Value |
+|---|---|
+| Lifecycle | Authorized — design only |
+| Current phase | Provider-neutral orchestration contract design |
+| Material non-claims | No KOS 2.0 rewrite; no schema/validator/template implementation; no adopting-project change; no merge or Release |
+| Next | Executor prepares the bounded design, then hands it to independent Architecture and Quality review lanes |
+
+---
+
+## Authority
+
+- Product Approver: Human Product Owner acting as Product Lead
+- Decision source: active Codex task, `2026-09-01 Asia/Shanghai`
+- Accepted input: observed repeated reviewer-thread creation, cross-provider
+  Codex/Grok handoff history, and the need to route bounded subagent work to a
+  task-appropriate model without coupling KOS to one AI vendor
+- Assignment: [`KOS-AGENT-ORCH-001`](../assignments/KOS-AGENT-ORCH-001.md)
+
+## Decision
+
+Authorize a design-only proposal for portable agent orchestration above the
+frozen KOS 2.0 kernel. The proposal must separate durable KOS concepts from
+provider runtime details:
+
+- KOS defines capability classes, logical work/review lanes, independence,
+  continuation, replacement triggers, concurrency boundaries, evidence and
+  handoff requirements.
+- Provider adapters map those requirements to currently available models,
+  reasoning controls, subagent/thread capabilities and configuration formats.
+- An adopting project may choose different providers for different lanes, but
+  model choice, thread creation and successful validation never grant Product,
+  Architecture, Quality, merge or Release authority.
+
+The design must include the current Codex routing intent as an adapter example:
+
+- Luna for bounded repository exploration, searching, file reading, mechanical
+  checks or edits, log analysis and other repeatable tasks with cheap
+  verification;
+- Terra for normal implementation, refactoring, testing and routine review;
+- Sol for architecture, ambiguous or difficult debugging, consequential
+  decisions and high-risk final review.
+
+These model names are not portable KOS core vocabulary. A Grok Build or other
+provider adapter must discover and record its own current mapping rather than
+guessing equivalent model names.
+
+## Boundaries
+
+### In scope
+
+- a provider-neutral capability and risk classification;
+- stable logical lanes and review rounds distinct from runtime agent threads;
+- same-lane continuation as the default and explicit replacement triggers;
+- cross-provider handoff and safe degradation when subagents, continuation or
+  per-agent model selection are unavailable;
+- token/cost-aware orchestration rules that do not weaken evidence or Gates;
+- proposed ownership across KOS operations, Assignment, templates, provider
+  adapters and optional future machine validation;
+- a staged upstream Release and adopting-project upgrade path.
+
+### Out of scope
+
+- changing KOS 2.0 authority, lifecycle or migration principles;
+- declaring a new KOS or Kit version before impact review;
+- implementing schemas, validators, templates, provider configuration or an
+  adopting-project migration in this design Assignment;
+- assuming current Grok Build model names or orchestration features without
+  provider evidence;
+- automatic agent spawning, automatic reviewer replacement, automatic risk
+  acceptance, merge or Release;
+- modifying Universe Keyboard or any other adopting repository.
+
+## Product Gate
+
+The design may proceed to independent Architecture and Quality review. Any
+implementation, merge, Kit version, Git tag, GitHub Release or adopting-project
+upgrade requires a separate Human Product decision after the reviewed design
+identifies compatibility and migration impact.
