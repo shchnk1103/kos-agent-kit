@@ -29,8 +29,12 @@ provider runtime details:
 - KOS defines capability classes, logical work/review lanes, independence,
   continuation, replacement triggers, concurrency boundaries, evidence and
   handoff requirements.
-- Provider adapters map those requirements to currently available models,
-  reasoning controls, subagent/thread capabilities and configuration formats.
+- Provider fact sheets describe currently available models, reasoning controls,
+  subagent/thread capabilities and configuration formats; separately approved
+  routing policies map KOS requirements to those facts.
+- KOS reasoning demand is portable, while each provider/model fact sheet owns
+  its supported effort values, defaults and runtime mutability. Same-named
+  efforts across models are not presumed equivalent.
 - An adopting project may choose different providers for different lanes, but
   model choice, thread creation and successful validation never grant Product,
   Architecture, Quality, merge or Release authority.
@@ -58,6 +62,10 @@ guessing equivalent model names.
 - cross-provider handoff and safe degradation when subagents, continuation or
   per-agent model selection are unavailable;
 - token/cost-aware orchestration rules that do not weaken evidence or Gates;
+- owner-approved provider routing, `UNKNOWN` stop behavior and model-specific
+  effort support distinct from dated provider facts;
+- cross-provider data, permission, secret/tool and external-side-effect
+  admission boundaries;
 - proposed ownership across KOS operations, Assignment, templates, provider
   adapters and optional future machine validation;
 - a staged upstream Release and adopting-project upgrade path.

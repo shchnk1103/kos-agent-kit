@@ -7,10 +7,10 @@ Policy version: 1.0.0
 | Field | Value |
 |---|---|
 | Lifecycle | Active |
-| Current Phase | Design-only portable orchestration contract |
+| Current Phase | Round 1 remediation; preparing frozen Round 2 baseline |
 | Material non-claims | No implementation, schema/profile change, adopting-project migration, merge, tag or Release |
-| Next handoff / decision | Independent Architecture lane, then independent Quality lane, then Human Product review |
-| Residuals | None recorded; design review has not started |
+| Next handoff / decision | Continue the same Architecture and Quality lanes for Round 2 re-review |
+| Residuals | Round 1 `Changes requested`; stable findings are recorded in the linked review records |
 
 ---
 
@@ -51,9 +51,25 @@ Policy version: 1.0.0
   lane `KOS-AGENT-ORCH-001/architecture`; no implementation edits
 - Quality Reviewer: independent read-only reviewer assigned to logical lane
   `KOS-AGENT-ORCH-001/quality`; no implementation edits
+- Replacement Decision Authority: Human Product Owner for blind/sibling review;
+  Domain Owner for loss of runtime availability or independence, with reason
+  recorded before replacement
 
 Runtime provider, model and thread identifiers are execution metadata, not
 permanent role identities or Assignment authority.
+
+## Current Orchestration Plan
+
+| Lane | Requirement | Current runtime | Continuity / fallback |
+|---|---|---|---|
+| Executor | `C2 + E2` for contract remediation | Root Codex agent; isolated single writer | No parallel writer; freeze commit before review |
+| Architecture | `C2 + E2` | Existing Sol/high reviewer from Round 1 | Continue same runtime; current provider cannot lower effort within this runtime |
+| Quality | `C1/C2 + E2` | Existing Terra/high reviewer from Round 1 | Continue same runtime; current provider cannot lower effort within this runtime |
+
+The target routing policy would normally start bounded Round 2 re-review at
+medium and escalate on new ambiguity. For these already-created runtimes,
+continuity takes precedence over replacement solely to reduce cost. A future
+adapter must record whether effort is mutable within a runtime.
 
 ## Gates
 
@@ -65,7 +81,8 @@ permanent role identities or Assignment authority.
   - continuation, review-round and replacement semantics preserve reviewer
     independence and finding history;
   - cross-provider handoff works without conversation history;
-  - unsupported capabilities have a deterministic sequential or Human fallback;
+  - unsupported capabilities have a deterministic independent-runtime,
+    approved-provider or Human fallback;
   - concurrency and economy rules do not weaken evidence or Gates;
   - upstream implementation/adoption/version stages and stop conditions are
     explicit;
@@ -92,10 +109,22 @@ permanent role identities or Assignment authority.
 2. Independent Architecture review of authority, ownership and compatibility.
 3. Independent Quality review of executable acceptance and false-efficiency
    risks.
-4. Human Product disposition selecting implementation scope and Kit versioning.
+4. Bounded remediation and same-lane Round 2 re-review.
+5. Human Product disposition selecting implementation scope and Kit versioning.
 
 ## History
 
 - `2026-09-01 Asia/Shanghai`: Human Product Owner accepted the provider-neutral
   approach and authorized continuing with the recommended isolated upstream
   design work. Assignment entered `Active` for documentation/design only.
+- `2026-09-01 Asia/Shanghai`: Architecture and Quality Round 1 independently
+  returned `Changes requested` for commit `fbc5afd`; review records preserve the
+  findings and non-claims.
+- `2026-09-01 Asia/Shanghai`: Human Product Owner authorized bounded remediation
+  including model-specific effort support and continuation of the same review
+  lanes.
+
+## Review records
+
+- [Architecture Round 1](../reviews/KOS-AGENT-ORCH-001-architecture-review.md)
+- [Quality Round 1](../reviews/KOS-AGENT-ORCH-001-quality-review.md)
