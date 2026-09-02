@@ -7,9 +7,9 @@ Policy version: 1.0.0
 | Field | Value |
 |---|---|
 | Lifecycle | Reviewed |
-| Current Phase | Merged to `main` via PR #4 (merge commit `3849b26`); awaiting Human Product Gate for Kit Release |
-| Material non-claims | No KOS 2.0 / core change; no schema or validator change; no adopting-project migration; no tag or Release (PR #4 merge completed) |
-| Next handoff / decision | Human Product decides Kit Release (version, CHANGELOG, VERSION, tag, GitHub Release); adopting-project upgrade is a separate governed decision |
+| Current Phase | Released as Kit `v0.6.0` (tag `v0.6.0`; publish commit `a16c932`); adopting-project upgrade is a separate governed decision |
+| Material non-claims | No KOS 2.0 / core change; no schema or validator change; no adopting-project migration (PR #4 merged; `v0.6.0` released by Human Product authorization) |
+| Next handoff / decision | Human Product decides any adopting-project upgrade; no open Kit-side Gate remains for this feature |
 | Residuals | No open Architecture or Quality finding on the design, addendum or implementation; tabletop/fixtures, current provider fact-sheet refresh, two-source maintenance pointer and stable-vocabulary normalization remain non-blocking implementation follow-ups |
 
 ---
@@ -215,6 +215,9 @@ Assignment.
 - `2026-09-02 Asia/Shanghai`: Human Product Owner authorized the merge; PR #4
   merged to `main` at merge commit `3849b26`. Release/version/tag publication
   and any adopting-project upgrade remain separate Human Gates.
+- `2026-09-02 Asia/Shanghai`: Human Product Owner authorized Kit `v0.6.0`;
+  publish commit `a16c932`, annotated tag `v0.6.0` and GitHub Release created.
+  Adopting-project upgrade remains a separate governed decision per project.
 
 ## Review records
 
