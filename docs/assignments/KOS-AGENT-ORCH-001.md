@@ -7,10 +7,10 @@ Policy version: 1.0.0
 | Field | Value |
 |---|---|
 | Lifecycle | Active |
-| Current Phase | Round 3 Architecture remediation; preparing final targeted baseline |
+| Current Phase | Final status synchronization after independent design re-review |
 | Material non-claims | No implementation, schema/profile change, adopting-project migration, merge, tag or Release |
-| Next handoff / decision | Continue the same Architecture and Quality lanes for final targeted re-review |
-| Residuals | Quality Round 2 `Pass with follow-ups`; Architecture Round 2 left two P1 residuals and one P2 precision follow-up |
+| Next handoff / decision | Architecture confirms the status-only sync, then Human Product disposition |
+| Residuals | No blocking Architecture or Quality finding; `AR-KAO-P2-008` status-only sync awaits exact-commit confirmation |
 
 ---
 
@@ -142,6 +142,9 @@ exists yet; the table must not be reused as one.
 - `2026-09-02 Asia/Shanghai`: Quality Round 3 closed its prior follow-up and
   returned `Pass with follow-ups`; Architecture Round 3 closed routing ownership
   and Current Plan precision, retaining one bounded authority-coverage residual.
+- `2026-09-02 Asia/Shanghai`: On commit `2cb2896`, Quality returned `Pass` with
+  no new finding; Architecture returned `Pass with follow-ups`, closed all P1
+  findings and retained only status-mirror finding `AR-KAO-P2-008`.
 
 ## Review records
 

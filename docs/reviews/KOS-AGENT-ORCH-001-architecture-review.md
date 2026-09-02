@@ -72,3 +72,17 @@ same Architecture lane evaluates the exact bounded follow-up commit.
 
 No new P0/P1 was found. Product, implementation, merge, version, Release and
 adoption authority remain outside this review.
+
+## Independent re-review of `2cb2896` — Round 4
+
+**Verdict: Pass with follow-ups.** The same reviewer lane evaluated exact commit
+`2cb28965c33df24fbefa3203f4465888ffb493e4` read-only.
+
+- `AR-KAO-P1-001` is closed. Replacement authority now covers all triggers and
+  remains separate from sibling creation, reconciliation and split/retire.
+- No Architecture P1 blocker remains and no new finding was introduced.
+- `AR-KAO-P2-008` remains a non-blocking status-only follow-up because the
+  Assignment Residuals mirror still described Round 2 state.
+
+This conclusion grants no Product, implementation, merge, version, Release or
+adoption authority.
