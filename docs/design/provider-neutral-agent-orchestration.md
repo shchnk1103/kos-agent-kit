@@ -244,11 +244,15 @@ governance_baseline:
   upgrade_decision: <canonical decision pointer or not-applicable>
 ```
 
-`current_project_default` applies when a new Assignment is created against the
-project's adopted default. `pinned` keeps an existing Assignment on its recorded
-baseline. `opt_in_migration` is the only mode that moves an Active Assignment
-across an explicit boundary. These are proposed operations fields, not new KOS
-2.0 core or schema requirements.
+`current_project_default` is a creation-time shorthand: it resolves once to the
+concrete `kit_release` and `effective_from` in effect when the Assignment is
+created, and it never follows a later adoption. An Assignment still Active when
+the project adopts a newer Release must be re-recorded as `pinned` (or moved
+only through checkpointed `opt_in_migration`) before its next legal action.
+`pinned` keeps an existing Assignment on its recorded baseline.
+`opt_in_migration` is the only mode that moves an Active Assignment across an
+explicit boundary. These are proposed operations fields, not new KOS 2.0 core
+or schema requirements.
 
 Active-Assignment migration obeys all of the following:
 
@@ -262,9 +266,12 @@ Active-Assignment migration obeys all of the following:
    commit/artifacts, dirty paths, Assignment and lane IDs, current review round,
    open findings/residuals, Evidence, provider/runtime provenance and next legal
    action.
-4. The authorized Upgrade Decision names the old and new baselines, owner,
-   scope/exclusions, fields to revalidate and the `effective_from` commit and
-   review round. A required value left `UNKNOWN` stops migration.
+4. An explicit assignment-migration decision (pointed to by `upgrade_decision`)
+   names the old and new baselines, owner, scope/exclusions, fields to
+   revalidate and the `effective_from` commit and review round. A project-level
+   `Adopted` disposition authorizes only new Assignments to use the adopted
+   default and never by itself migrates an Active Assignment. A required value
+   left `UNKNOWN` stops migration.
 5. New rules apply prospectively from that boundary. Earlier Evidence may be
    reused only after its freshness and compatibility are explicitly
    revalidated; a new frozen baseline still requires a new review round.
@@ -273,12 +280,18 @@ Active-Assignment migration obeys all of the following:
    replacement inherits the lane, findings and handoff packet rather than
    creating a duplicate responsibility.
 7. Mixed baselines are valid only when every Active Assignment explicitly pins
-   its own baseline. A project default cannot be used to guess which rules bind
-   an older Assignment.
-8. If another Active writer uses the same checkout or overlapping mutable
-   paths, adoption or migration must use an isolated worktree. Otherwise it
-   stops until the writer checkpoint is frozen, its lease is released and the
-   receiver acknowledges transfer.
+   its own baseline. A pre-existing Active Assignment's initial baseline is the
+   project's last recorded adopted Kit baseline at its creation or its most
+   recent frozen review round, derived from `UPGRADE_STATUS` and review records
+   — never the newly adopted default. An Assignment with no traceable historical
+   baseline is `UNKNOWN` and stops. A project default cannot be used to guess
+   which rules bind an older Assignment.
+8. If another Active writer holds the same checkout, adoption or migration uses
+   an isolated worktree. If the writer's lease covers mutable governance records
+   that a worktree cannot separate — such as the Assignment or `UPGRADE_STATUS`
+   files — or no isolated worktree is available, it stops until the writer
+   checkpoint is frozen, its lease is released and the receiver acknowledges
+   transfer.
 
 This permits a newly created Assignment to use the adopted project default
 while an older, still-running Assignment safely finishes on its pinned
@@ -483,15 +496,19 @@ prove stable vocabulary and a later schema-minor impact review authorizes them.
 15. Budget exhaustion, a cheaper mapping or unsupported effort cannot downgrade
     required evidence, independence or Human authority.
 16. Publishing or merging a newer upstream Kit Release has no effect on an
-    adopter or its running threads until the adopter records an Upgrade Review.
+    adopter or its running threads until the adopter records an Upgrade Review
+    decision of `Adopted` (or a decision expressly authorizing the new
+    baseline); a `Deferred` or `Not applicable` record leaves running threads
+    and Active Assignments untouched.
 17. After project adoption, a new Assignment uses the new default while an
     existing Active Assignment continues under its explicitly pinned baseline.
 18. An Active Assignment opts in only after a frozen checkpoint and authorized
     effective boundary; its historical findings and Evidence are preserved and
     any changed baseline receives a new review round.
 19. Adoption or migration never mutates a checkout with an overlapping active
-    writer; it uses an isolated worktree or stops for checkpoint and lease
-    transfer.
+    writer; it uses an isolated worktree for checkout-level overlap and stops
+    for checkpoint and lease transfer when the overlap is on mutable governance
+    records a worktree cannot separate.
 20. An absent migration decision, baseline, effective commit or required
     revalidation remains `UNKNOWN` and cannot be inferred from the project
     default, branch merge or provider runtime state.
