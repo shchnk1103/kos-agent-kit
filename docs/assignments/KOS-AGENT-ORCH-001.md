@@ -7,9 +7,9 @@ Policy version: 1.0.0
 | Field | Value |
 |---|---|
 | Lifecycle | Reviewed |
-| Current Phase | Implementation reviewed by Architecture and Quality — awaiting Human Product Gate for merge and Release |
-| Material non-claims | No KOS 2.0 / core change; no schema or validator change; no adopting-project migration; no merge, tag or Release |
-| Next handoff / decision | Human Product decides merge of the upstream PR and Kit Release; adopting-project upgrade is a separate governed decision |
+| Current Phase | Merged to `main` via PR #4 (merge commit `3849b26`); awaiting Human Product Gate for Kit Release |
+| Material non-claims | No KOS 2.0 / core change; no schema or validator change; no adopting-project migration; no tag or Release (PR #4 merge completed) |
+| Next handoff / decision | Human Product decides Kit Release (version, CHANGELOG, VERSION, tag, GitHub Release); adopting-project upgrade is a separate governed decision |
 | Residuals | No open Architecture or Quality finding on the design, addendum or implementation; tabletop/fixtures, current provider fact-sheet refresh, two-source maintenance pointer and stable-vocabulary normalization remain non-blocking implementation follow-ups |
 
 ---
@@ -212,6 +212,9 @@ Assignment.
   commit `f4a77b7`; both lanes re-reviewed the same commit read-only and returned
   `Pass`, closing both implementation P2 findings with no new finding. The
   implementation now awaits the Human Product Gate for merge and Release.
+- `2026-09-02 Asia/Shanghai`: Human Product Owner authorized the merge; PR #4
+  merged to `main` at merge commit `3849b26`. Release/version/tag publication
+  and any adopting-project upgrade remain separate Human Gates.
 
 ## Review records
 

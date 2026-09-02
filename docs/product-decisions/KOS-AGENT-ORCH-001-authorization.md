@@ -4,10 +4,10 @@
 
 | Field | Value |
 |---|---|
-| Lifecycle | Accepted — implementation reviewed |
-| Current phase | Optional ops contract delivered and independently reviewed; merge/Release await Human Gate |
-| Material non-claims | No KOS 2.0 / core rewrite; no schema or validator change; no adopting-project change; no merge, tag or Release |
-| Next | Human Product decides merge of the upstream PR and Kit Release; adopting-project upgrade is a separate governed decision |
+| Lifecycle | Accepted — merged to `main` |
+| Current phase | Optional ops contract merged via PR #4 (`3849b26`); Kit Release awaits Human Gate |
+| Material non-claims | No KOS 2.0 / core rewrite; no schema or validator change; no adopting-project change; no tag or Release (PR #4 merge completed) |
+| Next | Human Product decides Kit Release; adopting-project upgrade is a separate governed decision |
 
 ---
 
