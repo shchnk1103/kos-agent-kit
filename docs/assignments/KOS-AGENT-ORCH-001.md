@@ -7,10 +7,10 @@ Policy version: 1.0.0
 | Field | Value |
 |---|---|
 | Lifecycle | Active |
-| Current Phase | Final status synchronization after independent design re-review |
+| Current Phase | Reviewed design — awaiting Human Product disposition |
 | Material non-claims | No implementation, schema/profile change, adopting-project migration, merge, tag or Release |
-| Next handoff / decision | Architecture confirms the status-only sync, then Human Product disposition |
-| Residuals | No blocking Architecture or Quality finding; `AR-KAO-P2-008` status-only sync awaits exact-commit confirmation |
+| Next handoff / decision | Human Product decides implementation scope, Kit versioning and publication path |
+| Residuals | No open Architecture or Quality finding; tabletop/fixtures and current provider adapters remain implementation follow-ups |
 
 ---
 
@@ -145,6 +145,9 @@ exists yet; the table must not be reused as one.
 - `2026-09-02 Asia/Shanghai`: On commit `2cb2896`, Quality returned `Pass` with
   no new finding; Architecture returned `Pass with follow-ups`, closed all P1
   findings and retained only status-mirror finding `AR-KAO-P2-008`.
+- `2026-09-02 Asia/Shanghai`: The same Architecture lane reviewed exact commit
+  `8bc805c`, returned `Pass` and closed `AR-KAO-P2-008`. The design now awaits
+  Human Product disposition; no implementation or publication is authorized.
 
 ## Review records
 

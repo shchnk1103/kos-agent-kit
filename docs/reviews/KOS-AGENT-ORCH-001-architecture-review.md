@@ -86,3 +86,12 @@ adoption authority remain outside this review.
 
 This conclusion grants no Product, implementation, merge, version, Release or
 adoption authority.
+
+## Status-only confirmation of `8bc805c`
+
+**Verdict: Pass.** The same reviewer lane evaluated exact commit
+`8bc805cba5ed97bf62a515825a74475fd7d82d4d` read-only.
+`AR-KAO-P2-008` is closed, no Architecture P1/P2 finding remains, and no new
+finding was introduced. This Pass confirms only the status synchronization and
+does not grant Product, implementation, merge, version, Release or adoption
+authority.
