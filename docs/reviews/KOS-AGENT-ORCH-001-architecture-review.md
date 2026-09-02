@@ -95,3 +95,49 @@ adoption authority.
 finding was introduced. This Pass confirms only the status synchronization and
 does not grant Product, implementation, merge, version, Release or adoption
 authority.
+
+## Independent re-review of the `6498b64` addendum
+
+**Verdict: Pass with follow-ups.** The governance-baseline and Active-Assignment
+migration addendum was reviewed read-only at exact commit
+`6498b64da0ac1ee6495c150a77569005440786ed` by a replacement runtime in the same
+logical lane (the original Codex runtime exhausted its usage limit mid-review).
+Two new non-blocking precision findings were recorded; no P0/P1 blocker was
+found, no previously closed finding regressed and no frozen core file was
+modified.
+
+- `AR-KAO-P2-009` — `current_project_default` is a time-relative label with no
+  rule resolving it to a frozen baseline or transitioning it to `pinned` when a
+  project later adopts a newer Release while the Assignment remains Active;
+  read literally it could track the live default and reintroduce the silent
+  drift the addendum forbids.
+- `AR-KAO-P2-010` — migration rule 4's "authorized Upgrade Decision" overloads
+  the `Adopted` / `Deferred` / `Not applicable` three-way disposition that
+  `upgrade-governance` reserves for per-release records, risking a reader
+  conflating "records `Adopted`" with "authorizes migration of Active
+  Assignments".
+
+## Independent re-review of the `e1b5f78` remediation — Pass
+
+**Verdict: Pass.** The same reviewer lane evaluated exact commit
+`e1b5f78644dc6ca243308913fb739533e25a6f4b` read-only.
+
+- `AR-KAO-P2-009` is closed: the mode is now a creation-time shorthand resolved
+  once to a concrete `kit_release` + `effective_from` that never follows later
+  adoption; an Assignment still Active across a newer Release adoption must be
+  re-recorded as `pinned` or moved only through checkpointed `opt_in_migration`.
+- `AR-KAO-P2-010` is closed: rule 4 now names an explicit assignment-migration
+  decision (pointed to by `upgrade_decision`) and states that a project-level
+  `Adopted` disposition authorizes only new Assignments and never by itself
+  migrates an Active Assignment.
+- No new finding was introduced. The remediation changes only the design
+  document; no `core/` file was modified.
+
+A non-blocking wording observation (no ID) remains: rule 7 derives a
+pre-existing Active Assignment's initial baseline from "its creation" or "its
+most recent frozen review round" without stating precedence if the two ever
+diverge; divergence would in practice require a prior opt-in migration that
+already produced an explicit pin, so this is polish only and not a drift hazard.
+
+This Pass grants no Product, implementation, merge, version, Release or adoption
+authority.

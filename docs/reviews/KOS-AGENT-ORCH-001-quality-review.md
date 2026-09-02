@@ -77,3 +77,49 @@ New non-blocking `Q-KOS-AGENT-ORCH-P2-02` records that Current Status and one
 plan sentence still named Round 2 after the Assignment advanced to Round 3.
 This verdict grants no Product, implementation, merge, version, Release or
 adoption authority.
+
+## Independent re-review of the `6498b64` addendum
+
+**Verdict: Pass with follow-ups.** The governance-baseline and Active-Assignment
+migration addendum was reviewed read-only at exact commit
+`6498b64da0ac1ee6495c150a77569005440786ed` by a replacement runtime in the same
+logical lane (the original Codex runtime exhausted its usage limit mid-review).
+Three new non-blocking precision findings were recorded; no P1 blocker was found
+and no previously closed finding regressed.
+
+- `Q-KOS-AGENT-ORCH-P2-03` — acceptance scenario 16 names the wrong trigger
+  ("records an Upgrade Review"); a `Deferred` or `Not applicable` record must
+  also leave running threads and Active Assignments untouched, so the test would
+  be satisfied by an implementation that lifts the freeze after any record
+  rather than only an `Adopted`/baseline-authorizing one.
+- `Q-KOS-AGENT-ORCH-P2-04` — migration rule 8 has a dangling "Otherwise" and
+  conflates an isolated worktree (isolates working trees) with protection of
+  shared mutable governance records; only the checkpoint/lease/acknowledge path
+  prevents a lost update on the Assignment or `UPGRADE_STATUS` records.
+- `Q-KOS-AGENT-ORCH-P2-05` — the addendum never defines how an Active Assignment
+  created before `governance_baseline` existed lawfully acquires its initial
+  `pinned` value, leaving scenarios 17/18 unexecutable without an unstated
+  derivation step.
+
+## Independent re-review of the `e1b5f78` remediation — Pass
+
+**Verdict: Pass.** The same reviewer lane evaluated exact commit
+`e1b5f78644dc6ca243308913fb739533e25a6f4b` read-only.
+
+- `Q-KOS-AGENT-ORCH-P2-03` is closed: scenario 16 now keys the freeze to an
+  `Adopted` (or expressly baseline-authorizing) decision and asserts a
+  `Deferred`/`Not applicable` record leaves running threads and Active
+  Assignments untouched.
+- `Q-KOS-AGENT-ORCH-P2-04` is closed: rule 8 now branches cleanly between
+  checkout-level overlap (isolated worktree) and record-level overlap a worktree
+  cannot separate (checkpoint/lease/transfer), and scenario 19 mirrors the two
+  branches.
+- `Q-KOS-AGENT-ORCH-P2-05` is closed: rule 7 now supplies the provenance chain
+  deriving a pre-existing Active Assignment's initial baseline from
+  `UPGRADE_STATUS` and review records, never the newly adopted default, with no
+  traceable baseline meaning `UNKNOWN`/stop.
+- No new finding was introduced. The fix is confined to the design document and
+  `git diff --check` is clean.
+
+This Pass grants no Product, implementation, merge, version, Release or adoption
+authority.

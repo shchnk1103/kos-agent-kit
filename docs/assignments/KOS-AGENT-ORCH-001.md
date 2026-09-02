@@ -7,10 +7,10 @@ Policy version: 1.0.0
 | Field | Value |
 |---|---|
 | Lifecycle | Active |
-| Current Phase | Governance-baseline addendum — incremental re-review pending |
+| Current Phase | Reviewed design — governance-baseline addendum closed, awaiting Human Product disposition |
 | Material non-claims | No implementation, schema/profile change, adopting-project migration, merge, tag or Release |
-| Next handoff / decision | Existing Architecture and Quality lanes incrementally review the addendum, then Human Product decides implementation scope, Kit versioning and publication path |
-| Residuals | Previously reviewed design is closed; governance-baseline and Active-Assignment migration additions await incremental review; tabletop/fixtures and current provider adapters remain implementation follow-ups |
+| Next handoff / decision | Human Product decides implementation scope, Kit versioning and publication path |
+| Residuals | No open Architecture or Quality finding on the design or the governance-baseline addendum; tabletop/fixtures and current provider adapters remain implementation follow-ups |
 
 ---
 
@@ -160,6 +160,17 @@ exists yet; the table must not be reused as one.
   coexistence with work continuing in another checkout. The existing reviewer
   lanes will perform incremental review; no implementation, merge or adoption
   is authorized.
+- `2026-09-02 Asia/Shanghai`: The Architecture and Quality lanes reviewed the
+  addendum at exact commit `6498b64` (replacement runtimes continued the same
+  logical lanes after the original Codex runtimes exhausted usage) and returned
+  `Pass with follow-ups` with five non-blocking P2 findings
+  (`AR-KAO-P2-009`, `AR-KAO-P2-010`, `Q-KOS-AGENT-ORCH-P2-03`,
+  `Q-KOS-AGENT-ORCH-P2-04`, `Q-KOS-AGENT-ORCH-P2-05`).
+- `2026-09-02 Asia/Shanghai`: The executor applied a bounded remediation at exact
+  commit `e1b5f78`. Both lanes re-reviewed the same commit read-only and returned
+  `Pass`; all five addendum P2 findings are closed and no new finding was
+  introduced. The design and addendum now await Human Product disposition; no
+  implementation, merge or adoption is authorized.
 
 ## Review records
 
