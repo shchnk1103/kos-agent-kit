@@ -39,3 +39,22 @@ continue this lane against a new frozen baseline and preserve these finding IDs.
 This review is not Quality, Product, implementation, merge, tag, Release or
 adopter-acceptance authority. It does not prove any provider model's quality,
 cost or task sufficiency and is not itself KOS Evidence.
+
+## Independent re-review of `66f1422` — Round 2
+
+**Verdict: Changes requested.** The same reviewer lane evaluated exact commit
+`66f14226f554bba50a9fc3cda731e3e673852951` read-only.
+
+- Closed: `AR-KAO-P1-002`, `AR-KAO-P1-004`, `AR-KAO-P1-005` and
+  `AR-KAO-P1-006`.
+- Open, bounded follow-up: `AR-KAO-P1-001` because replacement, sibling-lane
+  creation, reconciliation and split/retire authority were not fully separated
+  or assigned for every trigger.
+- Open, bounded follow-up: `AR-KAO-P1-003` because one routing rule still let a
+  fact sheet appear to judge whether an effort satisfied reasoning demand.
+- New P2 `AR-KAO-P2-007`: the current Quality requirement used `C1/C2 + E2`
+  rather than one minimum capability and did not label its provider provenance
+  as design-time observed metadata.
+
+No new P0/P1 was found. This verdict remains historical authority until the
+same Architecture lane evaluates the exact bounded follow-up commit.

@@ -7,10 +7,10 @@ Policy version: 1.0.0
 | Field | Value |
 |---|---|
 | Lifecycle | Active |
-| Current Phase | Round 1 remediation; preparing frozen Round 2 baseline |
+| Current Phase | Round 2 Architecture remediation; preparing frozen Round 3 baseline |
 | Material non-claims | No implementation, schema/profile change, adopting-project migration, merge, tag or Release |
 | Next handoff / decision | Continue the same Architecture and Quality lanes for Round 2 re-review |
-| Residuals | Round 1 `Changes requested`; stable findings are recorded in the linked review records |
+| Residuals | Quality Round 2 `Pass with follow-ups`; Architecture Round 2 left two P1 residuals and one P2 precision follow-up |
 
 ---
 
@@ -51,9 +51,15 @@ Policy version: 1.0.0
   lane `KOS-AGENT-ORCH-001/architecture`; no implementation edits
 - Quality Reviewer: independent read-only reviewer assigned to logical lane
   `KOS-AGENT-ORCH-001/quality`; no implementation edits
-- Replacement Decision Authority: Human Product Owner for blind/sibling review;
-  Domain Owner for loss of runtime availability or independence, with reason
-  recorded before replacement
+- Replacement Decision Authority: Domain Owner for runtime unavailability,
+  corruption, lost independence, insufficient capability or an already-approved
+  provider migration; Human Product Owner for Product contract, authority or
+  owning-domain changes
+- Sibling Lane Creation Authority: Human Product Owner
+- Reconciliation Owner: Human Product Owner, consuming both frozen sibling
+  conclusions without rewriting either one
+- Lane Split / Retire Authority: Domain Owner for bounded scope-only changes;
+  Human Product Owner for Product, authority or owning-domain changes
 
 Runtime provider, model and thread identifiers are execution metadata, not
 permanent role identities or Assignment authority.
@@ -64,12 +70,17 @@ permanent role identities or Assignment authority.
 |---|---|---|---|
 | Executor | `C2 + E2` for contract remediation | Root Codex agent; isolated single writer | No parallel writer; freeze commit before review |
 | Architecture | `C2 + E2` | Existing Sol/high reviewer from Round 1 | Continue same runtime; current provider cannot lower effort within this runtime |
-| Quality | `C1/C2 + E2` | Existing Terra/high reviewer from Round 1 | Continue same runtime; current provider cannot lower effort within this runtime |
+| Quality | `C2 + E2` | Existing Terra/high reviewer from Round 1 | Continue same runtime; current provider cannot lower effort within this runtime |
 
 The target routing policy would normally start bounded Round 2 re-review at
 medium and escalate on new ambiguity. For these already-created runtimes,
 continuity takes precedence over replacement solely to reduce cost. A future
 adapter must record whether effort is mutable within a runtime.
+
+This table is design-time observed metadata for the current Assignment, sourced
+from the running Codex environment and official provider documentation checked
+on `2026-09-02 Asia/Shanghai`. No adopted provider fact sheet or routing policy
+exists yet; the table must not be reused as one.
 
 ## Gates
 
@@ -123,6 +134,10 @@ adapter must record whether effort is mutable within a runtime.
 - `2026-09-01 Asia/Shanghai`: Human Product Owner authorized bounded remediation
   including model-specific effort support and continuation of the same review
   lanes.
+- `2026-09-02 Asia/Shanghai`: Quality Round 2 returned `Pass with follow-ups`.
+  Architecture Round 2 closed four P1 findings and requested a bounded follow-up
+  for decision-authority fields, routing ownership wording and Current Plan
+  precision.
 
 ## Review records
 

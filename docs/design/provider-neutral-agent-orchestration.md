@@ -118,8 +118,9 @@ named efforts on two models or providers are not assumed equivalent.
 
 Routing rules:
 
-1. Select a model that satisfies the capability class, then choose the lowest
-   effort that its current fact sheet says can satisfy the reasoning demand.
+1. The routing policy selects the lowest effort it approves as sufficient for
+   the reasoning demand from efforts the current fact sheet proves the selected
+   model supports. The fact sheet never decides routing sufficiency.
 2. Escalate when a bounded task becomes ambiguous, crosses owners, changes a
    contract, reveals unsafe side effects or cannot be verified cheaply.
 3. Do not lower a review lane merely because the implementation used a cheaper
