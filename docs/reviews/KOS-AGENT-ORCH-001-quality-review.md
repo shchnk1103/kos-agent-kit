@@ -123,3 +123,41 @@ and no previously closed finding regressed.
 
 This Pass grants no Product, implementation, merge, version, Release or adoption
 authority.
+
+## Independent re-review of the implementation — `fde2004`
+
+**Verdict: Pass with follow-ups.** The same reviewer lane evaluated the exact
+implementation range `a9998f5..fde2004` read-only and independently re-ran the
+gates: H-01 passed and the Python `unittest` suite is 44/44; `git diff --check`
+is clean; internal-link targets resolve; no `kos-record` envelope or
+strict-`required` framing is introduced; VERSION stays `0.5.0`.
+
+- `Q-KOS-AGENT-ORCH-P2-06` — the Assignment authority block still named
+  `Environment Executor: current Codex root agent` while the same block records
+  the executor runtime was replaced (Claude Code) after the Codex runtime
+  exhausted usage, making it ambiguous which runtime performed/attests the local
+  environment validation.
+
+Non-blocking follow-ups: the evidence sentence presenting independent review as
+already "recorded in the review files" precedes those reviews (reworded to an
+open Gate in the remediation); the ops Source of Truth did not link its own
+adopting-project template (pointer added in the remediation); and vocabulary
+normalization (`effective_from` / "effective boundary" / `effective_boundary`)
+remains to be settled at the design's own stable-vocabulary gate before any
+schema-minor enforcement.
+
+## Independent re-review of the `f4a77b7` remediation — Pass
+
+**Verdict: Pass.** The same reviewer lane evaluated exact commit
+`f4a77b7960eb62b456e1aec5d0a6a304d0560baf` read-only.
+
+- `Q-KOS-AGENT-ORCH-P2-06` is closed: the Environment Executor attribution now
+  names the executor lane runtime in the isolated worktree, performed by the
+  replacement runtime (Claude Code) for local documentation/link/test-suite
+  validation only, consistent with the evidence's `Executor-recorded` rows.
+- The evidence now states that independent review of the implementation commit
+  is an open Gate at handoff, to be recorded in the review files; the ops
+  document now points to its adopting-project template.
+- No new finding was introduced.
+
+This Pass grants no Product, merge, version, Release or adoption authority.

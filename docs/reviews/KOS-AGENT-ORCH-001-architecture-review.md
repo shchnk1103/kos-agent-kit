@@ -141,3 +141,47 @@ already produced an explicit pin, so this is polish only and not a drift hazard.
 
 This Pass grants no Product, implementation, merge, version, Release or adoption
 authority.
+
+## Independent re-review of the implementation — `fde2004`
+
+**Verdict: Pass with follow-ups.** The same reviewer lane evaluated the exact
+implementation range `a9998f5..fde2004` (optional ops contract, adopting-project
+template, executor evidence, Assignment/PD sync and registry notes) read-only.
+The ops document, template and evidence are plain human-readable Markdown with
+no `kos-record` envelope; frozen `core/`, schema and validator paths are
+untouched; VERSION stays `0.5.0`; and the load-bearing design semantics
+(capability/reasoning vocabulary, routing rules, review-lane continuity,
+replacement/blind-review authority, single-writer lease, governance-baseline and
+migration rules 1–8, degradation matrix, handoff packet fields, staged adoption,
+dated/sourced provider facts with Grok Build `UNKNOWN`) are transcribed
+faithfully.
+
+- `AR-KAO-P2-011` — the Assignment's own governance-baseline note labelled this
+  existing Active Assignment's mode `current_project_default`; under the now-
+  codified semantics that is a creation-time shorthand for new Assignments only,
+  so an existing Active Assignment must be re-recorded as `pinned`.
+
+Non-blocking follow-ups: the Assignment `Environment Executor` attribution still
+named the original Codex runtime (resolved in the remediation below); and
+because the ops document is now the live Source of Truth while the design
+document is near-duplicate English prose, treat the design as the frozen
+authorization/baseline record and route future changes through the ops document
+plus one review lane to prevent two-source drift.
+
+## Independent re-review of the `f4a77b7` remediation — Pass
+
+**Verdict: Pass.** The same reviewer lane evaluated exact commit
+`f4a77b7960eb62b456e1aec5d0a6a304d0560baf` read-only.
+
+- `AR-KAO-P2-011` is closed: the Assignment re-records the existing Active
+  Assignment as `pinned` to design-close baseline `a9998f5` and states
+  `current_project_default` is a creation-time shorthand for new Assignments
+  only.
+- The stale `Environment Executor` attribution and the missing ops-to-template
+  pointer were also resolved; the evidence wording now presents independent
+  review of the implementation commit as an open Gate rather than already
+  recorded.
+- No new finding was introduced. The diff touches only the Assignment, evidence
+  and ops documents; no `core/`, schema, validator or test path changed.
+
+This Pass grants no Product, merge, version, Release or adoption authority.

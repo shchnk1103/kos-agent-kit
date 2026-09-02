@@ -6,11 +6,11 @@ Policy version: 1.0.0
 
 | Field | Value |
 |---|---|
-| Lifecycle | Active |
-| Current Phase | Implementation — optional ops contract (portable orchestration policy + provider guidance) |
+| Lifecycle | Reviewed |
+| Current Phase | Implementation reviewed by Architecture and Quality — awaiting Human Product Gate for merge and Release |
 | Material non-claims | No KOS 2.0 / core change; no schema or validator change; no adopting-project migration; no merge, tag or Release |
-| Next handoff / decision | Executor delivers the optional ops contract; independent Architecture and Quality lanes review the exact implementation commit; merge and Release remain separate Human Gates |
-| Residuals | No open Architecture or Quality finding on the design or the governance-baseline addendum; tabletop/fixtures and current provider adapters remain implementation follow-ups after this slice |
+| Next handoff / decision | Human Product decides merge of the upstream PR and Kit Release; adopting-project upgrade is a separate governed decision |
+| Residuals | No open Architecture or Quality finding on the design, addendum or implementation; tabletop/fixtures, current provider fact-sheet refresh, two-source maintenance pointer and stable-vocabulary normalization remain non-blocking implementation follow-ups |
 
 ---
 
@@ -201,6 +201,17 @@ Assignment.
   adopting-project migration remain separate Human Gates. The original Codex
   executor runtime had exhausted its usage limit; execution continues through a
   replacement runtime in the same executor lane.
+- `2026-09-02 Asia/Shanghai`: Executor delivered the optional ops contract at
+  implementation commit `b595b7f` (ops Source of Truth, adopting-project
+  template, registry notes) and recorded executor evidence at `fde2004`.
+- `2026-09-02 Asia/Shanghai`: The Architecture and Quality lanes reviewed the
+  exact implementation range `a9998f5..fde2004` and returned `Pass with
+  follow-ups` with two P2 findings (`AR-KAO-P2-011`,
+  `Q-KOS-AGENT-ORCH-P2-06`).
+- `2026-09-02 Asia/Shanghai`: The executor applied a bounded remediation at exact
+  commit `f4a77b7`; both lanes re-reviewed the same commit read-only and returned
+  `Pass`, closing both implementation P2 findings with no new finding. The
+  implementation now awaits the Human Product Gate for merge and Release.
 
 ## Review records
 

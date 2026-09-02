@@ -4,10 +4,10 @@
 
 | Field | Value |
 |---|---|
-| Lifecycle | Authorized — implementation in progress |
-| Current phase | Optional ops contract implementation (portable orchestration policy + provider guidance) |
+| Lifecycle | Accepted — implementation reviewed |
+| Current phase | Optional ops contract delivered and independently reviewed; merge/Release await Human Gate |
 | Material non-claims | No KOS 2.0 / core rewrite; no schema or validator change; no adopting-project change; no merge, tag or Release |
-| Next | Executor delivers the optional ops contract, then independent Architecture and Quality lanes review the exact implementation commit; merge/Release remain separate Human Gates |
+| Next | Human Product decides merge of the upstream PR and Kit Release; adopting-project upgrade is a separate governed decision |
 
 ---
 
