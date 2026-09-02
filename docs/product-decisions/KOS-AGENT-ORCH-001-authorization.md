@@ -4,10 +4,10 @@
 
 | Field | Value |
 |---|---|
-| Lifecycle | Authorized — design only |
-| Current phase | Provider-neutral orchestration contract design |
-| Material non-claims | No KOS 2.0 rewrite; no schema/validator/template implementation; no adopting-project change; no merge or Release |
-| Next | Executor prepares the bounded design, then hands it to independent Architecture and Quality review lanes |
+| Lifecycle | Authorized — implementation in progress |
+| Current phase | Optional ops contract implementation (portable orchestration policy + provider guidance) |
+| Material non-claims | No KOS 2.0 / core rewrite; no schema or validator change; no adopting-project change; no merge, tag or Release |
+| Next | Executor delivers the optional ops contract, then independent Architecture and Quality lanes review the exact implementation commit; merge/Release remain separate Human Gates |
 
 ---
 
@@ -92,3 +92,29 @@ The design may proceed to independent Architecture and Quality review. Any
 implementation, merge, Kit version, Git tag, GitHub Release or adopting-project
 upgrade requires a separate Human Product decision after the reviewed design
 identifies compatibility and migration impact.
+
+## Implementation Authorization — 2026-09-02
+
+The reviewed design is accepted as the input to the implementation phase.
+
+- Decision source: Human Product Owner, active task handoff,
+  `2026-09-02 Asia/Shanghai`
+- Scope: proceed with Staged Upgrade Path step 2 (portable operations contract)
+  and step 3 (provider facts/routing guidance) inside the `kos-agent-kit` repo
+  on branch `codex/kos-agent-orchestration-001`:
+  - a new optional, human-readable ops Source of Truth for portable agent
+    orchestration (the reviewed design's obligations contract, optional and
+    prospective; adopted by projects only through their own Upgrade Review);
+  - an optional per-project Orchestration Plan / cross-provider handoff template
+    under `templates/docs/`;
+  - provider fact-sheet vs routing-policy guidance, with the Codex mapping dated
+    and sourced and Grok Build kept `UNKNOWN` pending current provider evidence.
+- This narrows the earlier design-phase "Out of scope" exclusion of templates
+  and provider configuration only to the optional orchestration content listed
+  above. It does not narrow any boundary below.
+- Still excluded, requiring separate Human Product Gates (unchanged): editing
+  frozen `core/`; schema/validator changes; enabling `required`; adopting-project
+  migration; VERSION bump; Git tag; GitHub Release; merge to `main`.
+- Product Gate for this phase: after the executor delivers and the independent
+  Architecture and Quality lanes pass the exact implementation commit, merge and
+  Release remain open and require a further Human Product decision.

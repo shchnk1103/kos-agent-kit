@@ -7,10 +7,10 @@ Policy version: 1.0.0
 | Field | Value |
 |---|---|
 | Lifecycle | Active |
-| Current Phase | Reviewed design — governance-baseline addendum closed, awaiting Human Product disposition |
-| Material non-claims | No implementation, schema/profile change, adopting-project migration, merge, tag or Release |
-| Next handoff / decision | Human Product decides implementation scope, Kit versioning and publication path |
-| Residuals | No open Architecture or Quality finding on the design or the governance-baseline addendum; tabletop/fixtures and current provider adapters remain implementation follow-ups |
+| Current Phase | Implementation — optional ops contract (portable orchestration policy + provider guidance) |
+| Material non-claims | No KOS 2.0 / core change; no schema or validator change; no adopting-project migration; no merge, tag or Release |
+| Next handoff / decision | Executor delivers the optional ops contract; independent Architecture and Quality lanes review the exact implementation commit; merge and Release remain separate Human Gates |
+| Residuals | No open Architecture or Quality finding on the design or the governance-baseline addendum; tabletop/fixtures and current provider adapters remain implementation follow-ups after this slice |
 
 ---
 
@@ -24,16 +24,22 @@ Policy version: 1.0.0
 
 ## Boundary
 
-- Scope: produce a design proposal for capability-based model routing, logical
-  lane continuity, cross-provider handoff and token/cost-aware multi-agent
-  orchestration, including explicit governance baselines and safe opt-in
-  migration of Active Assignments, that remains usable by Codex, Grok Build
-  and other capable AI systems.
-- Non-goals: change the frozen KOS 2.0 kernel; implement ops/templates/schemas/
-  validators/provider configs; edit an adopting project; merge; publish a Kit
-  Release; infer current provider capabilities.
-- Repository Change Type: `Documentation` + proposed `Contract`; no operational
-  contract becomes binding during this Assignment.
+- Scope: produce the reviewed design proposal for capability-based model
+  routing, logical lane continuity, cross-provider handoff and token/cost-aware
+  multi-agent orchestration, including explicit governance baselines and safe
+  opt-in migration of Active Assignments, that remains usable by Codex, Grok
+  Build and other capable AI systems; then implement the portable operations
+  contract (optional ops Source of Truth + optional per-project Orchestration
+  Plan / cross-provider handoff template) and provider facts/routing guidance
+  per the Staged Upgrade Path and the `2026-09-02` Implementation
+  Authorization, without schema enforcement.
+- Non-goals: change the frozen KOS 2.0 kernel or `core/`; change schemas,
+  validators or strict-enforcement behavior; edit an adopting project; merge;
+  tag; publish a Kit Release; infer current provider capabilities beyond dated,
+  sourced provider facts.
+- Repository Change Type: `Documentation`; the optional ops contract becomes
+  binding on an adopting project only when that project adopts it through its
+  own Upgrade Review.
 - Required Inputs: KOS 2.0 core, KOS 2.1 operational maturity, KOS 2.2
   reliability/adoption boundaries, Assignment Policy, project adaptation,
   upgrade governance, existing repeated re-review history, and current official
@@ -42,8 +48,12 @@ Policy version: 1.0.0
 ## Assignment
 
 - Domain Owner: Architecture & Knowledge Steward
-- Executor: current Codex root agent in isolated worktree
-  `codex/kos-agent-orchestration-001`
+- Executor: executor lane runtime in isolated worktree
+  `codex/kos-agent-orchestration-001`. The original Codex executor runtime
+  exhausted its usage limit at design close; execution continues through a
+  replacement runtime (Claude Code) in the same lane, inheriting all baselines,
+  findings and non-claims. Runtime identity is execution metadata, not
+  Assignment authority.
 - Environment Executor: current Codex root agent — local documentation and link
   validation only
 - Human Dependency: Human Product Owner — implementation, merge, version, tag,
@@ -70,19 +80,21 @@ permanent role identities or Assignment authority.
 
 | Lane | Requirement | Current runtime | Continuity / fallback |
 |---|---|---|---|
-| Executor | `C2 + E2` for contract remediation | Root Codex agent; isolated single writer | No parallel writer; freeze commit before review |
-| Architecture | `C2 + E2` | Existing Sol/high reviewer from Round 1 | Continue same runtime; current provider cannot lower effort within this runtime |
-| Quality | `C2 + E2` | Existing Terra/high reviewer from Round 1 | Continue same runtime; current provider cannot lower effort within this runtime |
+| Executor | `C1 + E1` for optional ops contract authoring | Executor lane; replacement runtime (Claude Code) after the Codex runtime exhausted usage; isolated single writer | No parallel writer; freeze commit before review |
+| Architecture | `C2 + E2` | Existing reviewer lane (previously Sol/high) | Continue same logical lane for implementation re-review |
+| Quality | `C2 + E2` | Existing reviewer lane (previously Terra/high) | Continue same logical lane for implementation re-review |
 
 The target routing policy would normally start a bounded follow-up re-review at
-medium and escalate on new ambiguity. For these already-created runtimes,
-continuity takes precedence over replacement solely to reduce cost. A future
-adapter must record whether effort is mutable within a runtime.
+medium and escalate on new ambiguity. Continuity takes precedence over
+replacement solely to reduce cost; a future adapter must record whether effort
+is mutable within a runtime.
 
-This table is design-time observed metadata for the current Assignment, sourced
-from the running Codex environment and official provider documentation checked
-on `2026-09-02 Asia/Shanghai`. No adopted provider fact sheet or routing policy
-exists yet; the table must not be reused as one.
+This table is design-time observed metadata for the current Assignment; the
+provider/model/effort columns are runtime provenance, not an adopted provider
+fact sheet or routing policy. Governance baseline of this implementation slice:
+design closed at `a9998f5`, implementation authorized `2026-09-02 Asia/Shanghai`,
+mode `current_project_default` resolved to this Assignment's pinned baseline
+(no newer Kit Release adopted during execution).
 
 ## Gates
 
@@ -129,7 +141,15 @@ exists yet; the table must not be reused as one.
 4. Bounded remediation and successive same-lane re-review rounds.
 5. Governance-baseline and Active-Assignment migration addendum, followed by
    incremental review in the same Architecture and Quality lanes.
-6. Human Product disposition selecting implementation scope and Kit versioning.
+6. Human Product disposition selecting implementation scope and Kit versioning
+   (`2026-09-02` — selected optional ops contract + provider guidance; merge and
+   Release excluded from this slice).
+7. Implement the portable operations contract: optional ops Source of Truth,
+   optional per-project Orchestration Plan / cross-provider handoff template,
+   provider facts/routing guidance, and the executor evidence record.
+8. Independent Architecture and Quality re-review of the exact implementation
+   commit in the same lanes.
+9. Human Product Gate for merge and Kit Release.
 
 ## History
 
@@ -171,6 +191,13 @@ exists yet; the table must not be reused as one.
   `Pass`; all five addendum P2 findings are closed and no new finding was
   introduced. The design and addendum now await Human Product disposition; no
   implementation, merge or adoption is authorized.
+- `2026-09-02 Asia/Shanghai`: Human Product Owner approved implementation,
+  selecting Staged Upgrade Path step 2 (portable operations contract) and step 3
+  (provider facts/routing guidance), and authorizing push plus an upstream PR
+  after independent review. Merge, tag, Release, VERSION change and any
+  adopting-project migration remain separate Human Gates. The original Codex
+  executor runtime had exhausted its usage limit; execution continues through a
+  replacement runtime in the same executor lane.
 
 ## Review records
 
