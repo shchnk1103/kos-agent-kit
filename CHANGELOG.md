@@ -5,12 +5,29 @@ Source of Truth 为准。
 
 ## Unreleased
 
+## 0.6.0 — Optional provider-neutral agent orchestration
+
+### Added
+
 - 可选 AI 编排合同 `ops/agent-orchestration.md`：能力等级 `C0/C1/C2/H` 与推理需求
   `E0–E3`、逻辑 review-lane 连续性、replacement/盲审权威分离、单写者 lease、可选
   Orchestration Plan 与 `governance_baseline`、跨 provider handoff packet、安全降级矩阵，
   以及 provider facts 与 routing policy 分离的指引（Codex 映射带日期来源，Grok Build
-  保持 `UNKNOWN`）。不改冻结 `core/`，不加 schema/validator 强制；项目经自身 Upgrade
-  Review 采用后才生效。候选为兼容 `minor`（core 未改、可选、前瞻、非 strict）。
+  保持 `UNKNOWN`）。不改冻结 `core/`，不加 schema/validator 强制。
+- 采用项目可复制模板 `templates/docs/ORCHESTRATION_PLAN.md`。
+- 设计、复审与实现记录：`docs/design/provider-neutral-agent-orchestration.md`、
+  Assignment `KOS-AGENT-ORCH-001`、Architecture/Quality review 与 executor evidence。
+
+### Upgrade impact
+
+`v0.6.0` 是兼容的 `minor` 版本。发现此 Release 不等于已经采用新规则。
+
+- 编排合同仅在项目自身 Upgrade Review 选择采用后生效；新 Assignment 可用采用默认，既有
+  Active Assignment 保持 pinned，除非其自身 checkpointed opt-in migration 被授权。
+- 本 Release 不改冻结 KOS 2.0 内核，不新增/不强 schema-minor，KOS 2.2 validator 行为不变。
+- Grok Build 映射仍 `UNKNOWN`；采用项目在 provider evidence 到位并经授权 routing owner
+  批准前，不得从 Grok adapter 启动 `C0/C1/C2` lane。
+- 本 Release 不自动迁移任何采用项目，不改变既有 Product / Architecture / Quality 结论。
 
 ## 0.5.0 — KOS 2.2 operational reliability and H-01
 
