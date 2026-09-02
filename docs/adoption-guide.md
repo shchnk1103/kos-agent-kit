@@ -20,6 +20,11 @@
 且更严格的既有合同`或`不适用及理由`。模板只提供运行合同骨架；项目仍需填写实际载荷身份、命令
 副作用、隐私、清理和人工授权规则。
 
+若项目会用多 agent，或在 Codex / Grok Build / 其他 AI 之间切换实现与复审，可在自己的 Upgrade
+Review 中采用可选 AI 编排合同 `ops/agent-orchestration.md`，并在用到多 agent / 多 provider 的
+Assignment 里加入 `templates/docs/ORCHESTRATION_PLAN.md` 的可选 Orchestration Plan。该合同不改变
+既有 Product / Architecture / Quality 权威；未采用的项目无需创建这些文件。
+
 ## One-Link Bootstrap
 
 如果新 AI 已在目标项目工作区中，用户可以只提供 Kit 地址。AI 必须先读根目录的 [`BOOTSTRAP.md`](../BOOTSTRAP.md)，固定一个正式 Release，再只读盘点目标项目并在受限范围内初始化 KOS。它会把不能从仓库证实的身份、授权、验收和外部 Gate 保留为 `UNKNOWN`，并创建 Bootstrap Report；它不会改代码、CI、既有权威文件或推送提交。

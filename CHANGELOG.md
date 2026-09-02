@@ -5,6 +5,13 @@ Source of Truth 为准。
 
 ## Unreleased
 
+- 可选 AI 编排合同 `ops/agent-orchestration.md`：能力等级 `C0/C1/C2/H` 与推理需求
+  `E0–E3`、逻辑 review-lane 连续性、replacement/盲审权威分离、单写者 lease、可选
+  Orchestration Plan 与 `governance_baseline`、跨 provider handoff packet、安全降级矩阵，
+  以及 provider facts 与 routing policy 分离的指引（Codex 映射带日期来源，Grok Build
+  保持 `UNKNOWN`）。不改冻结 `core/`，不加 schema/validator 强制；项目经自身 Upgrade
+  Review 采用后才生效。候选为兼容 `minor`（core 未改、可选、前瞻、非 strict）。
+
 ## 0.5.0 — KOS 2.2 operational reliability and H-01
 
 ### Added

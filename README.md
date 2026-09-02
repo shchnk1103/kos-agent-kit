@@ -11,6 +11,10 @@ KOS Agent Kit 是一套可移植的、仓库内运行的 AI 协作治理骨架�
 3. **KOS 2.2 可靠性包**：机器可读记录、显式 Gate/Evidence/Authorization、只读一致性校验和渐进采用。
 4. **项目 Profile**：项目自己的角色、文档位置、验证命令、发布门和领域 Playbook。
 
+对于会用多 agent 或跨 Codex / Grok Build / 其他 AI 协作的项目，KOS 还提供可选的
+[AI 编排合同](ops/agent-orchestration.md)。它定义能力等级、逻辑 review-lane 连续性、
+跨 provider handoff 与安全降级，不改冻结内核；项目只有在自己的 Upgrade Review 中采用后才生效。
+
 对于会分发预编译第三方二进制、原生插件或模型运行时的项目，KOS 2.1 提供可选的
 [Artifact 供应链 Gate](ops/third-party-artifact-gate.md)。它固定通用准入字段；技术栈与
 许可证结论仍必须由采用项目记录和批准。
@@ -52,4 +56,4 @@ scripts/    只读结构校验
 docs/       采用与项目适配指南
 ```
 
-KOS 2.2 的合同见 [`ops/kos-2.2-operational-reliability.md`](ops/kos-2.2-operational-reliability.md)，渐进采用见 [`docs/kos-2.2-adoption.md`](docs/kos-2.2-adoption.md)。
+KOS 2.2 的合同见 [`ops/kos-2.2-operational-reliability.md`](ops/kos-2.2-operational-reliability.md)，渐进采用见 [`docs/kos-2.2-adoption.md`](docs/kos-2.2-adoption.md)。可选 AI 编排合同见 [`ops/agent-orchestration.md`](ops/agent-orchestration.md)，其采用项目可复制模板见 `templates/docs/ORCHESTRATION_PLAN.md`。
