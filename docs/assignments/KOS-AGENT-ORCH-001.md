@@ -7,9 +7,9 @@ Policy version: 1.0.0
 | Field | Value |
 |---|---|
 | Lifecycle | Active |
-| Current Phase | Round 2 Architecture remediation; preparing frozen Round 3 baseline |
+| Current Phase | Round 3 Architecture remediation; preparing final targeted baseline |
 | Material non-claims | No implementation, schema/profile change, adopting-project migration, merge, tag or Release |
-| Next handoff / decision | Continue the same Architecture and Quality lanes for Round 2 re-review |
+| Next handoff / decision | Continue the same Architecture and Quality lanes for final targeted re-review |
 | Residuals | Quality Round 2 `Pass with follow-ups`; Architecture Round 2 left two P1 residuals and one P2 precision follow-up |
 
 ---
@@ -53,8 +53,9 @@ Policy version: 1.0.0
   `KOS-AGENT-ORCH-001/quality`; no implementation edits
 - Replacement Decision Authority: Domain Owner for runtime unavailability,
   corruption, lost independence, insufficient capability or an already-approved
-  provider migration; Human Product Owner for Product contract, authority or
-  owning-domain changes
+  provider migration, and for bounded scope or ADR change when replacement is
+  chosen instead of continue/split/retire; Human Product Owner for Product
+  contract, authority or owning-domain changes
 - Sibling Lane Creation Authority: Human Product Owner
 - Reconciliation Owner: Human Product Owner, consuming both frozen sibling
   conclusions without rewriting either one
@@ -72,7 +73,7 @@ permanent role identities or Assignment authority.
 | Architecture | `C2 + E2` | Existing Sol/high reviewer from Round 1 | Continue same runtime; current provider cannot lower effort within this runtime |
 | Quality | `C2 + E2` | Existing Terra/high reviewer from Round 1 | Continue same runtime; current provider cannot lower effort within this runtime |
 
-The target routing policy would normally start bounded Round 2 re-review at
+The target routing policy would normally start a bounded follow-up re-review at
 medium and escalate on new ambiguity. For these already-created runtimes,
 continuity takes precedence over replacement solely to reduce cost. A future
 adapter must record whether effort is mutable within a runtime.
@@ -120,7 +121,7 @@ exists yet; the table must not be reused as one.
 2. Independent Architecture review of authority, ownership and compatibility.
 3. Independent Quality review of executable acceptance and false-efficiency
    risks.
-4. Bounded remediation and same-lane Round 2 re-review.
+4. Bounded remediation and successive same-lane re-review rounds.
 5. Human Product disposition selecting implementation scope and Kit versioning.
 
 ## History
@@ -138,6 +139,9 @@ exists yet; the table must not be reused as one.
   Architecture Round 2 closed four P1 findings and requested a bounded follow-up
   for decision-authority fields, routing ownership wording and Current Plan
   precision.
+- `2026-09-02 Asia/Shanghai`: Quality Round 3 closed its prior follow-up and
+  returned `Pass with follow-ups`; Architecture Round 3 closed routing ownership
+  and Current Plan precision, retaining one bounded authority-coverage residual.
 
 ## Review records
 

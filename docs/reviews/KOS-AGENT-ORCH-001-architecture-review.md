@@ -58,3 +58,17 @@ cost or task sufficiency and is not itself KOS Evidence.
 
 No new P0/P1 was found. This verdict remains historical authority until the
 same Architecture lane evaluates the exact bounded follow-up commit.
+
+## Independent re-review of `32f3fd1` — Round 3
+
+**Verdict: Changes requested.** The same reviewer lane evaluated exact commit
+`32f3fd1b3b0dc5a683449add641aabe21ac246e6` read-only.
+
+- Closed: `AR-KAO-P1-003` and `AR-KAO-P2-007`.
+- Open: `AR-KAO-P1-001` only because replacement authority did not yet cover an
+  ADR change or a bounded scope change when replacement is chosen.
+- New non-blocking `AR-KAO-P2-008`: Current Status still named Round 2 while the
+  Assignment had advanced to Round 3.
+
+No new P0/P1 was found. Product, implementation, merge, version, Release and
+adoption authority remain outside this review.
