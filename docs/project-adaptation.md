@@ -6,6 +6,9 @@
 - Assignment、Current Status、证据等级、残余项处置和标准交接结构；
 - 知识索引、Reading Map、Playbook 的“链接而非复制”模式。
 - KOS 2.2 record type、Gate/Evidence/Authorization envelope 与只读校验边界。
+- 可选 AI 编排合同的可移植部分：能力等级与推理需求词表、review-lane 连续性、replacement 与
+  盲审权威分离、单写者 lease、Orchestration Plan 与 `governance_baseline` 字段、跨 provider
+  handoff packet 结构、安全降级矩阵。
 
 ## 必须参数化
 
@@ -15,7 +18,10 @@
 - CI、测试、设备、合规和发布门；
 - 稳定 claim ID、evidence environment ID、Gate owner/close/risk/substitution policy；
 - 实际运行载荷的身份字段、命令副作用分类与人工轮次预算；
-- 领域 Source of Truth、ADR 与 Playbook。
+- 领域 Source of Truth、ADR 与 Playbook；
+- provider 的 fact sheet 与 routing policy：哪个模型 + effort 满足哪个 `C* + E*`，由采用项目
+  用带日期来源的当前供应商事实记录并授权，Grok Build 等未验证映射保持 `UNKNOWN`；
+- 并发上限、预算、数据/权限/sandbox/secret/tool 边界与外部副作用准入。
 
 ## 不得迁移为通用规则
 
