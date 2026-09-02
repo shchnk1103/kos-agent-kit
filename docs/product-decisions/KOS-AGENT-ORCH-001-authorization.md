@@ -66,6 +66,8 @@ guessing equivalent model names.
   effort support distinct from dated provider facts;
 - cross-provider data, permission, secret/tool and external-side-effect
   admission boundaries;
+- explicit governance baselines and opt-in migration boundaries for Active
+  Assignments while a project adopts a newer Kit Release;
 - proposed ownership across KOS operations, Assignment, templates, provider
   adapters and optional future machine validation;
 - a staged upstream Release and adopting-project upgrade path.
@@ -76,6 +78,8 @@ guessing equivalent model names.
 - declaring a new KOS or Kit version before impact review;
 - implementing schemas, validators, templates, provider configuration or an
   adopting-project migration in this design Assignment;
+- automatically changing or retroactively reinterpreting an Active Assignment
+  because an upstream branch, project default or Kit Release changed;
 - assuming current Grok Build model names or orchestration features without
   provider evidence;
 - automatic agent spawning, automatic reviewer replacement, automatic risk

@@ -207,6 +207,7 @@ Multi-agent or multi-provider work should add a compact plan to its Assignment:
 | Provider fact sheet | Dated source for current models, efforts and runtime features |
 | Routing policy | Approved mapping and owner; `UNKNOWN` blocks lane start |
 | Runtime selection | Exact observed provider/model/effort/runtime provenance |
+| Governance baseline | Exact adopted Kit release/policy baseline and migration mode |
 | Frozen baseline | Commit, artifact, evidence or input set |
 | Writer lease | Exact mutable boundary, baseline, writer, release and receiver acknowledgement |
 | Parallelizable | Yes/no plus dependency reason |
@@ -222,6 +223,68 @@ than carrying the full table. Existing historical Assignments are not bulk
 migrated; adopting projects apply this requirement prospectively or when a
 workflow is materially touched under their own Upgrade Decision.
 
+## Governance Baseline And Active-Assignment Migration
+
+An upstream merge or Kit Release is availability, not adoption. Project
+adoption is a governed decision, and project adoption does not by itself alter
+an Assignment that is already Active. Each governed Assignment therefore pins
+the policy baseline under which its next legal action is interpreted.
+
+A later optional Orchestration Plan should carry this conceptual record in
+human-readable form before any schema enforcement is considered:
+
+```yaml
+governance_baseline:
+  kit_release: vX.Y.Z
+  adoption_mode: pinned | current_project_default | opt_in_migration
+  effective_from:
+    commit: <exact commit or UNKNOWN>
+    review_round: <exact round or not-applicable>
+  previous_baseline: <release/policy pointer or not-applicable>
+  upgrade_decision: <canonical decision pointer or not-applicable>
+```
+
+`current_project_default` applies when a new Assignment is created against the
+project's adopted default. `pinned` keeps an existing Assignment on its recorded
+baseline. `opt_in_migration` is the only mode that moves an Active Assignment
+across an explicit boundary. These are proposed operations fields, not new KOS
+2.0 core or schema requirements.
+
+Active-Assignment migration obeys all of the following:
+
+1. Updating or merging the upstream Kit does not edit an adopter, change a
+   runtime thread or move an Active Assignment. The adopter first completes its
+   existing Upgrade Review and records its project-level decision.
+2. There is no automatic, bulk or retroactive migration. Completed review
+   rounds, findings and Evidence remain interpreted under their recorded
+   baseline and are never rewritten to appear produced under the new policy.
+3. Before opt-in, the executor freezes a checkpoint containing the exact
+   commit/artifacts, dirty paths, Assignment and lane IDs, current review round,
+   open findings/residuals, Evidence, provider/runtime provenance and next legal
+   action.
+4. The authorized Upgrade Decision names the old and new baselines, owner,
+   scope/exclusions, fields to revalidate and the `effective_from` commit and
+   review round. A required value left `UNKNOWN` stops migration.
+5. New rules apply prospectively from that boundary. Earlier Evidence may be
+   reused only after its freshness and compatibility are explicitly
+   revalidated; a new frozen baseline still requires a new review round.
+6. The same logical lanes and runtime instances continue where supported. If
+   continuation is unavailable or no longer sufficient, an authorized
+   replacement inherits the lane, findings and handoff packet rather than
+   creating a duplicate responsibility.
+7. Mixed baselines are valid only when every Active Assignment explicitly pins
+   its own baseline. A project default cannot be used to guess which rules bind
+   an older Assignment.
+8. If another Active writer uses the same checkout or overlapping mutable
+   paths, adoption or migration must use an isolated worktree. Otherwise it
+   stops until the writer checkpoint is frozen, its lease is released and the
+   receiver acknowledges transfer.
+
+This permits a newly created Assignment to use the adopted project default
+while an older, still-running Assignment safely finishes on its pinned
+baseline. Moving the older Assignment is a separate, explicit Product/Upgrade
+decision, not a side effect of merge.
+
 ## Cross-Provider Handoff Packet
 
 When a lane changes provider or runtime instance, the repository handoff must
@@ -234,6 +297,7 @@ review_round (if applicable)
 role_and_authority
 capability_and_reasoning_demand
 provider_fact_sheet_and_routing_policy
+governance_baseline_and_effective_boundary
 previous_provider_model_runtime (provenance only)
 replacement_reason
 replacement_decision_authority
@@ -359,6 +423,7 @@ prove stable vocabulary and a later schema-minor impact review authorizes them.
 | Mapping missing/stale/unapproved | Keep `UNKNOWN`; owner refreshes and approves it before lane start |
 | Provider/environment not approved for the data | Redact within policy or Human stop; never use ordinary fallback |
 | Required capability unavailable | Stop or hand off to an approved verified provider/Human dependency |
+| Active-Assignment migration unsupported or undecided | Keep the recorded baseline pinned or stop; never silently apply the new project default |
 
 ## Staged Upgrade Path
 
@@ -379,7 +444,10 @@ prove stable vocabulary and a later schema-minor impact review authorizes them.
 7. **Adoption:** each project uses the existing Upgrade Review to choose
    `Adopted`, `Deferred` or `Not applicable`. An Upgrade Assignment is required
    only for actual migration, required enforcement, project governance change
-   or a project-specific policy that requires it. No automatic bulk migration.
+   or a project-specific policy that requires it. New Assignments may use the
+   adopted default; every existing Active Assignment remains pinned unless its
+   own checkpointed opt-in migration is authorized. Concurrent mutable work
+   uses an isolated worktree. No automatic bulk migration.
 8. **Optional enforcement:** consider schema-minor validation only after pilot
    evidence shows stable vocabulary and useful failure detection.
 
@@ -414,6 +482,19 @@ prove stable vocabulary and a later schema-minor impact review authorizes them.
 14. A pass Review without required Evidence references cannot close a Gate.
 15. Budget exhaustion, a cheaper mapping or unsupported effort cannot downgrade
     required evidence, independence or Human authority.
+16. Publishing or merging a newer upstream Kit Release has no effect on an
+    adopter or its running threads until the adopter records an Upgrade Review.
+17. After project adoption, a new Assignment uses the new default while an
+    existing Active Assignment continues under its explicitly pinned baseline.
+18. An Active Assignment opts in only after a frozen checkpoint and authorized
+    effective boundary; its historical findings and Evidence are preserved and
+    any changed baseline receives a new review round.
+19. Adoption or migration never mutates a checkout with an overlapping active
+    writer; it uses an isolated worktree or stops for checkpoint and lease
+    transfer.
+20. An absent migration decision, baseline, effective commit or required
+    revalidation remains `UNKNOWN` and cannot be inferred from the project
+    default, branch merge or provider runtime state.
 
 ## Open Design Questions
 

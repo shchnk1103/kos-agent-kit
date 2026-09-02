@@ -7,10 +7,10 @@ Policy version: 1.0.0
 | Field | Value |
 |---|---|
 | Lifecycle | Active |
-| Current Phase | Reviewed design — awaiting Human Product disposition |
+| Current Phase | Governance-baseline addendum — incremental re-review pending |
 | Material non-claims | No implementation, schema/profile change, adopting-project migration, merge, tag or Release |
-| Next handoff / decision | Human Product decides implementation scope, Kit versioning and publication path |
-| Residuals | No open Architecture or Quality finding; tabletop/fixtures and current provider adapters remain implementation follow-ups |
+| Next handoff / decision | Existing Architecture and Quality lanes incrementally review the addendum, then Human Product decides implementation scope, Kit versioning and publication path |
+| Residuals | Previously reviewed design is closed; governance-baseline and Active-Assignment migration additions await incremental review; tabletop/fixtures and current provider adapters remain implementation follow-ups |
 
 ---
 
@@ -26,8 +26,9 @@ Policy version: 1.0.0
 
 - Scope: produce a design proposal for capability-based model routing, logical
   lane continuity, cross-provider handoff and token/cost-aware multi-agent
-  orchestration that remains usable by Codex, Grok Build and other capable AI
-  systems.
+  orchestration, including explicit governance baselines and safe opt-in
+  migration of Active Assignments, that remains usable by Codex, Grok Build
+  and other capable AI systems.
 - Non-goals: change the frozen KOS 2.0 kernel; implement ops/templates/schemas/
   validators/provider configs; edit an adopting project; merge; publish a Kit
   Release; infer current provider capabilities.
@@ -96,6 +97,9 @@ exists yet; the table must not be reused as one.
   - unsupported capabilities have a deterministic independent-runtime,
     approved-provider or Human fallback;
   - concurrency and economy rules do not weaken evidence or Gates;
+  - a project upgrade cannot silently or retroactively change an Active
+    Assignment, and any opt-in migration has a frozen effective boundary;
+  - concurrent work in another checkout remains isolated during adoption;
   - upstream implementation/adoption/version stages and stop conditions are
     explicit;
   - documentation and link checks pass.
@@ -113,7 +117,8 @@ exists yet; the table must not be reused as one.
   compatibility choices, validation plan, open alternatives and non-claims.
 - Revalidation Trigger: capability taxonomy, authority/lifecycle semantics,
   provider mapping rules, lane independence, schema/Profile impact, migration
-  strategy or intended Release changes.
+  strategy, Active-Assignment governance-baseline semantics or intended Release
+  changes.
 
 ## Planned Slices
 
@@ -122,7 +127,9 @@ exists yet; the table must not be reused as one.
 3. Independent Quality review of executable acceptance and false-efficiency
    risks.
 4. Bounded remediation and successive same-lane re-review rounds.
-5. Human Product disposition selecting implementation scope and Kit versioning.
+5. Governance-baseline and Active-Assignment migration addendum, followed by
+   incremental review in the same Architecture and Quality lanes.
+6. Human Product disposition selecting implementation scope and Kit versioning.
 
 ## History
 
@@ -148,6 +155,11 @@ exists yet; the table must not be reused as one.
 - `2026-09-02 Asia/Shanghai`: The same Architecture lane reviewed exact commit
   `8bc805c`, returned `Pass` and closed `AR-KAO-P2-008`. The design now awaits
   Human Product disposition; no implementation or publication is authorized.
+- `2026-09-02 Asia/Shanghai`: Human Product Owner authorized a bounded addendum
+  defining project adoption versus Active-Assignment opt-in migration and safe
+  coexistence with work continuing in another checkout. The existing reviewer
+  lanes will perform incremental review; no implementation, merge or adoption
+  is authorized.
 
 ## Review records
 
