@@ -6,7 +6,8 @@
 - 定位：**可选、前瞻（prospective）、human-readable**。本包不修改 `core/`，不新增或强制
   schema/validator，不要求任何项目自动采用。
 - 采用：项目只有在自己的 Upgrade Review 中选择采用后，本包才对它生效。新发布或上游 merge
-  本身不等于采用，也不会迁移任何已 Active 的 Assignment。
+  本身不等于采用，也不会迁移任何已 Active 的 Assignment。需要填写可选 Orchestration Plan 的
+  采用项目可复制[填写模板](../templates/docs/ORCHESTRATION_PLAN.md)。
 - 设计来源：[Provider-Neutral Agent Orchestration 设计](../docs/design/provider-neutral-agent-orchestration.md)、
   [Assignment KOS-AGENT-ORCH-001](../docs/assignments/KOS-AGENT-ORCH-001.md)、
   [Implementation Authorization 2026-09-02](../docs/product-decisions/KOS-AGENT-ORCH-001-authorization.md)。

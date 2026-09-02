@@ -58,9 +58,9 @@
 
 The validator suite and H-01 run against fixture/adopting trees, not the kit's
 own `docs/`, so they prove existing behavior is unbroken; they do not validate
-the new optional orchestration contract. That validation is the independent
-review of the exact implementation commit recorded in the Architecture and
-Quality review files.
+the new optional orchestration contract. Independent review of the exact
+implementation commit is an open Gate at this handoff, to be recorded in the
+Architecture and Quality review files.
 
 ## Open Gates At Implementation Handoff
 

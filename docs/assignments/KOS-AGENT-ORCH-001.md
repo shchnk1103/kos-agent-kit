@@ -54,8 +54,9 @@ Policy version: 1.0.0
   replacement runtime (Claude Code) in the same lane, inheriting all baselines,
   findings and non-claims. Runtime identity is execution metadata, not
   Assignment authority.
-- Environment Executor: current Codex root agent — local documentation and link
-  validation only
+- Environment Executor: executor lane runtime in isolated worktree — local
+  documentation, link and test-suite validation only; performed by the
+  replacement runtime (Claude Code) during the implementation slice
 - Human Dependency: Human Product Owner — implementation, merge, version, tag,
   Release and adopting-project upgrade decisions
 - Architecture Reviewer: independent read-only reviewer assigned to logical
@@ -92,9 +93,11 @@ is mutable within a runtime.
 This table is design-time observed metadata for the current Assignment; the
 provider/model/effort columns are runtime provenance, not an adopted provider
 fact sheet or routing policy. Governance baseline of this implementation slice:
-design closed at `a9998f5`, implementation authorized `2026-09-02 Asia/Shanghai`,
-mode `current_project_default` resolved to this Assignment's pinned baseline
-(no newer Kit Release adopted during execution).
+this existing Active Assignment is re-recorded as `pinned` to the design-close
+baseline `a9998f5` (`effective_from` = design close; implementation authorized
+`2026-09-02 Asia/Shanghai`). `current_project_default` is a creation-time
+shorthand for new Assignments only and is not applied to this existing Active
+Assignment.
 
 ## Gates
 
