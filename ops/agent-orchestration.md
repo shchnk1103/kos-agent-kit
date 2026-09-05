@@ -249,6 +249,13 @@ runtime 自述可以是 provider-fact 输入，但**不能批准自身的路由�
 
 ### Codex Adapter 指引（示例，带日期来源）
 
+> 以下 2026-09-01 映射是历史示例，不是最新模型目录或对新模型的路由批准。
+> 2026-09-05 已核对 [Astra 官方指南](https://developers.openai.com/api/docs/guides/latest-model)：
+> 它提示审查 AGENTS/skills 的指令、明确推进/委派与验证范围。执行适配见可选
+> [执行卫生包](agent-execution.md)。Astra 的具体可用 effort、client 和工具能力仍须按上述
+> fact-sheet/routing-policy 合同在目标 runtime 核对；本注不自动采用或批准映射。
+
+
 Provider facts 核验于 `2026-09-01 Asia/Shanghai`，对照官方 Codex models/subagents 文档
 （[Models](https://learn.chatgpt.com/docs/models)、[Subagents](https://learn.chatgpt.com/docs/agent-configuration/subagents)）。
 来源确立了当前 Sol/Terra/Luna 的定位、可配置的 subagent model/effort，以及「用最低足够 effort」

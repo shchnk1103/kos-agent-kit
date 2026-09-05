@@ -63,6 +63,12 @@
 - Exit Criteria:
 - Stop Conditions:
 
+## Stage dependencies (optional)
+
+仅当任务含不同阶段依赖时填写：当前已授权动作、该阶段 Entry、依赖 owner 与解除证据、停止边界。
+未来 Gate 不等于当前 Entry；不得用此表绕过全局 Entry 或必填 UNKNOWN。采用执行包的项目参考
+Kit `ops/agent-execution.md`，由 Assignment Authority 确认阶段划分。
+
 ## Handoff
 
 - Handoff Target: UNKNOWN
