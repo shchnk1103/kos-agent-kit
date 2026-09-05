@@ -4,11 +4,11 @@
 
 | Field | Value |
 |---|---|
-| Lifecycle | Active |
-| Current Phase | v0.7.0 candidate implementation and independent review |
+| Lifecycle | Blocked |
+| Current Phase | Candidate prepared; independent review unavailable (usage limit) |
 | Material non-claims | No core/schema/validator change; no published Release; no automatic adopter migration |
 | Next handoff / decision | Independent Architecture/Quality review, then Human Product release decision |
-| Residuals | Review findings pending |
+| Residuals | Independent review incomplete; see evidence and review attempt record |
 
 ## Authority
 
@@ -40,3 +40,9 @@ Stop: 需要修改 core 或放宽 UNKNOWN/Gate、越界、无法验证的 provid
 Handoff Target: Human Product Owner。
 Required Handoff: 两仓库候选提交/PR、独立 review、验证及未运行项、兼容性、版本和采用状态。
 Revalidation: scope、基线、review independence、模板行为或发布意图改变。
+
+## 2026-09-05 execution checkpoint
+
+Candidate implementation is retained in an isolated feature branch. Reviewer CLI attempts reached account
+usage limits before final output; no independent conclusion exists. Draft PR only, not merge-ready.
+See [review attempts](../reviews/kos-execution-001-review-status.md).
