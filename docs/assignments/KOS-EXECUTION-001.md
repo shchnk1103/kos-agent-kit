@@ -4,11 +4,11 @@
 
 | Field | Value |
 |---|---|
-| Lifecycle | Blocked |
-| Current Phase | Technical reviews complete; Human Product merge/Release decision pending |
+| Lifecycle | Reviewed |
+| Current Phase | Human Product approved PR #5 merge and v0.7.0 Release; publication in progress |
 | Material non-claims | No core/schema/validator change; no published Release; no automatic adopter migration |
-| Next handoff / decision | Human Product merge/Release decision |
-| Residuals | Technical review findings closed; Human Product approval pending |
+| Next handoff / decision | Execute approved merge/Release and verify tag |
+| Residuals | Technical review findings closed; publication verification pending |
 
 ## Authority
 
@@ -46,3 +46,7 @@ Revalidation: scope、基线、review independence、模板行为或发布意图
 Candidate implementation is retained in an isolated feature branch. Reviewer CLI attempts reached account
 usage limits before final output; no independent conclusion exists. Draft PR only, not merge-ready.
 See [review attempts](../reviews/kos-execution-001-review-status.md).
+
+## Human publication approval
+
+当前会话中，用户对“是否批准合并 KOS #5 并发布 v0.7.0？”明确回复“批准！”。该决定授权本 PR 合并及该版本发布；不授权 Universe Keyboard #99 合并或自动采用。发布完成以 GitHub Release 和 tag 指向的提交核验为准。
