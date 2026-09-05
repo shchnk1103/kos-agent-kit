@@ -5,10 +5,10 @@
 | Field | Value |
 |---|---|
 | Lifecycle | Blocked |
-| Current Phase | Candidate prepared; independent review unavailable (usage limit) |
+| Current Phase | Technical reviews complete; Human Product merge/Release decision pending |
 | Material non-claims | No core/schema/validator change; no published Release; no automatic adopter migration |
-| Next handoff / decision | Independent Architecture/Quality review, then Human Product release decision |
-| Residuals | Independent review incomplete; see evidence and review attempt record |
+| Next handoff / decision | Human Product merge/Release decision |
+| Residuals | Technical review findings closed; Human Product approval pending |
 
 ## Authority
 
@@ -41,7 +41,7 @@ Handoff Target: Human Product Owner。
 Required Handoff: 两仓库候选提交/PR、独立 review、验证及未运行项、兼容性、版本和采用状态。
 Revalidation: scope、基线、review independence、模板行为或发布意图改变。
 
-## 2026-09-05 execution checkpoint
+## Historical 2026-09-05 execution checkpoint (availability superseded)
 
 Candidate implementation is retained in an isolated feature branch. Reviewer CLI attempts reached account
 usage limits before final output; no independent conclusion exists. Draft PR only, not merge-ready.
