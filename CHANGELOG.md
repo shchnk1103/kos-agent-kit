@@ -3,7 +3,13 @@
 本文件记录 Kit 的已发布版本和明确标为 Unreleased 的候选变更。项目内的事实与决定仍以项目自己的
 Source of Truth 为准。
 
-## Unreleased
+## 0.7.0 — Optional execution hygiene
+
+- 新增可选 Agent 执行包与采用行为评估：指令/事实分离、阶段依赖、明确发布动作、渐进读取、验证复用。
+- 修正 AGENTS/Assignment/Reading Map 模板；不改 core、schema 或 validator。
+- Upgrade impact: compatible minor；项目显式采用后用于新任务，既有 Active Assignment 不自动迁移。
+- Astra 提供审查动机，合同保持供应商中立。详见 `docs/assignments/KOS-EXECUTION-001.md`。
+
 
 ## 0.6.0 — Optional provider-neutral agent orchestration
 
