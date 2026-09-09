@@ -35,3 +35,8 @@
 
 本记录只证明一项权威决定被记录。它不是认证令牌，也不能让工具仅凭
 `status: active` 执行外部、破坏性、merge 或 release 动作。
+
+它必须由引用它的 Assignment 和一份 `accepted` Decision 的 action、target、scope、
+exclusions、authority、issuer、时间、supersession 与 consumption state 共同解析。
+`decision_source` 填可解析的 Decision ID、相对路径或 Markdown 链接；自由文本或不可解析来源为
+`UNKNOWN`，不得展示已授权。仅在项目明确采用后用于新 Assignment；既有 Active Assignment 不自动迁移。

@@ -36,3 +36,14 @@
 ## Method and observations
 
 记录命令、输入边界、输出、原始 artifact 指针和不能由本次证据推出的结论。
+
+### Observation statement（可选 E-01）
+
+| Observation ID | Claim ref | Outcome | Observed at | Evidence ref | Environment ref | Artifact/input ref | Coverage ref | Comparison basis | Freshness |
+|---|---|---|---|---|---|---|---|---|---|
+| | | `pass` / `fail` / `inconclusive` / `not-run` | | | | | | | |
+
+`not-run` 的 Evidence ref 可为 `UNKNOWN`。可比较且未处置的 current pass/fail 冲突必须记录为
+`inconclusive`，不得用该 claim 关闭 Gate。
+
+仅在项目明确采用后用于新 Assignment；既有 Active Assignment 不自动迁移。

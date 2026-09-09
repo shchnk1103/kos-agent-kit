@@ -35,6 +35,32 @@ Architecture 或 Quality 的“有条件通过”必须列出残余 ID、Owner�
 
 Active Work 是链接和 Current Status 的摘要，不是生命周期事实来源。建议默认最多十个 `Ready` / `Active` 正式工作项；项目可以在 Profile 中收紧该上限。
 
+## E-01 — Evidence observation statement（可选）
+
+采用项目可为一项 claim 增加 observation 行：`observation_id`、`claim_ref`、
+`observation_outcome`（`pass`、`fail`、`inconclusive` 或 `not-run`）、`observed_at`、
+`evidence_ref`、`environment_ref`、`artifact_or_input_ref`、`coverage_ref`、
+`comparison_basis` 与 `freshness`。`not-run` 的 `evidence_ref` 可为 `UNKNOWN`；其他结果必须引用可访问 evidence。
+
+`claim_ref` 为 `UNKNOWN` 的 observation 不得支持 Gate。只有 claim、environment、
+artifact/input、coverage 与 freshness 可比较时才构成冲突；未由有权 owner 处置的 current
+pass/fail 冲突使该 claim 为 `inconclusive`，相关 Gate 不得通过。此合同不改变 schema 或 validator。
+它只适用于明确采用后的新 Assignment；既有 Active Assignment 不自动迁移。
+
+## A-01 — Authorization frontier（可选）
+
+`Current Status` 可简短呈现当前已授权片段、下一项决定与外部依赖，但它不是 authority。
+展示“已授权”前必须解析完整 Assignment → Authorization → Decision 链：Assignment 的
+`authorization_refs` 只界定工作，引用 Authorization 的 `decision_source` 必须解析到状态为
+`accepted` 的 Decision；action、target、scope、exclusions、issuer、authority、时间、
+supersession 与 consumption state 必须精确覆盖当前动作。
+
+缺少或无法解析的记录、非 `accepted` Decision、过期/撤销/已消费/被替代的 Authorization、
+字段冲突或范围扩大一律为 `UNKNOWN`。此时不得执行或推断已授权，只能请求 Human decision。
+`decision_source` 必须是可解析的 Decision ID、相对路径或 Markdown 链接；自由文本、缺失、冲突
+或无法取得 Decision 状态一律为 `UNKNOWN`。此合同只适用于明确采用后的新 Assignment；既有
+Active Assignment 的迁移需要独立 Decision。
+
 ## G-01 — 可选第三方 Artifact 供应链 Gate
 
 当项目分发、链接、下载或部署预编译第三方二进制、原生插件或模型运行时时，采用
