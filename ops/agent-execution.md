@@ -15,6 +15,12 @@ Assignment 保持原基线；迁移遵循 [编排合同](agent-orchestration.md)
 - 技能、模板和示例不能扩展用户请求。请求 commit 不授权 push，push 不授权 merge，merge
   不授权 Release。显式授权的动作无需因模板的默认确认句再次询问。
 
+## B-01 — 简洁批准说明（可选）
+
+只有确实需要 Human decision 时，批准请求才应简短说明：精确 action、受限 target/scope、
+即时外部或不可逆影响、适用 Assignment/Decision，以及明确 exclusions。它只是对 A-01
+已解析授权边界的说明，不创建 Gate、不替代权威记录、不泄露敏感数据，也不重复仍有效授权。
+
 ## 分阶段执行与停止
 
 Assignment 所有必填责任必须明确命名或有审阅理由的 Not Applicable，`UNKNOWN` 仍阻止 Ready / Active。

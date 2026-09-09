@@ -63,6 +63,14 @@
 - Exit Criteria:
 - Stop Conditions:
 
+## Authorization frontier（可选 A-01 / B-01）
+
+- Current authorization chain: Assignment → Authorization → accepted Decision
+- Current authorized action / target / scope / exclusions:
+- Next Human decision (only if needed): action, scope, immediate effect, governing record, exclusions
+
+`Current Status` 和本节均为 derived presentation。任何链路缺失、冲突、过期、被替代、已消费或范围扩大时，写 `UNKNOWN` 并请求决定；不得推断授权。
+
 ## Stage dependencies (optional)
 
 仅当任务含不同阶段依赖时填写：当前已授权动作、该阶段 Entry、依赖 owner 与解除证据、停止边界。

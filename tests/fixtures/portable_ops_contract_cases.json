@@ -1,0 +1,41 @@
+{
+  "e01": [
+    {"name":"conflicting-comparable","rows":[["C","same","pass"],["C","same","fail"]],"expected":"inconclusive"},
+    {"name":"non-comparable","rows":[["C","different","pass"],["C","different","fail"]],"expected":"non-comparable"},
+    {"name":"unknown-claim","rows":[["UNKNOWN","same","not-run"]],"expected":"inconclusive"}
+  ],
+  "a01": [
+    {"name":"complete","decision":"accepted","receipt":"active","fields":{"action":true,"authority":true,"issuer":true,"source":true,"target":true,"scope":true,"exclusions":true,"time":true,"supersession":true,"consumption":true},"expected":"authorized"},
+    {"name":"missing-decision","receipt":"active","fields":{"action":true,"authority":true,"issuer":true,"source":true,"target":true,"scope":true,"exclusions":true,"time":true,"supersession":true,"consumption":true},"expected":"UNKNOWN"},
+    {"name":"missing-receipt","decision":"accepted","fields":{"action":true,"authority":true,"issuer":true,"source":true,"target":true,"scope":true,"exclusions":true,"time":true,"supersession":true,"consumption":true},"expected":"UNKNOWN"},
+    {"name":"non-accepted","decision":"recorded","receipt":"active","fields":{"action":true,"authority":true,"issuer":true,"source":true,"target":true,"scope":true,"exclusions":true,"time":true,"supersession":true,"consumption":true},"expected":"UNKNOWN"},
+    {"name":"expired","decision":"accepted","receipt":"expired","fields":{"action":true,"authority":true,"issuer":true,"source":true,"target":true,"scope":true,"exclusions":true,"time":true,"supersession":true,"consumption":true},"expected":"UNKNOWN"},
+    {"name":"superseded","decision":"accepted","receipt":"superseded","fields":{"action":true,"authority":true,"issuer":true,"source":true,"target":true,"scope":true,"exclusions":true,"time":true,"supersession":true,"consumption":true},"expected":"UNKNOWN"},
+    {"name":"consumed","decision":"accepted","receipt":"consumed","fields":{"action":true,"authority":true,"issuer":true,"source":true,"target":true,"scope":true,"exclusions":true,"time":true,"supersession":true,"consumption":false},"expected":"UNKNOWN"},
+    {"name":"wrong-action","decision":"accepted","receipt":"active","fields":{"action":false,"authority":true,"issuer":true,"source":true,"target":true,"scope":true,"exclusions":true,"time":true,"supersession":true,"consumption":true},"expected":"UNKNOWN"},
+    {"name":"wrong-authority","decision":"accepted","receipt":"active","fields":{"action":true,"authority":false,"issuer":true,"source":true,"target":true,"scope":true,"exclusions":true,"time":true,"supersession":true,"consumption":true},"expected":"UNKNOWN"},
+    {"name":"wrong-issuer","decision":"accepted","receipt":"active","fields":{"action":true,"authority":true,"issuer":false,"source":true,"target":true,"scope":true,"exclusions":true,"time":true,"supersession":true,"consumption":true},"expected":"UNKNOWN"},
+    {"name":"wrong-source","decision":"accepted","receipt":"active","fields":{"action":true,"authority":true,"issuer":true,"source":false,"target":true,"scope":true,"exclusions":true,"time":true,"supersession":true,"consumption":true},"expected":"UNKNOWN"},
+    {"name":"wrong-target","decision":"accepted","receipt":"active","fields":{"action":true,"authority":true,"issuer":true,"source":true,"target":false,"scope":true,"exclusions":true,"time":true,"supersession":true,"consumption":true},"expected":"UNKNOWN"},
+    {"name":"expanded-scope","decision":"accepted","receipt":"active","fields":{"action":true,"authority":true,"issuer":true,"source":true,"target":true,"scope":false,"exclusions":true,"time":true,"supersession":true,"consumption":true},"expected":"UNKNOWN"},
+    {"name":"wrong-exclusions","decision":"accepted","receipt":"active","fields":{"action":true,"authority":true,"issuer":true,"source":true,"target":true,"scope":true,"exclusions":false,"time":true,"supersession":true,"consumption":true},"expected":"UNKNOWN"},
+    {"name":"future","decision":"accepted","receipt":"active","future":true,"fields":{"action":true,"authority":true,"issuer":true,"source":true,"target":true,"scope":true,"exclusions":true,"time":true,"supersession":true,"consumption":true},"expected":"UNKNOWN"},
+    {"name":"external-action","decision":"accepted","receipt":"active","external":true,"fields":{"action":true,"authority":true,"issuer":true,"source":true,"target":true,"scope":true,"exclusions":true,"time":true,"supersession":true,"consumption":true},"expected":"UNKNOWN"}
+  ],
+  "p01": [
+    {"name":"same","local":"a","published":"a","hosted":"a","run":"run-a","result":"success","descendant":false,"expected":"same-head"},
+    {"name":"ahead","local":"b","published":"a","hosted":"a","descendant":true,"expected":"ahead"},
+    {"name":"divergent","local":"a","published":"b","hosted":"c","descendant":false,"expected":"divergent"},
+    {"name":"unknown","local":null,"published":"a","hosted":"a","run":null,"result":null,"descendant":null,"expected":"unknown"}
+  ],
+  "d01": [
+    {"name":"complete","tree":"t1","checked_tree":"t1","exit":0,"command":"check-links","version":"v1","scope":"docs","time":"2026-09-09T00:00:00+08:00","result":"pass","output":"artifact","expected":true},
+    {"name":"changed-content","tree":"t2","checked_tree":"t1","exit":0,"version":"v1","scope":"docs","time":"2026-09-09T00:00:00+08:00","output":"artifact","expected":false},
+    {"name":"checker-failure","tree":"t1","checked_tree":"t1","exit":1,"command":"check-links","version":"v1","scope":"docs","time":"2026-09-09T00:00:00+08:00","result":"fail","output":"artifact","expected":false},
+    {"name":"broken-link","tree":"t1","checked_tree":"t1","exit":0,"command":"check-links","version":"v1","scope":"docs","time":"2026-09-09T00:00:00+08:00","result":"fail","output":"broken-link","expected":false}
+  ],
+  "b01": [
+    {"name":"complete-briefing","action":"approve docs change","scope":"E-01","effect":"none","source":"DECISION-1","exclusions":"merge","expected":true},
+    {"name":"missing-effect","action":"approve docs change","scope":"E-01","effect":"","source":"DECISION-1","exclusions":"merge","expected":false}
+  ]
+}
