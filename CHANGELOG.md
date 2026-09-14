@@ -3,6 +3,16 @@
 本文件记录 Kit 的已发布版本和明确标为 Unreleased 的候选变更。项目内的事实与决定仍以项目自己的
 Source of Truth 为准。
 
+## Unreleased — Optional release evidence contract
+
+- 采用可选 `kos.release-evidence` v1.0：固定 candidate identity/context、claim coverage、
+  freshness、delivery 与 final-validation 绑定，并提供独立 schema、标准库 evaluator、
+  fixtures 和 adopter profile template。
+- 该能力只在 adopter 自己的 Upgrade Review 选择 `Adopted` 后，对采用后的新工作生效；
+  不自动迁移既有 Active Assignment，不改变 KOS 2.0 core、既有 record validator 或
+  Product/Quality/Release authority。
+- Kit-side adoption decision：`docs/product-decisions/KOS-RELEASE-EVIDENCE-PORTABILITY-002-adoption.md`。
+
 ## 0.7.0 — Optional execution hygiene
 
 - 新增可选 Agent 执行包与采用行为评估：指令/事实分离、阶段依赖、明确发布动作、渐进读取、验证复用。
