@@ -1,0 +1,524 @@
+{
+  "as_of": "2026-09-14T12:00:00+08:00",
+  "base": {
+    "contract": "kos.release-evidence",
+    "contract_version": {"major": 1, "minor": 0},
+    "record_id": "REL-EVIDENCE-001",
+    "candidate": {
+      "candidate_id": "CAND-2",
+      "artifact_identity": {
+        "artifact_digest": "sha256:current",
+        "source_ref": "commit-current"
+      },
+      "context_identity": {
+        "platform": "ios",
+        "validation_profile": "daily-beta"
+      },
+      "artifact_or_input_ref": "artifact://current",
+      "environment_ref": "env://ios-sim",
+      "comparison_basis": "candidate identity and context exact match",
+      "profile_ref": "profile://daily-beta-v1",
+      "final_tree_digest": "sha256:tree-current",
+      "candidate_head": "commit-current"
+    },
+    "policy": {
+      "required_claim_bindings": [
+        {"claim_ref": "CLAIM-CORE", "coverage_ref": "coverage://core"},
+        {"claim_ref": "CLAIM-DIAGNOSTICS", "coverage_ref": "coverage://diagnostics"}
+      ],
+      "max_age_days": 30,
+      "require_baseline_for_first_target": true,
+      "require_previous_target_for_subsequent": true,
+      "previous_receipt_identity_keys": ["artifact_digest"]
+    },
+    "observations": [
+      {
+        "observation_id": "OBS-CORE-2",
+        "claim_ref": "CLAIM-CORE",
+        "observation_outcome": "pass",
+        "observed_at": "2026-09-14T10:00:00+08:00",
+        "evidence_ref": "evidence://core-2",
+        "environment_ref": "env://ios-sim",
+        "artifact_or_input_ref": "artifact://current",
+        "coverage_ref": "coverage://core",
+        "comparison_basis": "candidate identity and context exact match",
+        "freshness": {"observed_at": "2026-09-14T10:00:00+08:00"},
+        "candidate_id": "CAND-2",
+        "artifact_identity": {
+          "artifact_digest": "sha256:current",
+          "source_ref": "commit-current"
+        },
+        "context_identity": {
+          "platform": "ios",
+          "validation_profile": "daily-beta"
+        }
+      },
+      {
+        "observation_id": "OBS-DIAG-2",
+        "claim_ref": "CLAIM-DIAGNOSTICS",
+        "observation_outcome": "pass",
+        "observed_at": "2026-09-14T10:00:00+08:00",
+        "evidence_ref": "evidence://diagnostics-2",
+        "environment_ref": "env://ios-sim",
+        "artifact_or_input_ref": "artifact://current",
+        "coverage_ref": "coverage://diagnostics",
+        "comparison_basis": "candidate identity and context exact match",
+        "freshness": {"observed_at": "2026-09-14T10:00:00+08:00"},
+        "candidate_id": "CAND-2",
+        "artifact_identity": {
+          "artifact_digest": "sha256:current",
+          "source_ref": "commit-current"
+        },
+        "context_identity": {
+          "platform": "ios",
+          "validation_profile": "daily-beta"
+        }
+      }
+    ],
+    "provenance": {
+      "producer_ref": "producer://adopter",
+      "created_at": "2026-09-14T10:05:00+08:00",
+      "source_ref": "source://evidence-record",
+      "content_digest": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+    },
+    "delivery": {
+      "observed_at": "2026-09-14T10:15:00+08:00",
+      "candidate_id": "CAND-2",
+      "artifact_identity": {
+        "artifact_digest": "sha256:current",
+        "source_ref": "commit-current"
+      },
+      "context_identity": {
+        "platform": "ios",
+        "validation_profile": "daily-beta"
+      },
+      "profile_ref": "profile://daily-beta-v1",
+      "local_head": "commit-current",
+      "published_head": "commit-current",
+      "hosted_ci_run_ref": "ci://run-2",
+      "hosted_ci_head": "commit-current",
+      "hosted_ci_result": "pass",
+      "pr_state": "not-applicable",
+      "comparison_basis": "candidate identity and context exact match",
+      "relation": "same-head"
+    },
+    "final_validation": {
+      "observed_at": "2026-09-14T10:20:00+08:00",
+      "candidate_id": "CAND-2",
+      "artifact_identity": {
+        "artifact_digest": "sha256:current",
+        "source_ref": "commit-current"
+      },
+      "context_identity": {
+        "platform": "ios",
+        "validation_profile": "daily-beta"
+      },
+      "profile_ref": "profile://daily-beta-v1",
+      "final_tree_digest": "sha256:tree-current",
+      "checker_ref": "checker://markdown-links",
+      "checker_version": "1.2.0",
+      "scope": "KOS release-evidence candidate tree",
+      "comparison_baseline": "candidate identity and context exact match",
+      "exit_code": 0,
+      "result": "pass",
+      "output_ref": "evidence://final-validation-2"
+    }
+  },
+  "cases": [
+    {"name": "current-proof", "expected": "current-proof"},
+    {
+      "name": "comparator-different-artifact",
+      "expected": "comparator",
+      "all_observation_artifact_identity": {
+        "artifact_digest": "sha256:other",
+        "source_ref": "commit-other"
+      }
+    },
+    {
+      "name": "comparator-different-context",
+      "expected": "comparator",
+      "all_observation_context_identity": {
+        "platform": "ios",
+        "validation_profile": "other-profile"
+      }
+    },
+    {
+      "name": "candidate-id-mismatch",
+      "expected": "comparator",
+      "all_observation_candidate_id": "CAND-1"
+    },
+    {
+      "name": "coverage-mismatch",
+      "expected": "comparator",
+      "all_observation_coverage_ref": "coverage://unrelated"
+    },
+    {
+      "name": "stale-observations",
+      "expected": "none",
+      "all_observation_time": "2026-08-01T10:00:00+08:00"
+    },
+    {
+      "name": "future-pass-blocks",
+      "expected": "none",
+      "extra_observation": {
+        "observation_id": "OBS-CORE-FUTURE-PASS",
+        "claim_ref": "CLAIM-CORE",
+        "observation_outcome": "pass",
+        "observed_at": "2026-09-14T13:00:00+08:00",
+        "evidence_ref": "evidence://future-pass",
+        "environment_ref": "env://ios-sim",
+        "artifact_or_input_ref": "artifact://current",
+        "coverage_ref": "coverage://core",
+        "comparison_basis": "candidate identity and context exact match",
+        "freshness": {"observed_at": "2026-09-14T13:00:00+08:00"},
+        "candidate_id": "CAND-2",
+        "artifact_identity": {
+          "artifact_digest": "sha256:current",
+          "source_ref": "commit-current"
+        },
+        "context_identity": {
+          "platform": "ios",
+          "validation_profile": "daily-beta"
+        }
+      }
+    },
+    {
+      "name": "future-fail-blocks",
+      "expected": "none",
+      "extra_observation": {
+        "observation_id": "OBS-CORE-FUTURE-FAIL",
+        "claim_ref": "CLAIM-CORE",
+        "observation_outcome": "fail",
+        "observed_at": "2026-09-14T13:00:00+08:00",
+        "evidence_ref": "evidence://future-fail",
+        "environment_ref": "env://ios-sim",
+        "artifact_or_input_ref": "artifact://current",
+        "coverage_ref": "coverage://core",
+        "comparison_basis": "candidate identity and context exact match",
+        "freshness": {"observed_at": "2026-09-14T13:00:00+08:00"},
+        "candidate_id": "CAND-2",
+        "artifact_identity": {
+          "artifact_digest": "sha256:current",
+          "source_ref": "commit-current"
+        },
+        "context_identity": {
+          "platform": "ios",
+          "validation_profile": "daily-beta"
+        }
+      }
+    },
+    {
+      "name": "future-inconclusive-blocks",
+      "expected": "none",
+      "extra_observation": {
+        "observation_id": "OBS-CORE-FUTURE-INCONCLUSIVE",
+        "claim_ref": "CLAIM-CORE",
+        "observation_outcome": "inconclusive",
+        "observed_at": "2026-09-14T13:00:00+08:00",
+        "evidence_ref": "evidence://future-inconclusive",
+        "environment_ref": "env://ios-sim",
+        "artifact_or_input_ref": "artifact://current",
+        "coverage_ref": "coverage://core",
+        "comparison_basis": "candidate identity and context exact match",
+        "freshness": {"observed_at": "2026-09-14T13:00:00+08:00"},
+        "candidate_id": "CAND-2",
+        "artifact_identity": {
+          "artifact_digest": "sha256:current",
+          "source_ref": "commit-current"
+        },
+        "context_identity": {
+          "platform": "ios",
+          "validation_profile": "daily-beta"
+        }
+      }
+    },
+    {
+      "name": "future-not-run-blocks",
+      "expected": "none",
+      "extra_observation": {
+        "observation_id": "OBS-CORE-FUTURE-NOT-RUN",
+        "claim_ref": "CLAIM-CORE",
+        "observation_outcome": "not-run",
+        "observed_at": "2026-09-14T13:00:00+08:00",
+        "evidence_ref": "UNKNOWN",
+        "environment_ref": "env://ios-sim",
+        "artifact_or_input_ref": "artifact://current",
+        "coverage_ref": "coverage://core",
+        "comparison_basis": "candidate identity and context exact match",
+        "freshness": {"observed_at": "2026-09-14T13:00:00+08:00"},
+        "candidate_id": "CAND-2",
+        "artifact_identity": {
+          "artifact_digest": "sha256:current",
+          "source_ref": "commit-current"
+        },
+        "context_identity": {
+          "platform": "ios",
+          "validation_profile": "daily-beta"
+        }
+      }
+    },
+    {
+      "name": "current-conflict",
+      "expected": "none",
+      "extra_observation": {
+        "observation_id": "OBS-CORE-2-FAIL",
+        "claim_ref": "CLAIM-CORE",
+        "observation_outcome": "fail",
+        "observed_at": "2026-09-14T10:30:00+08:00",
+        "evidence_ref": "evidence://core-2-fail",
+        "environment_ref": "env://ios-sim",
+        "artifact_or_input_ref": "artifact://current",
+        "coverage_ref": "coverage://core",
+        "comparison_basis": "candidate identity and context exact match",
+        "freshness": {"observed_at": "2026-09-14T10:30:00+08:00"},
+        "candidate_id": "CAND-2",
+        "artifact_identity": {
+          "artifact_digest": "sha256:current",
+          "source_ref": "commit-current"
+        },
+        "context_identity": {
+          "platform": "ios",
+          "validation_profile": "daily-beta"
+        }
+      }
+    },
+    {
+      "name": "pending-target-not-bound",
+      "expected": "pending",
+      "promotion": {
+        "source_stage": "daily_beta",
+        "target_stage": "external",
+        "target_sequence": "first",
+        "target_binding": null,
+        "baseline": null,
+        "previous_target_receipt": null
+      }
+    },
+    {
+      "name": "first-target-missing-baseline",
+      "expected": "none",
+      "promotion": {
+        "source_stage": "daily_beta",
+        "target_stage": "external",
+        "target_sequence": "first",
+        "target_binding": {
+          "candidate_id": "CAND-2",
+          "artifact_identity": {"artifact_digest": "sha256:current", "source_ref": "commit-current"},
+          "context_identity": {"platform": "ios", "validation_profile": "daily-beta"},
+          "profile_ref": "profile://daily-beta-v1",
+          "contract_version": {"major": 1, "minor": 0}
+        },
+        "baseline": null,
+        "previous_target_receipt": null
+      }
+    },
+    {
+      "name": "first-target-with-bound-baseline",
+      "expected": "current-proof",
+      "promotion": {
+        "source_stage": "daily_beta",
+        "target_stage": "external",
+        "target_sequence": "first",
+        "target_binding": {
+          "candidate_id": "CAND-2",
+          "artifact_identity": {"artifact_digest": "sha256:current", "source_ref": "commit-current"},
+          "context_identity": {"platform": "ios", "validation_profile": "daily-beta"},
+          "profile_ref": "profile://daily-beta-v1",
+          "contract_version": {"major": 1, "minor": 0}
+        },
+        "baseline": {
+          "verification_ref": "evidence://baseline-1",
+          "reason": "first external candidate baseline verified",
+          "candidate_id": "CAND-2",
+          "artifact_identity": {"artifact_digest": "sha256:current", "source_ref": "commit-current"},
+          "context_identity": {"platform": "ios", "validation_profile": "daily-beta"},
+          "source_stage": "daily_beta",
+          "target_stage": "external",
+          "profile_ref": "profile://daily-beta-v1",
+          "contract_version": {"major": 1, "minor": 0}
+        },
+        "previous_target_receipt": null
+      }
+    },
+    {
+      "name": "first-target-wrong-baseline-context",
+      "expected": "none",
+      "promotion": {
+        "source_stage": "daily_beta",
+        "target_stage": "external",
+        "target_sequence": "first",
+        "target_binding": {
+          "candidate_id": "CAND-2",
+          "artifact_identity": {"artifact_digest": "sha256:current", "source_ref": "commit-current"},
+          "context_identity": {"platform": "ios", "validation_profile": "daily-beta"},
+          "profile_ref": "profile://daily-beta-v1",
+          "contract_version": {"major": 1, "minor": 0}
+        },
+        "baseline": {
+          "verification_ref": "evidence://baseline-1",
+          "reason": "free-text baseline that names another context",
+          "candidate_id": "CAND-2",
+          "artifact_identity": {"artifact_digest": "sha256:current", "source_ref": "commit-current"},
+          "context_identity": {"platform": "ios", "validation_profile": "other-profile"},
+          "source_stage": "daily_beta",
+          "target_stage": "external",
+          "profile_ref": "profile://daily-beta-v1",
+          "contract_version": {"major": 1, "minor": 0}
+        },
+        "previous_target_receipt": null
+      }
+    },
+    {
+      "name": "subsequent-target-missing-history",
+      "expected": "none",
+      "promotion": {
+        "source_stage": "daily_beta",
+        "target_stage": "external",
+        "target_sequence": "subsequent",
+        "target_binding": {
+          "candidate_id": "CAND-2",
+          "artifact_identity": {"artifact_digest": "sha256:current", "source_ref": "commit-current"},
+          "context_identity": {"platform": "ios", "validation_profile": "daily-beta"},
+          "profile_ref": "profile://daily-beta-v1",
+          "contract_version": {"major": 1, "minor": 0}
+        },
+        "baseline": null,
+        "previous_target_receipt": null
+      }
+    },
+    {
+      "name": "subsequent-target-with-history",
+      "expected": "current-proof",
+      "promotion": {
+        "source_stage": "daily_beta",
+        "target_stage": "external",
+        "target_sequence": "subsequent",
+        "target_binding": {
+          "candidate_id": "CAND-2",
+          "artifact_identity": {"artifact_digest": "sha256:current", "source_ref": "commit-current"},
+          "context_identity": {"platform": "ios", "validation_profile": "daily-beta"},
+          "profile_ref": "profile://daily-beta-v1",
+          "contract_version": {"major": 1, "minor": 0}
+        },
+        "baseline": null,
+        "previous_target_receipt": {
+          "receipt_ref": "receipt://external-1",
+          "candidate_id": "CAND-1",
+          "artifact_identity": {"artifact_digest": "sha256:previous"},
+          "context_identity": {"platform": "ios", "validation_profile": "daily-beta"},
+          "source_stage": "daily_beta",
+          "target_stage": "external",
+          "profile_ref": "profile://daily-beta-v1",
+          "contract_version": {"major": 1, "minor": 0}
+        }
+      }
+    },
+    {
+      "name": "subsequent-target-history-unknown",
+      "expected": "none",
+      "promotion": {
+        "source_stage": "daily_beta",
+        "target_stage": "external",
+        "target_sequence": "subsequent",
+        "target_binding": {
+          "candidate_id": "CAND-2",
+          "artifact_identity": {"artifact_digest": "sha256:current", "source_ref": "commit-current"},
+          "context_identity": {"platform": "ios", "validation_profile": "daily-beta"},
+          "profile_ref": "profile://daily-beta-v1",
+          "contract_version": {"major": 1, "minor": 0}
+        },
+        "baseline": null,
+        "previous_target_receipt": {
+          "receipt_ref": "UNKNOWN",
+          "candidate_id": "UNKNOWN",
+          "artifact_identity": {"artifact_digest": "UNKNOWN"},
+          "context_identity": {"platform": "ios", "validation_profile": "daily-beta"},
+          "source_stage": "daily_beta",
+          "target_stage": "external",
+          "profile_ref": "profile://daily-beta-v1",
+          "contract_version": {"major": 1, "minor": 0}
+        }
+      }
+    },
+    {
+      "name": "subsequent-target-same-candidate-history",
+      "expected": "none",
+      "promotion": {
+        "source_stage": "daily_beta",
+        "target_stage": "external",
+        "target_sequence": "subsequent",
+        "target_binding": {
+          "candidate_id": "CAND-2",
+          "artifact_identity": {"artifact_digest": "sha256:current", "source_ref": "commit-current"},
+          "context_identity": {"platform": "ios", "validation_profile": "daily-beta"},
+          "profile_ref": "profile://daily-beta-v1",
+          "contract_version": {"major": 1, "minor": 0}
+        },
+        "baseline": null,
+        "previous_target_receipt": {
+          "receipt_ref": "receipt://external-2",
+          "candidate_id": "CAND-2",
+          "artifact_identity": {"artifact_digest": "sha256:previous"},
+          "context_identity": {"platform": "ios", "validation_profile": "daily-beta"},
+          "source_stage": "daily_beta",
+          "target_stage": "external",
+          "profile_ref": "profile://daily-beta-v1",
+          "contract_version": {"major": 1, "minor": 0}
+        }
+      }
+    },
+    {
+      "name": "target-artifact-mismatch",
+      "expected": "none",
+      "promotion": {
+        "source_stage": "daily_beta",
+        "target_stage": "external",
+        "target_sequence": "first",
+        "target_binding": {
+          "candidate_id": "CAND-2",
+          "artifact_identity": {"artifact_digest": "sha256:other", "source_ref": "commit-other"},
+          "context_identity": {"platform": "ios", "validation_profile": "daily-beta"},
+          "profile_ref": "profile://daily-beta-v1",
+          "contract_version": {"major": 1, "minor": 0}
+        },
+        "baseline": null,
+        "previous_target_receipt": null
+      }
+    },
+    {"name": "delivery-ahead-does-not-cover-current", "expected": "none", "delivery_relation": "ahead"},
+    {
+      "name": "delivery-heads-not-bound-to-candidate",
+      "expected": "none",
+      "delivery_heads": {
+        "local_head": "commit-other",
+        "published_head": "commit-other",
+        "hosted_ci_head": "commit-other"
+      }
+    },
+    {"name": "final-tree-mismatch-does-not-cover-current", "expected": "none", "final_tree_digest": "sha256:tree-other"},
+    {
+      "name": "candidate-context-unknown",
+      "expected": "none",
+      "candidate_context_identity": {"platform": "ios", "validation_profile": "UNKNOWN"}
+    },
+    {"name": "candidate-id-unknown", "expected": "none", "candidate_id": "UNKNOWN"},
+    {
+      "name": "target-binding-unknown",
+      "expected": "none",
+      "promotion": {
+        "source_stage": "daily_beta",
+        "target_stage": "external",
+        "target_sequence": "first",
+        "target_binding": {
+          "candidate_id": " UNKNOWN ",
+          "artifact_identity": {"artifact_digest": "sha256:current", "source_ref": "commit-current"},
+          "context_identity": {"platform": "ios", "validation_profile": "daily-beta"},
+          "profile_ref": "profile://daily-beta-v1",
+          "contract_version": {"major": 1, "minor": 0}
+        },
+        "baseline": null,
+        "previous_target_receipt": null
+      }
+    }
+  ]
+}

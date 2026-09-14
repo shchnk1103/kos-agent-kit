@@ -20,6 +20,19 @@
 且更严格的既有合同`或`不适用及理由`。模板只提供运行合同骨架；项目仍需填写实际载荷身份、命令
 副作用、隐私、清理和人工授权规则。
 
+若项目需要在日常测试、Beta 和 external 候选之间复用发布证据，可在自己的 Upgrade Review
+中选择性采用 [`ops/release-evidence.md`](../ops/release-evidence.md)，并复制
+`templates/docs/RELEASE_EVIDENCE_PROFILE.md`。项目必须固定 contract 版本、candidate
+identity/context/ref、claim coverage、freshness、P-01 delivery、D-01 final validation、
+promotion history、Evidence Owner Source 和重验证触发器；Profile 还必须记录 Kit
+release/commit、schema/evaluator digest，以及 `Adopted`、`Deferred` 或 `Not applicable`
+决定。`current-proof` 只是 KOS evaluator 的 derived classification，不是
+Product/Quality/Release 结论。未来 observation、`UNKNOWN`、未绑定的 target、不同
+artifact/context/profile、head 不一致、checker 失败或最终 tree 不匹配都必须保持
+fail-closed。可以将 `schemas/release-evidence-v1.schema.json` 与
+`scripts/validate_release_evidence.py` 固定版本地 vendoring 或复制到项目中；发布路径不
+应依赖运行时联网读取上游 KOS 仓库。
+
 若项目会用多 agent，或在 Codex / Grok Build / 其他 AI 之间切换实现与复审，可在自己的 Upgrade
 Review 中采用可选 AI 编排合同 `ops/agent-orchestration.md`，并在用到多 agent / 多 provider 的
 Assignment 里加入 `templates/docs/ORCHESTRATION_PLAN.md` 的可选 Orchestration Plan。该合同不改变

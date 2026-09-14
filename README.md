@@ -23,6 +23,12 @@ KOS Agent Kit 是一套可移植的、仓库内运行的 AI 协作治理骨架�
 [人工参与证据运行 Gate](ops/human-operated-evidence-gate.md)。它要求在消耗人工轮次前冻结
 实际运行载荷、标注命令副作用并完成机器预检，避免把决定性失效条件留到人工操作之后。
 
+对于需要在日常测试、Beta 和 external 候选之间复用证据的项目，KOS 还提供可选的
+[发布证据积累与候选复用合同](ops/release-evidence.md)。它固定候选 identity/context、
+claim coverage、P-01 delivery、D-01 final validation、freshness、promotion history
+和 fail-closed derived classification；它不读取项目日志、不创建发布授权，也不要求
+运行时联网访问 KOS 仓库。
+
 可选 [Agent 执行与指令卫生](ops/agent-execution.md) 帮助项目保留当前授权、按阶段处理依赖、
 选择适用验证并审查整个模型可见文档面。采用时使用 [行为评估](docs/agent-execution-evaluation.md)。
 
