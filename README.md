@@ -23,6 +23,9 @@ KOS Agent Kit 是一套可移植的、仓库内运行的 AI 协作治理骨架�
 [人工参与证据运行 Gate](ops/human-operated-evidence-gate.md)。它要求在消耗人工轮次前冻结
 实际运行载荷、标注命令副作用并完成机器预检，避免把决定性失效条件留到人工操作之后。
 
+需要了解可选发布证据合同的项目，请从[合同正文](ops/release-evidence.md)进入；该文件是相关
+字段、状态与判定规则的唯一来源。是否采用由项目在自己的 Upgrade Review 中决定。
+
 可选 [Agent 执行与指令卫生](ops/agent-execution.md) 帮助项目保留当前授权、按阶段处理依赖、
 选择适用验证并审查整个模型可见文档面。采用时使用 [行为评估](docs/agent-execution-evaluation.md)。
 
@@ -47,6 +50,8 @@ KOS Agent Kit 是一套可移植的、仓库内运行的 AI 协作治理骨架�
 - `ops/` 是内核运行卫生包；不可覆盖 `core/` 的权威规则。
 - `templates/` 只生成项目起点。项目内已经记录的决定与事实始终优先于本仓库模板。
 - Kit 发布使用 GitHub Release；项目必须在 Profile 中记录采用版本与升级决定。
+- 已发布版本以 GitHub Release 的 tag 及其目标 commit 为准；仓库根目录的 `VERSION` 是候选准备元数据，不是最新已发布版本索引，也不能证明 tag 或 Release 已创建。
+- 修改 `VERSION`、创建 Git tag、发布 GitHub Release 均须有各自明确的 Product 授权。
 
 ## 仓库结构
 
@@ -54,9 +59,12 @@ KOS Agent Kit 是一套可移植的、仓库内运行的 AI 协作治理骨架�
 core/       KOS 2.0 可移植治理内核（含角色与文档权威合同）
 ops/        KOS 2.1 运行卫生包与 KOS 2.2 可靠性包
 templates/  新项目的最小可用治理文件
-schemas/    Project Profile 字段契约
+schemas/    Project Profile 与独立可选 schema
 scripts/    只读结构校验
 docs/       采用与项目适配指南
 ```
+
+例如，[release-evidence-v1.schema.json](schemas/release-evidence-v1.schema.json) 是独立的可选 schema，
+不接入既有 KOS record schema 或 validator；使用边界以[发布证据合同](ops/release-evidence.md)为准。
 
 KOS 2.2 的合同见 [`ops/kos-2.2-operational-reliability.md`](ops/kos-2.2-operational-reliability.md)，渐进采用见 [`docs/kos-2.2-adoption.md`](docs/kos-2.2-adoption.md)。可选 AI 编排合同见 [`ops/agent-orchestration.md`](ops/agent-orchestration.md)，其采用项目可复制模板见 `templates/docs/ORCHESTRATION_PLAN.md`。

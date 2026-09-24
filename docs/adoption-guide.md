@@ -20,6 +20,11 @@
 且更严格的既有合同`或`不适用及理由`。模板只提供运行合同骨架；项目仍需填写实际载荷身份、命令
 副作用、隐私、清理和人工授权规则。
 
+若项目需要积累发布证据并评估其在候选间的复用，可在自己的 Upgrade Review 中考虑采用
+[发布证据合同](../ops/release-evidence.md)，并复制
+[adopter Profile 模板](../templates/docs/RELEASE_EVIDENCE_PROFILE.md)。本节只提供采用入口；
+字段、状态、schema/evaluator 使用、验证和重新核对规则均以合同正文为准。
+
 若项目会用多 agent，或在 Codex / Grok Build / 其他 AI 之间切换实现与复审，可在自己的 Upgrade
 Review 中采用可选 AI 编排合同 `ops/agent-orchestration.md`，并在用到多 agent / 多 provider 的
 Assignment 里加入 `templates/docs/ORCHESTRATION_PLAN.md` 的可选 Orchestration Plan。该合同不改变

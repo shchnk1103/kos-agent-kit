@@ -1,0 +1,328 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/shchnk1103/kos-agent-kit/schemas/release-evidence-v1.schema.json",
+  "title": "KOS Release Evidence Envelope v1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "contract",
+    "contract_version",
+    "record_id",
+    "candidate",
+    "policy",
+    "observations",
+    "provenance",
+    "delivery",
+    "final_validation"
+  ],
+  "properties": {
+    "contract": {"type": "string", "const": "kos.release-evidence"},
+    "contract_version": {"$ref": "#/$defs/contract_version"},
+    "record_id": {"type": "string", "maxLength": 1024, "pattern": "^[A-Z][A-Z0-9_.-]+$"},
+    "candidate": {"$ref": "#/$defs/candidate"},
+    "policy": {"$ref": "#/$defs/policy"},
+    "observations": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 1000,
+      "items": {"$ref": "#/$defs/observation"}
+    },
+    "provenance": {"$ref": "#/$defs/provenance"},
+    "delivery": {"$ref": "#/$defs/delivery"},
+    "final_validation": {"$ref": "#/$defs/final_validation"},
+    "promotion": {"$ref": "#/$defs/promotion"}
+  },
+  "$defs": {
+    "contract_version": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["major", "minor"],
+      "properties": {
+        "major": {"type": "integer", "const": 1},
+        "minor": {"type": "integer", "const": 0}
+      }
+    },
+    "identity_map": {
+      "type": "object",
+      "minProperties": 1,
+      "maxProperties": 64,
+      "propertyNames": {"maxLength": 64, "pattern": "^[A-Za-z][A-Za-z0-9_.-]*$"},
+      "additionalProperties": {"type": "string", "minLength": 1, "maxLength": 1024}
+    },
+    "candidate": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "candidate_id",
+        "artifact_identity",
+        "context_identity",
+        "artifact_or_input_ref",
+        "environment_ref",
+        "comparison_basis",
+        "profile_ref",
+        "final_tree_digest",
+        "candidate_head"
+      ],
+      "properties": {
+        "candidate_id": {"type": "string", "minLength": 1, "maxLength": 1024},
+        "artifact_identity": {"$ref": "#/$defs/identity_map"},
+        "context_identity": {"$ref": "#/$defs/identity_map"},
+        "artifact_or_input_ref": {"type": "string", "minLength": 1, "maxLength": 1024},
+        "environment_ref": {"type": "string", "minLength": 1, "maxLength": 1024},
+        "comparison_basis": {"type": "string", "minLength": 1, "maxLength": 1024},
+        "profile_ref": {"type": "string", "minLength": 1, "maxLength": 1024},
+        "final_tree_digest": {"type": "string", "minLength": 1, "maxLength": 1024},
+        "candidate_head": {"type": "string", "minLength": 1, "maxLength": 1024}
+      }
+    },
+    "claim_binding": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["claim_ref", "coverage_ref"],
+      "properties": {
+        "claim_ref": {"type": "string", "minLength": 1, "maxLength": 1024},
+        "coverage_ref": {"type": "string", "minLength": 1, "maxLength": 1024}
+      }
+    },
+    "policy": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "required_claim_bindings",
+        "max_age_days",
+        "require_baseline_for_first_target",
+        "require_previous_target_for_subsequent",
+        "previous_receipt_identity_keys"
+      ],
+      "properties": {
+        "required_claim_bindings": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 200,
+          "uniqueItems": true,
+          "items": {"$ref": "#/$defs/claim_binding"}
+        },
+        "max_age_days": {"type": "integer", "minimum": 0, "maximum": 3650},
+        "require_baseline_for_first_target": {"type": "boolean"},
+        "require_previous_target_for_subsequent": {"type": "boolean"},
+        "previous_receipt_identity_keys": {
+          "type": "array",
+          "maxItems": 64,
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 64,
+            "pattern": "^[A-Za-z][A-Za-z0-9_.-]*$"
+          }
+        }
+      }
+    },
+    "observation": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "observation_id",
+        "claim_ref",
+        "observation_outcome",
+        "observed_at",
+        "evidence_ref",
+        "environment_ref",
+        "artifact_or_input_ref",
+        "coverage_ref",
+        "comparison_basis",
+        "freshness",
+        "candidate_id",
+        "artifact_identity",
+        "context_identity"
+      ],
+      "properties": {
+        "observation_id": {"type": "string", "minLength": 1, "maxLength": 1024},
+        "claim_ref": {"type": "string", "minLength": 1, "maxLength": 1024},
+        "observation_outcome": {"type": "string", "enum": ["pass", "fail", "inconclusive", "not-run"]},
+        "observed_at": {"type": "string", "maxLength": 128, "format": "date-time"},
+        "evidence_ref": {"type": "string", "minLength": 1, "maxLength": 1024},
+        "environment_ref": {"type": "string", "minLength": 1, "maxLength": 1024},
+        "artifact_or_input_ref": {"type": "string", "minLength": 1, "maxLength": 1024},
+        "coverage_ref": {"type": "string", "minLength": 1, "maxLength": 1024},
+        "comparison_basis": {"type": "string", "minLength": 1, "maxLength": 1024},
+        "freshness": {"$ref": "#/$defs/freshness"},
+        "candidate_id": {"type": "string", "minLength": 1, "maxLength": 1024},
+        "artifact_identity": {"$ref": "#/$defs/identity_map"},
+        "context_identity": {"$ref": "#/$defs/identity_map"}
+      }
+    },
+    "freshness": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["observed_at"],
+      "properties": {
+        "observed_at": {"type": "string", "maxLength": 128, "format": "date-time"},
+        "valid_until": {"type": "string", "maxLength": 128, "format": "date-time"}
+      }
+    },
+    "provenance": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["producer_ref", "created_at", "source_ref"],
+      "properties": {
+        "producer_ref": {"type": "string", "minLength": 1, "maxLength": 1024},
+        "created_at": {"type": "string", "maxLength": 128, "format": "date-time"},
+        "source_ref": {"type": "string", "minLength": 1, "maxLength": 1024},
+        "content_digest": {"type": "string", "pattern": "^[0-9a-fA-F]{64}$"}
+      }
+    },
+    "delivery": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "observed_at",
+        "candidate_id",
+        "artifact_identity",
+        "context_identity",
+        "profile_ref",
+        "local_head",
+        "published_head",
+        "hosted_ci_run_ref",
+        "hosted_ci_head",
+        "hosted_ci_result",
+        "pr_state",
+        "comparison_basis",
+        "relation"
+      ],
+      "properties": {
+        "observed_at": {"type": "string", "maxLength": 128, "format": "date-time"},
+        "candidate_id": {"type": "string", "minLength": 1, "maxLength": 1024},
+        "artifact_identity": {"$ref": "#/$defs/identity_map"},
+        "context_identity": {"$ref": "#/$defs/identity_map"},
+        "profile_ref": {"type": "string", "minLength": 1, "maxLength": 1024},
+        "local_head": {"type": "string", "minLength": 1, "maxLength": 1024},
+        "published_head": {"type": "string", "minLength": 1, "maxLength": 1024},
+        "hosted_ci_run_ref": {"type": "string", "minLength": 1, "maxLength": 1024},
+        "hosted_ci_head": {"type": "string", "minLength": 1, "maxLength": 1024},
+        "hosted_ci_result": {"type": "string", "enum": ["pass", "fail", "inconclusive", "not-run"]},
+        "pr_state": {"type": "string", "minLength": 1, "maxLength": 1024},
+        "comparison_basis": {"type": "string", "minLength": 1, "maxLength": 1024},
+        "relation": {"type": "string", "enum": ["same-head", "ahead", "divergent", "unknown"]}
+      }
+    },
+    "final_validation": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "observed_at",
+        "candidate_id",
+        "artifact_identity",
+        "context_identity",
+        "profile_ref",
+        "final_tree_digest",
+        "checker_ref",
+        "checker_version",
+        "scope",
+        "comparison_baseline",
+        "exit_code",
+        "result",
+        "output_ref"
+      ],
+      "properties": {
+        "observed_at": {"type": "string", "maxLength": 128, "format": "date-time"},
+        "candidate_id": {"type": "string", "minLength": 1, "maxLength": 1024},
+        "artifact_identity": {"$ref": "#/$defs/identity_map"},
+        "context_identity": {"$ref": "#/$defs/identity_map"},
+        "profile_ref": {"type": "string", "minLength": 1, "maxLength": 1024},
+        "final_tree_digest": {"type": "string", "minLength": 1, "maxLength": 1024},
+        "checker_ref": {"type": "string", "minLength": 1, "maxLength": 1024},
+        "checker_version": {"type": "string", "minLength": 1, "maxLength": 1024},
+        "scope": {"type": "string", "minLength": 1, "maxLength": 1024},
+        "comparison_baseline": {"type": "string", "minLength": 1, "maxLength": 1024},
+        "exit_code": {"type": "integer", "minimum": 0, "maximum": 255},
+        "result": {"type": "string", "enum": ["pass", "fail", "inconclusive", "not-run"]},
+        "output_ref": {"type": "string", "minLength": 1, "maxLength": 1024}
+      }
+    },
+    "target_binding": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["candidate_id", "artifact_identity", "context_identity", "profile_ref", "contract_version"],
+      "properties": {
+        "candidate_id": {"type": "string", "minLength": 1, "maxLength": 1024},
+        "artifact_identity": {"$ref": "#/$defs/identity_map"},
+        "context_identity": {"$ref": "#/$defs/identity_map"},
+        "profile_ref": {"type": "string", "minLength": 1, "maxLength": 1024},
+        "contract_version": {"$ref": "#/$defs/contract_version"}
+      }
+    },
+    "baseline": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "verification_ref",
+        "reason",
+        "candidate_id",
+        "artifact_identity",
+        "context_identity",
+        "source_stage",
+        "target_stage",
+        "profile_ref",
+        "contract_version"
+      ],
+      "properties": {
+        "verification_ref": {"type": "string", "minLength": 1, "maxLength": 1024},
+        "reason": {"type": "string", "minLength": 1, "maxLength": 1024},
+        "candidate_id": {"type": "string", "minLength": 1, "maxLength": 1024},
+        "artifact_identity": {"$ref": "#/$defs/identity_map"},
+        "context_identity": {"$ref": "#/$defs/identity_map"},
+        "source_stage": {"type": "string", "minLength": 1, "maxLength": 1024},
+        "target_stage": {"type": "string", "minLength": 1, "maxLength": 1024},
+        "profile_ref": {"type": "string", "minLength": 1, "maxLength": 1024},
+        "contract_version": {"$ref": "#/$defs/contract_version"}
+      }
+    },
+    "previous_target_receipt": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "receipt_ref",
+        "candidate_id",
+        "artifact_identity",
+        "context_identity",
+        "source_stage",
+        "target_stage",
+        "profile_ref",
+        "contract_version"
+      ],
+      "properties": {
+        "receipt_ref": {"type": "string", "minLength": 1, "maxLength": 1024},
+        "candidate_id": {"type": "string", "minLength": 1, "maxLength": 1024},
+        "artifact_identity": {"$ref": "#/$defs/identity_map"},
+        "context_identity": {"$ref": "#/$defs/identity_map"},
+        "source_stage": {"type": "string", "minLength": 1, "maxLength": 1024},
+        "target_stage": {"type": "string", "minLength": 1, "maxLength": 1024},
+        "profile_ref": {"type": "string", "minLength": 1, "maxLength": 1024},
+        "contract_version": {"$ref": "#/$defs/contract_version"}
+      }
+    },
+    "promotion": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "source_stage",
+        "target_stage",
+        "target_sequence",
+        "target_binding",
+        "baseline",
+        "previous_target_receipt"
+      ],
+      "properties": {
+        "source_stage": {"type": "string", "minLength": 1, "maxLength": 1024},
+        "target_stage": {"type": "string", "minLength": 1, "maxLength": 1024},
+        "target_sequence": {"type": "string", "enum": ["first", "subsequent"]},
+        "target_binding": {"anyOf": [{"$ref": "#/$defs/target_binding"}, {"type": "null"}]},
+        "baseline": {"anyOf": [{"$ref": "#/$defs/baseline"}, {"type": "null"}]},
+        "previous_target_receipt": {
+          "anyOf": [{"$ref": "#/$defs/previous_target_receipt"}, {"type": "null"}]
+        }
+      }
+    }
+  }
+}
