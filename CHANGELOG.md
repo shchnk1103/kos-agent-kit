@@ -3,6 +3,12 @@
 本文件记录 Kit 的已发布版本和明确标为 Unreleased 的候选变更。项目内的事实与决定仍以项目自己的
 Source of Truth 为准。
 
+## Unreleased — Proposed local candidate
+
+- 为 KOS 2.1 M-02 增加每个触发事件的一次性身份和非递归收尾规则，避免状态同步 PR 合并后为同一事件再次启动同步。
+- 为可选 agent orchestration 增加编号 review round、正向验收/结论规则、精确工具与数据边界、预算检查点和显式扩围授权；预算耗尽或覆盖不全不能得出 Pass。
+- 兼容性：仅文档与可选运行合同；不改冻结 core、schema、validator、`required`、项目采用状态或历史 Assignment。该候选尚未发布。
+
 ## 0.7.0 — Optional execution hygiene
 
 - 新增可选 Agent 执行包与采用行为评估：指令/事实分离、阶段依赖、明确发布动作、渐进读取、验证复用。

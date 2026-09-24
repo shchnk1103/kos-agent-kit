@@ -8,7 +8,24 @@
 
 ## M-02 — 状态同步
 
-以下事件后同步：Product Gate、ADR 接受、Assignment 关闭、改变生命周期表述的合并。
+以下事件后同步一次：Product Gate、ADR 接受、Assignment 关闭、改变生命周期表述的合并。
+
+### 触发身份与非递归收尾
+
+为每个事件记录稳定的 M-02 trigger identity：Work Item、精确事件和权威记录；
+合并事件还要包含已合并的 tip PR 与 commit。将身份保留在 Assignment 或收尾记录中，
+避免把收尾误识别成新事件。
+
+合并前同步已知事实，并将依赖合并的事实如实标为待完成。合并后通过一份可追踪的 closeout
+更新这些事实；它可以是文档 PR。该 closeout 合并后，即使记录了同一触发事件的最终状态或合并
+指针，也不会再次为同一 trigger 启动 M-02。
+
+若单独的 Assignment/PR 只负责完成这次 M-02 同步，它的行政性完成与合并也属于同一 closeout
+transaction，不为原 Work Item 递归产生新 trigger；不要为该收尾再创建一个只同步它自身的
+M-02 PR。若同一变更还关闭了另一个独立 Work Item，该独立关闭仍是新 trigger。
+
+后续独立发生的 Product Gate、ADR 接受、Assignment 关闭或生命周期变更合并，各自形成新
+trigger。如果 closeout 同时作出独立的生命周期决定，须单独记录该事件和 trigger。
 
 1. Assignment Current Status；
 2. 父 Assignment；

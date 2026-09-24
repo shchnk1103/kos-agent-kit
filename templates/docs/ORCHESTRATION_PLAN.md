@@ -20,7 +20,16 @@ Assignment、授权、Gate 结论或 schema 强制。采用时把该可选包纳
 | Routing policy | <已批准映射与 owner；`UNKNOWN` 阻止 lane 启动> |
 | Runtime selection | <精确观测到的 provider/model/effort/runtime provenance> |
 | Governance baseline | <采用的 Kit release/policy 基线与迁移模式，见下方 YAML> |
+| Review round | <该稳定 lane 的正整数轮次；绑定精确基线与 packet digest> |
 | Frozen baseline | <commit、artifact、evidence 或输入集> |
+| Review question / claims | <本 lane 判断的精确 claims；不是 reviewer 自选议题> |
+| Review target set | <允许读取的文件/artifact 与必要 context-only 输入> |
+| Exclusions / read-write boundary | <精确排除项、可写入位置和只读区域> |
+| Allowed tools / operations | <允许的文件、搜索、命令或应用操作；明确禁止操作> |
+| Access / data limits | <允许的仓库/主机/账户/数据类别及禁止接触的 secret/user data> |
+| Acceptance / output | <每项正向通过条件、完整覆盖要求、partial/conditional 处理、findings 格式与位置> |
+| Review budget / checkpoint record | <时限/turn/tool-call 上限、检查点频率、消耗/覆盖记录位置与耗尽动作> |
+| Scope/budget-change authority / stop | <谁可批准精确扩围；超出时如何报告并停止> |
 | Writer lease | <精确可变边界、基线、writer、释放点与 receiver 确认> |
 | Parallelizable | <Yes/no 加依赖理由> |
 | Continuity policy | <默认继续，或经复审的例外> |
