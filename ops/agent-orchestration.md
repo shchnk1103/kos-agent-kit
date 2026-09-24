@@ -117,6 +117,44 @@ Lane 生命周期转换记录为 `created` / `split` / `retired` / `reconciled`�
   重复启动读、重复 handoff 体积、工具调用、耗时、重开 findings）。
 - **预算耗尽不能关 Gate、降低必需证据或授予风险接受。**
 
+## Reviewer 范围、预算与停止边界
+
+派发每个独立 review lane 前，Coordinator 必须冻结一份 review packet，至少列明：
+
+- Work Item、lane ID、正整数 review round、精确基线、packet digest 和待判断的
+  claim/question。每个 lane 从 round 1 开始；同一 lane 的每个新冻结基线递增一轮。
+  不得从线程数量、历史文档或 reviewer 轮次倒推编号；若旧记录无编号，保留 `UNKNOWN`，
+  并在新 packet 明确声明当前 round 与该历史记录的关系；
+- 允许读取的文件/artifact（包括必要的只读上下文）及明确排除项；
+- 读写边界、允许工具/操作、访问权限和数据限制；
+- 所需输出、每项正向验收条件、完整覆盖条件和 finding 记录位置；
+- 本 Assignment 为该 lane 选择的预算、检查点频率、消耗记录位置及耗尽处理；以及
+- 停止条件和有权批准精确扩围的角色。
+
+Reviewer 必须留在冻结目标集内。若发现需要读取未列出的文件、判断额外 claim、访问另一个环境或开展相邻调查，只能提交一个简短定位和相关理由，将该 claim 标为未审并停止依赖该范围的调查；不得在等待期间继续扩展。只有指定 Assignment Authority 批准精确新增项和修订预算后才能扩围；Coordinator 或 reviewer 不能靠发送更宽或更窄的提示自行批准范围变更。
+
+Packet 必须定义一项明确的检查点方案，例如在开始时记录时间与调用计数，此后每 5 分钟或
+5 次工具调用（先到为准）记录一次预算消耗、已覆盖验收项、未覆盖项和下一步。Reviewer 在
+第一个预算上限到达时停止，并在输出中记录开始/结束时间、实际调用数、停止原因与剩余覆盖项。
+预算不得自动续期；追加预算由 packet 指定的 Assignment Authority 批准并记录。
+
+Reviewer 结论遵循以下边界：
+
+- `Pass`：完整检查 packet 的所有目标输入与 claims；每项验收条件均有证据支持并满足；没有尚未
+  处置且会推翻验收结论的 finding。
+- `Pass with conditions`（如项目的 KOS record 使用 `pass_with_conditions`）：覆盖仍须完整；
+  每个残余均须有稳定 ID、owner 和 M-03 允许的 disposition。该 review 结论本身不关闭 Gate，
+  也不替代有权者的独立风险接受。
+- `Fail`：覆盖完整，但至少一项正向验收条件未满足。
+- `Partial / incomplete`：任何必需输入或 claim 未覆盖、预算耗尽、权限/工具缺失，或范围外依赖
+  阻止结论。它不是 Pass 或 Pass with conditions，也不能关闭 Gate。若当前 KOS record 没有
+  partial 状态，保持正式 Review/Gate 未关闭，并在 Assignment/Handoff 中说明覆盖缺口；不要新增
+  schema 状态。
+
+Follow-up 延续同一逻辑 lane 和开放 finding；若冻结基线改变，创建新的、明确编号的 review round。
+
+Coordinator 必须在启动前检查并冻结 packet。若 packet 有缺陷，应先暂停派发并修正；不得依赖 review 已开始后再反复发送范围收窄指令来控制 reviewer。
+
 ## Assignment 内可选 Orchestration Plan
 
 多 agent 或多 provider 工作应在其 Assignment 里加入一份精简 plan：
