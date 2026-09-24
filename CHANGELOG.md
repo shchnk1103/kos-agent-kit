@@ -3,11 +3,13 @@
 本文件记录 Kit 的已发布版本和明确标为 Unreleased 的候选变更。项目内的事实与决定仍以项目自己的
 Source of Truth 为准。
 
-## Unreleased — Proposed local candidate
+## 0.9.0 — Optional release evidence and review-scope hygiene
 
 - 为 KOS 2.1 M-02 增加每个触发事件的一次性身份和非递归收尾规则，避免状态同步 PR 合并后为同一事件再次启动同步。
 - 为可选 agent orchestration 增加编号 review round、正向验收/结论规则、精确工具与数据边界、预算检查点和显式扩围授权；预算耗尽或覆盖不全不能得出 Pass。
-- 兼容性：仅文档与可选运行合同；不改冻结 core、schema、validator、`required`、项目采用状态或历史 Assignment。该候选尚未发布。
+- 采用可选 `kos.release-evidence` v1.0：固定 candidate identity/context、claim coverage、freshness、delivery 与 final-validation 绑定，并提供独立 schema、标准库 evaluator、fixtures 和 adopter profile template。
+- `kos.release-evidence` 仅在 adopter 自己的 Upgrade Review 选择 `Adopted` 后，对采用后的新工作生效；不自动迁移既有 Active Assignment，也不改变既有 record validator 或 Product/Quality/Release authority。Kit-side adoption decision 见 [`KOS-RELEASE-EVIDENCE-PORTABILITY-002 adoption`](docs/product-decisions/KOS-RELEASE-EVIDENCE-PORTABILITY-002-adoption.md)。
+- Upgrade impact：兼容的 minor 版本。可选合同仅在 adopter 自己的 Upgrade Review 明确采用后生效；不自动迁移既有 adopter 或 Active Assignment，不改冻结 KOS 2.0 core、既有 record schema、现有 validator 或 `required`。
 
 ## 0.7.0 — Optional execution hygiene
 
