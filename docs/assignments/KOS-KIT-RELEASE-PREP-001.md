@@ -7,10 +7,10 @@ Policy version: 1.0.0
 | Field | Value |
 |---|---|
 | Lifecycle | Completed |
-| Current Phase | 三项 P2 修复已由独立 Architecture 复审关闭；独立 Quality 复审通过；本地完整与专项测试通过 |
+| Current Phase | 三项 P2 修复已由独立 Architecture 复审关闭；最终候选完成独立 Architecture / Quality 复审和本地完整与专项测试，并由 successor 发布为 `v0.9.0`；详见 [发行收尾证据](../evidence/KOS-KIT-RELEASE-001-v0.9.0-release-closeout.md) |
 | Material non-claims | 本准备 Assignment 不迁移 adopter；版本和发布执行权限由后续 [KOS-KIT-RELEASE-001](KOS-KIT-RELEASE-001.md) 记录，不从本 Assignment 推断 |
-| Next handoff / decision | 由 [KOS-KIT-RELEASE-001](KOS-KIT-RELEASE-001.md) 执行已授权的 `v0.9.0` 版本、PR 与发布流程；adopter 仍须自行决定是否采用 |
-| Residuals | 本 Assignment 内无未关闭 finding；实际 PR、merge、tag 与 GitHub Release 状态见后续 Release Assignment 和 GitHub |
+| Next handoff / decision | 本准备 Assignment 与 successor 发行流程均已完成；adopter 是否采用仍由各项目自己的 Upgrade Review 决定 |
+| Residuals | None within this preparation Assignment; no adopter adoption or migration is implied |
 
 ---
 
@@ -71,8 +71,8 @@ Policy version: 1.0.0
 
 ## Handoff
 
-- Handoff Target: successor [KOS-KIT-RELEASE-001](KOS-KIT-RELEASE-001.md)，完成 PR / merge / tag / Release 后向 Human Product Owner 交接
-- Required Handoff Content: 当前 main/tag 与两候选基线、最终内容摘要、CHANGELOG/README/VERSION 处理、全量和专项测试结果、独立 Architecture 与 Quality receipts、残余事项、版本/commit/PR/merge/tag/Release 未消费声明。
+- Handoff Target: Human Product Owner acting as KOS Kit Product Lead; successor [KOS-KIT-RELEASE-001](KOS-KIT-RELEASE-001.md) has completed its authorized publication work
+- Required Handoff Content: final candidate identity and digest, P2 remediation and exact-candidate reviews, local checks, PR/merge/tag/Release facts, and adopter non-claims are recorded in the linked assignments and evidence.
 - Revalidation Trigger: 任一候选内容、基线、候选范围、版本政策或 reviewer 输入发生变化。
 
 ## History
@@ -81,3 +81,4 @@ Policy version: 1.0.0
 - `2026-09-24 Asia/Shanghai`: Initial local candidate tree `566cc39685838c89011fb9ac68a8f3db3a6f15cf` passed Kit tests 72/72 and focused release-evidence tests 20/20. Architecture identified three P2 documentation-governance findings; Quality returned Pass. That candidate was superseded by the P2 remediation recorded in [follow-up evidence](../evidence/KOS-KIT-RELEASE-PREP-001-p2-remediation.md), which binds the replacement tree and its exact review receipts. This history entry records the initial review event only.
 - `2026-09-24 Asia/Shanghai`: Human Product Owner authorized remediation of P2-ARCH-001/002/003. README, adoption guide and the historical parent design Assignment were updated; payload digest is `7412da546eadbd741ff3cc91bde7b85e73668fa98c89a1f3e59ee46148c191f3`. Local relative-link and diff checks passed; exact-candidate Architecture re-review closed all three P2 with no new finding, and independent Quality returned Pass with P0/P1/P2=0. Quality reran full tests 72/72 and focused tests 20/20; see [P2 remediation evidence](../evidence/KOS-KIT-RELEASE-PREP-001-p2-remediation.md) and linked receipts for frozen tree identity. No publication action was taken.
 - `2026-09-24 Asia/Shanghai`: Human Product Owner authorized opening a PR and the version/release follow-up. The separate `KOS-KIT-RELEASE-001` Assignment and Product Decision select compatible minor `v0.9.0`; this handoff does not change the exact-candidate review receipts above.
+- `2026-09-25 Asia/Shanghai`: The successor Release Assignment completed PR #8, merge, `v0.9.0` tag and GitHub Release. The exact release identity and final Architecture/Quality receipts are linked from [release closeout evidence](../evidence/KOS-KIT-RELEASE-001-v0.9.0-release-closeout.md). This preparation Assignment has no remaining findings or adopter migration scope.

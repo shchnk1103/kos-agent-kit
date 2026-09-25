@@ -7,9 +7,9 @@ Policy version: 1.0.0
 | Field | Value |
 |---|---|
 | Lifecycle | Completed |
-| Current Phase | Bounded implementation and exact-candidate reviews completed; Kit-side optional adoption is recorded in the linked Product Decision; compatible `v0.9.0` release execution is tracked separately by [KOS-KIT-RELEASE-001](KOS-KIT-RELEASE-001.md) |
+| Current Phase | Bounded implementation and exact-candidate reviews completed; Kit-side optional adoption is recorded in the linked Product Decision; the contract is included in the published KOS Agent Kit `v0.9.0` release |
 | Material non-claims | 不修改 KOS 2.0 core、现有 KOS record schema、既有 `scripts/kos_validate.py` enforcement 或 `required`；不修改 Universe Keyboard；实现结果不是 Product/Quality/Release 结论；不授权 merge、tag 或 Release |
-| Next handoff / decision | `v0.9.0` 发行执行由 [KOS-KIT-RELEASE-001](KOS-KIT-RELEASE-001.md) 承接；adopter 仍须在自己的 Upgrade Review 中决定是否采用 |
+| Next handoff / decision | Kit-side implementation and release are complete; each adopter retains its own Upgrade Review and adoption decision |
 | Residuals | adopter adoption/migration 仍由各 adopter 单独决定；本实现 Assignment 不产生 adopter 采用或迁移 |
 
 ---
@@ -147,6 +147,7 @@ candidate and close these IDs. Executor tests cannot close a reviewer finding by
 - `2026-09-14 Asia/Shanghai`: After review-record metadata refresh, the same Architecture and Quality lanes independently confirmed the final exact candidate digest `08a681c2d63ea427102b5e1e504c197310a8935a2a55f1bfcb21dd40bbe16a79`; both returned `Pass`, P0/P1/P2=0, with no new finding。
 
 - `2026-09-24 Asia/Shanghai`: The Human Product Owner recorded the Kit-side optional adoption decision in the linked Product Decision. The Current Status mirror above now reflects that decision; release-candidate integration and verification are handled by successor Assignment `KOS-KIT-RELEASE-PREP-001`. This does not authorize a `VERSION` change, commit, push, PR, merge, tag or Release。
+- `2026-09-25 Asia/Shanghai`: The implemented optional contract was included in KOS Agent Kit `v0.9.0`, published from PR #8 merge commit `c98b2813240e22b2ac7fec44b2445321b03f73e0`; see [release closeout evidence](../evidence/KOS-KIT-RELEASE-001-v0.9.0-release-closeout.md). This does not adopt the contract for any adopter.
 
 ## Review Records
 
