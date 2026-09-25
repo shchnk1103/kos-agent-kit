@@ -7,20 +7,20 @@ Policy version: 1.0.0
 | Field | Value |
 |---|---|
 | Lifecycle | Completed |
-| Current Phase | docs-only PR [#9](https://github.com/shchnk1103/kos-agent-kit/pull/9) 已由提交 `a85c7f2` 创建并推送；等待 Human Product Owner 审阅，尚未合并 |
+| Current Phase | Human Product Owner 已于 `2026-09-25 Asia/Shanghai` 明确授权合并 PR #9 并在合并可达性确认后清理相关临时工作区/本地分支；正在执行最终合并前核验 |
 | Material non-claims | 不重新审核或修改 v0.9.0 产品 payload；不采用 KOS 合同、不迁移 adopter / Active Assignment、不启用 `required` |
-| Next handoff / decision | Human Product Owner 审阅 PR #9，并另行决定是否授权 merge；Universe Keyboard Upgrade Review 独立处理 |
-| Residuals | PR #9 等待审阅与单独的 merge 决定；此 Assignment 不授权 merge |
+| Next handoff / decision | 合并后核验 `origin/main` 已包含 closeout 提交与历史归档，再清理旧候选工作区和已合并本地分支；Universe Keyboard Upgrade Review 独立处理 |
+| Residuals | PR #9 合并及合并可达性核验、临时工作区/分支清理进行中；不含 tag、Release 或 adopter 操作 |
 
 ---
 
 ## Authority
 
 - Assignment Authority: Human Product Owner acting as KOS Kit Product Lead
-- Decision Source / Date: 当前 Codex 会话，`2026-09-25 Asia/Shanghai`；Human Product Owner 授权完成发行收尾、本地历史归档，并在审阅候选后继续提交、推送和创建 docs-only PR
+- Decision Source / Date: 当前 Codex 会话，`2026-09-25 Asia/Shanghai`；Human Product Owner 授权完成发行收尾、本地历史归档、docs-only PR，并明确授权合并 PR #9 和在 main 可达性核验后清理相关临时工作区/本地分支
 - Product Approver: Human Product Owner acting as KOS Kit Product Lead
-- Authorized Actions: 在基于已核实 KOS Kit `main` 的隔离分支上，对发行/实现/准备 Assignments 写回已验证的完成事实，按原字节归档历史与最终 review receipts，新增 release closeout evidence，执行 diff whitespace 和相对链接核对，并 commit、push、创建 docs-only PR
-- Authorization Boundary: 授权本 Assignment 的 docs/evidence 修改、commit、功能分支 push 和 docs-only PR；不授权 merge、tag、Release、adopter repository 修改或 KOS contract adoption
+- Authorized Actions: 在基于已核实 KOS Kit `main` 的隔离分支上，对发行/实现/准备 Assignments 写回已验证的完成事实，按原字节归档历史与最终 review receipts，新增 release closeout evidence，执行 diff whitespace 和相对链接核对，commit、push、创建并合并 docs-only PR #9；合并可达性确认后安全清理旧候选工作区与已合并本地分支
+- Authorization Boundary: 仅授权本 Assignment 的 docs/evidence 修改、commit、功能分支 push、创建/合并 PR #9，以及合并可达性确认后的相关临时工作区/已合并本地分支清理；不授权 tag、Release、adopter repository 修改或 KOS contract adoption
 
 ## Boundary
 
@@ -40,7 +40,7 @@ Policy version: 1.0.0
 - Domain Owner: Human Product Owner acting as KOS Kit Product Lead
 - Executor: 当前 Codex executor
 - Environment Executor: 当前 Codex executor，在 `/private/tmp/kos-agent-kit-release-closeout-001`
-- Human Dependency: Human Product Owner — 审阅 PR #9 并决定是否另行授权 merge
+- Human Dependency: Human Product Owner — 已授权 PR #9 merge；任何 tag、Release 或 adopter 决策仍需独立授权
 - Architecture Reviewer: Not Applicable — 仅记录已发生的 GitHub/候选事实并归档既有审查，不引入或变更架构合同
 - Quality Reviewer: Not Applicable — 不改代码、schema、validator、测试或运行行为；执行文档 whitespace 与本地链接核对
 - Product Approver: Human Product Owner acting as KOS Kit Product Lead
@@ -61,7 +61,7 @@ Policy version: 1.0.0
 
 ## Handoff
 
-- Handoff Target: Human Product Owner acting as KOS Kit Product Lead via [PR #9](https://github.com/shchnk1103/kos-agent-kit/pull/9)
+- Handoff Target: Human Product Owner acting as KOS Kit Product Lead after PR #9 merge and safe cleanup
 - Required Handoff Content: 本地 closeout branch/diff、相对链接与 whitespace 检查结果、未执行的外部发布动作、Universe Keyboard 当前本地与远端 main 对账结果。
 - Revalidation Trigger: PR、tag、Release、main 或任何绑定 receipt 的精确身份变化。
 
@@ -69,3 +69,4 @@ Policy version: 1.0.0
 
 - `2026-09-25 Asia/Shanghai`: Human Product Owner approved preserving the pre-remediation `0.7.0` evidence and review receipts in a byte-exact archive, then authorized commit, push and creation of a docs-only PR for this closeout. PR merge, tag, Release and adopter actions remain outside this authorization.
 - `2026-09-25 Asia/Shanghai`: Commit `a85c7f2` was pushed and docs-only PR [#9](https://github.com/shchnk1103/kos-agent-kit/pull/9) was opened. The PR remains unmerged; merge requires a separate decision.
+- `2026-09-25 Asia/Shanghai`: Human Product Owner explicitly authorized merge of PR #9 and post-merge local cleanup after verifying the closeout commit and archived evidence are reachable from `origin/main`. No tag, Release, or adopter action was authorized.
