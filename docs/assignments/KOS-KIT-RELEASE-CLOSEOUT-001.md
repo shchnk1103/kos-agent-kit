@@ -7,10 +7,10 @@ Policy version: 1.0.0
 | Field | Value |
 |---|---|
 | Lifecycle | Completed |
-| Current Phase | 在隔离分支上完成 v0.9.0 发行状态对账、Assignment 状态修正和既有 review/evidence 归档；不改变已发布候选或 tag |
+| Current Phase | docs-only PR [#9](https://github.com/shchnk1103/kos-agent-kit/pull/9) 已由提交 `a85c7f2` 创建并推送；等待 Human Product Owner 审阅，尚未合并 |
 | Material non-claims | 不重新审核或修改 v0.9.0 产品 payload；不采用 KOS 合同、不迁移 adopter / Active Assignment、不启用 `required` |
-| Next handoff / decision | Human Product Owner 决定是否另行授权将此 docs-only closeout 发布到 KOS Kit `main`；Universe Keyboard Upgrade Review 独立处理 |
-| Residuals | 本 Assignment 的本地收尾范围已完成；尚未 commit、push 或开 PR |
+| Next handoff / decision | Human Product Owner 审阅 PR #9，并另行决定是否授权 merge；Universe Keyboard Upgrade Review 独立处理 |
+| Residuals | PR #9 等待审阅与单独的 merge 决定；此 Assignment 不授权 merge |
 
 ---
 
@@ -40,7 +40,7 @@ Policy version: 1.0.0
 - Domain Owner: Human Product Owner acting as KOS Kit Product Lead
 - Executor: 当前 Codex executor
 - Environment Executor: 当前 Codex executor，在 `/private/tmp/kos-agent-kit-release-closeout-001`
-- Human Dependency: Human Product Owner — 是否另行授权发布 docs-only closeout
+- Human Dependency: Human Product Owner — 审阅 PR #9 并决定是否另行授权 merge
 - Architecture Reviewer: Not Applicable — 仅记录已发生的 GitHub/候选事实并归档既有审查，不引入或变更架构合同
 - Quality Reviewer: Not Applicable — 不改代码、schema、validator、测试或运行行为；执行文档 whitespace 与本地链接核对
 - Product Approver: Human Product Owner acting as KOS Kit Product Lead
@@ -61,10 +61,11 @@ Policy version: 1.0.0
 
 ## Handoff
 
-- Handoff Target: Human Product Owner acting as KOS Kit Product Lead
+- Handoff Target: Human Product Owner acting as KOS Kit Product Lead via [PR #9](https://github.com/shchnk1103/kos-agent-kit/pull/9)
 - Required Handoff Content: 本地 closeout branch/diff、相对链接与 whitespace 检查结果、未执行的外部发布动作、Universe Keyboard 当前本地与远端 main 对账结果。
 - Revalidation Trigger: PR、tag、Release、main 或任何绑定 receipt 的精确身份变化。
 
 ## History
 
 - `2026-09-25 Asia/Shanghai`: Human Product Owner approved preserving the pre-remediation `0.7.0` evidence and review receipts in a byte-exact archive, then authorized commit, push and creation of a docs-only PR for this closeout. PR merge, tag, Release and adopter actions remain outside this authorization.
+- `2026-09-25 Asia/Shanghai`: Commit `a85c7f2` was pushed and docs-only PR [#9](https://github.com/shchnk1103/kos-agent-kit/pull/9) was opened. The PR remains unmerged; merge requires a separate decision.
