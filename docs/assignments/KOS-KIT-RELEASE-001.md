@@ -6,11 +6,11 @@ Policy version: 1.0.0
 
 | Field | Value |
 |---|---|
-| Lifecycle | Active |
-| Current Phase | 已授权 `v0.9.0`；候选 payload digest `2c7663ed1b150863206e0617f90ea493a68a092ac3c8e69669681bf3c023088c` 已冻结，独立复审与本地门禁待完成 |
+| Lifecycle | Completed |
+| Current Phase | `v0.9.0` 候选完成独立 Architecture / Quality 复审和本地门禁；PR [#8](https://github.com/shchnk1103/kos-agent-kit/pull/8) 已合并为 `c98b2813240e22b2ac7fec44b2445321b03f73e0`，annotated tag 与 GitHub Release 已核实，详见 [发行收尾证据](../evidence/KOS-KIT-RELEASE-001-v0.9.0-release-closeout.md) |
 | Material non-claims | 不迁移任何 adopter 或 Active Assignment；不改 KOS 2.0 core、既有 record schema、validator 或 `required` |
-| Next handoff / decision | 完成 PR review/checks 后合并；将 `v0.9.0` tag 指向已验证 merge commit，发布并核实 GitHub Release |
-| Residuals | 精确候选复审、本地门禁、PR / merge / tag / GitHub Release 尚待完成 |
+| Next handoff / decision | 本发行 Assignment 无待执行 handoff；各 adopter 是否采用 `v0.9.0` 由其自己的 Upgrade Review 决定 |
+| Residuals | None within this Release Assignment; adopter adoption and migration remain outside this scope |
 
 ---
 
@@ -77,5 +77,6 @@ Policy version: 1.0.0
 
 ## History
 
-  - `2026-09-24 Asia/Shanghai`: Human Product Owner authorized opening the PR, version selection and subsequent release actions. Verified latest Release was `v0.8.0`, remote `main` was `cab8f076ca88867f7f73d4bd7a6d7c5f0f5eb7c8`, and no PR was open. Executor selected compatible minor `v0.9.0` under the delegated version decision and recorded the scope in the linked Product Decision. No adopter migration is authorized.
+- `2026-09-24 Asia/Shanghai`: Human Product Owner authorized opening the PR, version selection and subsequent release actions. Verified latest Release was `v0.8.0`, remote `main` was `cab8f076ca88867f7f73d4bd7a6d7c5f0f5eb7c8`, and no PR was open. Executor selected compatible minor `v0.9.0` under the delegated version decision and recorded the scope in the linked Product Decision. No adopter migration is authorized.
 - Candidate content digest: `2c7663ed1b150863206e0617f90ea493a68a092ac3c8e69669681bf3c023088c` (ordered 13-file payload; candidate tree identity is recorded in the independent review receipts).
+- `2026-09-25 Asia/Shanghai`: PR #8 merged at `c98b2813240e22b2ac7fec44b2445321b03f73e0`; its tree is the reviewed candidate tree `b84cfd76d7ca7cd0064da1de528c01135fe57566`. Annotated tag `v0.9.0` resolves to the same commit, and the GitHub Release was published as a non-draft, non-prerelease. Final review receipts and observed local/hosted check boundaries are recorded in the [release closeout evidence](../evidence/KOS-KIT-RELEASE-001-v0.9.0-release-closeout.md). No adopter migration occurred.
