@@ -242,6 +242,11 @@ Entry 不是当前阶段的输入。阶段划分已由 Assignment Authority 经 
   reviewer `UNKNOWN` 已替换。lifecycle 保持 `acknowledged`：`ready` 仍需已批准的当前执行阶段 phase doc
   及绑定其 digest 的 AUTH；R1 是 design 阶段，其独立 review 进行中，R1 不标记为完成。未签发 AUTH；
   RES-2 台账行保持不变，待 R1 closeout 更新。
+- `2026-09-29 Asia/Shanghai`: 收到两份 R1 独立 review 记录——Quality（约 22:55，Bounded Pass with conditions，
+  Q-01..Q-19）与 Architecture（约 22:59，Pass with conditions，ARCH-01..ARCH-20，条件 C1–C11），均审阅基线
+  `1d66d99`；按接收字节原样落库于 `docs/reviews/`，索引见
+  [`KOS-WORKSPACE-001-R1-review-index.md`](../reviews/KOS-WORKSPACE-001-R1-review-index.md)。仅记录接收，
+  未处置 finding；lifecycle 保持 `acknowledged`，R1 未完成，RES-2 未改，未签发 AUTH。
 
 ## Related records
 
