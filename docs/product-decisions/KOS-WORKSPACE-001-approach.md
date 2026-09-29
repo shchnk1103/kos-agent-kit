@@ -6,14 +6,14 @@
   "record_id": "PD-KOS-WORKSPACE-001-APPROACH",
   "record_type": "decision",
   "title": "KOS-WORKSPACE-001 approach: resource ledger, environment lease, planning lifecycle",
-  "status": "proposed",
-  "updated_at": "2026-09-29T22:15:00+08:00",
+  "status": "accepted",
+  "updated_at": "2026-09-29T22:34:00+08:00",
   "revalidation_triggers": ["scope_changed", "authority_revoked", "baseline_changed"],
   "decision": {
     "authority_role": "Product Lead",
-    "decision_source": "pending: Human Product Owner acceptance not recorded",
+    "decision_source": "Human Product Owner DoubleShy0N acting as Product Lead, session decision 2026-09-29T22:27:00+08:00",
     "scope": "Approach for three optional ops contracts L-01, L-02 and F-01 as specified in docs/design/kos-workspace-001-resource-ledger-lease-planning.md; compatible minor candidate; no core, schema v1, validator or required change",
-    "outcome": "proposed: adopt the chosen approach below for design review; no implementation, version, merge, tag or Release is authorized",
+    "outcome": "accepted: adopt the chosen approach below (option C for L-01, L-02 and F-01); no implementation, AUTH, version, tag or Release is authorized by this Decision",
     "expires_at": null
   }
 }
@@ -23,15 +23,25 @@
 
 | Field | Value |
 |---|---|
-| Status | proposed |
-| Current phase | R1 design proposal awaiting independent review and Human Product disposition |
-| Material non-claims | 不是 accepted Decision；不授权 R2 实施、`VERSION`、merge、tag、Release 或任何 adopter 修改；不构成 Plan Approval |
-| Next | Human Product Owner 接受、修改或拒绝本路线；Plan Approval 为独立 Decision |
+| Status | accepted |
+| Current phase | Approach accepted by Human Product Owner DoubleShy0N on 2026-09-29 22:27 Asia/Shanghai; R1 independent review pending |
+| Material non-claims | 只确认实现路线；不是 Architecture / Quality 结论；不签发 AUTH；不授权 R2 实施、`VERSION`、tag、Release 或任何 adopter 修改；Plan Approval 是独立 Decision（[`PD-KOS-WORKSPACE-001-PLAN`](KOS-WORKSPACE-001-plan-approval.md)） |
+| Next | R2 需 Human 批准的 R2 phase doc 与绑定其 digest 的独立 AUTH |
 
 ---
 
 Decision 的 `authority_role` 必须与引用它的 Gate close/risk authority 一致。本记录状态为
-`proposed`，按 A-01 不能作为任何 Authorization 的有效 `decision_source`。
+`accepted`，可作为未来 Authorization 的 `decision_source`；它本身不是 Authorization。
+
+## Acceptance
+
+- Decider: Human Product Owner DoubleShy0N acting as Product Lead
+- Decided at: `2026-09-29 22:27 Asia/Shanghai`（`2026-09-29T22:27:00+08:00`）
+- Source: 会话决定，由 Executor（Grok Bot）按原意记录；Executor 未作出也未替代任何接受
+- Accepted: 下文三项能力各自的选项 C（“Chosen approach”），按设计文档实施边界；同时接受 L-01 /
+  L-02 / F-01 ID 选择与 `simulator_lease` 正式 binding kind 延至 R5（schema minor 另行决定）
+- Not covered: Plan Approval（见 [`PD-KOS-WORKSPACE-001-PLAN`](KOS-WORKSPACE-001-plan-approval.md)）、
+  任何阶段 AUTH、Architecture / Quality 结论、版本、tag、Release、adopter 修改
 
 ## Context
 
@@ -45,7 +55,7 @@ Decision 的 `authority_role` 必须与引用它的 Gate close/risk authority �
 ## Human inputs already recorded（2026-09-29 Asia/Shanghai）
 
 以下为 Human Product Owner 在 2026-09-29 会话中表达的方向，作为本 Decision 的**输入**记录。
-它们不使本 Decision 变为 `accepted`，也不签发任何 Authorization：
+它们本身不使本 Decision 变为 `accepted`（接受见上文 “Acceptance”），也不签发任何 Authorization：
 
 1. 接受带固定排除项的 ephemeral 任务资源预授权清理；
 2. 原始证据经 tar + digest 归档并完成校验后可删除；
@@ -60,7 +70,7 @@ Decision 的 `authority_role` 必须与引用它的 Gate close/risk authority �
 |---|---|---|
 | A | 继续按需人工清理，无登记 | Not selected：无法区分证据与可再生产物 |
 | B | 全局 host 数据库/文件作为资源真相 | Not selected：与 Assignment Source of Truth 竞争 |
-| C | Assignment 内台账 + envelope `extensions` 机器字段 + closeout hard gate + 固定排除项的预授权清理类 + 参考 dry-run 工具 | **Proposed (chosen)** |
+| C | Assignment 内台账 + envelope `extensions` 机器字段 + closeout hard gate + 固定排除项的预授权清理类 + 参考 dry-run 工具 | **Accepted (chosen)** |
 
 ## Capability 2 — L-02 Environment lease
 
@@ -68,7 +78,7 @@ Decision 的 `authority_role` 必须与引用它的 Gate close/risk authority �
 |---|---|---|
 | A | 多任务共享命名 simulator | Not selected：状态污染，名称匹配不稳定 |
 | B | 仅在 Assignment 文字中声明占用 | Not selected：无原子性，无法回收 |
-| C | 通用 lease 合同 + host-local 原子 lease 文件 + golden 只读模板与 per-task clone + adopter adapter | **Proposed (chosen)** |
+| C | 通用 lease 合同 + host-local 原子 lease 文件 + golden 只读模板与 per-task clone + adopter adapter | **Accepted (chosen)** |
 
 ## Capability 3 — F-01 Planning lifecycle
 
@@ -76,9 +86,9 @@ Decision 的 `authority_role` 必须与引用它的 Gate close/risk authority �
 |---|---|---|
 | A | 保持 agent-execution 的可选阶段表 | Not selected：无 plan 批准点与 revision 语义 |
 | B | 新增 Assignment lifecycle 状态 | Not selected：改变冻结 KOS 2.0 lifecycle |
-| C | Discuss → Plan → Plan Approval → Phase Doc → Execute → Phase closeout，Revision log，fast path，分阶段 enforcement | **Proposed (chosen)** |
+| C | Discuss → Plan → Plan Approval → Phase Doc → Execute → Phase closeout，Revision log，fast path，分阶段 enforcement | **Accepted (chosen)** |
 
-## Chosen approach（proposed）
+## Chosen approach（accepted）
 
 三份合同作为**可选** ops 追加（L-01、L-02、F-01），机器字段只用既有 envelope `extensions`；
 Kit 提供模板、字段约定、参考工具（`kos-cleanup`、`kos-sim` lease）与 fixtures；adopter 通过
@@ -96,8 +106,8 @@ Upgrade Review 对新 Assignment 显式采用。目标为 compatible minor（候
 见设计文档 “Risks”；主要为台账漂移、预授权被误读为通用删除权限、lease 残留、规划仪式成本、
 adapter 泄漏进 Kit、host-local 归档可达性。
 
-## What acceptance would and would not mean
+## What acceptance means and does not mean
 
-接受本 Decision 只确认实现路线。R2 实施仍需：Plan Approval（独立 accepted Decision）、R2
-phase doc 经 Human 批准、以及绑定该 phase doc digest 的 Authorization。版本、merge、tag 与 Release
+接受本 Decision 只确认实现路线。R2 实施仍需：Plan Approval（独立 accepted Decision，已记录为
+`PD-KOS-WORKSPACE-001-PLAN`）、R2 phase doc 经 Human 批准、以及绑定该 phase doc digest 的 Authorization。版本、merge、tag 与 Release
 各自另行授权。

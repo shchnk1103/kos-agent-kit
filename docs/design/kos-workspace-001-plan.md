@@ -1,11 +1,11 @@
 # Plan: KOS-WORKSPACE-001 — 资源台账、环境租约与规划生命周期
 
-> **Plan status:** Proposed — Plan Approval pending（尚无 accepted Decision）
+> **Plan status:** Approved — Rev 1 approved by Human Product Owner DoubleShy0N（Product Lead），`2026-09-29 22:27 Asia/Shanghai`；Plan Approval 不签发任何阶段 AUTH
 >
-> **Assignment:** [`KOS-WORKSPACE-001`](../assignments/KOS-WORKSPACE-001.md)（`assignment_pending`）
-> **Approach Decision:** [`PD-KOS-WORKSPACE-001-APPROACH`](../product-decisions/KOS-WORKSPACE-001-approach.md)（`proposed`）
-> **Plan Approval Decision:** `PD-KOS-WORKSPACE-001-PLAN` — not recorded；Human Product Owner 批准时另行创建
-> **Current revision:** Rev 1
+> **Assignment:** [`KOS-WORKSPACE-001`](../assignments/KOS-WORKSPACE-001.md)（`acknowledged`）
+> **Approach Decision:** [`PD-KOS-WORKSPACE-001-APPROACH`](../product-decisions/KOS-WORKSPACE-001-approach.md)（`accepted`）
+> **Plan Approval Decision:** [`PD-KOS-WORKSPACE-001-PLAN`](../product-decisions/KOS-WORKSPACE-001-plan-approval.md)（`accepted`；绑定 Rev 1 sha256 `4e138a6d0a8f2c7f6e66b382adf1f977aab06e5e900211d979c64ad4608e8118` @ `320cbad`）
+> **Current revision:** Rev 2（editorial；approved content = Rev 1）
 > **Format:** 以提案中的 [F-01 planning lifecycle](kos-workspace-001-resource-ledger-lease-planning.md)（F-01 章节） 格式自用（dogfood）；F-01 尚未采用，本文件不因此获得任何权威
 
 ## Phase labels and placement
@@ -95,4 +95,5 @@
 
 | Rev | Date | Trigger | Change | Affected phases | Approval ref | Supersedes |
 |---|---|---|---|---|---|---|
-| 1 | 2026-09-29 Asia/Shanghai | Human 要求为 2026-09-29 清理暴露的资源、环境与规划问题形成设计 | 初版计划 | R1–R5 | substantive — pending `PD-KOS-WORKSPACE-001-PLAN`（not recorded） | none |
+| 1 | 2026-09-29 Asia/Shanghai | Human 要求为 2026-09-29 清理暴露的资源、环境与规划问题形成设计 | 初版计划 | R1–R5 | substantive — `PD-KOS-WORKSPACE-001-PLAN` accepted 2026-09-29 22:27 Asia/Shanghai（sha256 `4e138a6d…8118` @ `320cbad`） | none |
+| 2 | 2026-09-29 Asia/Shanghai | Approach 与 Plan Decision 已被接受 | 仅更新文首 status / Decision 链接与本表 Rev 1 的 Approval ref；scope、阶段 goal/deliverables/entry/exit、verification、environment、resources、reviewer 与授权边界均未改变。R1 **未**标记完成：其 exit 要求的独立 Architecture / Quality review 尚未执行 | none | editorial — 记录即可 | none |

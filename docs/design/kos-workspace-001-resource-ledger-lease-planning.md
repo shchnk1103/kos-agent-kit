@@ -1,10 +1,10 @@
 # KOS Workspace 001：资源台账、环境租约与规划生命周期
 
-> **Status:** Proposed; design-only, not implementation-authorized
+> **Status:** Approach accepted（2026-09-29 22:27 Asia/Shanghai）；design-only，not implementation-authorized；三份合同在 R2 实施与采用前仍为 proposed contract text
 >
-> **Assignment:** [`KOS-WORKSPACE-001`](../assignments/KOS-WORKSPACE-001.md)（`assignment_pending`）
-> **Approach Decision:** [`PD-KOS-WORKSPACE-001-APPROACH`](../product-decisions/KOS-WORKSPACE-001-approach.md)（`proposed`）
-> **Plan:** [`KOS-WORKSPACE-001 plan`](kos-workspace-001-plan.md)（Rev 1，Plan Approval pending）
+> **Assignment:** [`KOS-WORKSPACE-001`](../assignments/KOS-WORKSPACE-001.md)（`acknowledged`）
+> **Approach Decision:** [`PD-KOS-WORKSPACE-001-APPROACH`](../product-decisions/KOS-WORKSPACE-001-approach.md)（`accepted`）
+> **Plan:** [`KOS-WORKSPACE-001 plan`](kos-workspace-001-plan.md)（Rev 1 approved via [`PD-KOS-WORKSPACE-001-PLAN`](../product-decisions/KOS-WORKSPACE-001-plan-approval.md)）
 > **Baseline:** Kit `v0.9.0`, `main` `37e8f11f6870b4592cd68426e5ef391c094502c6`
 > **Version intent:** compatible `minor`；`v0.10.0` 仅为候选名称，版本选择、`VERSION`、tag 与 Release 均需独立 Product 授权
 
@@ -363,6 +363,6 @@ Profile `extensions` 中改写。plan 自身的 lifecycle 声明遵循 adopter �
 ## Stop and next decision
 
 若 review 要求修改 `core/`、KOS 2.0 lifecycle、schema v1 或 validator 默认行为，或要求 Kit 承载
-项目特有 adapter，则停止并交回 Human Product。下一项决定：Human Product 接受/修改/拒绝
-Approach Decision，并决定是否批准 [plan](kos-workspace-001-plan.md) Rev 1；R2 实施、版本、merge、
-tag 与 Release 各需独立授权。
+项目特有 adapter，则停止并交回 Human Product。Approach Decision 与 [plan](kos-workspace-001-plan.md)
+Rev 1 已于 2026-09-29 22:27 Asia/Shanghai 被 Human Product 接受 / 批准。下一项决定：R2 phase doc 批准
+与绑定其 digest 的 AUTH；R2 实施、版本、tag 与 Release 各需独立授权。
