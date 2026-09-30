@@ -1,14 +1,20 @@
 # Decision: PD-KOS-WORKSPACE-001-PLAN — KOS-WORKSPACE-001 plan Rev 1 批准
 
+> **Superseded（S-03）：** 本 Decision 已于 `2026-09-30 09:10 Asia/Shanghai` 经 Human 决定 HD-1
+> （[`PD-KOS-WORKSPACE-001-R1-HD`](KOS-WORKSPACE-001-R1-human-decisions.md)）标为 `superseded`，
+> 由 [`PD-KOS-WORKSPACE-001-PLAN-REV3`](KOS-WORKSPACE-001-plan-approval-rev3.md) 取代（该 Decision 为
+> `proposed`，接受前本 Assignment 没有 `accepted` 的 Plan Approval）。下文 “Acceptance” 及其后各节为历史
+> 文本；仅 “Binding addendum” 为 2026-09-30 追加（HD-7）。Rev 1 的批准对象不变。
+
 ```kos-record
 {
   "schema_version": {"major": 1, "minor": 0},
   "record_id": "PD-KOS-WORKSPACE-001-PLAN",
   "record_type": "decision",
   "title": "KOS-WORKSPACE-001 Plan Approval: plan Rev 1",
-  "status": "accepted",
-  "updated_at": "2026-09-29T22:34:00+08:00",
-  "revalidation_triggers": ["scope_changed", "authority_revoked", "baseline_changed", "plan_revision_substantive"],
+  "status": "superseded",
+  "updated_at": "2026-09-30T09:31:00+08:00",
+  "revalidation_triggers": ["scope_changed", "authority_revoked", "baseline_changed", "plan_revision_substantive", "independent_review_findings", "architecture_review_findings", "quality_review_findings"],
   "parent_refs": ["KOS-WORKSPACE-001", "PD-KOS-WORKSPACE-001-APPROACH"],
   "decision": {
     "authority_role": "Product Lead",
@@ -24,10 +30,10 @@
 
 | Field | Value |
 |---|---|
-| Status | accepted |
-| Current phase | Plan Rev 1 approved; R1 independent review pending; R2 not authorized |
+| Status | superseded |
+| Current phase | Superseded by PD-KOS-WORKSPACE-001-PLAN-REV3 per HD-1 (2026-09-30 09:10 Asia/Shanghai); historical record of the plan Rev 1 approval |
 | Material non-claims | 只批准计划结构；不签发任何阶段 AUTH；不授权 R2 实施、`VERSION`、tag、Release 或任何 adopter 修改；不是 Architecture / Quality 结论 |
-| Next | R2 需 Human 批准的 `kos-workspace-001-phase-R2.md` 以及绑定其路径与 SHA-256 的独立 AUTH |
+| Next | 见 [`PD-KOS-WORKSPACE-001-PLAN-REV3`](KOS-WORKSPACE-001-plan-approval-rev3.md) |
 
 ---
 
@@ -56,7 +62,8 @@ plan 的 “Authority rule”，每个阶段仍需各自的 phase doc 批准与 
 | Commit | `320cbadffc2721832e110444ced8b8811a053be1`（PR #10 当时的 head） |
 | SHA-256 | `4e138a6d0a8f2c7f6e66b382adf1f977aab06e5e900211d979c64ad4608e8118` |
 
-复核：`git show 320cbad:docs/design/kos-workspace-001-plan.md | sha256sum`。
+复核：`git show 320cbad:docs/design/kos-workspace-001-plan.md | sha256sum`（历史写法；`320cbad` 不在
+`main` 上，只含 `main` 的 clone 中该命令会失败——可达的复核方式见文末 “Binding addendum”）。
 
 记录本 Decision 的同一 commit 对 plan 作了 Rev 2 **editorial** 修订（仅文首 status / Decision 链接与
 Revision log 的 Approval ref；见 plan Revision log）。Rev 2 文件 SHA-256 为
@@ -79,3 +86,20 @@ Decision；无法判定时按 substantive 处理。
 - 不标记 R1 完成：R1 exit 要求的独立 Architecture 与 Quality review 尚未执行；
 - 不指派 reviewer 身份：两名 reviewer 为 required-independent，身份在阶段进入时指派；
 - 版本、`VERSION`、CHANGELOG、tag、GitHub Release 与任何 adopter 修改各需独立授权。
+
+## Binding addendum（2026-09-30 追加；HD-7、ARCH-08）
+
+批准对象仍为 plan Rev 1，不改变。为使普通 `main` clone 可复核，Rev 1 原字节已逐字落库：
+
+| Field | Value |
+|---|---|
+| Stable path on `main` | [`docs/design/kos-workspace-001-plan-rev1.md`](../design/kos-workspace-001-plan-rev1.md) |
+| Git blob | `514bfad9c95e4efb1c688f2659ea0751de46502b`（与 `320cbad:docs/design/kos-workspace-001-plan.md` 相同） |
+| SHA-256 | `4e138a6d0a8f2c7f6e66b382adf1f977aab06e5e900211d979c64ad4608e8118`（7075 bytes） |
+| Historical commit | `320cbadffc2721832e110444ced8b8811a053be1`（PR #10 head；不是 `main` 的祖先，经 `refs/pull/10/head` 可达） |
+| Rev 2（editorial） | PR head `76a93d6e1b68bccf7bfd9bd996aee5a7ca5e1c2f`，squash 为 `main` `1d66d9922b6b7046b71bdf3a75556a5c3b43fd5e`；git blob `a40ae9b99f639f88346bd615b4bbf87d9bd54f2d`，sha256 `20c3576695b4bba51de005bd5ae231ae669329ddccab380980755793f284faa9` |
+
+复核：`git hash-object docs/design/kos-workspace-001-plan-rev1.md` 与
+`sha256sum docs/design/kos-workspace-001-plan-rev1.md`。该落库文件是历史字节，其文首状态为 Rev 1
+起草时的原文，不代表当前状态。Rev 3 起以 path + sha256 + git blob 绑定，merge 后在 Assignment
+History 补记 squash commit（HD-7）。
