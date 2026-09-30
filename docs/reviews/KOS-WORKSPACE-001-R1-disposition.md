@@ -213,3 +213,111 @@ validator advisory 检查（若需要）。
 - 不标记 R1 完成；不接受 PD-APPROACH-2 / PD-PLAN-REV3；
 - 除 `AUTH-KOS-WORKSPACE-001-PLAN`（`plan_only`）外不签发任何 AUTH；不写、不批准 R2 phase doc；
 - 不授权 `VERSION`、CHANGELOG、tag、Release 或任何 adopter 修改；未在 Universe Keyboard 仓库创建任何内容。
+
+## §6 追加：R1 round 2 条件与新 finding 的处置、carried-forward 续列（2026-09-30 追加）
+
+> 本节在定稿记录末尾**追加**（上文 §0–§8 未改，行号不变）。依据：
+> [Architecture round 2](KOS-WORKSPACE-001-R1-round2-architecture-review.md)（Pass with conditions；RC-1–RC-4、
+> C-R2-1–C-R2-5、ARCH-21..27）、[Quality round 2](KOS-WORKSPACE-001-R1-round2-quality-review.md)（Bounded Pass with
+> conditions；RC-1–RC-4、R2-Q-01..14），以及 Human 决定
+> [`PD-KOS-WORKSPACE-001-R1-HD2`](../product-decisions/KOS-WORKSPACE-001-R1-human-decisions-round2.md)（2026-09-30 10:14
+> Asia/Shanghai）。严重度按报告原文。M-03 处置均为 `fix`；无 `accept`、无 `tech_debt`。“落点”取值：
+> **fix now** = 本记录更正 PR 已落实（仍待提出该条件的 lane 以 link / diff / hash 核对，HD2-5、HD2-8）；
+> **carried → R2** = 写入 R2 phase doc 的要求（续列编号见下文）；**carried → 接受步骤** = Human 接受
+> `PD-KOS-WORKSPACE-001-APPROACH-2` / `PD-KOS-WORKSPACE-001-PLAN-REV3` 时必须满足；**note** = 已记录说明，无独立动作。
+
+### Architecture round 2 条件
+
+| 条件 | 指向 | 来源 | 处置 | 落点 | 说明 |
+|---|---|---|---|---|---|
+| RC-1 | 阶段 R1 | ARCH-21 | fix | fix now | Assignment History 与 RES-5 行如实记录 PR #14 head 分支 09:35:01 的显式删除及其越界；Human 追认（HD2-2）；Stop Conditions 增“远端分支删除缺少授权”；今后 merge 授权须写明是否删分支 |
+| RC-2 | 阶段 R1 | ARCH-08、ARCH-14 | fix | fix now | History 补记 squash `5dba7c3d43fc19016e1bd39eb861d5404fc68da8`、PR head、CI run；RES-5 `live → observed_absent → released`（期限 2026-10-01 09:35 Asia/Shanghai） |
+| RC-3 | 阶段 R1 | ARCH-22 | fix | fix now | 设计 Rev 1 原字节落库于 `docs/design/kos-workspace-001-resource-ledger-lease-planning-rev1.md`（HD2-4） |
+| RC-4 | 阶段 R1（接受时） | ARCH-24、ARCH-21 | fix | carried → 接受步骤 | 见下文 A-1..A-4；本次不接受任何 Decision |
+| C-R2-1 | R2 phase doc | ARCH-23 | fix | carried → R2（第 16 项） | |
+| C-R2-2 | R2 phase doc | ARCH-21 | fix | carried → R2（第 17 项） | |
+| C-R2-3 | R2 phase doc | §6 | fix | carried → R2（第 19 项） | |
+| C-R2-4 | R2 phase doc | ARCH-25 | fix | carried → R2（第 20 项） | 与 R2-Q-06 存在冲突，见第 20 项 |
+| C-R2-5（建议） | R2 phase doc | ARCH-26 | fix | carried → R2（第 21 项） | |
+
+### Architecture 新 finding（ARCH-21..ARCH-27）
+
+| ID | 严重度 | 摘要 | 处置 | 落点 | 交叉引用 |
+|---|---|---|---|---|---|
+| ARCH-21 | Major | 远端 head 分支删除超出生效授权；模式在 AUTH 生效后复现 | fix | fix now（RC-1 记录、HD2-2 追认、Stop Condition、merge 授权须写明分支处理）+ carried → R2（C-R2-2，第 17 项） | R2-Q-03、R2-Q-04 |
+| ARCH-22 | Minor | 设计 Rev 1 已批准字节未落库 | fix | fix now（RC-3） | R2-Q-07 |
+| ARCH-23 | Minor | extension 引用的非阶段 AUTH 不受 validator 检查；fail-closed 只覆盖 Authorization 上的 `kos.*` | fix | carried → R2（C-R2-1，第 16 项） | — |
+| ARCH-24 | Minor | proposed Decision 接受机制需补齐 | fix | carried → 接受步骤（RC-4，A-1..A-4） | R2-Q-14 |
+| ARCH-25 | Note | `plan_only` AUTH 事后签发、无到期、无绑定 | fix | carried → R2（C-R2-4，第 20 项）；`AUTH-KOS-WORKSPACE-001-PLAN` 本身不改 | R2-Q-13 |
+| ARCH-26 | Note | CI action 按可变 tag、Python 未固定；CI 结果不在仓库 | fix | carried → R2（C-R2-5，第 21 项）；CI run ID 已记入 Assignment History（fix now） | R2-Q-05、R2-Q-10 |
+| ARCH-27 | Note | `kos.release-evidence` 作为 extensions 先例不准确 | fix | carried → R2（第 8 项登记表区分“合同标识”与“extension 命名空间”两列）；设计 Rev 3 与 `docs/project-adaptation.md` 措辞本次不改 | — |
+
+### Quality round 2 条件
+
+| 条件 | 来源 | 处置 | 落点 | 说明 |
+|---|---|---|---|---|
+| RC-1 | R2-Q-04、R2-Q-05 | fix | fix now | 同 Architecture RC-2；merge 授权来源为 HD2-3 |
+| RC-2 | R2-Q-01 | fix | fix now | Human 逐字再确认 HD-6、HD-8、HD-10（HD2-1） |
+| RC-3 | R2-Q-02 | fix | fix now（HD2-5 映射）+ carried（第 22 项：下一次 substantive plan revision 写入 plan 正文） | 不改 plan Rev 3 字节 |
+| RC-4 | R2-Q-03 | fix | carried → R2（第 18 项） | 过渡做法：本 PR 分支登记为 RES-6，`release_trigger: assignment_close`，合并时不删除，合并后仍为 `live`，不形成“merge 后立即失真”的行 |
+
+### Quality 新 finding（R2-Q-01..R2-Q-14）
+
+| ID | 严重度 | 摘要 | 处置 | 落点 |
+|---|---|---|---|---|
+| R2-Q-01 | Medium | HD-6 / HD-8 / HD-10 与“按你的建议”之间不可追溯 | fix | fix now（HD2-1；HD2-7 规定此后“按建议”式确认须引用被确认文本 digest） |
+| R2-Q-02 | Medium | R1 / R2 Exit verdict 词汇不一致 | fix | fix now（HD2-5）+ carried（第 22 项） |
+| R2-Q-03 | Medium | 承载分支无法在自身 PR 中如实记账；24h 回写的 merge 授权来源 | fix | carried → R2（第 18 项） |
+| R2-Q-04 | Low | RES-5 仍记 `live`；handoff 时点未做 reconcile | fix | fix now（RES-5 回写；按确定性字段补做 reconcile，并如实记录 round 2 handoff 时未做） |
+| R2-Q-05 | Low | History 未记 squash `5dba7c3`；CI run 不在仓库 | fix | fix now（History 补记 squash、PR head `386b4bbec62e4a3d68ac92985f870baf769e0021`、run 36655724344 / 36655805916） |
+| R2-Q-06 | Low | “R2 AUTH 取代本 AUTH”会触发 KOS2436 | fix | carried → R2（第 20 项）；AUTH 文本不改 |
+| R2-Q-07 | Low | 设计 Rev 1 原字节未落库 | fix | fix now（同 ARCH-22） |
+| R2-Q-08 | Low | plan 与设计的 substantive 定义文本不一致；优先级只在 DISP:143 且 HD 引用有误 | fix | carried（第 23 项：下一次 substantive plan / 设计修订统一文本并写明优先级）；DISP:143 勘误见下文（不改原行） |
+| R2-Q-09 | Low | EV 运行时间陈述与时间线矛盾 | fix | fix now（在 EV 末尾追加更正） |
+| R2-Q-10 | Info | `@v4` 非 SHA pin；“绿后合并”非平台强制 | fix | note（HD2 已写明由 Executor 流程保证）+ carried → R2（第 21 项） |
+| R2-Q-11 | Info | Markdown 台账 `retention` 列为投影 | fix | fix now（Assignment 台账表前声明该列是 `retention.class` 的投影） |
+| R2-Q-12 | Info | reconcile 记录为散文，未用确定性字段 | fix | fix now（History 中的 reconcile 报告按 `res_id / recorded_state / observed / drift / observer / observed_at / method` 列表输出） |
+| R2-Q-13 | Info | `plan_only` AUTH 无 `expires_at`、无绑定；`independent_review_findings` trigger 未定义 | fix | carried → R2（第 20 项；trigger 词汇随第 15 项）；AUTH 本身不改 |
+| R2-Q-14 | Info | HD-5 与 PA3 的双重来源 | fix | carried → 接受步骤（A-5） |
+
+### carried-forward 续列（接 §6 第 1–15 项；R2 phase doc 输入）
+
+16. C-R2-1 / ARCH-23：extension 中的 AUTH 引用须满足与 KOS2402 / KOS2437 等价的检查（存在；`status: active`；
+    `action` 与引用槽位一致；`target` = Assignment ID；`issuer_role` = `product_approver`；`decision_source` 为
+    accepted Decision）并补 V 行；fail-closed 扩大为“任何参与授权解析的 `kos.*` extension，无论挂在哪类记录上”
+    （含 Assignment 上的 `kos.resource-ledger`、`kos.planning`）；extension 引用只是指针；Handoff Snapshot 列出此类 AUTH；
+17. C-R2-2 / ARCH-21：是否设一个与 merge 授权绑定的窄删除 action（如受限形态的 `delete_task_remote_branch`），
+    或明确禁止 `--delete-branch`；
+18. R2-Q-03 / Quality RC-4：承载分支（carrier branch）台账规则（例如预登记与事后 `release_evidence` 补写、不单独构成
+    漂移；closeout PR 分支的处理），以及台账外删除 24h 回写所需 merge 授权的来源（是否在 `plan_only` 范围内预授权
+    record-only merge，需 Human 决定）；
+19. C-R2-3：R2 phase doc 逐条复述 §6 第 1–15 项、ARCH-19 与本续列；
+20. C-R2-4 / ARCH-25 / R2-Q-06 / R2-Q-13：R2 AUTH 须有 `expires_at` 与非空 `artifact_bindings`（sha256 绑定 phase doc）。
+    **两条 lane 的建议冲突：** C-R2-4 要求 R2 AUTH 设 `supersedes_ref: "AUTH-KOS-WORKSPACE-001-PLAN"`，而 R2-Q-06 复现该写法
+    会触发 `KOS2436`（validator 要求前后 AUTH 同 action）。R2 phase doc 须二选一（或提出第三种）并写明理由，例如
+    plan_only AUTH 在阶段切换时标 `consumed`、替换关系只写 History；
+21. C-R2-5 / ARCH-26 / R2-Q-10：CI 以 commit SHA 固定 action，显式固定 Python 版本；
+22. R2-Q-02：HD2-5 的 verdict 映射与记录类条件闭环方式在下一次 substantive plan revision 时写入 plan 正文；
+23. R2-Q-08：统一 plan “Revision rule” 与设计 F-01 “Revision 规则”的 substantive 定义（plan 含 “reviewer”，设计不含），
+    并在被绑定正文中写明优先级；
+24. Quality round 2 §1 中的 Info 建议：V 行中的“阻止 ready / closed”写成“非零退出并输出 token”，D:639–640 要求补充的
+    V 行纳入 R2 Exit（Q-02）；cleanup 固定下限是否补 `tag`（Q-10）；“adopter 声明为普通文档的路径”的声明位置（Q-13）；
+    receipt schema（ARCH-03）；ARCH-18 的长期方案（Human 独立账号或签名提交）并入第 9 项。
+
+### 接受步骤的要求（Human 接受 APPROACH-2 / PLAN-REV3 时；Architecture RC-4 等）
+
+- A-1：`decision_source` 改写为 Human 明示确认的逐字记录（HD-6、HD2-1）；
+- A-2：`PD-KOS-WORKSPACE-001-APPROACH-2` 对已 superseded 的 `PD-KOS-WORKSPACE-001-APPROACH` Capability 1–3 表的引用按 git blob
+  `684914eb57306e9f23a0ab2fa34cb3eef0522d57`（`5dba7c3` 上该文件的 blob）固定，或声明其仅供参考、只有设计 Rev 3 为规范性内容；
+- A-3：在 `parent_refs` 或 extension 中加入被取代者 ID（`PD-KOS-WORKSPACE-001-APPROACH` / `PD-KOS-WORKSPACE-001-PLAN`）；
+- A-4：接受决定同时写明接受记录所在 PR 的 merge 授权及是否删除其 head 分支（HD2-2）；
+- A-5：写明若 `PD-KOS-WORKSPACE-001-PLAN-REV3` 被否决，HD-5 是否随之失效（R2-Q-14）；
+- 两份 Decision 的 “Default-branch commit” 栏所指的 History 条目已由本次更正补记（`5dba7c3…`）。
+
+### 勘误（不改原行）
+
+- **DISP:143（QC3 行）：** “规则以 Plan ‘Revision rule’为准（HD-3）”中的 HD 引用有误——HD-3 决定的是恢复 merge，不涉及规则
+  优先级；该优先级是 Executor 的表述，没有任何 HD 作此决定。在第 23 项统一文本之前，两处文本不一致时按较严格的解读
+  （判为 substantive）处理，与两处共有的“无法判定时按 substantive”一致。
+- **DISP:169（ARCH-08 计数）：** 该行把 ARCH-08 记为“完全在 R1-rev 落实”；Architecture round 2 判为“部分解决”（设计 Rev 1
+  未落库、squash commit 未记）。两项缺口由本次更正补足（RC-2、RC-3），待该 lane 核对。原计数表不改。

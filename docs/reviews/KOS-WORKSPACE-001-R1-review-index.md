@@ -47,3 +47,44 @@
 - R1 未完成：R1 exit 需 findings 处置与 Human 决定；Assignment lifecycle 保持 `acknowledged`，
   `authorization_action` 保持 `plan_only`，RES-2 台账行未改。
 - 未签发、未消费任何 AUTH；不批准 R2 phase doc；不授权版本、tag、Release 或任何 adopter 改动。
+
+## Round 2 记录（2026-09-30 追加）
+
+两份 R1 round 2 re-review 报告按接收字节原样落库，未做任何编辑；下表 SHA-256 即接收源文件与仓库文件的
+共同 digest（`cmp` 逐字节一致）。上文 round 1 记录与说明不变。
+
+| 字段 | Architecture review（round 2） | Quality review（round 2） |
+|---|---|---|
+| Review id（索引内标识） | `KOS-WORKSPACE-001-R1-ROUND2-ARCHITECTURE-REVIEW` | `KOS-WORKSPACE-001-R1-ROUND2-QUALITY-REVIEW` |
+| Assignment | [`KOS-WORKSPACE-001`](../assignments/KOS-WORKSPACE-001.md) | [`KOS-WORKSPACE-001`](../assignments/KOS-WORKSPACE-001.md) |
+| Lane | `KOS-WORKSPACE-001/architecture`（R1 round 2） | `KOS-WORKSPACE-001/quality`（R1 round 2） |
+| reviewer_ref（逐字取自 Assignment envelope `responsibilities`） | `Grok Bot agent 'KOS Architecture Reviewer' (agent id fcb4dac4-3537-48b6-9d1b-1659f0fe9f9e)` | `Grok Bot agent 'KOS Quality Reviewer' (agent id a5c8e452-45a6-436f-bd24-be2a3668c72d)` |
+| 冻结 SHA（diff 起点 = round 1 基线） | `5dba7c3d43fc19016e1bd39eb861d5404fc68da8`（相对 `1d66d9922b6b7046b71bdf3a75556a5c3b43fd5e`） | `5dba7c3d43fc19016e1bd39eb861d5404fc68da8`（相对 `1d66d9922b6b7046b71bdf3a75556a5c3b43fd5e`） |
+| 结论（原文） | Pass with conditions | Bounded Pass with conditions |
+| 严重度刻度（原文） | Blocker / Major / Minor / Note | High / Medium / Low / Info |
+| round 1 项的 round 2 状态 | ARCH-01..20：已解决 17，部分解决 2（ARCH-08、ARCH-18），未解决 1（ARCH-19，按计划延至 R2）；C1–C11：满足 10，部分满足 1（C7） | 23 项（Q-01..19 + QC1–QC4）：resolved 19，partially 3（Q-08、Q-12、QC3），open 1（Q-18，已 carried） |
+| 新 finding | 7（ARCH-21..ARCH-27）：Blocker 0，Major 1，Minor 3，Note 3 | 14（R2-Q-01..R2-Q-14）：High 0，Medium 3，Low 6，Info 5 |
+| 放行条件 | 指向阶段 R1：RC-1–RC-4（4 项）；指向 R2 phase doc：C-R2-1–C-R2-5（5 项，C-R2-5 为建议） | RC-1–RC-4（4 项） |
+| 仓库文件 | [`KOS-WORKSPACE-001-R1-round2-architecture-review.md`](KOS-WORKSPACE-001-R1-round2-architecture-review.md) | [`KOS-WORKSPACE-001-R1-round2-quality-review.md`](KOS-WORKSPACE-001-R1-round2-quality-review.md) |
+| 接收源文件（box） | `/workspace/kos-ws-001-review/R1-round2-architecture.md` | `/workspace/kos-ws-001-review/R1-round2-quality.md` |
+| 字节数 | 35774 | 36240 |
+| SHA-256（源 = 仓库文件） | `c94b67c1f6b8b813fadcb63f006fcc2bdfd51deedf3c376ffbb235a2e7e431a5` | `292eddf302e04519e76124cfe1f83fd9dc2a42b841b1d1bf93db00400fe30fdb` |
+| git blob | `684673d33be897611787d6d7bd8e655ccbe93172` | `24644e55dddae37f50798adbd487d18f26b4e94f` |
+| 报告自述审阅时间 | 2026-09-30 09:37–09:50 Asia/Shanghai | 2026-09-30 约 09:37–09:50 Asia/Shanghai |
+| 接收时间 | 2026-09-30 约 09:52 Asia/Shanghai | 2026-09-30 约 09:49 Asia/Shanghai |
+
+### Round 2 阅读说明
+
+- 两份报告的缩写再次不同：Architecture 报告 `PA` = 原 Approach Decision、`PP` = 原 Plan Approval、`A2` / `PR3` =
+  取代者、`DI` = 处置记录；Quality 报告 `AP` = 原 Approach Decision、`PA` = 原 Plan Approval、`AP2` / `PA3` = 取代者、
+  `DISP` = 处置记录。引用行号均指冻结 SHA `5dba7c3`。
+- Quality 报告第 3 行的 `reviewer_ref` 仍为简写；以上表逐字字符串为准。
+- Architecture 报告文首：是否认定本轮报告满足 required-independent 由 Human 最终判定（HD-6 的认定不自动延及
+  round 2 报告）；截至本次追加，Human 未就此作出决定。
+- 两份报告条件与 finding 的逐条处置见[处置记录](KOS-WORKSPACE-001-R1-disposition.md)末尾 “§6 追加”；Human 决定见
+  [`PD-KOS-WORKSPACE-001-R1-HD2`](../product-decisions/KOS-WORKSPACE-001-R1-human-decisions-round2.md)。
+- 仍不写 `kos-record` review envelope，理由同上文（HD-12：严重度 → P0–P3 映射延后）。
+
+### Round 2 非声明
+
+- 落库不接受、不修改、不取代任何 Decision，不标记 R1 完成，不签发或消费任何 AUTH，不授权 R2。
