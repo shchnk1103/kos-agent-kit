@@ -79,3 +79,22 @@ C-R2-5（carried → R2）。
 - 不授权任何远端分支删除（含本 PR 的 head 分支）；授权的 merge 仅限本记录更正 PR，且以全部 check 通过为条件；
 - 不授权 `VERSION`、CHANGELOG、tag、Release、任何 adopter（含 Universe Keyboard）修改；
 - 不决定两份 round 2 报告是否满足 required-independent（Architecture 报告文首披露）。
+
+## “方案 1–7”原文 digest 补记与后续确认（2026-09-30 追加；R2V-Q-01）
+
+> 本节在定稿记录末尾**追加**（上文与 envelope 未改；`3d8b1b8` 上的旧字节是本文件的精确前缀）。
+
+- **原文落库：** Executor 于 2026-09-30 09:52 Asia/Shanghai 前后在会话中呈现给 Human 的“方案 1–7”，按原字节落库于
+  [`human-seen/2026-09-30-0952-plan-1-7-as-shown.md`](human-seen/2026-09-30-0952-plan-1-7-as-shown.md)（1478 bytes，git blob
+  `3b2a44cd7ca1a54bbcf8089f7e941c940b2510c4`，sha256 `166966b0b87ea3c052a7a8ae13b4483e22c69476e46e7ae6671f38250569a416`）。该 digest
+  由 Human 于 2026-09-30 11:00 逐字确认的 R1 收尾方案第 1 条引用（见
+  [`PD-KOS-WORKSPACE-001-R1-CLOSEOUT`](KOS-WORKSPACE-001-R1-closeout-decision.md)）。上文“其原字节未落库，因此本记录无法引用其
+  digest”描述的是本记录写成时的状态。
+- **逐项对照（Executor 对照，供核对）：** 方案第 1 条 → HD2-3(1)；第 2 条 → HD2-3(2)；第 3 条 → HD2-2 的追认部分与 HD2-3(3)；
+  第 4 条 → HD2-1；第 5 条 → HD2-4；第 6 条 → HD2-5（结论用词对应关系；记录类条件经链接、diff、哈希核对即视为已处置）；第 7 条 →
+  HD2-6（RC-4 登记、C-R2-1、C-R2-2）；末段 → HD2-3（绿后 squash-merge、合并后不删分支）与 HD2-8。**方案原文中没有**：HD2-2
+  “同时规定”的 merge 授权须写明分支处理规则与新 Stop Condition；HD2-7；HD2-5 的细节（Pass 高于二者的次序、适用于 R2 Exit、核对记录
+  须落库于 `docs/reviews/`）；HD2-6 中的 A-1..A-4 与 C-R2-3..C-R2-5 登记。上文“直接承载授权或权威内容的部分……均出现在上面的逐字
+  引文中”一句因此不完全成立（Quality R2V-Q-01）。
+- **后续确认：** HD2-5、HD2-2、HD2-7 三条规则已由 Human 于 2026-09-30 11:00 Asia/Shanghai 按 digest 逐字确认（`PD-KOS-WORKSPACE-001-R1-CLOSEOUT`
+  CO-3）；A-1..A-5 已在同一决定中履行（CO-2）。自该决定起，上述规则的权威依据为该决定，不再依赖本记录对“方案 1–7”的转述。
