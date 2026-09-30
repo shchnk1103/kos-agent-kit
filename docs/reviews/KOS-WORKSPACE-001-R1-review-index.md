@@ -160,3 +160,34 @@ round 2 核对记录与说明不变。
 ### R1 收尾核对记录非声明
 
 - 落库不接受、不修改、不取代任何 Decision，不签发或消费任何 AUTH，不批准 R2 phase doc，不授权 R2。
+
+## R2 phase doc R-a 审阅记录（2026-09-30 追加；S0b；`PD-KOS-WORKSPACE-001-PHASE-R2` PR2-12）
+
+两条 lane 对 R2 phase doc（`docs/design/kos-workspace-001-phase-R2.md`）各轮草案的 R-a 审阅按接收字节原样落库，未做任何编辑；下表 SHA-256 即
+接收源文件与仓库文件的共同 digest（`cmp` 逐字节一致）。round 1 针对 Rev 1 全文；round 2–4 为窄范围 diff 复核。reviewer_ref 逐字取自 Assignment
+envelope `responsibilities`：Architecture = `Grok Bot agent 'KOS Architecture Reviewer' (agent id fcb4dac4-3537-48b6-9d1b-1659f0fe9f9e)`，Quality =
+`Grok Bot agent 'KOS Quality Reviewer' (agent id a5c8e452-45a6-436f-bd24-be2a3668c72d)`。上文各节不变。
+
+| Round | Lane | 仓库文件 | 接收源文件（box） | 字节 | SHA-256（源 = 仓库文件） | git blob | 源文件 mtime | 审阅对象 | 结论 | finding |
+|---|---|---|---|---|---|---|---|---|---|---|
+| 1 | Architecture | [`KOS-WORKSPACE-001-R2-phase-doc-round1-architecture.md`](KOS-WORKSPACE-001-R2-phase-doc-round1-architecture.md) | `/workspace/kos-ws-001-review/R2-phase-doc-review-architecture.md` | 26783 | `322c6a1884032ad7d9b88639af815207e3d324f06170168245bac66e0f0a31da` | `807a99f9bb250a89d71fdc51df1895e416e5d715` | 2026-09-30 13:16:24 Asia/Shanghai | Rev 1 `8dfb66c3134acd19939379e5c8e63f60edd160f8b5532cb95f8552696023ac05` | Pass with conditions | R2A-01..R2A-14 |
+| 1 | Quality | [`KOS-WORKSPACE-001-R2-phase-doc-round1-quality.md`](KOS-WORKSPACE-001-R2-phase-doc-round1-quality.md) | `/workspace/kos-ws-001-review/R2-phase-doc-review-quality.md` | 29802 | `b561ea38c13bae18b8a12dd9b5deb76b6e63cba8e4245292878ce1e8942653b4` | `bbf0c601fcc04a1fd67c57afbe931cfafb90c117` | 2026-09-30 13:17:50 Asia/Shanghai | Rev 1 `8dfb66c3134acd19939379e5c8e63f60edd160f8b5532cb95f8552696023ac05` | Bounded Pass with conditions | R2D-Q-01..R2D-Q-14 |
+| 2 | Architecture | [`KOS-WORKSPACE-001-R2-phase-doc-round2-architecture.md`](KOS-WORKSPACE-001-R2-phase-doc-round2-architecture.md) | `/workspace/kos-ws-001-review/R2-phase-doc-rereview-architecture.md` | 27214 | `d020fe1042877c850bbff06aa90c9227243c403ac405736ebfbac143e48c853e` | `a2712e0c1ec5b94cb8e3b4c4d94b7254fe0b80ee` | 2026-09-30 13:37:37 Asia/Shanghai | Rev 2 `b32c23b09e0702ecab05a8133b33e8aeb4c29b9ee81741230bf4c1363a1e8581` | Pass with conditions | R2A-15..R2A-22 |
+| 2 | Quality | [`KOS-WORKSPACE-001-R2-phase-doc-round2-quality.md`](KOS-WORKSPACE-001-R2-phase-doc-round2-quality.md) | `/workspace/kos-ws-001-review/R2-phase-doc-rereview-quality.md` | 24074 | `36bdb3ff182e3cffa8f6ace10b428c696f8e55f24cece054fba1f58459edf310` | `48ebc773e60ad74f5c84eb89727d3f2b2be58ac8` | 2026-09-30 13:39:00 Asia/Shanghai | Rev 2 `b32c23b09e0702ecab05a8133b33e8aeb4c29b9ee81741230bf4c1363a1e8581` | Bounded Pass with conditions | R2D2-Q-01..R2D2-Q-14 |
+| 3 | Architecture | [`KOS-WORKSPACE-001-R2-phase-doc-round3-architecture.md`](KOS-WORKSPACE-001-R2-phase-doc-round3-architecture.md) | `/workspace/kos-ws-001-review/R2-phase-doc-round3-architecture.md` | 18480 | `7f3822007ca97dd00474103c96fa1702a324c6e0cff033f529289dea538c1006` | `56d5562e047fba07b981d1e5cb4cf4f0cb148218` | 2026-09-30 13:53:33 Asia/Shanghai | Rev 3 `8deb30b83096c57a898bd97bf299f981aa9edf4a69877c6e9a2d88403ff27702` | Pass with conditions | R2A-23..R2A-26 |
+| 3 | Quality | [`KOS-WORKSPACE-001-R2-phase-doc-round3-quality.md`](KOS-WORKSPACE-001-R2-phase-doc-round3-quality.md) | `/workspace/kos-ws-001-review/R2-phase-doc-round3-quality.md` | 20219 | `8487ed7b6e63e1977ad5f7a7edbb3b1221437a57d3cfa73fadbd9a0e8aeadf0e` | `8fa86423d5caa8c42afc5c8603bcec8ba950278b` | 2026-09-30 13:57:42 Asia/Shanghai | Rev 3 `8deb30b83096c57a898bd97bf299f981aa9edf4a69877c6e9a2d88403ff27702` | Bounded Pass with conditions | R2D3-Q-01..R2D3-Q-08 |
+| 4 | Architecture | [`KOS-WORKSPACE-001-R2-phase-doc-round4-architecture.md`](KOS-WORKSPACE-001-R2-phase-doc-round4-architecture.md) | `/workspace/kos-ws-001-review/R2-phase-doc-round4-architecture.md` | 16577 | `01ee052a55a20beddbf07947d28ac9bad85adf3449110583d8de13ca848c229a` | `7c86f6540cd917630654f604b824c570179a02d0` | 2026-09-30 14:07:45 Asia/Shanghai | Rev 4 `7e46d4411e407a3ef381417129dc21daf7f91cd11fc837152df44c78cc395b55` | Pass with conditions | R2A-27..R2A-29 |
+| 4 | Quality | [`KOS-WORKSPACE-001-R2-phase-doc-round4-quality.md`](KOS-WORKSPACE-001-R2-phase-doc-round4-quality.md) | `/workspace/kos-ws-001-review/R2-phase-doc-round4-quality.md` | 20250 | `62d81d9cd81ba296da43982633e3cd49174bd602dc7093827dfcba3321d3e966` | `f811cf76fc8cb8c189ac9ed88c4aa97677815855` | 2026-09-30 14:08:35 Asia/Shanghai | Rev 4 `7e46d4411e407a3ef381417129dc21daf7f91cd11fc837152df44c78cc395b55` | Bounded Pass with conditions | R2D4-Q-01..R2D4-Q-05 |
+
+### R2 phase doc 审阅记录阅读说明
+
+- **独立性：** Human 于 2026-09-30 14:24 Asia/Shanghai 认定上表八份审阅为两条 required-independent lane（逐字：「两条审阅线认定为独立（共享主机与账号限制已记录）」；
+  [`PD-KOS-WORKSPACE-001-PHASE-R2`](../product-decisions/KOS-WORKSPACE-001-phase-R2-approval.md) PR2-12）。所披露的限制：各 agent 运行在同一共享主机上，
+  `gh` 使用同一 GitHub 账号 `shchnk1103`。
+- **处置：** 全部 finding 的 M-03 处置见[处置记录](KOS-WORKSPACE-001-R1-disposition.md)“§6 追加 3”。
+- 审阅对象的最终版本（Rev 4）即被批准并落库的 phase doc；Rev 1–3 未落库，以 SHA-256 识别（phase doc §0）。
+- 仍不写 `kos-record` review envelope，理由同上文。
+
+### R2 phase doc 审阅记录非声明
+
+- 落库不接受、不修改、不取代任何 Decision，不签发或消费任何 AUTH；phase doc 的批准见 `PD-KOS-WORKSPACE-001-PHASE-R2`，不是本索引的效果。
