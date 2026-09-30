@@ -321,3 +321,41 @@ validator advisory 检查（若需要）。
   （判为 substantive）处理，与两处共有的“无法判定时按 substantive”一致。
 - **DISP:169（ARCH-08 计数）：** 该行把 ARCH-08 记为“完全在 R1-rev 落实”；Architecture round 2 判为“部分解决”（设计 Rev 1
   未落库、squash commit 未记）。两项缺口由本次更正补足（RC-2、RC-3），待该 lane 核对。原计数表不改。
+
+## §6 追加 2：round 2 核对记录的新观察与 finding 的处置（2026-09-30 追加）
+
+> 本节在记录末尾**追加**（上文未改，行号不变）。依据：
+> [Architecture 核对记录](KOS-WORKSPACE-001-R1-round2-verification-architecture.md)（N-1..N-4、§3）、
+> [Quality 核对记录](KOS-WORKSPACE-001-R1-round2-verification-quality.md)（R2V-Q-01..R2V-Q-05），以及 Human 决定
+> [`PD-KOS-WORKSPACE-001-R1-CLOSEOUT`](../product-decisions/KOS-WORKSPACE-001-R1-closeout-decision.md)（2026-09-30 11:00
+> Asia/Shanghai，确认收尾方案 sha256 `ee3a2954e6df8f49c0b9f222ff7609c07ab8a2b39f5498d9b0dd1e2c3a0bef4a`）。严重度按报告原文。M-03 处置均为
+> `fix`；无 `accept`、无 `tech_debt`。“落点”取值同 “§6 追加”；**fix now** 仍待提出该项的 lane 以 link / diff / hash 核对（CO-9）。
+
+### Quality 核对 finding（R2V-Q-01..R2V-Q-05）
+
+| ID | 严重度 | 摘要 | 处置 | 落点 |
+|---|---|---|---|---|
+| R2V-Q-01 | Medium | HD2-5、HD2-2 规则、HD2-7 出自 Executor 对未落库“方案 1–7”的转述 | fix | fix now：“方案 1–7”原文按原字节落库并在 HD2 末尾补记 digest（sha256 `166966b0…a416`）；三条规则由 Human 按 digest 逐字确认（CLOSEOUT CO-3） |
+| R2V-Q-02 | Low | round 1 报告独立性只追溯到“按你的建议定”；round 2 报告独立性未决定 | fix | fix now：Human 认定四份报告满足 required-independent（CLOSEOUT CO-4） |
+| R2V-Q-03 | Info | PR #15 squash、head、CI run 与空提交原因未入库 | fix | fix now：Assignment History 补记（CLOSEOUT CO-6） |
+| R2V-Q-04 | Info | RES-6 `release_trigger: assignment_close` 偏离 plan Rev 3 P:55 的 `pr_merge`；“先建后登记”是否算漂移 | fix | fix now：RES-6 `release_trigger` 更正为 `pr_merge`（其删除由 CLOSEOUT CO-7 授权，于本 PR 合并后执行）；“先建后登记”的判定并入第 18 项（carried → R2） |
+| R2V-Q-05 | Info | (a) RES-2 `created_at` 与 GitHub CreateEvent 相差 7 分 40 秒；(b) RES-5 的命令形式不可由平台核验 | fix | fix now：(a) RES-2 `created_at` 更正为 CreateEvent `2026-09-29T22:22:40+08:00`，并在 History 写明 `created_at` 的含义；(b) RES-5 `release_evidence.method` 中的命令形式标为 Executor 陈述；其余行 `created_at` 的逐行核对并入第 18 项 |
+
+### Architecture 核对新观察（N-1..N-4）与 §3 立场
+
+| ID | 性质 | 处置 | 落点 |
+|---|---|---|---|
+| N-1 | Note（HD 只追加前向指针，可接受） | fix（无需动作） | note |
+| N-2 | Note（HD2-2 规则依据弱但 fail-safe） | fix | fix now：同 R2V-Q-01（CLOSEOUT CO-3） |
+| N-3 | Note（`3d8b1b8` 未入 History；RES-6 仍 `live`） | fix | fix now：History 补记；RES-6 删除于本 PR 合并后执行，写回在下一次记录事件（第 18 项承载分支规则，carried → R2） |
+| N-4 / §3 | Note（撤回 C-R2-4 的 `supersedes_ref` 要求；阶段切换“消费 + 记录”；R1→R2 起草期的 `plan_only` 覆盖二选一） | fix | fix now：Human 选择 §3 选项 (ii)（CLOSEOUT CO-5：`AUTH-KOS-WORKSPACE-001-PLAN` 标 `superseded`，由同 action 的 `AUTH-KOS-WORKSPACE-001-PLAN-2` 取代）；第 20 项更新如下 |
+
+### carried-forward 更新（不改上文编号）
+
+- **第 18 项（补充）：** 承载分支规则还须覆盖：“先建后登记”（分支在登记前已存在）是否构成漂移（R2V-Q-04）；`created_at` 的含义
+  （远端 CreateEvent 时刻，还是 PR 创建时刻；RES-3 记为 PR 创建时刻 `22:43:36`，CreateEvent 为 `22:43:35`；RES-4、RES-5 的 CreateEvent
+  未由 events API 返回；R2V-Q-05）；本 R1 收尾 PR 的 RES-6 / RES-7 删除写回（合并后执行，下一次记录事件写为 `released`）所需的记录
+  PR 及其 merge 授权来源。
+- **第 20 项（更新）：** R1 收尾时的 `plan_only` 覆盖问题已按 Architecture 核对 §3 选项 (ii) 决定（CO-5）。R2 phase doc 仍须写明：
+  R2 AUTH 的 `supersedes_ref` 为 `null`（跨 action 不使用 `supersedes_ref`，Architecture 核对 §3 第 1 点，撤回 C-R2-4 该部分）、`expires_at`
+  与非空 `artifact_bindings`（sha256 绑定 phase doc），以及 `AUTH-KOS-WORKSPACE-001-PLAN-2` 在 R2 AUTH 签发时的处置（`consumed` 或其他）。

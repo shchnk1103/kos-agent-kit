@@ -88,3 +88,38 @@
 ### Round 2 非声明
 
 - 落库不接受、不修改、不取代任何 Decision，不标记 R1 完成，不签发或消费任何 AUTH，不授权 R2。
+
+## Round 2 核对记录（2026-09-30 追加；HD2-5、HD2-8）
+
+两条 lane 对 round 2 R1 指向条件的 link / diff / hash 核对记录按接收字节原样落库，未做任何编辑；下表 SHA-256 即接收源文件与
+仓库文件的共同 digest（`cmp` 逐字节一致）。按 HD2-5，这两份记录落库即构成提出条件的 lane 的“书面确认”。它们**不是**新的冻结
+审阅。上文 round 1、round 2 记录与说明不变。
+
+| 字段 | Architecture 核对 | Quality 核对 |
+|---|---|---|
+| Review id（索引内标识） | `KOS-WORKSPACE-001-R1-ROUND2-VERIFICATION-ARCHITECTURE` | `KOS-WORKSPACE-001-R1-ROUND2-VERIFICATION-QUALITY` |
+| Lane | `KOS-WORKSPACE-001/architecture`（R1 round 2 核对） | `KOS-WORKSPACE-001/quality`（R1 round 2 核对） |
+| reviewer_ref（逐字取自 Assignment envelope `responsibilities`） | `Grok Bot agent 'KOS Architecture Reviewer' (agent id fcb4dac4-3537-48b6-9d1b-1659f0fe9f9e)` | `Grok Bot agent 'KOS Quality Reviewer' (agent id a5c8e452-45a6-436f-bd24-be2a3668c72d)` |
+| 核对 SHA（对照 SHA） | `3d8b1b896e6ace152340b395ea8621c542dc140c`（`5dba7c3d43fc19016e1bd39eb861d5404fc68da8`） | `3d8b1b896e6ace152340b395ea8621c542dc140c`（`5dba7c3d43fc19016e1bd39eb861d5404fc68da8`） |
+| 结论（原文摘要） | RC-1、RC-2、RC-3 满足；RC-4 满足（登记层）；Architecture lane R1 Exit (3) 在本记录落库后成立；Blocker 无 | RC-1..RC-4 satisfied；Quality lane R1 Exit (3) 在本记录落库且 Human 逐字确认 HD2-5 后成立；Blocker 无 |
+| 新观察 / finding | N-1..N-4（Note，不构成条件）；§3 撤回 C-R2-4 的 `supersedes_ref` 要求 | R2V-Q-01..R2V-Q-05：Medium 1、Low 1、Info 3 |
+| 仓库文件 | [`KOS-WORKSPACE-001-R1-round2-verification-architecture.md`](KOS-WORKSPACE-001-R1-round2-verification-architecture.md) | [`KOS-WORKSPACE-001-R1-round2-verification-quality.md`](KOS-WORKSPACE-001-R1-round2-verification-quality.md) |
+| 接收源文件（box） | `/workspace/kos-ws-001-review/R1-round2-verification-architecture.md` | `/workspace/kos-ws-001-review/R1-round2-verification-quality.md` |
+| 字节数 | 22305 | 23488 |
+| SHA-256（源 = 仓库文件） | `2f766c4f6b98e3b4e5f4c1416b7b7ae84af6bdef27b66c290ea7ea121219146a` | `1beb9583a51e3a8fe60ec6c43f900e874a979fb0279c2a0dd04c6ecebb77594c` |
+| git blob | `826374533e229a7b15e9dc8dbb266e53d86e675d` | `bba62119f2d1cdadc9ad506660c8a8fd26b38261` |
+| 报告自述核对时间 | 2026-09-30 10:51–11:05 Asia/Shanghai | 2026-09-30 约 10:51–11:05 Asia/Shanghai |
+| 源文件 mtime | 2026-09-30 10:56:36 Asia/Shanghai | 2026-09-30 10:58:07 Asia/Shanghai |
+
+### 核对记录阅读说明
+
+- 两份核对记录的新观察与 finding 的处置见[处置记录](KOS-WORKSPACE-001-R1-disposition.md)末尾 “§6 追加 2”。
+- **required-independent 认定（更新上文 Round 2 阅读说明）：** Human 已于 2026-09-30 11:00 Asia/Shanghai 认定 round 1 与 round 2
+  共四份报告（上文两张表中的四个文件）满足 required-independent review（[`PD-KOS-WORKSPACE-001-R1-CLOSEOUT`](../product-decisions/KOS-WORKSPACE-001-R1-closeout-decision.md)
+  CO-4）。本节两份**核对记录**不在该认定之列；Architecture 核对记录文首“由 Human 最终判定”一项未决定。
+- Quality 核对记录第 3 行的 `reviewer_ref` 仍为简写；以上表逐字字符串为准。
+- 仍不写 `kos-record` review envelope，理由同上文。
+
+### 核对记录非声明
+
+- 落库不接受、不修改、不取代任何 Decision；Decision 的接受与 R1 收尾见 `PD-KOS-WORKSPACE-001-R1-CLOSEOUT`，不是本索引的效果。

@@ -1,13 +1,19 @@
 # Authorization: AUTH-KOS-WORKSPACE-001-PLAN — KOS-WORKSPACE-001 plan_only
 
+> **Superseded（S-03）：** 本 AUTH 已于 `2026-09-30 11:00 Asia/Shanghai` 经 Human 决定
+> [`PD-KOS-WORKSPACE-001-R1-CLOSEOUT`](../product-decisions/KOS-WORKSPACE-001-R1-closeout-decision.md)（CO-5）标为
+> `superseded`，由 [`AUTH-KOS-WORKSPACE-001-PLAN-2`](KOS-WORKSPACE-001-plan-only-2.md)（`plan_only`，仅 R2 phase doc 起草）取代。
+> 下文为历史文本；“消费”一段所列两个选项均未采用（改为同 action 的取代，见 Architecture 核对记录 §3 选项 (ii)）。本 AUTH
+> 从未被消费（`consumption_state` 保持 `unconsumed`），不再授权任何动作。
+
 ```kos-record
 {
   "schema_version": {"major": 1, "minor": 0},
   "record_id": "AUTH-KOS-WORKSPACE-001-PLAN",
   "record_type": "authorization",
   "title": "KOS-WORKSPACE-001 plan_only authorization (planning documentation only)",
-  "status": "active",
-  "updated_at": "2026-09-30T09:31:00+08:00",
+  "status": "superseded",
+  "updated_at": "2026-09-30T11:12:00+08:00",
   "revalidation_triggers": ["scope_changed", "authority_revoked", "plan_revision_substantive", "independent_review_findings"],
   "parent_refs": ["KOS-WORKSPACE-001"],
   "authorization": {
@@ -30,7 +36,8 @@
 
 | Field | Value |
 |---|---|
-| Status | active |
+| Status | superseded |
+| Superseded by | [`AUTH-KOS-WORKSPACE-001-PLAN-2`](KOS-WORKSPACE-001-plan-only-2.md) |
 
 ---
 

@@ -7,12 +7,12 @@
   "record_type": "assignment",
   "title": "Resource ledger, environment lease and planning lifecycle optional ops proposal",
   "lifecycle": "acknowledged",
-  "current_phase": "R1 revision recorded (HD-1..HD-12); R1 round 2 re-reviews received and landed (Architecture: Pass with conditions; Quality: Bounded Pass with conditions); round 2 record correction recorded under PD-KOS-WORKSPACE-001-R1-HD2; lane verification of record-class conditions pending; R1 exit not met; R2 not authorized",
+  "current_phase": "R1 closed out under PD-KOS-WORKSPACE-001-R1-CLOSEOUT (plan Rev 3 R1 Exit (1)-(5) recorded in History; effective on merge of the R1 closeout PR); PD-KOS-WORKSPACE-001-APPROACH-2 and PD-KOS-WORKSPACE-001-PLAN-REV3 accepted; R2 planning: only R2 phase doc drafting authorized (AUTH-KOS-WORKSPACE-001-PLAN-2, plan_only); R2 phase doc not written or approved; no R2 AUTH; R2 not started",
   "authorization_action": "plan_only",
-  "updated_at": "2026-09-30T10:25:00+08:00",
+  "updated_at": "2026-09-30T11:12:00+08:00",
   "revalidation_triggers": ["scope_changed", "baseline_changed", "authority_revoked", "resource_ledger_changed", "independent_review_findings"],
   "parent_refs": [],
-  "authorization_refs": ["AUTH-KOS-WORKSPACE-001-PLAN"],
+  "authorization_refs": ["AUTH-KOS-WORKSPACE-001-PLAN-2"],
   "responsibilities": {
     "domain_owner": "Architecture & Knowledge Steward",
     "executor": "Grok Bot (remote agent box; docs and reference scripts)",
@@ -47,7 +47,7 @@
           "locator": "origin:docs/kos-workspace-001-design",
           "owner_lane": "KOS-WORKSPACE-001/r1-drafting",
           "owner": "KOS-WORKSPACE-001/executor",
-          "created_at": "2026-09-29T22:15:00+08:00",
+          "created_at": "2026-09-29T22:22:40+08:00",
           "baseline": "37e8f11f6870b4592cd68426e5ef391c094502c6",
           "retention": {"class": "ephemeral"},
           "release_trigger": "assignment_close",
@@ -112,7 +112,7 @@
           "release_evidence": {
             "released_by": "shchnk1103",
             "observed_at": "2026-09-30T10:22:00+08:00",
-            "method": "Reconcile 2026-09-30T10:22:00+08:00: branches API 404 and git ls-remote shows no such head (live -> observed_absent); GitHub PR #14 issue events: merged 2026-09-30T09:34:59+08:00 (squash 5dba7c3d43fc19016e1bd39eb861d5404fc68da8), head_ref_deleted 2026-09-30T09:35:01+08:00 by shchnk1103 via explicit gh pr merge --squash --delete-branch (delete_branch_on_merge false) (observed_absent -> released); the deletion was outside AUTH-KOS-WORKSPACE-001-PLAN (excludes remote_branch_delete) and HD-11 (squash-merge only); ratified by Human 2026-09-30T10:14:00+08:00 in PD-KOS-WORKSPACE-001-R1-HD2 (HD2-2)",
+            "method": "Reconcile 2026-09-30T10:22:00+08:00: branches API 404 and git ls-remote shows no such head (live -> observed_absent); GitHub PR #14 issue events: merged 2026-09-30T09:34:59+08:00 (squash 5dba7c3d43fc19016e1bd39eb861d5404fc68da8), head_ref_deleted 2026-09-30T09:35:01+08:00 by shchnk1103 (delete_branch_on_merge false, so the deletion was explicit; command form gh pr merge --squash --delete-branch is an Executor statement, not observable on the platform) (observed_absent -> released); the deletion was outside AUTH-KOS-WORKSPACE-001-PLAN (excludes remote_branch_delete) and HD-11 (squash-merge only); ratified by Human 2026-09-30T10:14:00+08:00 in PD-KOS-WORKSPACE-001-R1-HD2 (HD2-2)",
             "evidence_ref": "docs/assignments/KOS-WORKSPACE-001.md#history"
           }
         },
@@ -126,7 +126,20 @@
           "created_at": "2026-09-30T10:18:07+08:00",
           "baseline": "5dba7c3d43fc19016e1bd39eb861d5404fc68da8",
           "retention": {"class": "ephemeral"},
-          "release_trigger": "assignment_close",
+          "release_trigger": "pr_merge",
+          "state": "live"
+        },
+        {
+          "res_id": "RES-7",
+          "kind": "branch",
+          "host": "github.com",
+          "locator": "origin:docs/kos-workspace-001-r1-closeout",
+          "owner_lane": "KOS-WORKSPACE-001/executor",
+          "owner": "KOS-WORKSPACE-001/executor",
+          "created_at": "2026-09-30T11:04:31+08:00",
+          "baseline": "3d8b1b896e6ace152340b395ea8621c542dc140c",
+          "retention": {"class": "ephemeral"},
+          "release_trigger": "pr_merge",
           "state": "live"
         }
       ]
@@ -144,11 +157,19 @@
       "plan_sha256": "b5082eadb93800652cea3937e6b0c7afd4184772bce6656878706a4543829b24",
       "plan_git_blob": "c3fbf1ca8048afe6a8dbe133630bcf2240bb4418",
       "plan_ref": "PD-KOS-WORKSPACE-001-PLAN-REV3",
-      "plan_approval_state": "proposed",
+      "plan_approval_state": "accepted",
       "approach_ref": "PD-KOS-WORKSPACE-001-APPROACH-2",
-      "approach_state": "proposed",
+      "approach_state": "accepted",
       "superseded_refs": ["PD-KOS-WORKSPACE-001-APPROACH", "PD-KOS-WORKSPACE-001-PLAN"],
       "last_approved_plan": {
+        "revision": 3,
+        "path": "docs/design/kos-workspace-001-plan.md",
+        "sha256": "b5082eadb93800652cea3937e6b0c7afd4184772bce6656878706a4543829b24",
+        "git_blob": "c3fbf1ca8048afe6a8dbe133630bcf2240bb4418",
+        "historical_commit": "5dba7c3d43fc19016e1bd39eb861d5404fc68da8",
+        "decision_ref": "PD-KOS-WORKSPACE-001-PLAN-REV3"
+      },
+      "previous_approved_plan": {
         "revision": 1,
         "path": "docs/design/kos-workspace-001-plan-rev1.md",
         "sha256": "4e138a6d0a8f2c7f6e66b382adf1f977aab06e5e900211d979c64ad4608e8118",
@@ -166,10 +187,10 @@
 | Field | Value |
 |---|---|
 | Lifecycle | acknowledged |
-| Current Phase | R1 revision recorded (HD-1..HD-12); R1 round 2 re-reviews received and landed (Architecture: Pass with conditions; Quality: Bounded Pass with conditions); round 2 record correction recorded under PD-KOS-WORKSPACE-001-R1-HD2; lane verification of record-class conditions pending; R1 exit not met; R2 not authorized |
-| Material non-claims | 不是 `ready` 或 `active`；两份 R1 独立 review 已有结论并落库（Architecture：Pass with conditions；Quality：Bounded Pass with conditions），finding 与条件已逐条处置（[处置记录](../reviews/KOS-WORKSPACE-001-R1-disposition.md)），R1 修订已记录；两份 R1 round 2 re-review 已交回并落库（Architecture：Pass with conditions；Quality：Bounded Pass with conditions），其条件与新 finding 已在处置记录“§6 追加”逐条处置，记录类条件的更正已记录但尚待提出条件的 lane 核对，R1 exit 未满足；原 Approach / Plan Decision 已 `superseded`，取代者为 `proposed`，因此当前**没有** `accepted` 的 Approach 或 Plan Approval；唯一 Authorization 为 `plan_only` 的 `AUTH-KOS-WORKSPACE-001-PLAN`，不授权任何实现；R2 phase doc 未写、R2 AUTH 未签发；不改 `core/`、schema、validator、`VERSION`、CHANGELOG；不 tag、不 Release；不修改任何 adopter |
-| Next handoff / decision | KOS Architecture Reviewer 与 KOS Quality Reviewer 以 link / diff / hash 核对本次记录更正（HD2-5、HD2-8）；随后 Human 决定是否接受 `PD-KOS-WORKSPACE-001-APPROACH-2` 与 `PD-KOS-WORKSPACE-001-PLAN-REV3`（须满足处置记录“§6 追加”的接受步骤要求 A-1..A-5）并作 R1 closeout |
-| Residuals | round 1：39 个 finding 与 15 个条件均为 `fix`；round 2：21 个新 finding 与 13 个条件均为 `fix`（部分 fix now，其余 carried → R2 或接受步骤）；落在 R2 phase doc / R5 的要求为 carried-forward（§6 第 1–24 项），见处置记录；无 `accept`、无 `tech_debt` |
+| Current Phase | R1 closed out under PD-KOS-WORKSPACE-001-R1-CLOSEOUT (plan Rev 3 R1 Exit (1)-(5) recorded in History; effective on merge of the R1 closeout PR); PD-KOS-WORKSPACE-001-APPROACH-2 and PD-KOS-WORKSPACE-001-PLAN-REV3 accepted; R2 planning: only R2 phase doc drafting authorized (AUTH-KOS-WORKSPACE-001-PLAN-2, plan_only); R2 phase doc not written or approved; no R2 AUTH; R2 not started |
+| Material non-claims | 不是 `ready` 或 `active`；R1 已按 [`PD-KOS-WORKSPACE-001-R1-CLOSEOUT`](../product-decisions/KOS-WORKSPACE-001-R1-closeout-decision.md)（Human 2026-09-30 11:00 Asia/Shanghai 逐字确认）收尾，Exit (1)–(5) 逐项证据见 History “R1 closeout” 条目，随本收尾 PR 合并生效；四份 R1 review 报告（round 1 / round 2 × Architecture / Quality）经 Human 认定满足 required-independent，两份 round 2 核对记录已落库（[索引](../reviews/KOS-WORKSPACE-001-R1-review-index.md)），finding 与条件已逐条处置（[处置记录](../reviews/KOS-WORKSPACE-001-R1-disposition.md)，含“§6 追加”“§6 追加 2”）；`PD-KOS-WORKSPACE-001-APPROACH-2` 与 `PD-KOS-WORKSPACE-001-PLAN-REV3` 为 `accepted`（原 Approach / Plan Decision 为 `superseded`）；唯一生效 Authorization 为 `plan_only` 的 [`AUTH-KOS-WORKSPACE-001-PLAN-2`](../authorizations/KOS-WORKSPACE-001-plan-only-2.md)，只覆盖 R2 phase doc 起草，不授权任何实现、phase doc 批准、merge 或分支删除（`AUTH-KOS-WORKSPACE-001-PLAN` 已 `superseded`）；R2 phase doc 未写、未批准，R2 AUTH 未签发，R2 未开始；不改 `core/`、schema、validator、`VERSION`、CHANGELOG；不 tag、不 Release；不修改任何 adopter |
+| Next handoff / decision | 本 R1 收尾 PR 合并后：删除 RES-7（本 PR head 分支）与 RES-6，并在下一次记录事件写回为 `released`、补记本 PR squash commit（CO-7）；KOS Architecture Reviewer 与 KOS Quality Reviewer 以链接、diff 与哈希核对本 PR（CO-9）；R2 phase doc 在 `AUTH-KOS-WORKSPACE-001-PLAN-2` 下另行起草，其批准与 R2 AUTH 需 Human 单独确认 |
+| Residuals | round 1：39 个 finding 与 15 个条件均为 `fix`；round 2：21 个新 finding 与 13 个条件均为 `fix`；round 2 核对：5 个 finding（R2V-Q-01..05）与 4 条 Note 均为 `fix`（处置记录“§6 追加 2”）；落在 R2 phase doc / R5 的要求为 carried-forward（§6 第 1–24 项，第 18、20 项已更新），见处置记录；无 `accept`、无 `tech_debt` |
 
 ---
 
@@ -199,6 +220,16 @@
   tests/run.sh 的 CI。追认 PR #14 分支删除。按方案 1–7 开记录更正 PR，绿了 squash-merge，合并后不删分支，然后请两位
   reviewer 做核对。」该决定定案 HD2-1..HD2-8，授权本记录更正 docs PR 及其全部 check 绿后的 squash-merge（不删除
   head 分支）；它不接受任何 Decision、不签发 AUTH、不标记 R1 完成、不授权 R2 或任何远端分支删除。
+- Decision Source / Date（R1 收尾）: Human Product Owner DoubleShy0N（Product Lead）明示会话确认，
+  `2026-09-30 11:00 Asia/Shanghai`，逐字记录于
+  [`PD-KOS-WORKSPACE-001-R1-CLOSEOUT`](../product-decisions/KOS-WORKSPACE-001-R1-closeout-decision.md)：
+  「我逐字确认 R1 收尾方案（sha256 ee3a2954e6df8f49c0b9f222ff7609c07ab8a2b39f5498d9b0dd1e2c3a0bef4a）第 1–7 条：接受
+  PD-KOS-WORKSPACE-001-APPROACH-2 和 PD-KOS-WORKSPACE-001-PLAN-REV3；确认 HD2-5、HD2-2、HD2-7 三条规则；认定 round 1 和 round 2
+  四份报告都满足独立审阅；AUTH-KOS-WORKSPACE-001-PLAN 标 superseded，并签发新的 plan_only AUTH，只覆盖 R2 phase doc 起草；授权删除
+  RES-6 和本 PR 的 head 分支。PR 绿了 squash-merge，然后请两位 reviewer 核对。」所确认的方案原字节见
+  [`human-seen/2026-09-30-1105-r1-closeout-proposal.md`](../product-decisions/human-seen/2026-09-30-1105-r1-closeout-proposal.md)。
+  该决定定案 CO-1..CO-9：接受取代后的 Approach / Plan Decision，签发 `AUTH-KOS-WORKSPACE-001-PLAN-2`，授权 R1 收尾 docs PR 在全部
+  check 绿后 squash-merge **并删除其 head 分支**，以及合并后删除 RES-6 分支；它不批准 R2 phase doc、不签发 R2 或实现 AUTH、不开始 R2。
 - Reviewer 字段：Human 于 `2026-09-29 22:27` 决定两名 reviewer 均为 required-independent（独立于
   Executor lineage），身份在阶段进入时指派；其间 envelope 保持 `UNKNOWN`。Human Product Owner
   DoubleShy0N 于 `2026-09-29 22:41 Asia/Shanghai` 会话决定明确命名两名 reviewer（见 Assignment 节），
@@ -241,7 +272,8 @@ Decision 的接受——接受见上文 `2026-09-29 22:27` 决定）：
   或证据指针；接受任何 Decision。R1 修订例外（均经
   `PD-KOS-WORKSPACE-001-R1-HD` 明确授权）：`docs/project-adaptation.md` 的 extensions 规则澄清（HD-2）、
   `.github/workflows/tests.yml`（HD-10）、本 R1 修订 PR 的 squash-merge（HD-11）；R1 记录更正 PR 的 squash-merge
-  （HD2-3，经 `PD-KOS-WORKSPACE-001-R1-HD2` 授权，合并时不删除 head 分支）。
+  （HD2-3，经 `PD-KOS-WORKSPACE-001-R1-HD2` 授权，合并时不删除 head 分支）；R1 收尾 PR 的 squash-merge 与其 head 分支（RES-7）删除，
+  以及合并后 RES-6 分支删除（CO-7，经 `PD-KOS-WORKSPACE-001-R1-CLOSEOUT` 授权）。
 - Required Inputs: Kit `v0.9.0` `main` `37e8f11f6870b4592cd68426e5ef391c094502c6`；
   `core/assignment-policy.md`；`core/documentation-governance.md`；`core/upgrade-governance.md`；
   `ops/kos-2.1-operational-maturity.md`（M-02、M-03、M-05、A-01）；
@@ -283,19 +315,20 @@ L-01 尚未采用；下表仅为自用示例，不触发 closeout hard gate，�
 | res_id | kind | host | locator | owner_lane | owner | created_at | baseline | retention | release_trigger | state |
 |---|---|---|---|---|---|---|---|---|---|---|
 | RES-1 | clone | grok-bot-vm-405893368 | `/workspace/kw001/kos-agent-kit` | KOS-WORKSPACE-001/r1-drafting | KOS-WORKSPACE-001/executor | 2026-09-29T22:09:00+08:00 | `37e8f11f6870b4592cd68426e5ef391c094502c6` | ephemeral | assignment_close | live |
-| RES-2 | branch | github.com | `origin:docs/kos-workspace-001-design` | KOS-WORKSPACE-001/r1-drafting | KOS-WORKSPACE-001/executor | 2026-09-29T22:15:00+08:00 | `37e8f11f6870b4592cd68426e5ef391c094502c6` | ephemeral | assignment_close | released |
+| RES-2 | branch | github.com | `origin:docs/kos-workspace-001-design` | KOS-WORKSPACE-001/r1-drafting | KOS-WORKSPACE-001/executor | 2026-09-29T22:22:40+08:00 | `37e8f11f6870b4592cd68426e5ef391c094502c6` | ephemeral | assignment_close | released |
 | RES-3 | branch | github.com | `origin:docs/kos-workspace-001-reviewers` | KOS-WORKSPACE-001/executor | KOS-WORKSPACE-001/executor | 2026-09-29T22:43:36+08:00 | `1d66d9922b6b7046b71bdf3a75556a5c3b43fd5e` | ephemeral | pr_merge | released |
 | RES-4 | branch | github.com | `origin:docs/kos-workspace-001-r1-reviews` | KOS-WORKSPACE-001/executor | KOS-WORKSPACE-001/executor | 2026-09-29T23:11:28+08:00 | `97d566d890b0144f3d0f5e333f3f2e771eb284b1` | ephemeral | pr_merge | released |
 | RES-5 | branch | github.com | `origin:docs/kos-workspace-001-r1-revision` | KOS-WORKSPACE-001/executor | KOS-WORKSPACE-001/executor | 2026-09-30T09:31:00+08:00 | `27ab55225c1026f79602a1e059219702871e79ee` | ephemeral | pr_merge | released |
-| RES-6 | branch | github.com | `origin:docs/kos-workspace-001-r1-record-correction` | KOS-WORKSPACE-001/executor | KOS-WORKSPACE-001/executor | 2026-09-30T10:18:07+08:00 | `5dba7c3d43fc19016e1bd39eb861d5404fc68da8` | ephemeral | assignment_close | live |
+| RES-6 | branch | github.com | `origin:docs/kos-workspace-001-r1-record-correction` | KOS-WORKSPACE-001/executor | KOS-WORKSPACE-001/executor | 2026-09-30T10:18:07+08:00 | `5dba7c3d43fc19016e1bd39eb861d5404fc68da8` | ephemeral | pr_merge | live |
+| RES-7 | branch | github.com | `origin:docs/kos-workspace-001-r1-closeout` | KOS-WORKSPACE-001/executor | KOS-WORKSPACE-001/executor | 2026-09-30T11:04:31+08:00 | `3d8b1b896e6ace152340b395ea8621c542dc140c` | ephemeral | pr_merge | live |
 
 ## Gates
 
 - Entry Criteria（进入 `ready`）: 完整 Assignment Decision（所有 `UNKNOWN` 已命名或有理由 `Not Applicable`；
   reviewer 已于 `2026-09-29 22:41` 命名，已满足）；
-  Approach Decision `accepted`（**未满足**：原 Decision 已 `superseded`，`PD-KOS-WORKSPACE-001-APPROACH-2` 为 `proposed`）；
-  Plan Approval `accepted`（**未满足**：`PD-KOS-WORKSPACE-001-PLAN-REV3` 为 `proposed`）；当前执行阶段 phase doc
-  已由 `accepted` Decision 批准且有绑定其 digest 的 AUTH（未满足）。
+  Approach Decision `accepted`（已满足：`PD-KOS-WORKSPACE-001-APPROACH-2`，2026-09-30 11:00）；
+  Plan Approval `accepted`（已满足：`PD-KOS-WORKSPACE-001-PLAN-REV3`，2026-09-30 11:00）；当前执行阶段（R2）phase doc
+  已由 `accepted` Decision 批准且有绑定其 digest 的 AUTH（**未满足**：R2 phase doc 未写，R2 AUTH 未签发）。
 - Exit Criteria（HD-5；ARCH-09）: 阶段 R2——被接受的合同子集在 Kit 中实现并通过独立 review；阶段 R5 的
   Kit 侧——每项收紧有独立 Decision 并已实施或明确拒绝；台账全部行满足 closeout 条件。adopter 试点
   （原 R3/R4）**不是**本 Assignment 的 Exit 条件，移交未来的 Universe Keyboard adopter Assignment。
@@ -308,23 +341,30 @@ L-01 尚未采用；下表仅为自用示例，不触发 closeout hard gate，�
 
 ## Authorization frontier（可选 A-01 / B-01）
 
-- Current authorization chain: Assignment（`authorization_action: plan_only`）→
-  [`AUTH-KOS-WORKSPACE-001-PLAN`](../authorizations/KOS-WORKSPACE-001-plan-only.md)（`active`，`plan_only`，
-  2026-09-30 签发，HD-8）→ Decision
+- Current authorization chain（R1 收尾起）: Assignment（`authorization_action: plan_only`）→
+  [`AUTH-KOS-WORKSPACE-001-PLAN-2`](../authorizations/KOS-WORKSPACE-001-plan-only-2.md)（`active`，`plan_only`，
+  2026-09-30 11:12 签发，`expires_at` 2026-10-31 23:59:59，`supersedes_ref: "AUTH-KOS-WORKSPACE-001-PLAN"`）→ Decision
+  [`PD-KOS-WORKSPACE-001-R1-CLOSEOUT`](../product-decisions/KOS-WORKSPACE-001-R1-closeout-decision.md)（`accepted`，CO-5）。
+  scope 仅 R2 phase doc（`docs/design/kos-workspace-001-phase-R2.md`）起草；exclusions 含 `implementation`、`phase_doc_approval`、
+  `phase_authorization_issuance`、`remote_branch_delete`、`version_change`、`merge`、`tag`、`release` 等（见 AUTH）。
+- 历史链（已被取代）: Assignment →
+  [`AUTH-KOS-WORKSPACE-001-PLAN`](../authorizations/KOS-WORKSPACE-001-plan-only.md)（2026-09-30 09:31 签发，HD-8；2026-09-30
+  11:12 起 `superseded`，从未消费）→ Decision
   [`PD-KOS-WORKSPACE-001-R1-HD`](../product-decisions/KOS-WORKSPACE-001-R1-human-decisions.md)（`accepted`）。
   （2026-09-30 之前该 AUTH 未签发，引用悬空，A-01 解析为 `UNKNOWN`，validator 报 KOS2402；已由 HD-8 解决。）
-- Current authorized action / target / scope / exclusions: `plan_only` / `KOS-WORKSPACE-001` / 仅规划生命周期
+- 历史 authorized action / target / scope / exclusions（`AUTH-KOS-WORKSPACE-001-PLAN`）: `plan_only` / `KOS-WORKSPACE-001` / 仅规划生命周期
   文档工作 / 含 `source_change`、`phase_execution`、`implementation`、`merge`、`tag`、`release` 等（见 AUTH）。
   本 R1 修订 PR 的 CI workflow（HD-10）与 squash-merge（HD-11）由 `PD-KOS-WORKSPACE-001-R1-HD` 单独授权，
   不由该 AUTH 授权。R2 AUTH 未签发，本次也不创建。PR #10 的 squash-merge 依据 Human `2026-09-29 22:27`
   会话指示执行，不是 KOS Authorization 记录，也不授权 R2。R1 记录更正 PR（分支 `docs/kos-workspace-001-r1-record-correction`）
   的 squash-merge 由 `PD-KOS-WORKSPACE-001-R1-HD2`（HD2-3）单独授权，且明确不删除 head 分支；该分支（RES-6）的
   删除需要另行授权。PR #14 head 分支于 2026-09-30 09:35:01 的删除不在该 AUTH 与 HD-11 范围内，已由 Human 追认（HD2-2）。
-- Next Human decision (only if needed): 两条 lane 核对本次记录更正后，决定是否接受
-  `PD-KOS-WORKSPACE-001-APPROACH-2` 与 `PD-KOS-WORKSPACE-001-PLAN-REV3`（接受步骤要求 A-1..A-5 见处置记录“§6 追加”）
-  并作 R1 closeout；是否认定两份 round 2 报告满足 required-independent；R2 需要
-  由 `accepted` Decision 批准的 `kos-workspace-001-phase-R2.md`（path + SHA-256 + git blob）以及
-  `decision_source` 指向该 Decision 的独立 AUTH。
+- R1 收尾 PR（分支 `docs/kos-workspace-001-r1-closeout`）的 squash-merge、其 head 分支删除与合并后 RES-6 分支删除由
+  `PD-KOS-WORKSPACE-001-R1-CLOSEOUT`（CO-7）单独授权，不由任何 AUTH 授权（两份 `plan_only` AUTH 均含 `merge`、`remote_branch_delete` exclusion）。
+- Next Human decision (only if needed): R2 需要由 `accepted` Decision 批准的 `kos-workspace-001-phase-R2.md`（path + SHA-256 +
+  git blob）以及 `decision_source` 指向该 Decision 的独立 R2 AUTH；R2 phase doc PR 的 merge 与分支处理需另行授权（HD2-2）；
+  下一次记录事件（RES-6 / RES-7 写回、本 PR squash 补记）的 PR 与 merge 授权来源（第 18 项）；是否认定两份 round 2 核对记录满足
+  required-independent（未决定，不阻挡 R1 收尾）。
 
 `Current Status` 和本节均为 derived presentation。任何链路缺失、冲突、过期、被替代、已消费或范围扩大时，写 `UNKNOWN` 并请求决定；不得推断授权。
 
@@ -333,12 +373,12 @@ L-01 尚未采用；下表仅为自用示例，不触发 closeout hard gate，�
 阶段定义见 [plan](../design/kos-workspace-001-plan.md) Rev 3：阶段 R1 design、阶段 R2 Kit 实施、阶段 R5
 基于证据的收紧（Kit 侧）；R3/R4 adopter 试点已移出本 Assignment（HD-5）。当前阶段状态以 envelope
 `current_phase` 为准，下表为派生视图（ARCH-16）。阶段划分原经 `PD-KOS-WORKSPACE-001-PLAN`（Rev 1）确认；
-该 Decision 已 `superseded`，Rev 3 的 `PD-KOS-WORKSPACE-001-PLAN-REV3` 为 `proposed`。
+该 Decision 已 `superseded`；Rev 3 的 `PD-KOS-WORKSPACE-001-PLAN-REV3` 自 2026-09-30 11:00 为 `accepted`。
 
 | Phase | State | Blocking item |
 |---|---|---|
-| R1 design | 两份独立 review 已有结论并落库；finding 已处置；R1 修订已记录；两份 round 2 re-review 已落库，round 2 条件已处置、记录类更正已记录；exit 未满足 | 两条 lane 对记录类条件的核对（HD2-5）；Human 接受取代后的 Approach / Plan Decision（接受步骤要求 A-1..A-5）；R1 closeout |
-| R2 Kit implementation | not authorized | R1 未 closeout；R2 phase doc 未写、未批准；无 R2 AUTH |
+| R1 design | closed out（`PD-KOS-WORKSPACE-001-R1-CLOSEOUT`；Exit (1)–(5) 见 History；随 R1 收尾 PR 合并生效） | 无（合并后 RES-6 / RES-7 删除与写回、本 PR squash 补记为下一次记录事件） |
+| R2 Kit implementation | planning：仅 R2 phase doc 起草获授权（`AUTH-KOS-WORKSPACE-001-PLAN-2`）；not started | R2 phase doc 未写、未批准；无 R2 AUTH |
 | R3 / R4 | 移出本 Assignment（HD-5） | 由未来的 Universe Keyboard adopter Assignment 决定 |
 | R5 Kit-side tightening | not started | 依赖阶段 R2 closeout 与独立 Decision |
 
@@ -349,6 +389,10 @@ L-01 尚未采用；下表仅为自用示例，不触发 closeout hard gate，�
 - Handoff Target（R1 round 2 记录更正核对，HD2-8）: KOS Architecture Reviewer 与 KOS Quality Reviewer 各自以
   link / diff / hash 核对本 lane 提出的 R1 指向条件（Architecture RC-1–RC-3；Quality RC-1–RC-3，RC-4 为登记核对）→
   Human Product Owner。冻结输入 = 记录更正 PR 的 squash-merge commit 及其相对 `5dba7c3d43fc19016e1bd39eb861d5404fc68da8` 的 diff
+- Handoff Target（R1 收尾核对，CO-9）: KOS Architecture Reviewer（A-1..A-5、AUTH 取代）与 KOS Quality Reviewer（R1 Exit (1)–(5)、
+  R2V-Q-01..05、台账）各自以链接、diff 与哈希核对 R1 收尾 PR → Human Product Owner。冻结输入 = R1 收尾 PR 的 squash-merge commit 及其
+  相对 `3d8b1b896e6ace152340b395ea8621c542dc140c` 的 diff；验证记录
+  [`KOS-WORKSPACE-001-R1-closeout-verification.md`](../evidence/KOS-WORKSPACE-001-R1-closeout-verification.md)
 - Required Handoff Content: 冻结输入 = R1 修订 PR 的 squash-merge commit 及其相对 `1d66d9922b6b7046b71bdf3a75556a5c3b43fd5e`
   的 diff；设计 Rev 3、plan Rev 3、plan Rev 1 原字节、四份 KOS-WORKSPACE-001 Decision、HD Decision、
   `plan_only` AUTH、本 Assignment 与处置记录的路径及 sha256 / git blob；验证记录
@@ -473,6 +517,76 @@ L-01 尚未采用；下表仅为自用示例，不触发 closeout hard gate，�
   APPROACH-2 / PLAN-REV3）。lifecycle 保持 `acknowledged`，`authorization_action` 保持 `plan_only`，未接受任何 Decision，
   未签发或消费 AUTH，R1 未完成，未写 R2 phase doc。待完成（合并后，下一次记录事件）：在本 History 补记本 PR 的 squash
   commit；RES-6 保持 `live` 直至另行授权的步骤。
+- `2026-09-30 10:48:42 Asia/Shanghai`: PR #15（R1 记录更正，head `1d3017352da6a66ea3e5866c1c37c04efa3d46c3`）经 HD2-3 squash-merge 为
+  `main` `3d8b1b896e6ace152340b395ea8621c542dc140c`（唯一父提交 `5dba7c3…`；R2V-Q-03、Architecture N-3）。PR #15 共两个提交：`33bafc65fea0d5feb92219883aefb6516ed1aa2f`
+  （10:26:20，内容提交）与 `1d3017352da6a66ea3e5866c1c37c04efa3d46c3`（10:47:26，**空提交**：`33bafc6`、`1d30173`、`3d8b1b8` 的 tree 均为
+  `adb75e43b78636d42bf5e0e88c539ab3a4594dac`）。空提交原因：`33bafc6` 上只有 `tests` check，GitGuardian Security Checks 未运行（原因无法
+  从平台核实），推送空提交以重新触发。Check / run（`gh api` 只读核对，时间为 Asia/Shanghai）：run `36659897783`（pull_request，`33bafc6`，
+  check `tests` 10:27:06–10:27:42，success）；PR head `1d30173` 上 GitGuardian Security Checks 10:47:31–10:47:32 success 与 run `36661461799`
+  （pull_request，check `tests` 10:47:38–10:48:13，success）；merge 后 run `36661546612`（push `main`，`3d8b1b8`，check `tests` 10:48:47–10:49:20，
+  success）。merge 发生在 head 上两个 check 都成功之后。PR #15 issue events 只有 `merged` 与 `closed`，无 `head_ref_deleted`；按 HD2-3，head 分支
+  （RES-6）保留。
+- `2026-09-30 约 10:51–11:05 Asia/Shanghai`: 收到两份 round 2 核对记录（HD2-8）——Architecture（RC-1–RC-3 满足、RC-4 满足（登记层）；N-1..N-4；§3
+  撤回 C-R2-4 的 `supersedes_ref` 要求）与 Quality（RC-1..RC-4 satisfied；R2V-Q-01..05），核对 SHA 均为 `3d8b1b8`；按接收字节原样落库于
+  `docs/reviews/`（sha256 分别为 `2f766c4f6b98e3b4e5f4c1416b7b7ae84af6bdef27b66c290ea7ea121219146a`、
+  `1beb9583a51e3a8fe60ec6c43f900e874a979fb0279c2a0dd04c6ecebb77594c`），索引见 review 索引 “Round 2 核对记录”；处置见处置记录 “§6 追加 2”。
+- `2026-09-30 11:00 Asia/Shanghai`: Human Product Owner DoubleShy0N（Product Lead）明示会话确认（逐字）：
+  「我逐字确认 R1 收尾方案（sha256 ee3a2954e6df8f49c0b9f222ff7609c07ab8a2b39f5498d9b0dd1e2c3a0bef4a）第 1–7 条：接受 PD-KOS-WORKSPACE-001-APPROACH-2 和
+  PD-KOS-WORKSPACE-001-PLAN-REV3；确认 HD2-5、HD2-2、HD2-7 三条规则；认定 round 1 和 round 2 四份报告都满足独立审阅；AUTH-KOS-WORKSPACE-001-PLAN 标
+  superseded，并签发新的 plan_only AUTH，只覆盖 R2 phase doc 起草；授权删除 RES-6 和本 PR 的 head 分支。PR 绿了 squash-merge，然后请两位 reviewer 核对。」
+  记录为 [`PD-KOS-WORKSPACE-001-R1-CLOSEOUT`](../product-decisions/KOS-WORKSPACE-001-R1-closeout-decision.md)（CO-1..CO-9）。被确认文本原字节落库于
+  `docs/product-decisions/human-seen/`（收尾方案 sha256 `ee3a2954…ef4a`；09:52 “方案 1–7” sha256 `166966b0…a416`，HD2 末尾补记 digest）。
+- `2026-09-30 11:04:31 Asia/Shanghai`: 为本 R1 收尾 PR 推送分支 `docs/kos-workspace-001-r1-closeout`（起点 `3d8b1b8…`），登记为 RES-7（`live`，
+  `release_trigger: pr_merge`；删除已由 CO-7 授权）。`created_at` 为 Executor 本地时钟记录的 push 完成时刻；推送时 GitHub events API 尚未返回
+  对应 CreateEvent，下一次 reconcile 核对。
+- `2026-09-30 11:09 Asia/Shanghai`: 台账 reconcile（Executor-recorded；时点：PR #15 合并后 24 小时内；R2V-Q-04、R2V-Q-05）。确定性报告：
+
+| res_id | recorded_state | observed | drift | observer | observed_at | method |
+|---|---|---|---|---|---|---|
+| RES-1 | live | present（目录存在） | none | Grok Bot executor @ grok-bot-vm-405893368 | 2026-09-30T11:08:59+08:00 | `hostname`；`stat /workspace/kw001/kos-agent-kit` |
+| RES-2 | released | absent | none（`created_at` 记录值与 CreateEvent 不符，见下） | Grok Bot executor @ grok-bot-vm-405893368 | 2026-09-30T11:08:59+08:00 | `gh api repos/shchnk1103/kos-agent-kit/branches/<branch>` → 404；`git ls-remote --heads origin`；repo events |
+| RES-3 | released | absent | none | Grok Bot executor @ grok-bot-vm-405893368 | 2026-09-30T11:08:59+08:00 | 同上 |
+| RES-4 | released | absent | none | Grok Bot executor @ grok-bot-vm-405893368 | 2026-09-30T11:08:59+08:00 | 同上 |
+| RES-5 | released | absent | none | Grok Bot executor @ grok-bot-vm-405893368 | 2026-09-30T11:08:59+08:00 | 同上 |
+| RES-6 | live | present（`1d3017352da6a66ea3e5866c1c37c04efa3d46c3`） | none（`release_trigger` 记录值偏离 plan，见下） | Grok Bot executor @ grok-bot-vm-405893368 | 2026-09-30T11:08:59+08:00 | 同上 |
+| RES-7 | not-recorded（本次新增行） | present（`3d8b1b896e6ace152340b395ea8621c542dc140c`） | none（新登记） | Grok Bot executor @ grok-bot-vm-405893368 | 2026-09-30T11:08:59+08:00 | 同上 |
+
+  记录更正（CO-6）：(a) RES-2 `created_at` 由 `2026-09-29T22:15:00+08:00` 更正为 GitHub CreateEvent 时刻 `2026-09-29T22:22:40+08:00`
+  （`2026-09-29T14:22:40Z`；R2V-Q-05(a)）。自本条起，分支行的 `created_at` 指远端分支创建时刻（CreateEvent；不可得时为 Executor 记录的 push
+  时刻并注明）；RES-3 记录值 `22:43:36` 为 PR 创建时刻，CreateEvent 为 `22:43:35`（相差 1 秒，本次不改）；RES-4、RES-5 的 CreateEvent 未由
+  events API 返回；统一规则并入第 18 项。(b) RES-5 `release_evidence.method` 中的命令形式 `gh pr merge --squash --delete-branch` 标为 Executor
+  陈述（平台只记录 `head_ref_deleted` 与 actor；R2V-Q-05(b)）。(c) RES-6 `release_trigger` 由 `assignment_close` 更正为 plan Rev 3
+  “Expected resources”（P:55）所列的 `pr_merge`（R2V-Q-04）：其所属 PR #15 已合并，trigger 已触发；删除由 CO-7 授权，于本 R1 收尾 PR 合并后执行。
+  RES-6 在 10:18:07 推送、10:22 才登记（“先建后登记”）是否构成漂移，并入第 18 项。
+- `2026-09-30 Asia/Shanghai`: **R1 closeout**（本 docs PR，分支 `docs/kos-workspace-001-r1-closeout`；`PD-KOS-WORKSPACE-001-R1-CLOSEOUT`）。plan Rev 3
+  R1 Exit（P:52）逐项：
+  - **(1)** Architecture 与 Quality 各有 R1 review 记录落库于 `docs/reviews/`，结论不低于门槛：round 1
+    [Architecture](../reviews/KOS-WORKSPACE-001-R1-architecture-review.md)（Pass with conditions，sha256 `cbecae1e…7daf`）与
+    [Quality](../reviews/KOS-WORKSPACE-001-R1-quality-review.md)（Bounded Pass with conditions ≡ Pass with conditions，HD2-5，sha256 `0de03ac7…ab32`）；
+    索引 [review index](../reviews/KOS-WORKSPACE-001-R1-review-index.md)。四份报告的 required-independent 由 Human 认定（CO-4）。
+  - **(2)** 两份报告及 round 2 报告、round 2 核对记录的每个 finding 与条件在[处置记录](../reviews/KOS-WORKSPACE-001-R1-disposition.md)中均有
+    处置（§2–§6、“§6 追加”、“§6 追加 2”），全部为 `fix`；无 `accept`（因此不需 risk owner Decision）、无 `tech_debt`。
+  - **(3)** R1 修订中的 `fix` 经同一 lane 的 round 2 re-review 确认：[Architecture round 2](../reviews/KOS-WORKSPACE-001-R1-round2-architecture-review.md)
+    （Pass with conditions，sha256 `c94b67c1…31a5`）与 [Quality round 2](../reviews/KOS-WORKSPACE-001-R1-round2-quality-review.md)（Bounded Pass with
+    conditions，sha256 `292eddf3…0fdb`）。其指向阶段 R1 的记录类条件按 HD2-5（Human 于 11:00 按 digest 逐字确认，CO-3）由提出方 lane 核对并落库：
+    [Architecture 核对](../reviews/KOS-WORKSPACE-001-R1-round2-verification-architecture.md)（RC-1–RC-3 满足；RC-4 为接受时条件，由 CO-2 的 A-1..A-4 履行）、
+    [Quality 核对](../reviews/KOS-WORKSPACE-001-R1-round2-verification-quality.md)（RC-1..RC-3 satisfied；RC-4 指向 R2 phase doc，已登记为第 18 项；
+    其 Exit (3) 前提 R2V-Q-01 由 CO-3 满足）。两份核对记录分别写明本 lane 的 R1 Exit (3) 在该记录落库后成立（Quality 另以 HD2-5 获 Human
+    逐字确认为前提），二者均由本 PR 满足。round 2 报告中“部分解决 / open”的 round 1 项已转为 round 2 条件或 carried-forward 项（处置记录
+    “§6 追加”）。C-R2-1..C-R2-5 指向 R2 phase doc，不阻挡本项。
+  - **(4)** 取代后的 [`PD-KOS-WORKSPACE-001-APPROACH-2`](../product-decisions/KOS-WORKSPACE-001-approach-2.md) 与
+    [`PD-KOS-WORKSPACE-001-PLAN-REV3`](../product-decisions/KOS-WORKSPACE-001-plan-approval-rev3.md) 为 `accepted`，`decision_source` 为 Human 11:00
+    的逐字确认（HD-6），A-1..A-5 已写入两份 Decision；被绑定字节未改（设计 Rev 3 sha256 `921deb99…f0b5`、plan Rev 3 sha256 `b5082ead…9b24`）。
+  - **(5)** 本条目即 R1 closeout 的 History 记录。
+  同时：`AUTH-KOS-WORKSPACE-001-PLAN` 标 `superseded`，签发 `AUTH-KOS-WORKSPACE-001-PLAN-2`（`plan_only`，仅 R2 phase doc 起草，`supersedes_ref`
+  指回旧 AUTH，`expires_at` 2026-10-31T23:59:59+08:00 由 Executor 设定），Assignment `authorization_refs` 切换为新 AUTH（CO-5）；`current_phase` 改为
+  R1 已收尾、R2 规划（仅 phase doc 起草获授权），lifecycle 保持 `acknowledged`，`authorization_action` 保持 `plan_only`（`ready` 仍需已批准的 R2
+  phase doc 与绑定其 digest 的 R2 AUTH）。未写 R2 phase doc，未签发 R2 或任何实现 AUTH，R2 未开始；未改任何被绑定或冻结的文件字节（round 1 /
+  round 2 报告、plan Rev 1、设计 Rev 1、设计 Rev 3、plan Rev 3、两份 superseded Decision）。本次验证输出见
+  [`KOS-WORKSPACE-001-R1-closeout-verification.md`](../evidence/KOS-WORKSPACE-001-R1-closeout-verification.md)。
+  **合并后步骤（CO-7；承载分支规则第 18 项 carried → R2）：** 全部 check 绿后以 `gh pr merge --squash --delete-branch` 合并并删除 RES-7，
+  随后删除 RES-6（`docs/kos-workspace-001-r1-record-correction`），以 branches API 404 核对。两行在本 PR 中如实保持 `live`；删除时刻、方式与
+  本 PR 的 squash commit 在下一次记录事件写回（RES-6 / RES-7 → `released`，须在合并后 24 小时内 reconcile），该记录 PR 及其 merge 需要另行授权。
 
 ## Related records
 
@@ -484,13 +598,15 @@ L-01 尚未采用；下表仅为自用示例，不触发 closeout hard gate，�
 - Approach Decision（R1 revised）: [`KOS-WORKSPACE-001-approach-2.md`](../product-decisions/KOS-WORKSPACE-001-approach-2.md)
 - Plan Approval Decision（Rev 3）: [`KOS-WORKSPACE-001-plan-approval-rev3.md`](../product-decisions/KOS-WORKSPACE-001-plan-approval-rev3.md)
 - R1 Human decisions: [`KOS-WORKSPACE-001-R1-human-decisions.md`](../product-decisions/KOS-WORKSPACE-001-R1-human-decisions.md)
-- Authorization: [`KOS-WORKSPACE-001-plan-only.md`](../authorizations/KOS-WORKSPACE-001-plan-only.md)
+- Authorization: [`KOS-WORKSPACE-001-plan-only-2.md`](../authorizations/KOS-WORKSPACE-001-plan-only-2.md)（`active`）；[`KOS-WORKSPACE-001-plan-only.md`](../authorizations/KOS-WORKSPACE-001-plan-only.md)（`superseded`）
 - R1 reviews: [index](../reviews/KOS-WORKSPACE-001-R1-review-index.md)、[disposition](../reviews/KOS-WORKSPACE-001-R1-disposition.md)
 - R1 round 2 reviews: [Architecture](../reviews/KOS-WORKSPACE-001-R1-round2-architecture-review.md)、[Quality](../reviews/KOS-WORKSPACE-001-R1-round2-quality-review.md)
 - R1 round 2 Human decisions: [`KOS-WORKSPACE-001-R1-human-decisions-round2.md`](../product-decisions/KOS-WORKSPACE-001-R1-human-decisions-round2.md)
+- R1 round 2 verification records: [Architecture](../reviews/KOS-WORKSPACE-001-R1-round2-verification-architecture.md)、[Quality](../reviews/KOS-WORKSPACE-001-R1-round2-verification-quality.md)
+- R1 closeout decision: [`KOS-WORKSPACE-001-R1-closeout-decision.md`](../product-decisions/KOS-WORKSPACE-001-R1-closeout-decision.md)；Human 所见文本原字节：[`human-seen/`](../product-decisions/human-seen/2026-09-30-1105-r1-closeout-proposal.md)（收尾方案）、[“方案 1–7”](../product-decisions/human-seen/2026-09-30-0952-plan-1-7-as-shown.md)
 - Design Rev 1 original bytes: [`kos-workspace-001-resource-ledger-lease-planning-rev1.md`](../design/kos-workspace-001-resource-ledger-lease-planning-rev1.md)
-- Verification: [R1 revision](../evidence/KOS-WORKSPACE-001-R1-revision-verification.md)、[R1 record correction](../evidence/KOS-WORKSPACE-001-R1-record-correction-verification.md)
+- Verification: [R1 revision](../evidence/KOS-WORKSPACE-001-R1-revision-verification.md)、[R1 record correction](../evidence/KOS-WORKSPACE-001-R1-record-correction-verification.md)、[R1 closeout](../evidence/KOS-WORKSPACE-001-R1-closeout-verification.md)
 
 > Envelope 是 lifecycle/current phase 的 canonical owner；上表为 derived
 > mirror。进入 `ready` 或 `active` 前必须替换全部 `UNKNOWN`（reviewer 已替换；AUTH 链已解析为 `plan_only`，
-> 仍无执行阶段 AUTH）。
+> 仍无执行阶段 AUTH；现行 AUTH 为 `AUTH-KOS-WORKSPACE-001-PLAN-2`）。
