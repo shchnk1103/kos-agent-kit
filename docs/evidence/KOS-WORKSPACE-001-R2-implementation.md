@@ -63,3 +63,34 @@ Assignment 的 `## History` 节以基准 History 为前缀（append-only）。
 | 9 未处置 finding | PASS，计数 0 | 来源 10 份：R2 phase doc R-a round 1–4 × 2 lane 与两份 R1 收尾核对记录；按正则 `R2A-nn`、`R2D-Q-nn`、`R2D2-Q-nn`、`R2D3-Q-nn`、`R2D4-Q-nn`、`CO-Q-nn`、`O-n` 提取 80 个不同 ID，逐个在处置记录“§6 追加 3”中出现；未处置清单为空 |
 
 第 9 项在 merge 前（最终 head 上）重算，结果记入第 5 小节。
+
+### 4. §7.4 第 8 项：RES-8 删除（§4.2 一次性例外）
+
+在 PR #18 第一个推送提交 `2103c6e280a12964859d9cf9b16d6f2cf3d8018d` 的全部 check 为 success（GitGuardian check-run `109771635970`；`tests` run
+`36679466096` / check-run `109771538358`）之后，于同一会话 14:42:12–14:42:25 执行；逐项观察值、替代判据原文、403 完整响应体与 activity API 响应原文见
+Assignment History “RES-8 删除 receipt”条目。摘要：
+
+| 谓词 / 步骤 | 观察 | 结果 |
+|---|---|---|
+| 1 行条件 | `main` `2c19376` 上 RES-8：`branch` / `live` / `pr_merge` / owner `KOS-WORKSPACE-001/executor`；白名单条件以例外“范围”核对 | 成立 |
+| 2 仓库与 ref | `git remote get-url origin` = `https://github.com/shchnk1103/kos-agent-kit.git`；locator 与批准确认中的 ref 逐字相等 | 成立 |
+| 3 默认 / 保护 / ruleset | 仓库 GET 200：`private: true`、`owner.type: User`、`default_branch: main`；分支 GET 200、`protected: false`；`rules/branches/<b>` → 403，`message` 整串相等（N-1） | 成立 |
+| 4 PR（替代判据） | `pulls/17`：`merged: true`、`head.sha` `0521571…`、`merge_commit_sha` `2c19376…`；Human 14:10 确认 | 成立（head 为合并后补记值，已披露） |
+| 5 删除前 ref | `git ls-remote` = `0521571ef045dd5a9d738a15a1c0edeb3875ea14`（14:42:16） | 成立 |
+| 6 授权（替代判据） | Human 14:24 “授权按 §4.2 例外删除 RES-8” | 成立 |
+| 删除 | `gh api -X DELETE repos/shchnk1103/kos-agent-kit/git/refs/heads/docs/kos-workspace-001-r1-writeback` → 204（14:42:16，无 force 类参数） | — |
+| 删除后 | 分支 GET → 404（14:42:17）；`git ls-remote` 空 | — |
+| activity 复核（N-2） | `branch_deletion` id `45004120840`，`timestamp` 06:42:16Z（14:42:16 +08:00），`before` = `0521571…` = `head_sha` | 一致 |
+
+RES-8 写回 `released`（写回提交）。T2 期限：写回须在 2026-10-01 14:42:16 +08:00 前进入 `main`。
+
+### 5. 写回提交上的复核（merge 前）
+
+| 项 | 结果 |
+|---|---|
+| `bash tests/run.sh` | exit 0；`Ran 72 tests`，`OK` |
+| scratch-root validator（`--as-of 2026-09-30T14:48:19+08:00`，不早于 Assignment `updated_at` 14:48:00） | exit 0；`structural_result: pass`；diagnostics 恰为 `KOS2006`（`--as-of 14:45:16` 时另有 `KOS2222`：`updated_at` 晚于 as-of，属预期，故改在 14:48 之后重跑）；`validate-kos.sh` 同第 1 部分 |
+| §7.4 第 1–6 项 | 同第 3 部分，全部 PASS（`checked_at 2026-09-30T14:45:16+08:00`） |
+| §7.4 第 9 项 | 80 个 ID 全部在“§6 追加 3”中；未处置计数 **0** |
+| 冻结路径 / `diff --check` / 链接 / 追加前缀 | 冻结路径 exit 0；`diff --check` 无输出；`broken= 0`；review 索引、处置记录与 Assignment History 前缀一致 |
+| `git diff --name-only 2c19376..<head>` | 10 个路径 + 8 份审阅记录，均在 S0b 文件列与 W 内 |
