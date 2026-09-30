@@ -359,3 +359,129 @@ validator advisory 检查（若需要）。
 - **第 20 项（更新）：** R1 收尾时的 `plan_only` 覆盖问题已按 Architecture 核对 §3 选项 (ii) 决定（CO-5）。R2 phase doc 仍须写明：
   R2 AUTH 的 `supersedes_ref` 为 `null`（跨 action 不使用 `supersedes_ref`，Architecture 核对 §3 第 1 点，撤回 C-R2-4 该部分）、`expires_at`
   与非空 `artifact_bindings`（sha256 绑定 phase doc），以及 `AUTH-KOS-WORKSPACE-001-PLAN-2` 在 R2 AUTH 签发时的处置（`consumed` 或其他）。
+
+## §6 追加 3：R1 收尾核对观察与 R2 phase doc R-a 审阅 finding 的处置（2026-09-30 追加；S0b）
+
+> 本节在记录末尾**追加**（上文未改，行号不变）。依据：R1 收尾核对记录
+> [Architecture](KOS-WORKSPACE-001-R1-closeout-verification-architecture.md)（O-1..O-5，sha256 `9e849d7940b9fb14b062322bb30a720ca9667da52dc38d9c1c382472695d1383`）与
+> [Quality](KOS-WORKSPACE-001-R1-closeout-verification-quality.md)（CO-Q-01..CO-Q-05，sha256 `2d9f863c8b3a3692cf96880af5a13d1ae45c588462a77a38078304f1329f956f`）；
+> R2 phase doc R-a round 1–4 八份审阅（[review 索引](KOS-WORKSPACE-001-R1-review-index.md)“R2 phase doc R-a 审阅记录”；下文 [A4] / [Q4] 指 round 4
+> Architecture `01ee052a55a20beddbf07947d28ac9bad85adf3449110583d8de13ca848c229a` / Quality `62d81d9cd81ba296da43982633e3cd49174bd602dc7093827dfcba3321d3e966`）；
+> phase doc Rev 4（sha256 `7e46d4411e407a3ef381417129dc21daf7f91cd11fc837152df44c78cc395b55`）§12；Human 决定
+> [`PD-KOS-WORKSPACE-001-PHASE-R2`](../product-decisions/KOS-WORKSPACE-001-phase-R2-approval.md)（2026-09-30 14:24 Asia/Shanghai，确认批准确认原文 sha256
+> `d122f7138e75478ce3300c329a1e29f3aacdbcdaaec43f3415cc3c7780be3777`）。严重度按报告原文。M-03 处置均为 `fix`；无 `accept`、无 `tech_debt`。
+> “fix now”指改动已在被批准的 phase doc 字节、批准 Decision 或已合并的 PR 中；“carried”指去向已在 phase doc 中写明的延后项。本节是
+> phase doc §7.4 第 9 项（D-13 执行点；按 N-4 统计两条 lane 的全部 finding）在 S0b 的计数依据。
+
+### R1 收尾核对：Architecture 观察（O-1..O-5）
+
+| ID | 性质 | 处置 | 落点 |
+|---|---|---|---|
+| O-1 | Note（AUTH-PLAN-2 `expires_at` 由 Executor 设定） | fix | fix now：Human 于 2026-09-30 14:10 确认该值（写回方案 Rev 2 第 4 项，S0a PR #17）；R2 两份 AUTH 的 `expires_at` 由 Human 逐字写出（PR2-8） |
+| O-2 | Note（“方案 1–7”只以截断 digest 出现） | fix | fix now：完整 sha256 引用规则（写回方案 Rev 2 第 5 项，S0a）；完整值已记于 Assignment History 14:10 条目 |
+| O-3 | Note（A-5 措辞“被取代”） | fix（无需动作） | note |
+| O-4 | Note（RES-6 / RES-7 写回期限与授权来源） | fix | fix now：S0a PR #17 于 2026-09-30 14:19:52 合并，早于 2026-10-01 11:15；授权来源为 Human 14:10 确认 |
+| O-5 | Note（`created_at` 语义已统一） | fix（无需动作） | note；R2 起按 phase doc §4.3 T0 `created_at_source` |
+
+### R1 收尾核对：Quality finding（CO-Q-01..CO-Q-05）
+
+| ID | 严重度 | 摘要 | 处置 | 落点 |
+|---|---|---|---|---|
+| CO-Q-01 | Low | 合并后写回的记录 PR 无授权来源、有期限 | fix | fix now：同 O-4 |
+| CO-Q-02 | Info | 时间标注不一致（① EV3 运行时间窗；② “1105” 文件名；③ “0952” mtime） | fix | fix now：Assignment History 本 PR 条目注明实际时刻（①）并重申 ②③ 的已披露事实；命名规则按 phase doc D-9 (a)（按呈现时刻命名、保存 mtime 另记），由 PR2-2 采纳 |
+| CO-Q-03 | Info | CO-3 锚定的 HD2 digest 不在 Human 所见文本内 | fix | fix now：R2 批准确认原文第 1 项写出被确认规则所在记录的完整 digest（CO-Q-03 做法），见 PR2-1 |
+| CO-Q-04 | Info | `recorded_state: not-recorded` 非状态表取值；`created_at` 来源 | fix | fix now：phase doc §4.3 T0（`recorded_state: null`、`drift: unregistered`，V-L01-21；`created_at_source`），由本 PR 起的 reconcile 使用 |
+| CO-Q-05 | Info | ① `expires_at` 决定权；② 核对记录的独立性 | fix | fix now：① 同 O-1；② 批准确认原文第 12 项：记录类闭环核对不要求独立性认定（PR2-12） |
+
+### R2 phase doc R-a round 1–3 finding（R2A-01..R2A-26、R2D-Q-01..14、R2D2-Q-01..14、R2D3-Q-01..08）
+
+逐条改动位置见 phase doc Rev 4 §12.1–§12.3 的同 ID 行（被批准字节）；下表“phase doc 处置”列逐字取自该表。
+
+| ID | 严重度 | phase doc 处置 | M-03 处置 | 落点 |
+|---|---|---|---|---|
+| R2A-01 | Major | resolved | fix | fix now：phase doc Rev 4 §12.1 该行 |
+| R2A-02 | Major | resolved（Rev 3 补全） | fix | fix now：phase doc Rev 4 §12.1 该行 |
+| R2A-03 | Major | deviation-for-Human | fix | fix now：§4.2 合同由 Human 逐字采纳（PR2-4）；RES-8 例外经 Human 明示（PR2-6），于本 PR 执行 |
+| R2A-04 | Major | pending-Human | fix | fix now：Human 2026-09-30 14:10 确认写回方案 Rev 2，S0a 合并为 PR #17（`2c19376eb903c7b4f918a679eb8054f8293e79fd`，14:19:52），早于 2026-10-01 11:15 |
+| R2A-05 | Minor | resolved（Rev 3 补全） | fix | fix now：phase doc Rev 4 §12.1 该行 |
+| R2A-06 | Minor | resolved | fix | fix now：phase doc Rev 4 §12.1 该行 |
+| R2A-07 | Minor | resolved | fix | fix now：phase doc Rev 4 §12.1 该行 |
+| R2A-08 | Minor | resolved | fix | fix now：phase doc Rev 4 §12.1 该行 |
+| R2A-09 | Minor | deferred | fix | carried：Ledger archive 机制延后到确有需要时（phase doc §2 大小策略；[A2] 判“可接受的 deferred”） |
+| R2A-10 | Note | resolved | fix | fix now：phase doc Rev 4 §12.1 该行 |
+| R2A-11 | Note | resolved | fix | fix now：phase doc Rev 4 §12.1 该行 |
+| R2A-12 | Note | resolved | fix | fix now：phase doc Rev 4 §12.1 该行 |
+| R2A-13 | Note | resolved | fix | fix now：phase doc Rev 4 §12.1 该行 |
+| R2A-14 | Note | resolved | fix | fix now：phase doc Rev 4 §12.1 该行 |
+| R2D-Q-01 | Medium | resolved | fix | fix now：phase doc Rev 4 §12.1 该行 |
+| R2D-Q-02 | Medium | pending-Human | fix | fix now：同 R2A-04 |
+| R2D-Q-03 | Low | resolved | fix | fix now：phase doc Rev 4 §12.1 该行 |
+| R2D-Q-04 | Low | resolved | fix | fix now：phase doc Rev 4 §12.1 该行 |
+| R2D-Q-05 | Low | resolved | fix | fix now：phase doc Rev 4 §12.1 该行 |
+| R2D-Q-06 | Low | deferred（部分） | fix | fix now（守卫部分：§4.1、D-12 (a)）；carried（归档—校验—删除流程的实现延后到 R5 或 adopter 试点按需，phase doc §5 第 10 项） |
+| R2D-Q-07 | Low | resolved | fix | fix now：phase doc Rev 4 §12.1 该行 |
+| R2D-Q-08 | Low | resolved | fix | fix now：phase doc Rev 4 §12.1 该行 |
+| R2D-Q-09 | Info | resolved | fix | fix now：phase doc Rev 4 §12.1 该行 |
+| R2D-Q-10 | Info | resolved | fix | fix now：phase doc Rev 4 §12.1 该行 |
+| R2D-Q-11 | Info | resolved | fix | fix now：phase doc Rev 4 §12.1 该行 |
+| R2D-Q-12 | Info | resolved | fix | fix now：phase doc Rev 4 §12.1 该行 |
+| R2D-Q-13 | Info | resolved | fix | fix now：phase doc Rev 4 §12.1 该行 |
+| R2D-Q-14 | Info | resolved | fix | fix now：phase doc Rev 4 §12.1 该行 |
+| R2A-15 | Major | resolved | fix | fix now：D-14 (a) 由 Human 采纳（PR2-7） |
+| R2A-16 | Minor | resolved | fix | fix now：phase doc Rev 4 §12.2 该行 |
+| R2A-17 | Minor | resolved（(c) 于 Rev 4 补全） | fix | fix now：phase doc Rev 4 §12.2 该行 |
+| R2A-18 | Minor | resolved | fix | fix now：phase doc Rev 4 §12.2 该行 |
+| R2A-19 | Minor | deviation-for-Human | fix | fix now：D-13 (a) 由 Human 逐字采纳（PR2-5） |
+| R2A-20 | Note | resolved | fix | fix now：phase doc Rev 4 §12.2 该行 |
+| R2A-21 | Minor | deviation-for-Human | fix | fix now：RES-8 例外经 Human 明示（PR2-6） |
+| R2A-22 | Note | resolved | fix | fix now：phase doc Rev 4 §12.2 该行 |
+| R2D2-Q-01 | Medium | deviation-for-Human | fix | fix now：同 R2A-21；替代判据写入 RES-8 receipt |
+| R2D2-Q-02 | Low | resolved | fix | fix now：phase doc Rev 4 §12.2 该行 |
+| R2D2-Q-03 | Low | resolved | fix | fix now：phase doc Rev 4 §12.2 该行 |
+| R2D2-Q-04 | Low | resolved | fix | fix now：phase doc Rev 4 §12.2 该行 |
+| R2D2-Q-05 | Low | resolved | fix | fix now：phase doc Rev 4 §12.2 该行 |
+| R2D2-Q-06 | Low | resolved | fix | fix now：phase doc Rev 4 §12.2 该行 |
+| R2D2-Q-07 | Low | resolved | fix | fix now：phase doc Rev 4 §12.2 该行 |
+| R2D2-Q-08 | Low | resolved | fix | fix now：phase doc Rev 4 §12.2 该行 |
+| R2D2-Q-09 | Low | resolved | fix | fix now：phase doc Rev 4 §12.2 该行 |
+| R2D2-Q-10 | Low | resolved | fix | fix now：phase doc Rev 4 §12.2 该行 |
+| R2D2-Q-11 | Low | resolved | fix | fix now：phase doc Rev 4 §12.2 该行 |
+| R2D2-Q-12 | Info | resolved | fix | fix now：phase doc Rev 4 §12.2 该行 |
+| R2D2-Q-13 | Info | resolved | fix | fix now：phase doc Rev 4 §12.2 该行 |
+| R2D2-Q-14 | Info | resolved | fix | fix now：phase doc Rev 4 §12.2 该行 |
+| R2A-23 | Minor | resolved | fix | fix now：phase doc Rev 4 §12.3 该行 |
+| R2A-24 | Minor | resolved | fix | fix now：phase doc Rev 4 §12.3 该行 |
+| R2A-25 | Note | resolved | fix | fix now：phase doc Rev 4 §12.3 该行 |
+| R2A-26 | Note | resolved | fix | fix now：phase doc Rev 4 §12.3 该行 |
+| R2D3-Q-01 | Medium | deviation-for-Human | fix | fix now：403 规则经 Architecture round 4 裁定“不构成设计放宽”（[A4] §3），随 §4.2 合同由 Human 采纳，并受 N-1、N-5 约束 |
+| R2D3-Q-02 | Medium | resolved | fix | fix now：phase doc Rev 4 §12.3 该行 |
+| R2D3-Q-03 | Low | resolved | fix | fix now：phase doc Rev 4 §12.3 该行 |
+| R2D3-Q-04 | Low | resolved | fix | fix now：phase doc Rev 4 §12.3 该行 |
+| R2D3-Q-05 | Info | resolved | fix | fix now：phase doc Rev 4 §12.3 该行 |
+| R2D3-Q-06 | Info | resolved | fix | fix now：phase doc Rev 4 §12.3 该行 |
+| R2D3-Q-07 | Info | resolved | fix | fix now：phase doc Rev 4 §12.3 该行 |
+| R2D3-Q-08 | Info | resolved | fix | fix now：phase doc Rev 4 §12.3 该行 |
+
+### R2 phase doc R-a round 4 finding（R2A-27..R2A-29、R2D4-Q-01..R2D4-Q-05；批准确认原文第 11 项“S0b 处置义务”）
+
+phase doc 字节不改（批准确认原文第 11 项）；以下各项均由批准确认原文 N-1..N-6 采纳（PR2-11），与 phase doc 同等约束。
+
+| ID | 严重度 | 摘要 | 处置 | 落点 |
+|---|---|---|---|---|
+| R2A-27 | Minor | 403 规则须限定端点、整串相等、同会话核对仓库私有与个人 owner、完整响应体进 receipt、失效条件 | fix | fix now：N-1（由本 PR 的 RES-8 删除首次执行） |
+| R2A-28 | Note | activity API 延迟 / 同名多次删除：取不早于本次删除的最早一条；查不到时重试 | fix | fix now：N-2 |
+| R2A-29 | Note | S7 通用合同保持中性，不硬编码 GitHub 403 原文 | fix | fix now：N-3（S7 与 R-b 核对） |
+| R2D4-Q-01 | Low | V-L01-25 缺 404 反例、200 空正例未明列 | fix | fix now：N-6（S2 / S3 测试须逐项覆盖） |
+| R2D4-Q-02 | Low | §7.4 第 9 项计数范围依赖独立性认定 | fix | fix now：N-4（两条 lane 的全部 finding） |
+| R2D4-Q-03 | Info | `branches/<b>` 非 200 的处理未写 | fix | fix now：N-5（`UNKNOWN`，退出 2） |
+| R2D4-Q-04 | Info | (a) activity 查不到时的重试窗口；(b) 两处 ref 不等即失效未明写 | fix | fix now：(a) N-2；(b) 批准确认原文第 6 项失效条件“`main` 上 RES-8 的 `locator` 与上面的 ref 不逐字相等” |
+| R2D4-Q-05 | Info | 按 message 精确匹配的可用性代价 | fix | fix now：N-1 末句（措辞变化只能经 phase doc 修订并由 Human 采纳后更新）；完整响应体（含 `documentation_url`）进 receipt |
+
+### 计数与 carried-forward
+
+- 本节共 80 项（O 5、CO-Q 5、R2 phase doc R-a 70：Architecture 29、Quality 41），M-03 处置全部为 `fix`；其中 carried 2 项（R2A-09、R2D-Q-06 的归档流程部分），
+  去向见上表；无 `accept`、无 `tech_debt`。
+- 处置记录 §6 第 1–24 项 carried-forward 要求已由 phase doc Rev 4 §5 逐项映射（43 行：39 落地、3 已关闭、1 延后到 R5），随 phase doc 获批（PR2-1）
+  成为 R2 的执行依据；其完成情况在 R2 Exit（X5）核对。
+- 截至本节落库，指向 phase doc、R2 AUTH、分支删除 AUTH、S2 共享库或台账规则、尚未按 M-03 处置的 finding 数为 **0**（phase doc §7.4 第 9 项；
+  逐 ID 核对方法与结果见 R2 实施验证记录 S0b 节）。

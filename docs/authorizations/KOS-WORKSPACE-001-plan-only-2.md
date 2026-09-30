@@ -6,8 +6,8 @@
   "record_id": "AUTH-KOS-WORKSPACE-001-PLAN-2",
   "record_type": "authorization",
   "title": "KOS-WORKSPACE-001 plan_only authorization 2 (R2 phase doc drafting only)",
-  "status": "active",
-  "updated_at": "2026-09-30T11:12:00+08:00",
+  "status": "consumed",
+  "updated_at": "2026-09-30T14:36:00+08:00",
   "revalidation_triggers": ["scope_changed", "authority_revoked", "plan_revision_substantive", "independent_review_findings"],
   "parent_refs": ["KOS-WORKSPACE-001", "PD-KOS-WORKSPACE-001-R1-CLOSEOUT"],
   "authorization": {
@@ -24,7 +24,7 @@
     "issued_at": "2026-09-30T11:12:00+08:00",
     "expires_at": "2026-10-31T23:59:59+08:00",
     "supersedes_ref": "AUTH-KOS-WORKSPACE-001-PLAN",
-    "consumption_state": "unconsumed"
+    "consumption_state": "consumed"
   }
 }
 ```
@@ -33,7 +33,7 @@
 
 | Field | Value |
 |---|---|
-| Status | active |
+| Status | consumed |
 
 ---
 
@@ -59,3 +59,8 @@
 - **消费：** 保持 `unconsumed`，直至 R2 phase doc 获批且 R2 AUTH 签发时，由该批准 Decision 写明本 AUTH 的处置（`consumed`，
   或其他路径；Architecture 核对 §3：跨 action 的阶段切换不使用 `supersedes_ref`）；处置写入 Assignment History。
 - **签发：** 由 Executor 按 CO-5 与 Human 2026-09-30 11:00 Asia/Shanghai 的逐字确认记录；Executor 未作出任何授权决定。
+- **消费（2026-09-30 追加）：** 按 [`PD-KOS-WORKSPACE-001-PHASE-R2`](../product-decisions/KOS-WORKSPACE-001-phase-R2-approval.md) PR2-9（D-3 (i)；
+  Human 2026-09-30 14:24 Asia/Shanghai 逐字确认批准确认原文 sha256 `d122f7138e75478ce3300c329a1e29f3aacdbcdaaec43f3415cc3c7780be3777`），本 AUTH 于
+  [`AUTH-KOS-WORKSPACE-001-R2`](KOS-WORKSPACE-001-R2.md) 签发时标 `consumed`：其唯一用途（R2 phase doc 起草）已完成，phase doc Rev 4（sha256
+  `7e46d4411e407a3ef381417129dc21daf7f91cd11fc837152df44c78cc395b55`）已获批准。R2 AUTH 的 `supersedes_ref` 为 `null`（跨 action 不使用
+  `supersedes_ref`），替换关系写入 Assignment History 与 `extensions["kos.planning"].authorization_history`。上文各条描述签发时的状态，按 append-only 不改。
