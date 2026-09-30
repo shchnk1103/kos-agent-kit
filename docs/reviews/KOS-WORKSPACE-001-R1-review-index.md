@@ -123,3 +123,40 @@
 ### 核对记录非声明
 
 - 落库不接受、不修改、不取代任何 Decision；Decision 的接受与 R1 收尾见 `PD-KOS-WORKSPACE-001-R1-CLOSEOUT`，不是本索引的效果。
+
+## R1 收尾核对记录（2026-09-30 追加；CO-9；记录写回方案 Rev 2 第 1 项）
+
+两条 lane 对 R1 收尾 PR（PR #16）的 link / diff / hash 核对记录按接收字节原样落库，未做任何编辑；下表 SHA-256 即接收源文件与仓库文件的
+共同 digest（`cmp` 逐字节一致）。它们**不是**新的冻结审阅。落库依据为 Human 2026-09-30 14:10 Asia/Shanghai 对记录写回方案 Rev 2
+（[`human-seen/2026-09-30-1320-record-writeback-proposal-rev2.md`](../product-decisions/human-seen/2026-09-30-1320-record-writeback-proposal-rev2.md)，
+sha256 `48933891bec453d34e48297f4a9e37a5ce5ad21d9d89fc2701fd647ac6ed934b`）的逐字确认，见 Assignment History。上文 round 1、round 2、
+round 2 核对记录与说明不变。
+
+| 字段 | Architecture 核对 | Quality 核对 |
+|---|---|---|
+| Review id（索引内标识） | `KOS-WORKSPACE-001-R1-CLOSEOUT-VERIFICATION-ARCHITECTURE` | `KOS-WORKSPACE-001-R1-CLOSEOUT-VERIFICATION-QUALITY` |
+| Lane | `KOS-WORKSPACE-001/architecture`（R1 收尾核对） | `KOS-WORKSPACE-001/quality`（R1 收尾核对） |
+| reviewer_ref（逐字取自 Assignment envelope `responsibilities`） | `Grok Bot agent 'KOS Architecture Reviewer' (agent id fcb4dac4-3537-48b6-9d1b-1659f0fe9f9e)` | `Grok Bot agent 'KOS Quality Reviewer' (agent id a5c8e452-45a6-436f-bd24-be2a3668c72d)` |
+| 核对 SHA（对照 SHA） | `d68d1d6da54c25878b719431c0b487104769337a`（`3d8b1b896e6ace152340b395ea8621c542dc140c`） | `d68d1d6da54c25878b719431c0b487104769337a`（`3d8b1b896e6ace152340b395ea8621c542dc140c`） |
+| 结论（原文摘要） | A-1..A-5 满足；AUTH 取代（选项 (ii)）满足；round 2 核对记录落库满足；RES-6 / RES-7 删除、PR #16 head、N-3 满足（写回按计划推迟）；PR #16 改动范围与冻结文件满足；Blocker 无 | R1 收尾（CO-1..CO-8）satisfied（合并后写回待完成，未逾期）；R1 Exit (1)–(5) 全部成立；R2V-Q-01、02、03、05 resolved，R2V-Q-04 partially；Blocker 无 |
+| 新观察 / finding | O-1..O-5（均为 Note） | CO-Q-01..CO-Q-05：Low 1、Info 4 |
+| 仓库文件 | [`KOS-WORKSPACE-001-R1-closeout-verification-architecture.md`](KOS-WORKSPACE-001-R1-closeout-verification-architecture.md) | [`KOS-WORKSPACE-001-R1-closeout-verification-quality.md`](KOS-WORKSPACE-001-R1-closeout-verification-quality.md) |
+| 接收源文件（box） | `/workspace/kos-ws-001-review/R1-closeout-verification-architecture.md` | `/workspace/kos-ws-001-review/R1-closeout-verification-quality.md` |
+| 字节数 | 22226 | 27477 |
+| SHA-256（源 = 仓库文件） | `9e849d7940b9fb14b062322bb30a720ca9667da52dc38d9c1c382472695d1383` | `2d9f863c8b3a3692cf96880af5a13d1ae45c588462a77a38078304f1329f956f` |
+| git blob | `e79dda555da7358c788f79ebcc0203bff33add10` | `ca8e905fea394d40099641d6a66c4d07c40b429b` |
+| 报告自述核对时间 | 2026-09-30 11:18–11:35 Asia/Shanghai | 2026-09-30 约 11:18–11:30 Asia/Shanghai |
+| 源文件 mtime | 2026-09-30 11:22:48 Asia/Shanghai | 2026-09-30 11:27:10 Asia/Shanghai |
+
+### R1 收尾核对记录阅读说明
+
+- O-1..O-5 与 CO-Q-01..CO-Q-05 的逐条 M-03 处置**未**在本次落库中进行（本次只落库）；其中 O-4 / CO-Q-01（RES-6 / RES-7 写回与 PR #16
+  补记）与 O-1 / CO-Q-05 ①（AUTH-PLAN-2 `expires_at` 由 Human 确认）由记录写回方案 Rev 2 第 2–4 项在同一 PR 中落实，O-2（human-seen 引用
+  一律写完整 sha256）由第 5 项落实，见 Assignment History；正式处置留待后续处置记录追加。
+- 两份核对记录的 required-independent 资格未由 Human 认定（CO-4 只覆盖四份 review 报告；Architecture 核对记录文首“由 Human 最终判定”一项未决定）。
+- Quality 核对记录第 3 行的 `reviewer_ref` 为简写；以上表逐字字符串为准。
+- 仍不写 `kos-record` review envelope，理由同上文。
+
+### R1 收尾核对记录非声明
+
+- 落库不接受、不修改、不取代任何 Decision，不签发或消费任何 AUTH，不批准 R2 phase doc，不授权 R2。
