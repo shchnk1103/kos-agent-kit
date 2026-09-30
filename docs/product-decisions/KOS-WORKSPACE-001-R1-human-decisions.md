@@ -77,3 +77,9 @@ approve 自己的 PR，因此 Human 本人的 PR review approval 在当前账号
 - 除 `AUTH-KOS-WORKSPACE-001-PLAN`（`plan_only`）外不签发任何 AUTH；不批准 R2 phase doc；不授权 R2；
 - 不授权 `VERSION`、CHANGELOG、tag、Release、任何 adopter（含 Universe Keyboard）修改；
 - 授权的 merge 仅限本 R1 修订 PR，且以全部 check 通过为条件。
+
+## 后续决定（前向指针，2026-09-30 追加）
+
+- [`PD-KOS-WORKSPACE-001-R1-HD2`](KOS-WORKSPACE-001-R1-human-decisions-round2.md)（accepted，2026-09-30 10:14
+  Asia/Shanghai）：Human 逐字再确认 HD-6、HD-8、HD-10 的具体内容（R2-Q-01），追认 PR #14 head 分支删除
+  （ARCH-21），并授权 R1 记录更正 PR。本记录上文内容未改。

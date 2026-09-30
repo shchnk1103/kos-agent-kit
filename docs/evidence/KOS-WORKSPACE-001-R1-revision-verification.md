@@ -44,3 +44,19 @@ HD-10 新增的 `.github/workflows/tests.yml` 在本 PR 上首次运行；其结
 
 - 结构校验不表示 Product、Architecture、Quality、Gate、合并或发布已获批准；
 - Kit 根不是 adopter 根，`bash scripts/validate-kos.sh .` 按设计 exit 1，不作为判据（plan Rev 3 R1 Verification）。
+
+## 更正与补记（2026-09-30 追加；R2-Q-09、R2-Q-05）
+
+- **运行时间更正：** 上文“运行时间：2026-09-30 09:35 Asia/Shanghai 前后”不准确。本记录所在提交
+  `386b4bbec62e4a3d68ac92985f870baf769e0021` 的 author / committer 时间均为 `2026-09-30T09:33:10+08:00`，上表各项在该提交
+  之前运行，确切时刻未记录。`KOS_AS_OF=2026-09-30T09:35:00+08:00` 是选定的固定值，不是运行时刻（Quality round 2 以同值
+  及 `09:50:00+08:00` 复现结果一致）。
+- **Hosted CI 结果（`gh api` 只读核对，时间为 Asia/Shanghai）：**
+
+| run id | event | head_sha | 结论 | 时间 |
+|---|---|---|---|---|
+| 36655724344 | pull_request（PR #14） | `386b4bbec62e4a3d68ac92985f870baf769e0021` | success | 创建 09:33:59，check `tests` 09:34:03–09:34:40 |
+| 36655805916 | push（`main`） | `5dba7c3d43fc19016e1bd39eb861d5404fc68da8` | success | 创建 09:35:01，check `tests` 09:35:04–09:35:38 |
+
+  PR head 上另有 `GitGuardian Security Checks` success（09:33:59）。PR #14 于 09:34:59 merge，在两个 check 都成功之后。
+- 本更正不改变上表任何结果；原文未改。
