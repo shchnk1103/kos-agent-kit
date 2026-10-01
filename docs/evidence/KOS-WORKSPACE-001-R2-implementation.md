@@ -513,3 +513,16 @@ review 索引、处置记录与本证据文件均为只追加（`cmp -n <base �
 - 残余（披露）：路径在所有被检查提交上都不存在时仍为 0 行、exit 0（S7 承接项“`--registration` 少报的根因处理”）。
 - §7.4 第 9 项人工核对：处置记录“§6 追加 7”18 项 + 既有 122 个 ID，处置后 open **0**（R2S3-05、R2S3-06、S3-Q-02 由“§6 追加 8”标 resolved）。第 5 小节表中 Arch C-3 / S4-C-5 自此满足；
   “范围（S4-C-7）”一行改按新 AUTH 判读（S3 交付文件只有上表两项按 AUTH scope 改动，其余 S3 交付文件零差异）。`--assignment-diff` 辅助输出与人工核对的对照、RES-12 删除与合并见下文追加。
+
+### 9. §7.4 第 8 项：RES-12 删除（经 `AUTH-KOS-WORKSPACE-001-R2-BRANCH-DELETE`；写回提交追加）
+
+- **时点：** 本 PR 第四个推送提交 `7300f248c7c2d28417d51c3c35dab6161d30a720` 全部 check success 之后（GitGuardian `110243112872`；`tests` run `36823226008`：`tests (3.10)` `110243123473`、
+  `tests (3.12)` `110243123259`，各 `Ran 172 tests`），§7.4 第 9 项 open 0，本 PR 合并之前；会话 14:10:00–14:10:11。
+- **`--assignment-diff` 辅助输出与人工核对对照（`a10cad9..7300f24`）：** `--step S4 --supplement SUPP-1 --supplement AUTH-KOS-WORKSPACE-001-R2-S4-LEDGER-FIX` exit 0（只有 3 条 info
+  `proposed_version_non_authoritative`）；只带 SUPP-1 时 exit 1，只报新 Decision 与新 AUTH 两个文件 `path_outside_allowlist`（它们只由新 AUTH 原文第 3 节放行）；不带 supplement 时 exit 1（另报
+  `current_phase`、Stage deps、`docs/reviews/` 与 `human-seen/`）。人工核对：改动路径 = S4 文件列 + 新 AUTH 的两路径 + W + SUPP-1 第 5、6 项 + 新 AUTH 第 3 节三份新文件，无其他路径——**一致**。
+- **谓词 1–6：** 全部成立（逐项观察值见 Assignment History 14:10:04 receipt）；辅助 `--branch-delete-check RES-12`（14:09:46）exit 0，与人工核对一致。
+- **删除：** 14:10:03–14:10:04 `git push origin --delete refs/heads/kos-workspace-001/r2-s3-ledger-check`，退出码 0。
+- **删除后：** 分支 GET 404（14:10:05）、`git ls-remote` 空、PR #21 `head_ref_deleted`（14:10:05）；activity `branch_deletion` `45112667265`（14:10:04 +08:00），`before`
+  `d4b2b7f8c879bdbdc8978bb5f9dc550ed5226d3c` = PR #21 head（N-2：不早于删除开始时刻的最早一条）。
+- **写回：** RES-12 `released`（`method: receipt`）；删除后 reconcile（14:11:20）RES-1..RES-13 `drift: none`。T2 期限 2026-10-02 14:10:04 +08:00。AUTH 保持 `unconsumed`。
