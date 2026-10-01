@@ -387,12 +387,15 @@ push run `36807573512`（`110195233799` / `110195233998`）；RES-11 `pr_ref`（
 
 - 测试：本地 `python3 -m unittest discover -s tests` 在 Python 3.13.5 / 3.10.21 / 3.12.14 各 `Ran 142 tests`，OK（日志首行为 `python3 --version`）。
 - `--digest --at-commit 2c19376 --accept-proposed --records-root docs/assignments` → `16382c62f2f9446d1f35967969f351eeb56d79311d76c731613e6af023f6c40e`（不变）。
-- dogfood（证据，非 Gate；`--as-of 2026-10-01T11:43:00+08:00`，不早于 Assignment `updated_at` 11:42:00）：`--closeout` exit 1，`row_not_terminal` 只剩 RES-1、RES-12（RES-11 已 `released`）；
+- dogfood（证据，非 Gate；`--as-of 2026-10-01T11:46:00+08:00`，不早于 Assignment `updated_at` 11:46:00）：`--closeout` exit 1，`row_not_terminal` 只剩 RES-1、RES-12（RES-11 已 `released`）；
   `--consistency` exit 0；`--ready` exit 0；`--size` exit 0（envelope 24219 字节 < 49152）；`--registration` exit 1，仍只有 RES-2 一条 `registration_rewritten`（同第 3 部分）；
-  `--reconcile --discover-remote origin --discover-prefix kos-workspace-001/`（11:39:17）exit 0，RES-1..RES-12 均 `drift: none`（RES-1、RES-12 present，其余 absent），无未登记资源。
+  `--reconcile --discover-remote origin --discover-prefix kos-workspace-001/`（11:46:39）exit 0，RES-1..RES-12 均 `drift: none`（RES-1、RES-12 present，其余 absent），无未登记资源。
   这些输出只作 dogfood 观察，不作为 RES-11 删除的辅助证据。
-- scratch-root validator（`--as-of 2026-10-01T11:43:00+08:00`）：`kos_validate` exit 0，仅 `KOS2006`；`validate-kos.sh` exit 1，仅模板固有 H-01 与 `KOS2006`；第 4 部分 5 个负例结果不变。
-- §7.4 第 1–6 项 PASS（11:41:02 复算）；第 7 项：envelope 在第 5 部分所列之外另改 RES-11 `state` / `release_evidence` 与 RES-12 `pr_ref`，`updated_at` 11:42:00；派生表 RES-11 状态改为
+- scratch-root validator（`--as-of 2026-10-01T11:46:00+08:00`）：`kos_validate` exit 0，仅 `KOS2006`；`validate-kos.sh` exit 1，仅模板固有 H-01 与 `KOS2006`；第 4 部分 5 个负例结果不变。
+- §7.4 第 1–6 项 PASS（11:46:40 复算）；第 7 项：envelope 在第 5 部分所列之外另改 RES-11 `state` / `release_evidence` 与 RES-12 `pr_ref`，`updated_at` 11:46:00；派生表 RES-11 状态改为
   `released`；History 只追加；第 8 项见第 7 部分；第 9 项 122 个 ID，未处置 0。
 - 记录检查：三份原字节文件 `cmp` 一致；review 索引、处置记录、本证据文件与 phase-R2 Decision 以 `f503b67` 内容为前缀（只追加）；§6.2 第 5 行冻结路径零差异；`git diff --check` 无输出；
   相对链接 0 个失效；`scripts/kos_workspace.py` 删除行 0；S2 schema、S2 测试与 `.github/workflows/tests.yml` 无差异（action 仍按 SHA 固定）。
+- **更正（披露）：** 写回的第一个提交 `02b64e4b7bcb7a3c327dd94c7e7f094cc3b9ca39`（11:41:55）把 `updated_at` 写成 11:42:00，晚于其提交时刻，本节 dogfood 与 scratch 的 `--as-of` 当时也写成未来时刻
+  11:43:00。随后的提交把 `updated_at` 改为 11:46:00（不晚于该提交时刻），并在 11:46 之后以 `--as-of 2026-10-01T11:46:00+08:00` 重跑上述 dogfood 与 scratch-root validator，结果与上文相同。
+  已推送的提交未改写（不 force-push）。
