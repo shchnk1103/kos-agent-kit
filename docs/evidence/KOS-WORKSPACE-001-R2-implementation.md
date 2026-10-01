@@ -591,3 +591,22 @@ S4 findings 处置原文 [H5]（`human-seen/2026-10-01-1442-S4-findings-disposit
 
 - 上文 S4 第 5 小节“范围（S4-C-7）”一行（L472）写“满足（第 2 小节；未改 S3 交付文件）”，自选项 A 起已不成立：S4 依 `AUTH-KOS-WORKSPACE-001-R2-S4-LEDGER-FIX` 改了 S3 交付文件
   `scripts/kos_ledger_check.py`（两处限定修复）与 `tests/test_kos_ledger_check.py`（只追加测试），其余 S3 交付文件未改；范围判读以上文第 8 小节与 L515 为准。
+
+### 6. 推送后（第一个推送提交 `d7f106c3b658fca1508c055e5c241ae87da15894`；PR [#23](https://github.com/shchnk1103/kos-agent-kit/pull/23)）
+
+| 项 | 结果 |
+|---|---|
+| check | GitGuardian `110266854895` success；`tests` run `36830851445`：`tests (3.10)` `110266859807`、`tests (3.12)` `110266859502`，各 `Ran 199 tests`，`OK` |
+| RES-14 T0 | activity `branch_creation` `45118657625`（15:31:20 +08:00）；台账行改为 `platform_event` 15:31:20 |
+| `--assignment-diff --step S5 --supplement SUPP-1`（`1b8aa1c..d7f106c`；不带 S4 supplement；S5-C-8） | exit 1；只报 `docs/authorizations/KOS-WORKSPACE-001-R2-S4-ledger-fix.md` `path_outside_allowlist`（另 3 条 info）。人工核对得到同一路径集合（该 AUTH 文件由 1310 原文第 3 节与 [H5] 第 2、4 节放行）；S4-Q-04 两个盲点（supplement 的步范围；`new_file_prefixes` 只放行状态 A）逐项人工核对无例外——**一致**，未停止 |
+| `--registration --branch kos-workspace-001/r2-s5-cleanup`（`--git-dir` = clone 顶层；S5-C-10） | exit 1；`registered_in_first_commit: true`；`rows_on_default` 13（非空）；唯一非 info token RES-2 @ `d68d1d6` `registration_rewritten`（按 token 判读：符合） |
+| scratch-root validator（`--as-of 2026-10-01T15:30:00+08:00`） | `kos_validate` exit 0，仅 `KOS2006`；`validate-kos.sh` exit 1，仅模板固有 H-01 与 `KOS2006` |
+
+### 7. §7.4 第 8 项：RES-13 删除（经 `AUTH-KOS-WORKSPACE-001-R2-BRANCH-DELETE`；写回提交追加）
+
+- **时点：** `d7f106c` 全部 check success 之后；§7.4 open 0（161 个 ID）；本 PR 合并之前；会话 15:33:31–15:33:42。
+- **谓词 1–6：** 全部成立（逐项观察值见 Assignment History 15:33:35 receipt）；辅助 `--branch-delete-check RES-13`（15:33:23）exit 0，与人工核对一致。
+- **删除：** 15:33:34–15:33:35 `git push origin --delete refs/heads/kos-workspace-001/r2-s4-plan-check`，退出码 0；未用 REST，无 force 类参数。
+- **删除后：** 分支 GET 404（15:33:36）、`git ls-remote` 空、PR #22 `head_ref_deleted` `32231164367`（15:33:36）；activity `branch_deletion` `45118833144`（15:33:35 +08:00），`before`
+  `5a74d669821ba3941a251d73c4a8ba9721cde0f5` = PR #22 head = Human 要求的 `5a74d66`（N-2）。辅助 `--activity --deleted-at`：`activity_check` `verified`。
+- **写回：** RES-13 `released`（`method: receipt`）；写回后 T3 reconcile（15:35:25）RES-1..RES-14 `drift: none`，无未登记资源。T2 期限 2026-10-02 15:33:35 +08:00；T3 期限 2026-10-02 14:16:43 +08:00，均随本 PR 合并满足。AUTH 保持 `unconsumed`。
