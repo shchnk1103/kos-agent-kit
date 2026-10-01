@@ -1,0 +1,863 @@
+#!/usr/bin/env python3
+"""kos-ledger-check: read-only checks of the L-01 resource ledger (phase doc KOS-WORKSPACE-001-PHASE-R2, S3).
+
+Modes (exactly one per run):
+
+* ``--closeout``            closeout hard gate: every row terminal (V-L01-1 / 2), 24h exemption (V-L01-23)
+* ``--ready``               ready gate: reservation policy (V-L02-4) and resolved ledger fields
+* ``--reconcile``           drift report ``res_id / recorded_state / observed / drift / observer / observed_at / method``
+                            (V-L01-7, V-L01-21); observations are injected (``--observations``) or read with
+                            ``git ls-remote`` / ``os.lstat``
+* ``--consistency``         Markdown ``## Resource Ledger`` table versus the envelope (V-L01-18)
+* ``--digest``              canonical rows digest (V-L01-17; phase doc section 7.4 item 3); ``--at-commit`` reads the
+                            Assignment with ``git show``
+* ``--size``                envelope size budget, 75% of the Profile limit (V-L01-19)
+* ``--timeliness``          T2 / T3 deadlines from ``--events`` (V-L01-22)
+* ``--registration``        T0 first-commit registration and immutable ``created_at`` (V-L01-26), local git only
+* ``--branch-delete-check`` section 4.2 predicates 1-6 for one row (V-L01-25); never deletes
+
+Exit codes (section 3.3): 0 pass (info tokens allowed), 1 at least one blocking token, 2 UNKNOWN (authorization or
+input cannot be resolved; fail-closed), 64 usage. Output is deterministic JSON (sorted keys) holding a
+``tool_result`` (schema ``kos-workspace-reports-v1``) and, per mode, a schema-valid report or the computed values.
+``"1.0-proposed"`` extensions are read only with ``--accept-proposed`` and the output is ``non_authoritative``.
+The tool reads records and observes; it never writes records, deletes resources or contacts a service with a
+write method. Standard library only; Python >= 3.10.
+"""
+
+from __future__ import annotations
+
+import argparse
+import json
+import os
+import re
+import socket
+import subprocess
+import sys
+import tempfile
+from datetime import datetime, timedelta, timezone
+from pathlib import Path
+from typing import Any, Callable, Iterable, Mapping
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+
+import kos_workspace as kw  # noqa: E402
+
+TOOL = "kos-ledger-check"
+MODES = ("closeout", "ready", "reconcile", "consistency", "digest", "size", "timeliness", "registration", "branch_delete_check")
+DAY = timedelta(hours=24)
+CLOCK_SKEW = timedelta(seconds=300)
+LEDGER = "kos.resource-ledger"
+RESERVATION = "kos.environment-reservation"
+
+
+class UsageError(Exception):
+    pass
+
+
+# --------------------------------------------------------------------------
+# Inputs
+# --------------------------------------------------------------------------
+def read_json_file(path: str | None) -> tuple[Any, list[kw.Diagnostic]]:
+    if path is None:
+        return None, []
+    try:
+        return json.loads(Path(path).read_text(encoding="utf-8")), []
+    except (OSError, ValueError) as error:
+        return None, [kw.diag("observation_input_invalid", str(path), message=f"cannot read JSON input: {error}")]
+
+
+def load_profile(project_root: Path, profile: str | None) -> tuple[dict[str, Any] | None, list[kw.Diagnostic]]:
+    path = Path(profile) if profile else project_root / ".kos" / "project.json"
+    if not path.exists():
+        if profile:
+            return None, [kw.diag("observation_input_invalid", str(path), message="profile not found")]
+        return None, []
+    data, found = read_json_file(str(path))
+    if found or not isinstance(data, dict):
+        return None, found or [kw.diag("observation_input_invalid", str(path), message="profile must be a JSON object")]
+    return data, []
+
+
+def profile_checks(profile: Mapping[str, Any] | None) -> list[kw.Diagnostic]:
+    """V-MIG-1 row 5: a ``required`` Profile is a configuration error for the R2 tools (``required`` is enabled only by
+    an adopter Upgrade Assignment, which R2 does not provide)."""
+    if not profile:
+        return []
+    envelopes = profile.get("record_envelopes") if isinstance(profile.get("record_envelopes"), Mapping) else {}
+    if envelopes.get("mode") == "required":
+        return [kw.diag("profile_mode_unsupported", "$profile.record_envelopes.mode",
+                        message="required mode is not enabled by an adopter Upgrade Assignment; R2 tools stop")]
+    return []
+
+
+def record_roots(args: argparse.Namespace, profile: Mapping[str, Any] | None) -> list[str]:
+    if args.records_root:
+        return list(args.records_root)
+    envelopes = profile.get("record_envelopes") if profile and isinstance(profile.get("record_envelopes"), Mapping) else {}
+    roots = envelopes.get("record_roots")
+    if isinstance(roots, list) and roots and all(isinstance(item, str) for item in roots):
+        return roots
+    raise UsageError("no --records-root given and no Profile record_roots found")
+
+
+def find_record_file(project_root: Path, roots: Iterable[str], record_id: str) -> Path | None:
+    pattern = re.compile(r"^```kos-record\n(.*?)\n```", re.S | re.M)
+    for root in roots:
+        base = project_root / root
+        if not base.is_dir() or base.is_symlink():
+            continue
+        for current, dirnames, filenames in os.walk(base, followlinks=False):
+            dirnames[:] = sorted(name for name in dirnames if not (Path(current) / name).is_symlink())
+            for name in sorted(filenames):
+                path = Path(current) / name
+                if not name.endswith(".md") or path.is_symlink():
+                    continue
+                match = pattern.search(path.read_text(encoding="utf-8", errors="replace"))
+                if not match:
+                    continue
+                try:
+                    envelope = json.loads(match.group(1))
+                except ValueError:
+                    continue
+                if isinstance(envelope, dict) and envelope.get("record_id") == record_id:
+                    return path
+    return None
+
+
+class Context:
+    """Records, the Assignment and its interpreted extensions for one run."""
+
+    def __init__(self, args: argparse.Namespace, *, interpret: bool = True) -> None:
+        self.args = args
+        self.project_root = Path(args.project_root).resolve()
+        self.diagnostics: list[kw.Diagnostic] = []
+        self.profile, found = load_profile(self.project_root, args.profile)
+        self.diagnostics.extend(found)
+        self.diagnostics.extend(profile_checks(self.profile))
+        self.roots = record_roots(args, self.profile)
+        self.records, found = kw.load_records_checked(self.project_root, self.roots, limits=self.limits())
+        self.diagnostics.extend(found)
+        self.assignment = next((item for item in self.records if item.get("record_id") == args.assignment_id
+                                and item.get("record_type") == "assignment"), None)
+        self.path = find_record_file(self.project_root, self.roots, args.assignment_id)
+        self.skipped: dict[str, str] | None = None
+        self.non_authoritative = False
+        self.values: dict[str, Any] = {}
+        if self.assignment is None:
+            self.diagnostics.append(kw.diag("record_unreadable", f"$.{args.assignment_id}", message="assignment not found under the records roots"))
+            return
+        extensions = self.assignment.get("extensions") if isinstance(self.assignment.get("extensions"), Mapping) else {}
+        if not any(str(name).startswith("kos.") for name in extensions):
+            # V-MIG-1 rows 1 and 4: not adopted / not migrated -> skipped and noted, no new diagnostics.
+            self.skipped = {"record_id": args.assignment_id,
+                            "reason": "no kos.* extension: L-01/L-02/F-01 not adopted; not migrated automatically; checks skipped"}
+            return
+        if not interpret:
+            self.values = {LEDGER: None} if LEDGER in extensions else {}
+            return
+        view = kw.interpret_extensions(self.assignment, "$assignment", accept_proposed=args.accept_proposed, record_type="assignment")
+        self.diagnostics.extend(view.diagnostics)
+        self.non_authoritative = view.non_authoritative
+        self.values = view.values
+        if LEDGER not in extensions:
+            self.diagnostics.append(kw.diag("ledger_missing", f"$assignment.extensions[{LEDGER!r}]",
+                                            message="the Assignment adopts kos.* contracts but has no resource ledger"))
+
+    def limits(self) -> dict[str, int]:
+        envelopes = self.profile.get("record_envelopes") if self.profile and isinstance(self.profile.get("record_envelopes"), Mapping) else {}
+        limits = envelopes.get("limits") if isinstance(envelopes.get("limits"), Mapping) else {}
+        return {key: value for key, value in limits.items() if key in kw.DEFAULT_LIMITS and isinstance(value, int)}
+
+    @property
+    def fatal(self) -> bool:
+        return kw.exit_code_for(self.diagnostics) == kw.EXIT_UNKNOWN
+
+    @property
+    def rows(self) -> list[dict[str, Any]]:
+        ledger = self.values.get(LEDGER)
+        return [row for row in (ledger or {}).get("rows", []) if isinstance(row, dict)]
+
+
+def parse_as_of(text: str | None) -> datetime:
+    if text is None:
+        return datetime.now(timezone.utc)
+    try:
+        return kw.parse_datetime(text)
+    except ValueError as error:
+        raise UsageError(str(error)) from error
+
+
+def _dt(value: Any) -> datetime | None:
+    try:
+        return kw.parse_datetime(value)
+    except ValueError:
+        return None
+
+
+# --------------------------------------------------------------------------
+# --closeout / --ready
+# --------------------------------------------------------------------------
+UNRESOLVED_FIELDS = ("host", "owner", "created_at", "baseline")
+
+
+def unresolved_diagnostics(row: Mapping[str, Any]) -> list[kw.Diagnostic]:
+    res_id = row.get("res_id")
+    fields = [name for name in UNRESOLVED_FIELDS if row.get(name) is None]
+    if fields or row.get("resolution_state") == "unresolved":
+        return [kw.diag("row_unresolved_field", f"$.rows[{res_id}]", res_id, f"unresolved fields {fields}")]
+    return []
+
+
+def retained_within_lifecycle(row: Mapping[str, Any], assignment_id: str, as_of: datetime) -> bool:
+    retention = row.get("retention") if isinstance(row.get("retention"), Mapping) else {}
+    if retention.get("class") != "evidence-hold":
+        return False  # keep rows outlive the Assignment and must be transferred first
+    until = retention.get("until")
+    if isinstance(until, str):
+        moment = _dt(until)
+        return moment is not None and moment <= as_of
+    if isinstance(until, Mapping):
+        return until.get("event") == "assignment_closed" and until.get("ref") == assignment_id
+    return False
+
+
+def closeout_exempt(row: Mapping[str, Any]) -> bool:
+    """Design closeout 24h rule: only ephemeral derived_data / cache rows without evidence_refs are exempt."""
+    retention = row.get("retention") if isinstance(row.get("retention"), Mapping) else {}
+    return retention.get("class") == "ephemeral" and row.get("kind") in ("derived_data", "cache") and not row.get("evidence_refs")
+
+
+def mode_closeout(ctx: Context, as_of: datetime) -> dict[str, Any]:
+    rows_out = []
+    observations, found = read_json_file(ctx.args.observations)
+    ctx.diagnostics.extend(found)
+    last_writes = (observations or {}).get("last_writes", {}) if isinstance(observations, Mapping) else {}
+    if observations is not None and not isinstance(last_writes, Mapping):
+        ctx.diagnostics.append(kw.diag("observation_input_invalid", "$observations.last_writes", message="must be an object"))
+        last_writes = {}
+    for row in ctx.rows:
+        res_id = row.get("res_id")
+        path = f"$.rows[{res_id}]"
+        state = row.get("state")
+        found = unresolved_diagnostics(row)
+        terminal = False
+        if state == "released":
+            terminal = isinstance(row.get("release_evidence"), Mapping)
+        elif state == "transferred":
+            receiver = row.get("receiver") if isinstance(row.get("receiver"), Mapping) else {}
+            terminal = all(receiver.get(key) for key in ("owner", "record_ref", "accepted_at"))
+        elif state == "retained":
+            terminal = retained_within_lifecycle(row, ctx.args.assignment_id, as_of)
+        if not terminal:
+            found.append(kw.diag("row_not_terminal", path, res_id, f"state {state!r} does not satisfy the closeout gate"))
+        if res_id in last_writes:
+            moment = _dt(last_writes[res_id])
+            if moment is None:
+                found.append(kw.diag("observation_input_invalid", f"$observations.last_writes[{res_id}]", res_id, "not a date-time"))
+            elif moment > as_of + CLOCK_SKEW:
+                found.append(kw.diag("clock_skew", path, res_id, "last write is later than as-of + 300 s"))
+            elif as_of - moment < DAY and not closeout_exempt(row):
+                found.append(kw.diag("recent_write_24h", path, res_id, "written within 24h and not exempt at closeout"))
+        ctx.diagnostics.extend(found)
+        rows_out.append({"res_id": res_id, "state": state, "terminal": terminal, "closeout_24h_exempt": closeout_exempt(row)})
+    return {"rows": rows_out}
+
+
+def mode_ready(ctx: Context, as_of: datetime) -> dict[str, Any]:
+    reservation = ctx.values.get(RESERVATION)
+    if reservation is not None:
+        ctx.diagnostics.extend(kw.reservation_readiness(reservation, f"$assignment.extensions[{RESERVATION!r}]"))
+    for row in ctx.rows:
+        ctx.diagnostics.extend(unresolved_diagnostics(row))
+    return {"reservation_checked": reservation is not None}
+
+
+# --------------------------------------------------------------------------
+# --reconcile
+# --------------------------------------------------------------------------
+def split_locator(locator: Any) -> tuple[str, str] | None:
+    if isinstance(locator, str) and ":" in locator and not locator.startswith("/"):
+        remote, ref = locator.split(":", 1)
+        if remote and ref and "/" not in remote:
+            return remote, ref
+    return None
+
+
+def run(command: list[str], cwd: Path | None = None) -> tuple[int, str]:
+    try:
+        completed = subprocess.run(command, cwd=cwd, capture_output=True, text=True, timeout=60, check=False)
+    except (OSError, subprocess.TimeoutExpired) as error:
+        return 127, str(error)
+    return completed.returncode, completed.stdout
+
+
+def observe_live(ctx: Context) -> dict[str, Any]:
+    """Real read-only observation: ``git ls-remote`` for remote branches, ``os.lstat`` for local paths on this host."""
+    host = socket.gethostname()
+    resources = []
+    for row in ctx.rows:
+        locator = row.get("locator")
+        split = split_locator(locator)
+        if split:
+            code, out = run(["git", "ls-remote", split[0], f"refs/heads/{split[1]}"], ctx.project_root)
+            observed = "unobservable" if code != 0 else ("present" if out.strip() else "absent")
+        elif isinstance(locator, str) and locator.startswith("/") and row.get("host") == host:
+            try:
+                os.lstat(locator)
+                observed = "present"
+            except FileNotFoundError:
+                observed = "absent"
+            except OSError:
+                observed = "unobservable"
+        else:
+            observed = "unobservable"
+        resources.append({"locator": locator, "observed": observed, "deleted_at": None})
+    if ctx.args.discover_remote and ctx.args.discover_prefix:
+        code, out = run(["git", "ls-remote", "--heads", ctx.args.discover_remote], ctx.project_root)
+        if code == 0:
+            known = {item["locator"] for item in resources}
+            for line in out.splitlines():
+                parts = line.split()
+                if len(parts) == 2 and parts[1].startswith("refs/heads/" + ctx.args.discover_prefix):
+                    locator = f"{ctx.args.discover_remote}:{parts[1][len('refs/heads/'):]}"
+                    if locator not in known:
+                        resources.append({"locator": locator, "observed": "present", "deleted_at": None})
+        else:
+            ctx.diagnostics.append(kw.diag("hosting_observation_unavailable", "$discover", message="git ls-remote --heads failed"))
+    return {"observer": f"{TOOL} @ {host}", "observed_at": datetime.now(timezone.utc).isoformat(),
+            "method": "git ls-remote / os.lstat (read-only)", "resources": resources}
+
+
+def mode_reconcile(ctx: Context, as_of: datetime) -> dict[str, Any]:
+    if ctx.args.observations:
+        data, found = read_json_file(ctx.args.observations)
+        ctx.diagnostics.extend(found)
+    else:
+        data = observe_live(ctx)
+    if not isinstance(data, Mapping) or not isinstance(data.get("resources"), list) or _dt(data.get("observed_at")) is None \
+            or not all(isinstance(data.get(key), str) and data.get(key) for key in ("observer", "method")):
+        ctx.diagnostics.append(kw.diag("observation_input_invalid", "$observations",
+                                       message="needs observer, observed_at, method and a resources list"))
+        return {}
+    by_locator: dict[str, Mapping[str, Any]] = {}
+    for item in data["resources"]:
+        if isinstance(item, Mapping) and isinstance(item.get("locator"), str) and item.get("observed") in ("present", "absent", "unobservable"):
+            by_locator[item["locator"]] = item
+        else:
+            ctx.diagnostics.append(kw.diag("observation_input_invalid", "$observations.resources", message=f"invalid entry {item!r}"))
+    common = {"observer": data["observer"], "observed_at": data["observed_at"], "method": data["method"]}
+    out_rows: list[dict[str, Any]] = []
+    registered = set()
+    for row in ctx.rows:
+        res_id, locator, state = row.get("res_id"), row.get("locator"), row.get("state")
+        registered.add(locator)
+        item = by_locator.get(locator)
+        observed = item.get("observed") if item else "unobservable"
+        entry: dict[str, Any] = {"res_id": res_id, "locator": locator, "recorded_state": state, "observed": observed, **common}
+        tokens: list[str] = []
+        if observed == "unobservable":
+            entry["drift"] = "unobservable"
+            tokens.append("hosting_observation_unavailable")
+        elif state in ("live", "retained") and observed == "absent":
+            entry["drift"] = "absent"
+            entry["suggested_state"] = "observed_absent"  # never released directly (V-L01-7)
+            deleted_at = item.get("deleted_at") if item else None
+            entry["deleted_at"] = deleted_at if _dt(deleted_at) else None
+            tokens.append("ledger_drift")
+            if entry["deleted_at"] is None:
+                tokens.append("deletion_time_unknown")
+        elif state in ("released", "transferred", "observed_absent") and observed == "present":
+            entry["drift"] = "none"
+            out_rows.append({"res_id": None, "locator": locator, "recorded_state": None, "observed": "present", "drift": "unregistered",
+                             "tokens": ["resource_unregistered"], **common})
+            ctx.diagnostics.append(kw.diag("resource_unregistered", f"$observations[{locator}]", None,
+                                           f"present at the locator of {res_id} (recorded {state}); a new resource must be registered"))
+        else:
+            entry["drift"] = "none"
+        entry["tokens"] = tokens
+        for token in tokens:
+            ctx.diagnostics.append(kw.diag(token, f"$.rows[{res_id}]", res_id, f"recorded {state}, observed {observed}"))
+        out_rows.append(entry)
+    for locator, item in sorted(by_locator.items()):
+        if locator not in registered and item.get("observed") == "present":
+            out_rows.append({"res_id": None, "locator": locator, "recorded_state": None, "observed": "present", "drift": "unregistered",
+                             "tokens": ["resource_unregistered"], **common})
+            ctx.diagnostics.append(kw.diag("resource_unregistered", f"$observations[{locator}]", None, "present but not registered"))
+    report = {"report_type": "reconcile_report", "assignment_id": ctx.args.assignment_id, "observed_at": data["observed_at"],
+              "non_authoritative": ctx.non_authoritative, "rows": out_rows}
+    return {"reconcile_report": report}
+
+
+# --------------------------------------------------------------------------
+# --consistency (Markdown table versus envelope)
+# --------------------------------------------------------------------------
+def ledger_section(text: str) -> str | None:
+    match = re.search(r"^## Resource Ledger[^\n]*\n(.*?)(?=^## |\Z)", text, re.S | re.M)
+    return match.group(1) if match else None
+
+
+def declared_omitted(prose: str) -> set[str]:
+    """Columns declared as omitted before the table: the backticked names after ``省略的列`` / ``Omitted columns``
+    up to the end of that sentence."""
+    names: set[str] = set()
+    for match in re.finditer(r"(省略的列|Omitted columns)\s*[:：](.*?)(。|\.\s|\n\n)", prose, re.S):
+        segment = re.sub(r"（[^）]*）|\([^)]*\)", "", match.group(2))
+        names.update(re.findall(r"`([A-Za-z_][A-Za-z0-9_]*)`", segment))
+    return names
+
+
+def parse_table(section: str) -> tuple[str, list[str], list[list[str]]]:
+    lines = section.splitlines()
+    start = next((index for index, line in enumerate(lines) if line.startswith("|")), None)
+    if start is None:
+        return section, [], []
+    prose = "\n".join(lines[:start])
+    table = []
+    for line in lines[start:]:
+        if not line.startswith("|"):
+            break
+        table.append([cell.strip() for cell in line.strip().strip("|").split("|")])
+    header = table[0] if table else []
+    body = [row for row in table[2:]] if len(table) > 2 else []
+    return prose, header, body
+
+
+def cell_value(cell: str) -> str | None:
+    text = cell.strip()
+    if text.startswith("`") and text.endswith("`") and len(text) >= 2:
+        text = text[1:-1]
+    return None if text in ("", "null", "—") else text
+
+
+def envelope_display(value: Any, column: str) -> str | None:
+    if value is None:
+        return None
+    if column == "retention" and isinstance(value, Mapping):
+        return value.get("class")  # declared projection retention -> retention.class (R2-Q-11)
+    if isinstance(value, (dict, list)):
+        return kw.compact_json(value)
+    if isinstance(value, bool):
+        return "true" if value else "false"
+    return str(value)
+
+
+def mode_consistency(ctx: Context, as_of: datetime) -> dict[str, Any]:
+    if ctx.path is None:
+        ctx.diagnostics.append(kw.diag("record_unreadable", f"$.{ctx.args.assignment_id}", message="assignment file not found"))
+        return {}
+    section = ledger_section(ctx.path.read_text(encoding="utf-8"))
+    if section is None:
+        ctx.diagnostics.append(kw.diag("ledger_table_mismatch", "## Resource Ledger", message="section missing"))
+        return {}
+    prose, header, body = parse_table(section)
+    omitted = declared_omitted(prose)
+    if not header or "res_id" not in header:
+        ctx.diagnostics.append(kw.diag("ledger_table_mismatch", "## Resource Ledger", message="no table with a res_id column"))
+        return {}
+    table_rows = {}
+    for cells in body:
+        record = dict(zip(header, cells))
+        if len(cells) != len(header):
+            ctx.diagnostics.append(kw.diag("ledger_table_mismatch", "## Resource Ledger", record.get("res_id"), "row has a different number of cells"))
+        table_rows[cell_value(record.get("res_id", ""))] = record
+    envelope_rows = {row.get("res_id"): row for row in ctx.rows}
+    for res_id in sorted(set(table_rows) ^ set(envelope_rows), key=str):
+        ctx.diagnostics.append(kw.diag("ledger_table_mismatch", "## Resource Ledger", res_id, "row only in one of table / envelope"))
+    for res_id in sorted(set(table_rows) & set(envelope_rows), key=str):
+        row, cells = envelope_rows[res_id], table_rows[res_id]
+        for column in header:
+            if column == "res_id":
+                continue
+            if cell_value(cells.get(column, "")) != envelope_display(row.get(column), column):
+                ctx.diagnostics.append(kw.diag("ledger_table_mismatch", f"## Resource Ledger[{res_id}].{column}", res_id,
+                                               f"table {cells.get(column)!r} != envelope {envelope_display(row.get(column), column)!r}"))
+    used = sorted({key for row in ctx.rows for key, value in row.items() if value is not None})
+    for key in used:
+        if key not in header and key not in omitted:
+            ctx.diagnostics.append(kw.diag("ledger_column_undeclared", f"## Resource Ledger.{key}", None,
+                                           "non-null envelope field has no column and is not declared omitted"))
+    return {"columns": header, "declared_omitted": sorted(omitted), "rows_compared": len(set(table_rows) & set(envelope_rows))}
+
+
+# --------------------------------------------------------------------------
+# --digest / --size
+# --------------------------------------------------------------------------
+def git_show(git_dir: Path, rev: str, path: str) -> str | None:
+    code, out = run(["git", "-C", str(git_dir), "show", f"{rev}:{path}"])
+    return out if code == 0 else None
+
+
+def mode_digest(ctx: Context, as_of: datetime) -> dict[str, Any]:
+    source = "records"
+    ledger = None
+    if ctx.args.at_commit:
+        if ctx.path is None:
+            ctx.diagnostics.append(kw.diag("record_unreadable", f"$.{ctx.args.assignment_id}", message="assignment file not found"))
+            return {}
+        relative = ctx.path.relative_to(ctx.project_root).as_posix()
+        text = git_show(Path(ctx.args.git_dir or ctx.project_root), ctx.args.at_commit, relative)
+        match = re.search(r"^```kos-record\n(.*?)\n```", text or "", re.S | re.M)
+        try:
+            envelope = json.loads(match.group(1)) if match else None
+        except ValueError:
+            envelope = None
+        if not isinstance(envelope, dict):
+            ctx.diagnostics.append(kw.diag("record_unreadable", f"{ctx.args.at_commit}:{relative}", message="no readable kos-record envelope"))
+            return {}
+        ledger = (envelope.get("extensions") or {}).get(LEDGER) if isinstance(envelope.get("extensions"), Mapping) else None
+        source = f"git show {ctx.args.at_commit}:{relative}"
+    else:
+        extensions = ctx.assignment.get("extensions") if isinstance(ctx.assignment.get("extensions"), Mapping) else {}
+        ledger = extensions.get(LEDGER)
+    if not isinstance(ledger, Mapping):
+        ctx.diagnostics.append(kw.diag("ledger_missing", "$.extensions['kos.resource-ledger']"))
+        return {}
+    version = ledger.get("version")
+    if version != kw.SUPPORTED_VERSION and not (version == kw.PROPOSED_VERSION and ctx.args.accept_proposed):
+        ctx.diagnostics.append(kw.diag("extension_version_unsupported", "$.extensions['kos.resource-ledger'].version", message=f"version {version!r}"))
+        return {}
+    if version == kw.PROPOSED_VERSION:
+        ctx.non_authoritative = True
+    try:
+        digest = kw.rows_digest(ledger.get("rows"))
+    except ValueError as error:
+        ctx.diagnostics.append(kw.diag("extension_schema_invalid", "$.extensions['kos.resource-ledger'].rows", message=str(error)))
+        return {}
+    return {"digest": {"algorithm": "sha256 over canonical rows (phase doc section 3.3)", "sha256": digest,
+                       "rows": len(ledger.get("rows")), "source": source, "version": version}}
+
+
+def mode_size(ctx: Context, as_of: datetime) -> dict[str, Any]:
+    if ctx.path is None:
+        ctx.diagnostics.append(kw.diag("record_unreadable", f"$.{ctx.args.assignment_id}", message="assignment file not found"))
+        return {}
+    match = re.search(r"^```kos-record\n(.*?)\n```", ctx.path.read_text(encoding="utf-8"), re.S | re.M)
+    size = len(match.group(1).encode("utf-8")) if match else 0
+    limit = ctx.limits().get("max_envelope_bytes", kw.DEFAULT_LIMITS["max_envelope_bytes"])
+    if size * 4 >= limit * 3:
+        ctx.diagnostics.append(kw.diag("envelope_size_budget", f"$.{ctx.args.assignment_id}", None, f"{size} bytes >= 75% of {limit}"))
+    return {"size": {"envelope_bytes": size, "max_envelope_bytes": limit, "budget_bytes": (limit * 3 + 3) // 4}}
+
+
+# --------------------------------------------------------------------------
+# --timeliness (T2 / T3)
+# --------------------------------------------------------------------------
+def mode_timeliness(ctx: Context, as_of: datetime) -> dict[str, Any]:
+    data, found = read_json_file(ctx.args.events)
+    ctx.diagnostics.extend(found)
+    if data is None and not found:
+        raise UsageError("--timeliness needs --events FILE")
+    events = data.get("events") if isinstance(data, Mapping) else None
+    if not isinstance(events, list):
+        ctx.diagnostics.append(kw.diag("observation_input_invalid", "$events", message="needs an events list"))
+        return {}
+    parsed = []
+    for index, event in enumerate(events):
+        kind = event.get("kind") if isinstance(event, Mapping) else None
+        if kind not in ("deletion", "writeback_merge", "pr_merge", "reconcile"):
+            ctx.diagnostics.append(kw.diag("observation_input_invalid", f"$events[{index}]", message="unknown kind"))
+            continue
+        moment = _dt(event.get("at"))
+        observed = _dt(event.get("observed_at"))
+        if moment is None and not (kind == "deletion" and event.get("at") is None and observed is not None):
+            ctx.diagnostics.append(kw.diag("observation_input_invalid", f"$events[{index}].at", message="not a date-time"))
+            continue
+        parsed.append((kind, event, moment, observed))
+    checks = []
+    for kind, event, moment, observed in parsed:
+        if kind == "deletion":
+            res_id = event.get("res_id")
+            base = moment if moment is not None else observed
+            if moment is None:
+                ctx.diagnostics.append(kw.diag("deletion_time_unknown", f"$events[deletion {res_id}]", res_id, "deadline counted from the observation time"))
+            writebacks = [m for k, e, m, _o in parsed if k == "writeback_merge" and e.get("res_id") == res_id and m is not None and m >= base]
+            done = min(writebacks) if writebacks else None
+            deadline = base + DAY
+            overdue = (done > deadline) if done else (as_of > deadline)
+            checks.append({"rule": "T2", "res_id": res_id, "from": base.isoformat(), "deadline": deadline.isoformat(),
+                           "done": done.isoformat() if done else None, "overdue": overdue})
+            if overdue:
+                ctx.diagnostics.append(kw.diag("carrier_writeback_overdue", f"$events[deletion {res_id}]", res_id))
+        elif kind == "pr_merge":
+            pr = event.get("pr")
+            reconciles = [m for k, _e, m, _o in parsed if k == "reconcile" and m is not None and m >= moment]
+            done = min(reconciles) if reconciles else None
+            deadline = moment + DAY
+            overdue = (done > deadline) if done else (as_of > deadline)
+            checks.append({"rule": "T3", "pr": pr, "from": moment.isoformat(), "deadline": deadline.isoformat(),
+                           "done": done.isoformat() if done else None, "overdue": overdue})
+            if overdue:
+                ctx.diagnostics.append(kw.diag("reconcile_overdue", f"$events[pr_merge {pr}]"))
+    return {"timeliness": checks}
+
+
+# --------------------------------------------------------------------------
+# --registration (T0, local git only)
+# --------------------------------------------------------------------------
+def ledger_rows_at(git_dir: Path, rev: str, path: str) -> dict[str, dict[str, Any]] | None:
+    text = git_show(git_dir, rev, path)
+    if text is None:
+        return {}
+    match = re.search(r"^```kos-record\n(.*?)\n```", text, re.S | re.M)
+    try:
+        envelope = json.loads(match.group(1)) if match else {}
+    except ValueError:
+        return None
+    ledger = (envelope.get("extensions") or {}).get(LEDGER) if isinstance(envelope, dict) and isinstance(envelope.get("extensions"), Mapping) else None
+    rows = ledger.get("rows") if isinstance(ledger, Mapping) else []
+    return {row["res_id"]: row for row in rows or [] if isinstance(row, Mapping) and isinstance(row.get("res_id"), str)}
+
+
+def mode_registration(ctx: Context, as_of: datetime) -> dict[str, Any]:
+    git_dir = Path(ctx.args.git_dir or ctx.project_root)
+    if ctx.path is None:
+        ctx.diagnostics.append(kw.diag("record_unreadable", f"$.{ctx.args.assignment_id}", message="assignment file not found"))
+        return {}
+    path = ctx.args.assignment_path or ctx.path.relative_to(ctx.project_root).as_posix()
+    default = ctx.args.default_branch
+    result: dict[str, Any] = {"default_branch": default}
+    code, history = run(["git", "-C", str(git_dir), "rev-list", "--first-parent", "--reverse", default])
+    if code != 0:
+        ctx.diagnostics.append(kw.diag("tool_unavailable", "$git", message=f"git rev-list {default} failed"))
+        return result
+    introduced: dict[str, tuple[str, Any, Any]] = {}
+    rewrites: list[dict[str, Any]] = []
+    for commit in history.split():
+        rows = ledger_rows_at(git_dir, commit, path)
+        if rows is None:
+            ctx.diagnostics.append(kw.diag("record_unreadable", f"{commit}:{path}", message="envelope not readable"))
+            continue
+        for res_id, row in rows.items():
+            if res_id not in introduced:
+                introduced[res_id] = (commit, row.get("created_at"), row.get("created_at_source"))
+            elif (row.get("created_at"), row.get("created_at_source")) != introduced[res_id][1:]:
+                # reported once per change (then compared against the new value)
+                ctx.diagnostics.append(kw.diag("registration_rewritten", f"{commit}:{path}", res_id,
+                                               f"created_at / created_at_source changed after {introduced[res_id][0]}"))
+                rewrites.append({"res_id": res_id, "commit": commit, "from": introduced[res_id][1], "to": row.get("created_at")})
+                introduced[res_id] = (commit, row.get("created_at"), row.get("created_at_source"))
+    result["rows_on_default"] = len(introduced)
+    result["rewrites"] = rewrites
+    if ctx.args.branch:
+        branch = ctx.args.branch
+        code, base = run(["git", "-C", str(git_dir), "merge-base", default, branch])
+        code2, commits = run(["git", "-C", str(git_dir), "rev-list", "--first-parent", "--reverse", f"{base.strip()}..{branch}"])
+        if code != 0 or code2 != 0:
+            ctx.diagnostics.append(kw.diag("tool_unavailable", "$git", message=f"merge-base / rev-list for {branch} failed"))
+            return result
+        first = commits.split()[0] if commits.split() else None
+        locator = f"{ctx.args.remote}:{ctx.args.branch_ref or branch}"
+        if first is None:  # nothing committed after the merge-base yet: T0 is not yet due
+            result.update({"branch": branch, "merge_base": base.strip(), "first_commit": None, "locator": locator, "registered_in_first_commit": None})
+            return result
+        head_rows = ledger_rows_at(git_dir, branch, path) or {}
+        res_id = next((rid for rid, row in head_rows.items() if row.get("locator") == locator), None)
+        first_rows = (ledger_rows_at(git_dir, first, path) or {}) if first else {}
+        registered = any(row.get("locator") == locator for row in first_rows.values())
+        result.update({"branch": branch, "merge_base": base.strip(), "first_commit": first, "locator": locator, "registered_in_first_commit": registered})
+        if not registered:
+            ctx.diagnostics.append(kw.diag("registered_late", f"{first}:{path}", res_id, f"first commit of {branch} does not register {locator}"))
+    return result
+
+
+# --------------------------------------------------------------------------
+# --branch-delete-check (section 4.2; never deletes)
+# --------------------------------------------------------------------------
+class InjectedObserver(kw.Observer):
+    """Observations from a JSON file: {"remote_url": str|null, "repository": [status, body], "branch": [...],
+    "branch_rules": [...], "pull": [...], "ls_remote": str|null}."""
+
+    def __init__(self, data: Mapping[str, Any]) -> None:
+        self.data = data
+
+    def _pair(self, key: str) -> tuple[int, Any]:
+        value = self.data.get(key)
+        if isinstance(value, list) and len(value) == 2 and isinstance(value[0], int):
+            return value[0], value[1]
+        return 0, None
+
+    def remote_url(self, remote: str) -> str | None:
+        return self.data.get("remote_url")
+
+    def repository(self, owner: str, repo: str) -> tuple[int, Any]:
+        return self._pair("repository")
+
+    def branch(self, owner: str, repo: str, branch: str) -> tuple[int, Any]:
+        return self._pair("branch")
+
+    def branch_rules(self, owner: str, repo: str, branch: str) -> tuple[int, Any]:
+        return self._pair("branch_rules")
+
+    def pull(self, owner: str, repo: str, number: int) -> tuple[int, Any]:
+        return self._pair("pull")
+
+    def ls_remote(self, remote: str, ref: str) -> str | None:
+        return self.data.get("ls_remote")
+
+
+def parse_gh_include(output: str) -> tuple[int, Any]:
+    """Parse ``gh api --include`` output: status line, headers, blank line, JSON body."""
+    text = output.replace("\r\n", "\n")
+    head, _sep, body = text.partition("\n\n")
+    match = re.match(r"^HTTP/[0-9.]+ ([0-9]{3})", head)
+    if not match:
+        return 0, None
+    try:
+        return int(match.group(1)), json.loads(body) if body.strip() else None
+    except ValueError:
+        return int(match.group(1)), None
+
+
+class LiveObserver(kw.Observer):
+    """Read-only GETs through ``gh api`` and ``git``; nothing is written."""
+
+    def __init__(self, cwd: Path, runner: Callable[[list[str], Path | None], tuple[int, str]] = run) -> None:
+        self.cwd, self.runner = cwd, runner
+
+    def _get(self, path: str) -> tuple[int, Any]:
+        _code, out = self.runner(["gh", "api", "--include", "-H", "Accept: application/vnd.github+json", path], self.cwd)
+        return parse_gh_include(out)
+
+    def remote_url(self, remote: str) -> str | None:
+        code, out = self.runner(["git", "remote", "get-url", remote], self.cwd)
+        return out.strip() if code == 0 else None
+
+    def repository(self, owner: str, repo: str) -> tuple[int, Any]:
+        return self._get(f"repos/{owner}/{repo}")
+
+    def branch(self, owner: str, repo: str, branch: str) -> tuple[int, Any]:
+        return self._get(f"repos/{owner}/{repo}/branches/{branch}")
+
+    def branch_rules(self, owner: str, repo: str, branch: str) -> tuple[int, Any]:
+        return self._get(f"repos/{owner}/{repo}/rules/branches/{branch}")
+
+    def pull(self, owner: str, repo: str, number: int) -> tuple[int, Any]:
+        return self._get(f"repos/{owner}/{repo}/pulls/{number}")
+
+    def ls_remote(self, remote: str, ref: str) -> str | None:
+        code, out = self.runner(["git", "ls-remote", remote, ref], self.cwd)
+        if code != 0:
+            return None
+        parts = out.split()
+        return parts[0] if parts and kw.SHA40.match(parts[0]) else ""
+
+
+def mode_branch_delete_check(ctx: Context, as_of: datetime) -> dict[str, Any]:
+    res_id = ctx.args.branch_delete_check
+    ledger = ctx.values.get(LEDGER) or {}
+    auth_id = ctx.args.auth
+    if auth_id is None:
+        listed = [ref for ref in ledger.get("authorization_refs", []) if
+                  ((next((r for r in ctx.records if r.get("record_id") == ref), {}) or {}).get("authorization") or {}).get("action") == "delete_task_remote_branch"]
+        if len(listed) != 1:
+            ctx.diagnostics.append(kw.diag("authorization_slot_mismatch", "$.authorization_refs", res_id,
+                                           "exactly one delete_task_remote_branch AUTH must be listed, or pass --auth"))
+            return {}
+        auth_id = listed[0]
+    if ctx.args.observations:
+        data, found = read_json_file(ctx.args.observations)
+        ctx.diagnostics.extend(found)
+        if found or not isinstance(data, Mapping):
+            if not found:
+                ctx.diagnostics.append(kw.diag("observation_input_invalid", "$observations", res_id, "must be an object"))
+            return {}
+        observer: kw.Observer = InjectedObserver(data)
+    else:
+        observer = LiveObserver(ctx.project_root)
+    receipt = kw.evaluate_branch_delete_checked(ctx.records, ctx.assignment, auth_id, res_id, observer, as_of=as_of,
+                                                accept_proposed=ctx.args.accept_proposed, ref=ctx.args.ref)
+    ctx.non_authoritative |= receipt["non_authoritative"]
+    ctx.diagnostics.extend(kw.receipt_diagnostics(receipt))
+    if ctx.args.activity is not None or ctx.args.deleted_at is not None:
+        if ctx.args.activity is None or ctx.args.deleted_at is None:
+            raise UsageError("--activity and --deleted-at go together")
+        deleted_at = parse_as_of(ctx.args.deleted_at)
+        activities, found = read_json_file(ctx.args.activity)
+        ctx.diagnostics.extend(found)
+        row = next((item for item in ctx.rows if item.get("res_id") == res_id), {})
+        head = ((row.get("pr_ref") or {}) if isinstance(row.get("pr_ref"), Mapping) else {}).get("head_sha")
+        check = kw.verify_deletion_activity_since(activities, receipt["ref"], head, deleted_at)
+        receipt["activity_check"] = check
+        if check["status"] == "mismatch":
+            ctx.diagnostics.append(kw.diag("remote_head_mismatch", "$.activity_check", res_id, "activity before != head_sha"))
+        elif check["status"] == "unverifiable":
+            ctx.diagnostics.append(kw.diag("hosting_observation_unavailable", "$.activity_check", res_id,
+                                           "post-hoc SHA unverifiable: no branch_deletion record at or after the deletion time"))
+    return {"branch_delete_receipt": receipt}
+
+
+HANDLERS: dict[str, Callable[[Context, datetime], dict[str, Any]]] = {
+    "closeout": mode_closeout, "ready": mode_ready, "reconcile": mode_reconcile, "consistency": mode_consistency,
+    "digest": mode_digest, "size": mode_size, "timeliness": mode_timeliness, "registration": mode_registration,
+    "branch_delete_check": mode_branch_delete_check,
+}
+NEEDS_LEDGER = {"closeout", "reconcile", "consistency", "branch_delete_check"}
+# --digest and --size work on bytes (canonical rows / envelope size) and do not interpret the extensions; the
+# digest still refuses a "1.0-proposed" ledger without --accept-proposed.
+BYTE_LEVEL = {"digest", "size"}
+
+
+# --------------------------------------------------------------------------
+# CLI
+# --------------------------------------------------------------------------
+class Parser(argparse.ArgumentParser):
+    def error(self, message: str) -> None:  # usage errors exit 64 (section 3.3)
+        raise UsageError(message)
+
+
+def build_parser() -> argparse.ArgumentParser:
+    parser = Parser(prog="kos_ledger_check.py", description="Read-only L-01 ledger checks (exit 0 / 1 / 2 / 64).")
+    modes = parser.add_mutually_exclusive_group(required=True)
+    for name in MODES[:-1]:
+        modes.add_argument(f"--{name}", action="store_true")
+    modes.add_argument("--branch-delete-check", metavar="RES_ID")
+    parser.add_argument("assignment_id")
+    parser.add_argument("--records-root", action="append", default=[])
+    parser.add_argument("--project-root", default=".")
+    parser.add_argument("--profile")
+    parser.add_argument("--accept-proposed", action="store_true")
+    parser.add_argument("--as-of")
+    parser.add_argument("--observations")
+    parser.add_argument("--events")
+    parser.add_argument("--at-commit")
+    parser.add_argument("--git-dir")
+    parser.add_argument("--default-branch", default="main")
+    parser.add_argument("--branch")
+    parser.add_argument("--branch-ref")
+    parser.add_argument("--remote", default="origin")
+    parser.add_argument("--assignment-path")
+    parser.add_argument("--auth")
+    parser.add_argument("--ref")
+    parser.add_argument("--activity")
+    parser.add_argument("--deleted-at")
+    parser.add_argument("--discover-remote")
+    parser.add_argument("--discover-prefix")
+    return parser
+
+
+def main(argv: list[str] | None = None, stdout: Any = None) -> int:
+    stdout = stdout or sys.stdout
+    try:
+        args = build_parser().parse_args(argv)
+        mode = next(name for name in MODES if getattr(args, name, None))
+        as_of = parse_as_of(args.as_of)
+        ctx = Context(args, interpret=mode not in BYTE_LEVEL)
+        output: dict[str, Any] = {}
+        if ctx.skipped is not None and not ctx.fatal:
+            output["skipped"] = ctx.skipped
+        elif ctx.assignment is not None and not ctx.fatal:
+            if mode in NEEDS_LEDGER and LEDGER not in ctx.values:
+                pass  # ledger missing or not interpretable: already reported
+            else:
+                output.update(HANDLERS[mode](ctx, as_of))
+    except UsageError as error:
+        print(f"usage error: {error}", file=sys.stderr)
+        return kw.EXIT_USAGE
+    result = kw.tool_result(TOOL, mode, ctx.diagnostics, non_authoritative=ctx.non_authoritative)
+    output.update({"tool_result": result, "as_of": as_of.isoformat(), "assignment_id": args.assignment_id})
+    print(kw.dumps(output), file=stdout)
+    return result["exit_code"]
+
+
+if __name__ == "__main__":
+    sys.exit(main())

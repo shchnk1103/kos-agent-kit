@@ -1753,3 +1753,225 @@ def main(argv: list[str] | None = None) -> int:
 
 if __name__ == "__main__":
     sys.exit(main())
+
+
+# ==========================================================================
+# S3 additions (phase doc section 3.2 S3 row: append constants and functions only;
+# every name and signature above is unchanged). Dispositions of the S2 post-merge
+# verification findings (R2S2-01, R2S2-02, R2S2-05, S2-Q-03) are implemented here
+# as new functions; the S2 functions keep their documented S2 behaviour and are not
+# used by the S3 tools (see SUPERSEDED_FOR_TOOLS).
+# ==========================================================================
+S3_CODES: dict[str, tuple[str, int]] = {
+    "KOS3111": ("ledger_table_mismatch", EXIT_BLOCKED),
+    "KOS3112": ("ledger_column_undeclared", EXIT_BLOCKED),
+    "KOS3113": ("ledger_missing", EXIT_BLOCKED),
+    "KOS3114": ("ledger_drift", EXIT_BLOCKED),
+    "KOS3115": ("resource_unregistered", EXIT_BLOCKED),
+    "KOS3116": ("registration_rewritten", EXIT_BLOCKED),
+    "KOS3117": ("profile_mode_unsupported", EXIT_UNKNOWN),
+    "KOS3118": ("observation_input_invalid", EXIT_UNKNOWN),
+}
+for _code, _entry in S3_CODES.items():
+    if _code in CODES or _entry[0] in TOKEN_TO_CODE:
+        raise RuntimeError(f"S3 code {_code} collides with the S2 table")
+    CODES[_code] = _entry
+    TOKEN_TO_CODE[_entry[0]] = _code
+del _code, _entry
+
+# S2-Q-03: KOS3527 remote_head_unverifiable keeps its S2 exit code 0 in this table
+# (append-only); no S3 tool emits it, and every unverifiable observation is reported
+# with an exit-2 token instead. The table entry is reconciled in S7 (V-REG-1).
+UNVERIFIABLE_EXIT0_EXCEPTIONS: frozenset[str] = frozenset({"KOS3527"})
+
+# S2 functions that the S3 tools must not call (their S3 replacements are listed).
+SUPERSEDED_FOR_TOOLS: dict[str, str] = {
+    "evaluate_branch_delete": "evaluate_branch_delete_checked",
+    "verify_deletion_activity": "verify_deletion_activity_since",
+    "load_records": "load_records_checked",
+}
+
+
+def compact_json(value: Any) -> str:
+    """Deterministic one-line JSON used to keep full response bodies inside flat receipt fields."""
+    return json.dumps(value, sort_keys=True, separators=(",", ":"), ensure_ascii=False)
+
+
+class RecordingObserver(Observer):
+    """Wraps an observer and keeps every hosting response ``(status, body)`` by call name."""
+
+    def __init__(self, inner: Observer) -> None:
+        self.inner = inner
+        self.calls: dict[str, tuple[int, Any]] = {}
+
+    def remote_url(self, remote: str) -> str | None:
+        return self.inner.remote_url(remote)
+
+    def repository(self, owner: str, repo: str) -> tuple[int, Any]:
+        self.calls["repository"] = self.inner.repository(owner, repo)
+        return self.calls["repository"]
+
+    def branch(self, owner: str, repo: str, branch: str) -> tuple[int, Any]:
+        self.calls["branch"] = self.inner.branch(owner, repo, branch)
+        return self.calls["branch"]
+
+    def branch_rules(self, owner: str, repo: str, branch: str) -> tuple[int, Any]:
+        self.calls["branch_rules"] = self.inner.branch_rules(owner, repo, branch)
+        return self.calls["branch_rules"]
+
+    def pull(self, owner: str, repo: str, number: int) -> tuple[int, Any]:
+        self.calls["pull"] = self.inner.pull(owner, repo, number)
+        return self.calls["pull"]
+
+    def ls_remote(self, remote: str, ref: str) -> str | None:
+        return self.inner.ls_remote(remote, ref)
+
+
+def repository_visibility(body: Any) -> dict[str, Any]:
+    """N-1 item 3: the exact plan-unavailable 403 only counts for a private repository owned by a User."""
+    if not isinstance(body, Mapping):
+        return {"private": None, "owner_type": None, "ok": False}
+    owner = body.get("owner") if isinstance(body.get("owner"), Mapping) else {}
+    private = body.get("private") if isinstance(body.get("private"), bool) else None
+    owner_type = owner.get("type") if isinstance(owner.get("type"), str) else None
+    return {"private": private, "owner_type": owner_type, "ok": private is True and owner_type == "User"}
+
+
+def _receipt_exit(predicates: list[Mapping[str, Any]]) -> int:
+    results = {item.get("result") for item in predicates}
+    if "unknown" in results:
+        return EXIT_UNKNOWN
+    if "fail" in results:
+        return EXIT_BLOCKED
+    return EXIT_PASS
+
+
+def evaluate_branch_delete_checked(records: Iterable[Mapping[str, Any]], assignment: Mapping[str, Any], auth_id: str, res_id: str,
+                                   observer: Observer, *, as_of: datetime, accept_proposed: bool = False,
+                                   ref: str | None = None) -> dict[str, Any]:
+    """Predicates 1-6 as ``evaluate_branch_delete`` plus N-1 item 3 and N-1 item 5 (R2S2-01).
+
+    * Predicate 3 accepts the exact plan-unavailable 403 only when the same evaluation observed the repository
+      as ``private: true`` with ``owner.type: "User"``; otherwise ``branch_rules_unverifiable`` (exit 2).
+    * Predicate 3 keeps the status codes and the complete response bodies (``repository_body``, ``branch_body``,
+      ``rules_body``; deterministic JSON text) so the receipt carries the full 403 body incl. ``documentation_url``.
+    The receipt still validates against ``kos-workspace-reports-v1`` and is never ``executed``."""
+    recorder = RecordingObserver(observer)
+    receipt = evaluate_branch_delete(records, assignment, auth_id, res_id, recorder, as_of=as_of,
+                                     accept_proposed=accept_proposed, ref=ref)
+    predicate = receipt["predicates"][2]
+    observed = predicate["observed"]
+    for name, key in (("repository", "repository_body"), ("branch", "branch_body"), ("branch_rules", "rules_body")):
+        if name in recorder.calls:
+            observed[key] = compact_json(recorder.calls[name][1])
+    if "repository" in recorder.calls:
+        visibility = repository_visibility(recorder.calls["repository"][1])
+        observed["repository_private"] = visibility["private"]
+        observed["repository_owner_type"] = visibility["owner_type"]
+        rules_status, rules_body = recorder.calls.get("branch_rules", (None, None))
+        exact_403 = rules_status == 403 and isinstance(rules_body, Mapping) and rules_body.get("message") == RULESET_UNAVAILABLE_MESSAGE
+        if exact_403 and not visibility["ok"]:
+            predicate["result"] = "unknown"
+            predicate["token"] = "branch_rules_unverifiable"
+            observed["n1_item3"] = "failed: the plan-unavailable 403 counts only for a private repository owned by a User"
+        elif exact_403:
+            observed["n1_item3"] = "passed"
+    receipt["exit_code"] = _receipt_exit(receipt["predicates"])
+    return receipt
+
+
+def receipt_diagnostics(receipt: Mapping[str, Any]) -> list[Diagnostic]:
+    """One diagnostic per failing / unknown predicate of a branch_delete_receipt."""
+    found = []
+    for item in receipt.get("predicates", []):
+        if item.get("result") in ("fail", "unknown") and item.get("token") in TOKEN_TO_CODE:
+            found.append(diag(item["token"], f"$.predicates[{item['predicate']}]", receipt.get("res_id")))
+    return found
+
+
+def verify_deletion_activity_since(activities: Any, ref: str, head_sha: str, deleted_at: datetime) -> dict[str, Any]:
+    """N-2 (R2S2-02 / S2-Q-04): among ``branch_deletion`` records of ``ref`` whose timestamp is not earlier than
+    ``deleted_at`` (the moment the delete command started), take the earliest; its ``before`` must equal
+    ``head_sha``. No such record -> ``unverifiable`` (the caller retries after at least 5 minutes and reports
+    "post-hoc SHA unverifiable"; tools report that with an exit-2 token)."""
+    empty = {"status": "unverifiable", "activity_id": None, "before": None, "timestamp": None}
+    if not isinstance(activities, list) or deleted_at.tzinfo is None:
+        return empty
+    matches = []
+    for item in activities:
+        if not isinstance(item, Mapping) or item.get("activity_type") != "branch_deletion" or item.get("ref") != ref:
+            continue
+        try:
+            moment = parse_datetime(item.get("timestamp"))
+        except ValueError:
+            continue
+        if moment >= deleted_at:
+            matches.append((moment, item))
+    if not matches:
+        return empty
+    _moment, earliest = min(matches, key=lambda pair: pair[0])
+    before = earliest.get("before") if isinstance(earliest.get("before"), str) and SHA40.match(earliest.get("before")) else None
+    return {"status": "verified" if before == head_sha else "mismatch",
+            "activity_id": earliest.get("id") if isinstance(earliest.get("id"), int) else None,
+            "before": before, "timestamp": earliest.get("timestamp")}
+
+
+def load_records_checked(project_root: Path, roots: Iterable[str], *, limits: Mapping[str, int] | None = None) -> tuple[list[dict[str, Any]], list[Diagnostic]]:
+    """``load_records`` without silent skips (R2S2-05): a symlinked record file or directory is reported as
+    ``record_unreadable`` with the validator's code in the message (KOS2107, or KOS2106 when it resolves outside the
+    project root), consistent with ``kos_validate.py``. Directories are walked without following symlinks."""
+    import os
+
+    module = _validator_module()
+    limits = dict(DEFAULT_LIMITS, **(limits or {}))
+    project_root = Path(project_root).resolve()
+    validator = module.Validator(project_root, datetime.now(timezone.utc))
+    validator.profile = {"record_envelopes": {"limits": limits}}
+    envelopes: list[dict[str, Any]] = []
+    diagnostics: list[Diagnostic] = []
+
+    def symlink(path: Path) -> None:
+        relative = path.relative_to(project_root).as_posix()
+        try:
+            path.resolve().relative_to(project_root)
+            code, text = "KOS2107", "record 文件不得是 symlink"
+        except ValueError:
+            code, text = "KOS2106", "record symlink/path resolve 越出 project root"
+        diagnostics.append(diag("record_unreadable", relative, message=f"{code} {text}"))
+
+    for root in roots:
+        given = project_root / root
+        if given.is_symlink():
+            symlink(given)
+            continue
+        base = given.resolve()
+        try:
+            base.relative_to(project_root)
+        except ValueError:
+            diagnostics.append(diag("record_unreadable", root, message="records root escapes the project root"))
+            continue
+        if not base.is_dir():
+            diagnostics.append(diag("record_unreadable", root, message="records root is not a directory"))
+            continue
+        files: list[Path] = []
+        for current, dirnames, filenames in os.walk(base, followlinks=False):
+            here = Path(current)
+            for name in sorted(dirnames):
+                if (here / name).is_symlink():
+                    symlink(here / name)
+            dirnames[:] = sorted(name for name in dirnames if not (here / name).is_symlink())
+            for name in filenames:
+                if name.endswith(".md"):
+                    files.append(here / name)
+        for path in sorted(files):
+            if path.is_symlink():
+                symlink(path)
+                continue
+            if not path.is_file():
+                continue
+            envelope, _mirrors = validator._extract_record(path, path.relative_to(project_root).as_posix())
+            if envelope is not None:
+                envelopes.append(envelope)
+    for item in validator.diagnostics:
+        diagnostics.append(diag("record_unreadable", item.path, message=f"{item.code} {item.message}"))
+    return envelopes, diagnostics

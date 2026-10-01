@@ -569,3 +569,45 @@ phase doc 字节不改（批准确认原文第 11 项）；以下各项均由批
 - 本节共 12 项（Architecture 6：Minor 1、Note 5；Quality 6：Low 2、Info 4），M-03 处置全部为 `fix`；其中含 carried 部分的 2 项（R2S1-02、S1-Q-03），去向见上表；
   无 `accept`、无 `tech_debt`。
 - 截至本节落库，两条 lane 全部 finding 中未按 M-03 处置的数目为 **0**（phase doc §7.4 第 9 项；逐 ID 核对方法与结果见 R2 实施证据 S2 节）。
+
+## §6 追加 6：R2 S2 合并后核验 finding 的处置（2026-10-01 追加；S3）
+
+> 本节在记录末尾**追加**（上文未改，行号不变）。依据：R2 S2 合并后核验记录
+> [Architecture](KOS-WORKSPACE-001-R2-S2-verification-architecture.md)（R2S2-01..07，sha256 `918d57a6b958b5c6a460a1842552c82075fa03102b2d8d4d4640fe6f3cb583c9`）与
+> [Quality](KOS-WORKSPACE-001-R2-S2-verification-quality.md)（S2-Q-01..07，sha256 `52cd34e13f03a729ac5b9f6c9c067f6a1044b9c6e01d9509bd5ef1769efb86f6`）；
+> Human 2026-10-01 11:07 Asia/Shanghai（聊天记录时间戳，+08:00）逐字确认（「按建议确认 S2 findings 处置原文 sha256 fb773cb1e2d8ede55e875306e15cf8466e749b77a050784f79ad112af30b7918：决策一选 (a) 在白名单内规范化 RES-2..11 的 method，决策二采纳建议（SUPP-1 保留、以后不再用补充条款扩范围、不正式化），必做修复与其余 findings 按原文在 S3 处置，S3 绿后合并（S3 分支保留，RES-11 按 T1 用 git push --delete 删除）」）
+> 的原文 [`human-seen/2026-10-01-1106-S2-findings-disposition.md`](../product-decisions/human-seen/2026-10-01-1106-S2-findings-disposition.md)
+> （下称 [H3]；“必做修复”第 1–5 项、决策一、决策二、“其余 findings”、“S3 条件”）。严重度按报告原文。M-03 处置均为 `fix`；无 `accept`、无 `tech_debt`。
+> “fix now”指改动在本 S3 PR 内；“carried”指延后到写明的子步骤（S7、S8）。两条 lane 的认定：Architecture 认定条件不阻塞 S3 开始、须在 S3 合并前满足（C-1..C-4）；
+> Quality 依 D-13 (a) 认定 S2-Q-01..05 指向共享库 / 台账规则，处置前 R2 AUTH 对 S3 merge 为 `UNKNOWN`（S3-C-5）——本节即该处置。本节是 S3 合并前 phase doc §7.4
+> 第 9 项的计数依据。
+
+### Architecture（R2S2-01..R2S2-07）
+
+| ID | 严重度 | 摘要 | 处置 | 落点 |
+|---|---|---|---|---|
+| R2S2-01 | Major | 谓词 3 只要见到逐字 403 即放行，未实现 N-1 第 3 项（`private: true` 且 `owner.type: User`）；receipt 未保留完整响应体（N-1 第 5 项） | fix | fix now：[H3] 必做第 1 项：`scripts/kos_workspace.py` 只追加 `evaluate_branch_delete_checked`（同签名；403 分支要求同一次评估观察到 `private is True` 且 `owner.type == "User"`，否则 `branch_rules_unverifiable` 退出 2；predicate 3 的 `observed` 记 `repository_body` / `branch_body` / `rules_body` 完整响应体（确定性 JSON 文本，含 `documentation_url`）与 `repository_private` / `repository_owner_type`）；`kos-ledger-check --branch-delete-check` 只用该函数；`tests/test_kos_ledger_check.py` 补 public / Organization / 字段缺失（5 例）均退出 2。reports schema 不改（S2 schema 不在 S3 文件列；完整 body 以字符串放入已有的 `observed` 标量映射，receipt 仍通过 schema）。修复落地前不引用谓词 3 的工具输出；RES-11 删除仍以人工 §4.2 / §7.4 核对为依据 |
+| R2S2-02 | Minor | `verify_deletion_activity` 取最近一条 `branch_deletion`，无删除时刻入参；N-2 要求“不早于删除时刻的最早一条” | fix | fix now：[H3] 必做第 2 项：追加 `verify_deletion_activity_since(activities, ref, head_sha, deleted_at)`（原函数与签名不变，S3 工具不调用）；CLI `--activity` 须与 `--deleted-at` 同给，查不到为 `hosting_observation_unavailable` 退出 2（“post-hoc SHA unverifiable”，由调用方至少隔 5 分钟重试并记录原文）；测试含同一 ref 两次删除 |
+| R2S2-03 | Minor | 台账 RES-2..RES-10 的 `release_evidence.method` 为自由文本（含命令），共享库对真实记录恒为 `extension_schema_invalid`（退出 2），§6.2 第 7 行 dogfood 期望不成立 | fix | fix now：[H3] 决策一 (a)：在 W（envelope `extensions.kos.resource-ledger.rows`）内把 RES-2..RES-10 的 `method` 规范化为枚举值（RES-2..5 `platform_event`、RES-6..7 `hosting_api`、RES-8..10 `receipt`），原文本移入 `summary`（去掉命令文本），命令移入 `executor_statement{command, stated_by}`；`released_by` / `observed_at` / `evidence_ref` 不变；不触发 `resource_ledger_changed`（kind、host、locator、retention 未变）；Assignment History 以 JSON 原文保留每行原 `release_evidence` 对照；RES-11 删除后的写回自始按枚举写。§6.2 第 7 行 dogfood 结果记入 R2 实施证据 S3 节 |
+| R2S2-04 | Minor | SUPP-1 是设计外的“补充条款”机制，写在 envelope 之外，工具不可解析；第 6 项实际来源为 [H2]、比 [H] 第 6 项宽 | fix（无需动作） | note：[H3] 决策二：SUPP-1 保留（Human 已选定）；此后不再用补充条款扩大 AUTH 范围，扩范围一律走新 Decision 或新 AUTH；该机制不正式化。R-b 与后续审阅按“AUTH scope + SUPP-1，SUPP-1 第 6 项的授权来源为 [H2]”判定；SUPP-1 第 5、6 项随 `AUTH-KOS-WORKSPACE-001-R2` 到期或消费一同失效 |
+| R2S2-05 | Note | `load_records` 遇 symlink 记录文件静默跳过，`kos_validate` 报 KOS2107 | fix | fix now：[H3] 必做第 3 项：追加 `load_records_checked`（`os.walk(followlinks=False)`；symlink 文件或目录报 `record_unreadable` 退出 2，消息带 `KOS2107`，解析到 project root 之外时带 `KOS2106`）；S3 工具只用该函数；原 `load_records` 不变 |
+| R2S2-06 | Note | §3.3 最低集合之外的 token（含 KOS3525–3527 等）须进 S7 登记表并接受 V-REG-1 双向核对 | fix | carried：S7（契约登记表）；S3 新增的 KOS3111–KOS3118（`ledger_table_mismatch`、`ledger_column_undeclared`、`ledger_missing`、`ledger_drift`、`resource_unregistered`、`registration_rewritten`、`profile_mode_unsupported`、`observation_input_invalid`）一并登记；S3 对码表只追加（碰撞即抛错） |
+| R2S2-07 | Note | S2 的结构性补记由 S3 承担（最终 head run、squash、push run、RES-11 `pr_ref`、T3、RES-11 删除） | fix | fix now：S3 History 补记 GitGuardian `110194941362`、run `36807483310`（3.10 `110194948972` / 3.12 `110194948720`）、squash `f503b67`、push run `36807573512`；RES-11 `pr_ref` 填 head `ce5b126…` / merge `f503b67…`（来源 `pulls/20`、activity `45100022461`、branches GET）；T3 reconcile 在期限前完成；RES-11 按 T1 用 `git push origin --delete` 删除并写回 |
+
+### Quality（S2-Q-01..S2-Q-07）
+
+| ID | 严重度 | 摘要 | 处置 | 落点 |
+|---|---|---|---|---|
+| S2-Q-01 | Medium | 真实台账在 S2 schema 下无效，共享库对本 Assignment 一律退出 2（含顶层 phase AUTH 解析），S4 起删除会停 | fix | fix now：同 R2S2-03（[H3] 决策一 (a)）；规范化后 `interpret_extensions(accept_proposed=True)` 无 `extension_schema_invalid`，dogfood 结果见 R2 实施证据 S3 节 |
+| S2-Q-02 | Low | 谓词 2/3/4 与 A-01 的 5 个负例未被测试钉住（变异体存活） | fix | fix now：[H3] 必做第 5 项：`tests/test_kos_ledger_check.py` 经由 `--branch-delete-check` 与 `evaluate_branch_delete_checked` 补 issuer 只差大小写 / 首尾空白（退出 2）、supersedes 前任为 `active` / `revoked`（退出 2）、行 `host` 不同（谓词 2 退出 1）、`protected` 为 null / 缺失（谓词 3 退出 1）、`merged: false` 而 head 与 merge SHA 相符（谓词 4 退出 1） |
+| S2-Q-03 | Low | `remote_head_unverifiable`（KOS3527）退出码为 0，未披露，且无处使用 | fix | fix now + carried：[H3] 必做第 4 项：S3 工具不发出 KOS3527，任何无法核实的观察都以退出 2 的 token 报告；码表断言“名字含 `unverifiable` / `unavailable` 的 token 退出码 ≠ 0”，唯一例外 `UNVERIFIABLE_EXIT0_EXCEPTIONS = {KOS3527}`；测试断言 `kos_ledger_check.py` 不引用 KOS3527；端到端负例：ls-remote 失败、ruleset 无法核实均退出 2。已有常量因只追加规则不改（披露：表项仍为 exit 0、从不发出）；carried：S7 契约登记表核对时改为 exit 2 或删除 |
+| S2-Q-04 | Info | `method` / `created_at_source` 枚举完备性、`resolution_state` 取值 parity、activity 判据的测试缺口 | fix | fix now：测试断言 `EVIDENCE_METHODS`、`CREATED_AT_SOURCES` 与 schema `enum` 集合相等；`resolution_state: "resolved"` 由 schema 与 evaluator 双方拒绝；activity 判据见 R2S2-02（同一 ref 两次删除用例）。与设计词表的相等比较随 S7 登记表 carried |
+| S2-Q-05 | Info | V-COV-1 只查 docstring 中是否出现 V-ID | fix | fix now + carried：S3 加 ast 检查“引用 V-ID 的测试方法至少含一个 `assert*` 调用”（`test_vrow_tests_contain_assertions`）；S3 的 vrows 列表与 phase doc S3 行 V 列一致（V-L01-25 已在 S2 列表中，不重复列）；carried：S8 的 60 个 V-ID 全等比较 |
+| S2-Q-06 | Info | 删除依据的台账版本未写明；RES-11 `created_at`（10:40:00 executor_clock）与平台创建时刻 10:41:47 不同 | fix | fix now：S3 History 与 R2 实施证据 S3 节写明“`--branch-delete-check` 与 §7.4 人工核对以删除所在 PR 头上的台账为准，并与平台 GET 交叉核对”；T3 reconcile 记下 RES-11 平台创建时刻 10:41:47（activity `45099691632`），原行 `created_at` 不改 |
+| S2-Q-07 | Info | 证据小出入（History “RES-2..RES-9” 实含 RES-10；测试日志无 Python 版本行；`s2-work/t3/` 缺 10:11 `pulls/19` 原文） | fix | fix now：S3 History 追加更正（原条目不改）；S3 测试日志首行打印 `python3 --version`；S3 引用的 GET 均保存原文于 `/workspace/kw001/s3-work/`（box） |
+
+### 计数
+
+- 本节共 14 项（Architecture 7：Major 1、Minor 3、Note 3；Quality 7：Medium 1、Low 2、Info 4），M-03 处置全部为 `fix`；其中含 carried 部分的 4 项（R2S2-06、
+  S2-Q-03、S2-Q-04、S2-Q-05），去向见上表；无 `accept`、无 `tech_debt`。
+- 截至本节落库，两条 lane 全部 finding 中未按 M-03 处置的数目为 **0**（phase doc §7.4 第 9 项；逐 ID 核对方法与结果见 R2 实施证据 S3 节）。

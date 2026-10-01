@@ -236,3 +236,26 @@ disposition），以及 Human 2026-10-01 10:16 Asia/Shanghai 逐字确认的 S1 
 ### R2 S1 核验记录非声明
 
 - 落库不接受、不修改、不取代任何 Decision，不签发或消费任何 AUTH，不授权任何 merge 或分支删除。
+
+## R2 S2 合并后核验记录（2026-10-01 追加；S3）
+
+两条 lane 对 S2（PR #20，`main` `f503b67e6bda5fbf733cd01888b38a4c47aa43ce`）的只读核验，按接收字节原样落库，未做任何编辑；下表 SHA-256 即接收源文件与仓库文件的
+共同 digest（`cmp` 逐字节一致）。落库依据：`PD-KOS-WORKSPACE-001-PHASE-R2` 的 SUPP-1（[H] 第 6 项：在 `docs/reviews/` 原字节落库核验报告、只追加 review index 与
+disposition），以及 Human 2026-10-01 11:07 Asia/Shanghai 逐字确认的 S2 findings 处置原文（sha256 `fb773cb1e2d8ede55e875306e15cf8466e749b77a050784f79ad112af30b7918`；
+“两份均在 S3 原字节落库并入 review index”）。reviewer_ref 同上节。上文各节不变。
+
+| Lane | 仓库文件 | 接收源文件（box） | 字节 | SHA-256（源 = 仓库文件） | git blob | 源文件 mtime | 核验对象 | 结论 | finding / 条件 |
+|---|---|---|---|---|---|---|---|---|---|
+| Architecture | [`KOS-WORKSPACE-001-R2-S2-verification-architecture.md`](KOS-WORKSPACE-001-R2-S2-verification-architecture.md) | `/workspace/kos-ws-001-review/R2-S2-verification-architecture.md` | 29676 | `918d57a6b958b5c6a460a1842552c82075fa03102b2d8d4d4640fe6f3cb583c9` | `71bafe04110bbd4b98e1d161299da5caba400250` | 2026-10-01 11:02:01 Asia/Shanghai | `main` `f503b67`（S2，PR #20） | Pass with conditions | R2S2-01..R2S2-07；条件 C-1..C-4 |
+| Quality | [`KOS-WORKSPACE-001-R2-S2-verification-quality.md`](KOS-WORKSPACE-001-R2-S2-verification-quality.md) | `/workspace/kos-ws-001-review/R2-S2-verification-quality.md` | 35619 | `52cd34e13f03a729ac5b9f6c9c067f6a1044b9c6e01d9509bd5ef1769efb86f6` | `eb62cea2eb72bc89849ec06692d86a4f4310b12f` | 2026-10-01 11:05:01 Asia/Shanghai | `ce5b126 -> f503b67`（PR #20） | Bounded Pass with conditions | S2-Q-01..S2-Q-07；条件 S3-C-1..S3-C-9 |
+
+### R2 S2 核验记录阅读说明
+
+- **处置：** 全部 finding 的 M-03 处置见[处置记录](KOS-WORKSPACE-001-R1-disposition.md)“§6 追加 6”；条件的满足情况见 Assignment History（S3 条目）与
+  R2 实施证据 S3 节。
+- **独立性：** 两份均为记录类核验；是否满足 required-independent 由 Human 判定（两份报告自述），本索引不作认定。
+- 仍不写 `kos-record` review envelope，理由同上文。
+
+### R2 S2 核验记录非声明
+
+- 落库不接受、不修改、不取代任何 Decision，不签发或消费任何 AUTH，不授权任何 merge 或分支删除。
