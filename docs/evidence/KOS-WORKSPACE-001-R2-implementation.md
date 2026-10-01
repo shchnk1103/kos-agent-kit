@@ -94,3 +94,95 @@ RES-8 写回 `released`（写回提交）。T2 期限：写回须在 2026-10-01 
 | §7.4 第 9 项 | 80 个 ID 全部在“§6 追加 3”中；未处置计数 **0** |
 | 冻结路径 / `diff --check` / 链接 / 追加前缀 | 冻结路径 exit 0；`diff --check` 无输出；`broken= 0`；review 索引、处置记录与 Assignment History 前缀一致 |
 | `git diff --name-only 2c19376..<head>` | 10 个路径 + 8 份审阅记录，均在 S0b 文件列与 W 内 |
+
+## S1 CI 固定（分支 `kos-workspace-001/r2-s1-ci-pins`）
+
+- **基准：** `main` `0a81df671dd94bedfac5177b7f831484b1a19635`（S0b PR #18 的 squash commit）。
+- **授权：** `AUTH-KOS-WORKSPACE-001-R2`（S1 文件列与 W）；Human 2026-09-30 15:23 逐字确认（[H]，sha256 `bfe2b888cd98060bf0622dc16c98f9c7e63a5166632c2eb7cc7c5a5c38b90a60`，
+  第 3–7 项）；merge 条款 `PD-KOS-WORKSPACE-001-PHASE-R2#M-S1..S9`。开始前核对 [H] 与两份 S0b 核对报告的 `sha256sum`，均与所引值一致。
+- **环境：** host `grok-bot-vm-405893368`；系统 Python 3.13.5；另以 `uv` 管理的 CPython 3.10 与 3.12（`~/.local/share/uv/python/`，Executor 本地验证工具，
+  不是任务资源）复现 CI 矩阵。**不使用 worktree**：直接在 RES-1 主 clone 上切换到本分支（[H] 第 3 项）；`git worktree list` 只有主 worktree。
+
+### 1. CI 固定内容与 SHA 解析（§6.2 第 9 行；2026-10-01 09:42 只读 GET）
+
+| action | tag | `git/ref/tags/<tag>` `object.type` | 固定 SHA | commit 日期（`commits/<sha>`） |
+|---|---|---|---|---|
+| `actions/checkout` | `v7.0.1`（`releases/latest`） | `commit`（轻量 tag，无需解引用） | `3d3c42e5aac5ba805825da76410c181273ba90b1` | 2026-07-17T18:45:11Z |
+| `actions/setup-python` | `v7.0.0`（`releases/latest`） | `commit`（轻量 tag，无需解引用） | `5fda3b95a4ea91299a34e894583c3862153e4b97` | 2026-07-20T03:02:03Z |
+
+`.github/workflows/tests.yml`：`runs-on: ubuntu-24.04`；`strategy.matrix.python-version: ["3.10", "3.12"]`（`fail-fast: false`）；两个 `uses:` 以 40 位 SHA 固定，
+注释写 tag；`actions/setup-python` 读取 `${{ matrix.python-version }}`；ripgrep 步骤不变；测试步骤先打印 `python3 --version` 再运行 `bash tests/run.sh`。
+`tests/test_ci_workflow_pins.py`（V-CI-1）：`uses:` 全部为 40 位十六进制 SHA；`actions/checkout` 与 `actions/setup-python` 都存在；`runs-on` 全为 `ubuntu-24.04`；
+恰一个 `python-version` 矩阵且含 `3.10` 与 `3.12`；setup-python 读取矩阵值；固定判定拒绝 tag、短 SHA、分支名、非十六进制与无 `@` 的引用（共 6 个测试）。
+
+### 2. 提交前验证（第一个推送提交）
+
+| # | 命令 | 结果 |
+|---|---|---|
+| §6.2-1 | `bash tests/run.sh`（Python 3.13.5 / 3.10 / 3.12） | 三者均 exit 0；`PASS  H-01 …`；`Ran 78 tests`，`OK`（72 → 78，新增 V-CI-1 的 6 个） |
+| §6.2-2 | `python3 -m unittest -v tests.test_ci_workflow_pins` | exit 0；`Ran 6 tests`，`OK` |
+| §6.2-3 | scratch-root（方法同 S0b 小节；全部 9 个 Decision、4 个 AUTH） | 见第 3 部分 |
+| §6.2-5 | 冻结路径 `git diff --quiet d68d1d6… -- core/ schemas/kos-record-v1.schema.json schemas/project-profile-v2.schema.json scripts/kos_validate.py scripts/validate-kos.sh scripts/validate_release_evidence.py VERSION` | exit 0；另对 `0a81df6` 的 `core/ schemas/ scripts/ VERSION CHANGELOG.md README.md templates/ tests/run.sh docs/design/ docs/authorizations/` 与全部 Decision 文件 exit 0 |
+| §6.2-6 | `git diff --check d68d1d6…`；相对链接扫描 | 无输出；`broken= 0` |
+| — | 原字节核对 | 两份 S0b 核对报告与 [H]：`cmp` 一致（sha256 / bytes / blob 见 review 索引与 History） |
+| — | 追加前缀 | review 索引（21621 B）、处置记录（52662 B）、本证据文件（12067 B）以 `0a81df6` 字节为前缀；Assignment `## History` 以基准 History 为前缀 |
+
+`git diff --name-status 0a81df6`：`M .github/workflows/tests.yml`、`A tests/test_ci_workflow_pins.py`（S1 文件列）；`M docs/assignments/KOS-WORKSPACE-001.md`、
+`M docs/evidence/KOS-WORKSPACE-001-R2-implementation.md`（W）；`A docs/reviews/KOS-WORKSPACE-001-R2-S0b-verification-{architecture,quality}.md`、
+`M docs/reviews/KOS-WORKSPACE-001-R1-review-index.md`、`M docs/reviews/KOS-WORKSPACE-001-R1-disposition.md`（[H] 第 6 项：报告原样落库与 finding 处置）；
+`A docs/product-decisions/human-seen/2026-09-30-1510-S0b-deviation-disposition-and-S1-start.md`（[H] 原文，记录 Human 确认）。
+
+### 3. scratch-root validator 与 §7.4
+
+- validator：见第 4 部分（`--as-of` 须不早于 Assignment `updated_at`）。
+- **§7.4 第 7 项（Assignment 改动）：** envelope 改动键：`lifecycle`（`ready → active`，S1 允许）、`current_phase`（[H] 第 5 项）、`updated_at`、
+  `extensions.kos.resource-ledger.rows`（RES-9 `pr_ref.head_sha` / `merge_commit`；新增 RES-10）。改动的节：`## Current Status`、`## Resource Ledger`、`## History`（仅追加）、
+  `## Stage dependencies` 的 R2 一行（[H] 第 5 项）、`## Authorization frontier` 的“Current authorization chain”与“Next Human decision”两条（[H] 第 4 项；原 PLAN-2 链改记为
+  历史链）。其他节不变。
+- **§7.4 第 1–6 项：** 全部 PASS（与 S0b 小节同法复算；第 3 项 `2c19376` digest `16382c62…f6c40e`、自检 `36113dca…9606`；第 4 项 13/13、11/11；第 6 项全部字段为真）。
+- **§7.4 第 9 项：** 来源 12 份（R2 phase doc R-a round 1–4 × 2、R2 S0b 核对 × 2、R1 收尾核对 × 2）；按正则 `R2A-nn`、`R2D-Q-nn`、`R2D2-Q-nn`、`R2D3-Q-nn`、`R2D4-Q-nn`、
+  `CO-Q-nn`、`O-n`、`R2S0b-nn`、`S0B-Q-nn` 提取 96 个不同 ID（80 + 16），逐个在处置记录“§6 追加 3”及之后出现；未处置清单为空，计数 **0**。
+- **§7.4 第 8 项：** RES-9 删除见第 5 部分（全部 check 绿之后执行）。
+
+### 4. scratch-root validator（`KOS_AS_OF=2026-10-01T09:50:21+08:00`，不早于 Assignment `updated_at` 09:50:00）
+
+| 用例 | 结果 |
+|---|---|
+| 基线 `python3 scripts/kos_validate.py <scratch> --as-of … --format json` | exit 0；`structural_result: pass`；diagnostics 恰为 `KOS2006` |
+| `KOS_AS_OF=… bash scripts/validate-kos.sh <scratch>` | exit 1；仅模板固有项 `FAIL  H-01 JSON structure is invalid` 与 `WARNING KOS2006`（同 S0b） |
+| R2 AUTH `issuer_role` → `"Product Lead"` | `KOS2006` + `KOS2437` |
+| R2 AUTH `supersedes_ref` → `AUTH-KOS-WORKSPACE-001-PLAN-2` | `KOS2006` + `KOS2436` |
+| `--as-of 2027-01-01T00:00:00+08:00` | `KOS2006` + `KOS2293` ×2 |
+| 第一个 binding `sha256` → `TODO` | `KOS2006` + `KOS2219` + `KOS2290` |
+| Assignment `authorization_action` → `plan_only` | `KOS2006` + `KOS2437` |
+
+lifecycle 改为 `active` 后基线仍只有 `KOS2006`。
+
+### 5. §7.4 第 8 项：RES-9 删除（经 `AUTH-KOS-WORKSPACE-001-R2-BRANCH-DELETE`）
+
+在 PR #19 第一个推送提交 `6c5d2d626624b63ec03073e7f6551b135c8f5b46` 的全部 check 为 success（GitGuardian `110181391633`；`tests` run `36803040634`：`tests (3.10)`
+`110181382554`、`tests (3.12)` `110181382651`）之后，于同一会话 09:52:55–09:53:06 执行；逐项观察值、403 完整响应体与 activity 响应原文见 Assignment History
+“RES-9 删除 receipt”条目。
+
+| 谓词 / 步骤 | 观察 | 结果 |
+|---|---|---|
+| 1 行条件 | RES-9：`branch` / `live` / `pr_merge` / owner `KOS-WORKSPACE-001/executor`；白名单空，有界类别内（前缀 `kos-workspace-001/r2-`，2 行 ≤ 15） | 成立 |
+| 2 仓库与 ref | `git remote get-url origin` = `https://github.com/shchnk1103/kos-agent-kit.git` = AUTH 仓库；locator 逐字相等 | 成立 |
+| 3 默认 / 保护 / ruleset | 仓库 200：`private: true`、`owner.type: User`、`default_branch: main`；分支 200、`protected: false`；`rules/branches/<b>` 403，`message` 整串相等（N-1） | 成立 |
+| 4 PR 与 merge 授权 | `pulls/18`：`merged: true`、`head.sha` `8bba4ad…`、`merge_commit_sha` `0a81df6…`，与行一致；`#M-S0b` 在 AUTH 列表，Decision `accepted`；另以 `branches` GET 与 activity 独立复核 head | 成立 |
+| 5 删除前 ref | `git ls-remote` = `8bba4ad9211872961a29204dec48cc025ca58ef0`（09:52:58） | 成立 |
+| 6 AUTH A-01 | §7.4 第 6 项全部为真；snapshot digest 复算 `16382c62…f6c40e`；未过期；11 个固定下限齐全 | 成立 |
+| 删除 | `git push origin --delete refs/heads/kos-workspace-001/r2-s0b-approval` → 退出码 0（09:52:59，无 force 类参数） | — |
+| 删除后 | 分支 GET 404（09:52:59）；`git ls-remote` 空；PR #18 `head_ref_deleted` 09:52:59 | — |
+| activity 复核（N-2） | `branch_deletion` id `45096775991`，01:52:59Z（09:52:59 +08:00），`before` = `8bba4ad…` = `head_sha` | 一致 |
+
+RES-9 写回 `released`（写回提交）。T2 期限：写回须在 2026-10-02 09:52:59 +08:00 前进入 `main`。
+
+### 6. 写回提交上的复核（merge 前）
+
+| 项 | 结果 |
+|---|---|
+| `bash tests/run.sh` | exit 0；`Ran 78 tests`，`OK` |
+| scratch-root validator（`--as-of 2026-10-01T09:55:11+08:00`，不早于 `updated_at` 09:55:00） | exit 0；`structural_result: pass`；diagnostics 恰为 `KOS2006`（09:54:40 先跑时另有 `KOS2222`：`updated_at` 晚于 as-of，属预期，故在 09:55 之后重跑） |
+| §7.4 第 1–6、9 项 | 全部 PASS；第 9 项 96 个 ID，未处置 **0** |
+| 冻结路径 / `diff --check` / 链接 / 追加前缀 | 冻结路径 exit 0；`diff --check` 无输出；`broken= 0`；追加前缀一致 |

@@ -485,3 +485,48 @@ phase doc 字节不改（批准确认原文第 11 项）；以下各项均由批
   成为 R2 的执行依据；其完成情况在 R2 Exit（X5）核对。
 - 截至本节落库，指向 phase doc、R2 AUTH、分支删除 AUTH、S2 共享库或台账规则、尚未按 M-03 处置的 finding 数为 **0**（phase doc §7.4 第 9 项；
   逐 ID 核对方法与结果见 R2 实施验证记录 S0b 节）。
+
+## §6 追加 4：R2 S0b 合并后核对 finding 的处置（2026-10-01 追加；S1）
+
+> 本节在记录末尾**追加**（上文未改，行号不变）。依据：R2 S0b 合并后核对记录
+> [Architecture](KOS-WORKSPACE-001-R2-S0b-verification-architecture.md)（R2S0b-01..08，sha256 `5e7c15e19f0e1c3f0f50d3693c903c48a8222f5e29d0179628dd822fd28a1ebe`）与
+> [Quality](KOS-WORKSPACE-001-R2-S0b-verification-quality.md)（S0B-Q-01..08，sha256 `aeb5186e4d0f7bb6ccc8dfb33b4274f4f6b06d72e4fd682640e9ba972b9378b5`）；
+> Human 2026-09-30 15:23 Asia/Shanghai 逐字确认（「确认 S0b 偏离处置与 S1 开工原文 sha256 bfe2b888cd98060bf0622dc16c98f9c7e63a5166632c2eb7cc7c5a5c38b90a60：书面知悉 R2S0b-01/02，按第 3–7 项开始 S1」）
+> 的原文 [`human-seen/2026-09-30-1510-S0b-deviation-disposition-and-S1-start.md`](../product-decisions/human-seen/2026-09-30-1510-S0b-deviation-disposition-and-S1-start.md)
+> （下称 [H]，第 1–7 项）。严重度按报告原文。M-03 处置均为 `fix`；无 `accept`、无 `tech_debt`。“fix now”指改动在本 S1 PR 内或已由 [H] 给出；
+> “carried”指延后到写明的子步骤或下一次 phase doc 修订（phase doc 字节本 PR 不改）。Quality 报告 §6 的偏差标签 D-a..D-i 对应关系：D-a = S0B-Q-02，
+> D-b = S0B-Q-01，D-c = S0B-Q-04，D-d = S0B-Q-03，D-e 不构成偏差，D-f = S0B-Q-05，D-g = S0B-Q-06，D-h = S0B-Q-07，D-i = S0B-Q-08。两条 lane 的认定：
+> Architecture 明示其 findings 只指向 S0b 这一步（§6.3 / D-13 不使 R2 AUTH 进入 `UNKNOWN`）；Quality 报告认定“不阻塞 S1”，并要求在 S1 合并前处置（C-5）。
+> 本节是 S1 合并前 phase doc §7.4 第 9 项的计数依据。
+
+### Architecture（R2S0b-01..R2S0b-08）
+
+| ID | 严重度 | 摘要 | 处置 | 落点 |
+|---|---|---|---|---|
+| R2S0b-01 | Minor | RES-8 删除命令形式（REST `DELETE git/refs`）偏离 §4.2 原文 `git push --delete` | fix | fix now：Human 书面知悉（[H] 第 1 项：删除有效，无需追认授权；该指令由 Executor（Grok Bot）于 2026-09-30 14:24 +08:00 下达给执行子流程，receipt 补记写入 S1 History）；自 S1 起删除一律用 `git push --delete`，不带 force（[H] 第 3 项；C-1），RES-9 按此删除 |
+| R2S0b-02 | Minor | S0a / S0b 在 box 上建未登记的 worktree，违反 P:520 与台账登记义务 | fix | fix now：Human 书面知悉，只记为执行问题，不改规则（[H] 第 2 项）；自 S1 起不建 worktree，直接在主 clone 作业（[H] 第 3 项；C-2）；移除证据记入 S1 History |
+| R2S0b-03 | Minor | `## Authorization frontier` 仍写 PLAN-2 `active` / `plan_only` | fix | fix now：S1 按 [H] 第 4 项更正该节（PLAN-2 `consumed`；R2 AUTH 与分支删除 AUTH `active`） |
+| R2S0b-04 | Note | E6 要求同步 Stage dependencies，W 未列；S1–S9 能否同步 `current_phase` | fix | fix now：E6 覆盖 S0b 的那次改动；[H] 第 5 项允许 S1–S9 按 E6 同步 Stage dependencies 的 R2 行与 `current_phase`，每次只同步这两处；W 的措辞改正 carried 到下一次 phase doc 修订（同 S0B-Q-04） |
+| R2S0b-05 | Note | RES-8 谓词 4 的“登记 head”系同次 GET 回填，有自证之嫌 | fix | fix now：RES-9 `pr_ref` 以 Architecture 核对 §2 第 14 行的三个平台来源（`pulls/18` `head.sha`、activity push id `45004567869` 的 `after`、`branches` GET）交叉取值并写明来源；删除时另以 `git ls-remote` 与 activity `before` 独立比较（C-3） |
+| R2S0b-06 | Note | S0b 最终 head 的 run ID 推迟到 S1 记录 | fix | fix now：S1 History 补记 run `36680188320`、squash `0a81df6`、push run `36680269257`（Architecture §2 第 13 行的值；C-3） |
+| R2S0b-07 | Note | Human 14:24 确认措辞非建议句式；会话由 Executor 转录 | fix（无需动作） | note；[H] 末句规定 Human 确认时刻以聊天记录时间戳（Asia/Shanghai）为准，S1 History 照此写明 +08:00 |
+| R2S0b-08 | Note | S0a 落库 human-seen 原文不在方案 Rev 2 第 1–6 项字面内 | fix（无需动作） | note：记录性质的补充（原字节、只追加，符合 HD2-7），不需要追认 |
+
+### Quality（S0B-Q-01..S0B-Q-08）
+
+| ID | 严重度 | 摘要 | 处置 | 落点 |
+|---|---|---|---|---|
+| S0B-Q-01 | Low | S0b 使用未登记的 host worktree（D-b） | fix | fix now：同 R2S0b-02（[H] 第 2、3 项；C-3） |
+| S0B-Q-02 | Low | 删除命令形式偏离 §4.2 字面（D-a） | fix | fix now：同 R2S0b-01（[H] 第 1、3 项；C-2）；carried：S3 的命令构造器与 V-L01-12 以 phase doc §4.2 的 `git push <remote> --delete` 为准 |
+| S0B-Q-03 | Low | `pr_ref.head_sha` 由删除者同次 GET 回填，谓词 4 自证（D-d） | fix | fix now：同 R2S0b-05（C-1）；carried：S2 / S3 的谓词 4 evaluator 与 receipt 说明中注明回填值不能单独作为谓词 4 的证据，须另有独立观察（`ls-remote`、activity） |
+| S0B-Q-04 | Info | W 与 E6 对 Stage dependencies 的要求不一致（D-c） | fix | fix now：[H] 第 5 项（同 R2S0b-04）；carried：下一次 phase doc 修订改正 W 的措辞 |
+| S0B-Q-05 | Info | Human 确认未按规定句式、未写时间；Decided at 未标来源（D-f） | fix | fix now：[H] 末句：Human 确认时刻以聊天记录时间戳（Asia/Shanghai）为准；S1 History 注明 14:24 与 15:23 均为该时间戳（Executor 转录） |
+| S0B-Q-06 | Info | 最终 head 的 run ID 结构上无法于合并前记入（D-g） | fix | fix now：同 R2S0b-06（C-1）；S1 自身最终 head 的 run ID 同样由 S2 补记 |
+| S0B-Q-07 | Info | `do.sh` 的 `exit=` 恒为 0，不可作证据（D-h） | fix | fix now：S1 的删除脚本先把 `$?` 存入变量再输出；RES-9 receipt 以 `git push` 退出码与平台事件为证 |
+| S0B-Q-08 | Info | “T0 登记含 `pr_ref`”与可行性不符（D-i） | fix | carried：下一次 phase doc 修订改为“首个提交登记行，PR 创建后于同一 PR 补 number”；R2 期间按此执行（RES-10 同） |
+
+### 计数
+
+- 本节共 16 项（Architecture 8：Minor 3、Note 5；Quality 8：Low 3、Info 5），M-03 处置全部为 `fix`；其中含 carried 部分的 5 项（R2S0b-04、S0B-Q-02、
+  S0B-Q-03、S0B-Q-04、S0B-Q-08），去向见上表；无 `accept`、无 `tech_debt`。
+- 截至本节落库，两条 lane 全部 finding 中未按 M-03 处置的数目为 **0**（phase doc §7.4 第 9 项；逐 ID 核对方法与结果见 R2 实施证据 S1 节）。

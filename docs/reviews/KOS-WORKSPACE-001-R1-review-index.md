@@ -191,3 +191,25 @@ envelope `responsibilities`：Architecture = `Grok Bot agent 'KOS Architecture R
 ### R2 phase doc 审阅记录非声明
 
 - 落库不接受、不修改、不取代任何 Decision，不签发或消费任何 AUTH；phase doc 的批准见 `PD-KOS-WORKSPACE-001-PHASE-R2`，不是本索引的效果。
+
+## R2 S0b 合并后核对记录（2026-10-01 追加；S1；Human 2026-09-30 15:23 确认第 6 项）
+
+两条 lane 对 S0b（PR #18，`main` `0a81df671dd94bedfac5177b7f831484b1a19635`）及其 S0a 前置的只读核对，按接收字节原样落库，未做任何编辑；下表 SHA-256 即接收源文件
+与仓库文件的共同 digest（`cmp` 逐字节一致）。落库依据：Human 2026-09-30 15:23 Asia/Shanghai 逐字确认的 S0b 偏离处置与 S1 开工原文（sha256
+`bfe2b888cd98060bf0622dc16c98f9c7e63a5166632c2eb7cc7c5a5c38b90a60`）第 6 项“两份核对报告在 S1 原样落库”。reviewer_ref 同上节。上文各节不变。
+
+| Lane | 仓库文件 | 接收源文件（box） | 字节 | SHA-256（源 = 仓库文件） | git blob | 源文件 mtime | 核对对象 | 结论 | finding / 条件 |
+|---|---|---|---|---|---|---|---|---|---|
+| Architecture | [`KOS-WORKSPACE-001-R2-S0b-verification-architecture.md`](KOS-WORKSPACE-001-R2-S0b-verification-architecture.md) | `/workspace/kos-ws-001-review/R2-S0b-verification-architecture.md` | 21650 | `5e7c15e19f0e1c3f0f50d3693c903c48a8222f5e29d0179628dd822fd28a1ebe` | `b7e577d89c25cdc07019846a5567d8d777f58467` | 2026-09-30 15:00:59 Asia/Shanghai | `main` `0a81df6`（S0a + S0b） | Pass with conditions | R2S0b-01..R2S0b-08；条件 C-1..C-3 |
+| Quality | [`KOS-WORKSPACE-001-R2-S0b-verification-quality.md`](KOS-WORKSPACE-001-R2-S0b-verification-quality.md) | `/workspace/kos-ws-001-review/R2-S0b-verification-quality.md` | 29718 | `aeb5186e4d0f7bb6ccc8dfb33b4274f4f6b06d72e4fd682640e9ba972b9378b5` | `e7792f00427f43beca0ab02c2b069262ac3bf89d` | 2026-09-30 15:06:35 Asia/Shanghai | `2c19376 -> 0a81df6`（S0a 前置 + PR #18） | Bounded Pass with conditions | S0B-Q-01..S0B-Q-08（偏差标签 D-a..D-i）；条件 C-1..C-5 |
+
+### R2 S0b 核对记录阅读说明
+
+- **处置：** 全部 finding 的 M-03 处置见[处置记录](KOS-WORKSPACE-001-R1-disposition.md)“§6 追加 4”；条件的满足情况见 Assignment History（S1 条目）与
+  R2 实施证据 S1 节。
+- **独立性：** 两份均为记录类核对；是否满足 required-independent 由 Human 判定（两份报告自述），本索引不作认定。
+- 仍不写 `kos-record` review envelope，理由同上文。
+
+### R2 S0b 核对记录非声明
+
+- 落库不接受、不修改、不取代任何 Decision，不签发或消费任何 AUTH，不授权任何 merge 或分支删除。
