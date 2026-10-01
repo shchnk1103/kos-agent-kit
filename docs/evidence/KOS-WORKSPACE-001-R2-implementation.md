@@ -368,3 +368,31 @@ scratch-root 构造同 S2 第 3 部分（8 个 Decision、4 个 AUTH）。
 见 Assignment History 11:28 各条：S2 最终 head `ce5b126` 的 check（GitGuardian `110194941362`；run `36807483310`：3.10 `110194948972` / 3.12 `110194948720`）、squash `f503b67`、
 push run `36807573512`（`110195233799` / `110195233998`）；RES-11 `pr_ref`（head `ce5b126…` / merge `f503b67…`；来源 `pulls/20`、activity `45100022461`、branches GET）；T3 reconcile
 （11:28:09，7 字段，RES-1..RES-11，无漂移、无未登记资源；RES-11 平台创建时刻 10:41:47）。原始 GET 保存在 box `/workspace/kw001/s3-work/t3/`。
+
+### 7. §7.4 第 8 项：RES-11 删除（经 `AUTH-KOS-WORKSPACE-001-R2-BRANCH-DELETE`；写回提交追加）
+
+- **时点：** S3 PR #21 第一个推送提交 `5b203593dea3adf03d5a25ffead0306215495e20` 的全部 check 为 success 之后（GitGuardian `110206530109`；`tests` run `36811225721`：
+  `tests (3.10)` `110206495422`、`tests (3.12)` `110206495675`），S3 合并之前；会话 11:37:16–11:37:27。
+- **谓词 1–6：** 全部成立（逐项观察值见 Assignment History 11:37:20 receipt）。谓词 3 按 N-1：`rules/branches` HTTP 403 的完整响应体逐字记录，且同会话核对 `private: true` 与
+  `owner.type: User`（R2S2-01 / S3 必做第 1 项的判据，人工执行）；谓词 4 的 `head_sha` 另以 `branches` GET 与 activity push `45100022461` 独立复核（S0B-Q-03）；谓词 5
+  `git ls-remote` = `ce5b126c9b0271f006b103c76e136ef5c418e188`。
+- **删除：** 11:37:19–11:37:20 `git push origin --delete refs/heads/kos-workspace-001/r2-s2-schemas-lib`，退出码 0。
+- **删除后：** branches API 404（11:37:21）、`git ls-remote` 空、PR #20 `head_ref_deleted`（11:37:21）；activity `branch_deletion` `45103069874`（11:37:20 +08:00），`before`
+  `ce5b126…` = PR #20 head——取不早于删除开始时刻的最早一条（N-2，R2S2-02 的判据），一次即查到。
+- **写回：** RES-11 `released`（`method: receipt`，命令在 `executor_statement`），RES-12 `pr_ref.number` 21；删除后 reconcile 见 Assignment History 11:38 条目（无漂移）。
+  T2 期限 2026-10-02 11:37:20 +08:00（本提交随 S3 合并进入 `main`）。AUTH 保持 `unconsumed`。
+- **依据：** §7.4 人工核对（D-14 (a)）。`--branch-delete-check` 未用于本次删除，其输出不作证据（[H3] 必做第 1 项）。
+
+### 8. 写回提交上的复核（merge 前）
+
+- 测试：本地 `python3 -m unittest discover -s tests` 在 Python 3.13.5 / 3.10.21 / 3.12.14 各 `Ran 142 tests`，OK（日志首行为 `python3 --version`）。
+- `--digest --at-commit 2c19376 --accept-proposed --records-root docs/assignments` → `16382c62f2f9446d1f35967969f351eeb56d79311d76c731613e6af023f6c40e`（不变）。
+- dogfood（证据，非 Gate；`--as-of 2026-10-01T11:43:00+08:00`，不早于 Assignment `updated_at` 11:42:00）：`--closeout` exit 1，`row_not_terminal` 只剩 RES-1、RES-12（RES-11 已 `released`）；
+  `--consistency` exit 0；`--ready` exit 0；`--size` exit 0（envelope 24219 字节 < 49152）；`--registration` exit 1，仍只有 RES-2 一条 `registration_rewritten`（同第 3 部分）；
+  `--reconcile --discover-remote origin --discover-prefix kos-workspace-001/`（11:39:17）exit 0，RES-1..RES-12 均 `drift: none`（RES-1、RES-12 present，其余 absent），无未登记资源。
+  这些输出只作 dogfood 观察，不作为 RES-11 删除的辅助证据。
+- scratch-root validator（`--as-of 2026-10-01T11:43:00+08:00`）：`kos_validate` exit 0，仅 `KOS2006`；`validate-kos.sh` exit 1，仅模板固有 H-01 与 `KOS2006`；第 4 部分 5 个负例结果不变。
+- §7.4 第 1–6 项 PASS（11:41:02 复算）；第 7 项：envelope 在第 5 部分所列之外另改 RES-11 `state` / `release_evidence` 与 RES-12 `pr_ref`，`updated_at` 11:42:00；派生表 RES-11 状态改为
+  `released`；History 只追加；第 8 项见第 7 部分；第 9 项 122 个 ID，未处置 0。
+- 记录检查：三份原字节文件 `cmp` 一致；review 索引、处置记录、本证据文件与 phase-R2 Decision 以 `f503b67` 内容为前缀（只追加）；§6.2 第 5 行冻结路径零差异；`git diff --check` 无输出；
+  相对链接 0 个失效；`scripts/kos_workspace.py` 删除行 0；S2 schema、S2 测试与 `.github/workflows/tests.yml` 无差异（action 仍按 SHA 固定）。
