@@ -9,7 +9,7 @@
   "lifecycle": "active",
   "current_phase": "R2 active: phase doc Rev 4 docs/design/kos-workspace-001-phase-R2.md (sha256 7e46d4411e407a3ef381417129dc21daf7f91cd11fc837152df44c78cc395b55, git blob 622aaf020763313bc68dc533be49d86a54561693) approved by PD-KOS-WORKSPACE-001-PHASE-R2 (scope of AUTH-KOS-WORKSPACE-001-R2 supplemented by its SUPP-1); AUTH-KOS-WORKSPACE-001-R2 (phase_execution) and AUTH-KOS-WORKSPACE-001-R2-BRANCH-DELETE active; AUTH-KOS-WORKSPACE-001-PLAN-2 consumed; S0b merged (PR #18, 0a81df671dd94bedfac5177b7f831484b1a19635); S1 merged (PR #19, 820ae420cacf6281c2af7c6dd51c95aab68fd418); R2 sub-step S2 (schemas and shared library, PR branch kos-workspace-001/r2-s2-schemas-lib) in progress; S3 not started",
   "authorization_action": "phase_execution",
-  "updated_at": "2026-10-01T10:40:00+08:00",
+  "updated_at": "2026-10-01T10:46:00+08:00",
   "revalidation_triggers": ["scope_changed", "baseline_changed", "authority_revoked", "resource_ledger_changed", "independent_review_findings"],
   "parent_refs": [],
   "authorization_refs": ["AUTH-KOS-WORKSPACE-001-R2"],
@@ -207,7 +207,13 @@
           "baseline": "0a81df671dd94bedfac5177b7f831484b1a19635",
           "retention": {"class": "ephemeral"},
           "release_trigger": "pr_merge",
-          "state": "live",
+          "state": "released",
+          "release_evidence": {
+            "released_by": "shchnk1103",
+            "observed_at": "2026-10-01T10:43:00+08:00",
+            "method": "Deleted 2026-10-01T10:42:59+08:00 by shchnk1103 (Executor session) with git push origin --delete refs/heads/kos-workspace-001/r2-s1-ci-pins (exit 0, no force-type argument) under AUTH-KOS-WORKSPACE-001-R2-BRANCH-DELETE (bounded class kos-workspace-001/r2-, merge authorization PD-KOS-WORKSPACE-001-PHASE-R2#M-S1..S9) and the Human confirmation of 2026-10-01 10:16 +08:00 (disposition text sha256 2df36eb012f874f066c9c3d12dee6839e1539479bda2dccc98e23d27215733d3) after all checks of S2 PR #20 were green on head 69cbf76ee60353e57fb9e6fec4a6d10c29bc65d6; section 4.2 predicates 1-6 passed with N-1/N-5 (repo private true, owner.type User, default_branch main; branch HTTP 200 protected false; rules/branches HTTP 403 with the exact message; PR #19 merged, head.sha 99c30a0000de849a7437b803a8a1b3427e23eb29, merge_commit_sha 820ae420cacf6281c2af7c6dd51c95aab68fd418; head independently matched by branches GET and repo activity push id 45096911444); git ls-remote immediately before = 99c30a0000de849a7437b803a8a1b3427e23eb29; after: branches API HTTP 404 at 2026-10-01T10:43:00+08:00, git ls-remote empty, PR #19 issue event head_ref_deleted 2026-10-01T10:43:00+08:00; repo activity API branch_deletion id 45099762674: ref refs/heads/kos-workspace-001/r2-s1-ci-pins, before 99c30a0000de849a7437b803a8a1b3427e23eb29 (= PR #19 head), after 0000000000000000000000000000000000000000, timestamp 2026-10-01T10:42:59+08:00 (02:42:59Z), actor shchnk1103 (live -> released); receipt in Assignment History",
+            "evidence_ref": "docs/assignments/KOS-WORKSPACE-001.md#history"
+          },
           "pr_ref": {"number": 19, "head_sha": "99c30a0000de849a7437b803a8a1b3427e23eb29", "merge_commit": "820ae420cacf6281c2af7c6dd51c95aab68fd418", "merge_authorization_ref": "PD-KOS-WORKSPACE-001-PHASE-R2#M-S1..S9"}
         },
         {
@@ -222,7 +228,8 @@
           "baseline": "820ae420cacf6281c2af7c6dd51c95aab68fd418",
           "retention": {"class": "ephemeral"},
           "release_trigger": "pr_merge",
-          "state": "live"
+          "state": "live",
+          "pr_ref": {"number": 20, "head_sha": null, "merge_commit": null, "merge_authorization_ref": "PD-KOS-WORKSPACE-001-PHASE-R2#M-S1..S9"}
         }
       ]
     },
@@ -412,7 +419,7 @@ L-01 尚未采用；下表仅为自用示例，不触发 closeout hard gate，�
 | RES-7 | branch | github.com | `origin:docs/kos-workspace-001-r1-closeout` | KOS-WORKSPACE-001/executor | KOS-WORKSPACE-001/executor | 2026-09-30T11:04:31+08:00 | `3d8b1b896e6ace152340b395ea8621c542dc140c` | ephemeral | pr_merge | released |
 | RES-8 | branch | github.com | `origin:docs/kos-workspace-001-r1-writeback` | KOS-WORKSPACE-001/executor | KOS-WORKSPACE-001/executor | 2026-09-30T14:17:15+08:00 | `d68d1d6da54c25878b719431c0b487104769337a` | ephemeral | pr_merge | released |
 | RES-9 | branch | github.com | `origin:kos-workspace-001/r2-s0b-approval` | KOS-WORKSPACE-001/executor | KOS-WORKSPACE-001/executor | 2026-09-30T14:36:00+08:00 | `2c19376eb903c7b4f918a679eb8054f8293e79fd` | ephemeral | pr_merge | released |
-| RES-10 | branch | github.com | `origin:kos-workspace-001/r2-s1-ci-pins` | KOS-WORKSPACE-001/executor | KOS-WORKSPACE-001/executor | 2026-10-01T09:50:00+08:00 | `0a81df671dd94bedfac5177b7f831484b1a19635` | ephemeral | pr_merge | live |
+| RES-10 | branch | github.com | `origin:kos-workspace-001/r2-s1-ci-pins` | KOS-WORKSPACE-001/executor | KOS-WORKSPACE-001/executor | 2026-10-01T09:50:00+08:00 | `0a81df671dd94bedfac5177b7f831484b1a19635` | ephemeral | pr_merge | released |
 | RES-11 | branch | github.com | `origin:kos-workspace-001/r2-s2-schemas-lib` | KOS-WORKSPACE-001/executor | KOS-WORKSPACE-001/executor | 2026-10-01T10:40:00+08:00 | `820ae420cacf6281c2af7c6dd51c95aab68fd418` | ephemeral | pr_merge | live |
 
 ## Gates
@@ -1066,6 +1073,60 @@ L-01 尚未采用；下表仅为自用示例，不触发 closeout hard gate，�
     只在末尾追加 SUPP-1。另按 SUPP-1 第 6 项落库两份 S1 核验报告与 review 索引追加、处置记录追加“§6 追加 5”（12 项均 `fix`），按 HD2-7 落库 [H2] 原文。验证见 R2 实施证据 S2 节。
     **合并后步骤（M-S1..S9）：** 全部 check 绿后先按 §4.2 删除 RES-10 并写回，再次全绿后以 `gh pr merge --squash --match-head-commit <head>`（**不带** `--delete-branch`）合并；
     RES-11 保留为 `live`，由 S3 删除并写回；本 PR 的 squash commit 与 merge 后 CI run 由 S3 记录。
+- `2026-10-01 10:42:59 Asia/Shanghai`: **RES-10 删除 receipt**（phase doc §4.2、§4.3 T1；经 [`AUTH-KOS-WORKSPACE-001-R2-BRANCH-DELETE`](../authorizations/KOS-WORKSPACE-001-R2-branch-delete.md)；
+  N-1 / N-2 / N-5；[H2] 第 4 项与 Human 10:16 确认“RES-10 按 T1 用 git push --delete 删除”；`Executor-recorded`，同一会话 10:42:56–10:43:07 执行，原始输出保存在 box
+  `/workspace/kw001/s2-work/res10/`（`pre.py`、`do.sh`、`do.log`、各 GET 原文、`act.body.json`）。依据为 §7.4 人工核对（D-14 (a)；S4 之前无工具辅助输出））。
+  - **时点：** S2 PR [#20](https://github.com/shchnk1103/kos-agent-kit/pull/20) 第一个推送提交 `69cbf76ee60353e57fb9e6fec4a6d10c29bc65d6` 的全部 check 为 success 之后：
+    GitGuardian Security Checks（check-run `110193605877`，10:41:54–10:41:55）、workflow `tests` run `36807041610`（pull_request；矩阵 check-run `tests (3.10)` `110193597560`
+    与 `tests (3.12)` `110193597326`，均 10:41:54–10:42:25，success；日志打印 Python 3.10.21 / 3.12.14，各 `Ran 113 tests`）；S2 合并之前。T2：写回须在
+    2026-10-02 10:42:59 +08:00 前进入 `main`。
+  - **谓词逐项（观察值；AUTH、Decision 与基准台账取自 `origin/main` `820ae42`，RES-10 行取自本 PR 头 `69cbf76`——`main` 上该行 `pr_ref.head_sha` / `merge_commit` 为 null，
+    本 PR 依非循环平台来源补齐，见上文 10:11:44 条目）：**
+    1. 行：`kind: branch`、`state: live`、`release_trigger: pr_merge`、`owner: KOS-WORKSPACE-001/executor`；白名单为空，在有界类别内（`kind` / `release_trigger` / `owner` 相符，
+       ref 前缀 `kos-workspace-001/r2-`，该类别现有 3 行（RES-9、RES-10、RES-11）≤ 15）——成立。
+    2. `git remote get-url origin` = `https://github.com/shchnk1103/kos-agent-kit.git`，等于 AUTH 所列仓库 `github.com/shchnk1103/kos-agent-kit`；ref 与 locator
+       `origin:kos-workspace-001/r2-s1-ci-pins` 逐字相等——成立。
+    3. `GET repos/shchnk1103/kos-agent-kit` → HTTP 200：`private: true`、`visibility: private`、`owner.login` `shchnk1103`、`owner.type: User`、`default_branch: main`（非本 ref）；
+       `GET .../branches/kos-workspace-001/r2-s1-ci-pins` → HTTP 200，`commit.sha` `99c30a0000de849a7437b803a8a1b3427e23eb29`，`protected: false`（N-5）；
+       `GET .../rules/branches/kos-workspace-001/r2-s1-ci-pins` → **HTTP 403**，完整响应体逐字：
+       `{"message":"Upgrade to GitHub Pro or make this repository public to enable this feature.","documentation_url":"https://docs.github.com/rest/repos/rules#get-rules-for-a-branch","status":"403"}`；
+       `message` 整串相等，且同会话核对仓库私有与个人 owner（N-1 第 1–5 项；失效条件均未出现）——成立。
+    4. `GET .../pulls/19` → `merged: true`（`merged_at` 2026-10-01 09:56:29），`head.ref` 为本 ref，`head.sha` `99c30a0…` = 行 `pr_ref.head_sha`，`merge_commit_sha` `820ae42…`
+       = 行 `pr_ref.merge_commit`；`merge_authorization_ref` `PD-KOS-WORKSPACE-001-PHASE-R2#M-S1..S9` 在 AUTH 的 merge 授权列表中，该 Decision `status: accepted` 且含 M-S1..S9
+       条款——成立。**独立复核（S0B-Q-03）：** 行中 `head_sha` 的取值来自上文三个平台来源（非本次 GET）；本次另以 `branches` GET 的 `commit.sha` 与该 ref 的 activity
+       （creation `45096641603` → `6c5d2d6…`；push `45096911444` → `99c30a0…`，最近一条）比较，三者相同。
+    5. 删除前一刻（10:42:58）`git ls-remote origin refs/heads/kos-workspace-001/r2-s1-ci-pins` → `99c30a0000de849a7437b803a8a1b3427e23eb29`（rc 0），等于 `head_sha`——成立。
+    6. AUTH 经 A-01 解析有效（§7.4 第 6 项逐项为真）：文件在 `docs/authorizations/`；仅被 `kos.resource-ledger.authorization_refs` 引用；extension `version` `"1.0-proposed"`；
+       `status: active`；`action: delete_task_remote_branch`；`target: KOS-WORKSPACE-001`；`issuer_role` 逐字等于 Assignment `responsibilities.product_approver`；`decision_source` =
+       `PD-KOS-WORKSPACE-001-PHASE-R2`（`accepted`）；binding = `2c19376` 上台账 rows digest `16382c62f2f9446d1f35967969f351eeb56d79311d76c731613e6af023f6c40e`（复算一致）；
+       `expires_at` 2026-12-31T23:59:59+08:00 未过；`unconsumed`；`supersedes_ref: null`；11 个固定下限 exclusion 齐全——成立。finding 类 trigger：两份 S1 核验的 finding 已在本 PR
+       “§6 追加 5”处置（Architecture 认定 R2S1-01 指向记录结构而非 AUTH 有效性；SUPP-1 已追加；Human 10:16 确认），`resource_ledger_changed` 未触发（新增行不触发）；`phase_doc_digest_changed` 未触发（phase doc sha256 `7e46d441…` 复算与 AUTH scope 所列一致）。
+  - **删除：** 10:42:58–10:43:00 `git push origin --delete refs/heads/kos-workspace-001/r2-s1-ci-pins`（不带任何 force 类参数）→ 退出码 0（先存入变量再输出，S0B-Q-07），
+    输出 ` - [deleted]         kos-workspace-001/r2-s1-ci-pins`。命令形式与 §4.2 原文一致（[H] 第 3 项；Human 10:16 确认）。
+  - **删除后：** 10:43:00 `GET .../branches/kos-workspace-001/r2-s1-ci-pins` → HTTP 404（`{"message":"Branch not found",...,"status":"404"}`）；`git ls-remote` 该 ref 为空；
+    `issues/19/events` 出现 `head_ref_deleted` 2026-10-01T02:43:00Z（10:43:00 +08:00），actor `shchnk1103`。
+  - **activity API 复核（N-2）：** 10:43:06 查询
+    `repos/shchnk1103/kos-agent-kit/activity?activity_type=branch_deletion&ref=refs/heads/kos-workspace-001/r2-s1-ci-pins` → HTTP 200，一次即查到；不早于本次删除时刻的最早一条
+    （也是唯一一条）为 id `45099762674`，`ref` 相符，`timestamp` 2026-10-01T02:42:59Z（10:42:59 +08:00），**`before` `99c30a0000de849a7437b803a8a1b3427e23eb29`** = `head_sha`，
+    `after` 全零，actor `shchnk1103`。响应原文：
+
+    ~~~json
+    [{"id":45099762674,"node_id":"PSH_kwLOTzP4ss8AAAAKgCfD8g","before":"99c30a0000de849a7437b803a8a1b3427e23eb29","after":"0000000000000000000000000000000000000000","ref":"refs/heads/kos-workspace-001/r2-s1-ci-pins","timestamp":"2026-10-01T02:42:59Z","activity_type":"branch_deletion","actor":{"login":"shchnk1103","id":56379670,"node_id":"MDQ6VXNlcjU2Mzc5Njcw","avatar_url":"https://avatars.githubusercontent.com/u/56379670?v=4","gravatar_id":"","url":"https://api.github.com/users/shchnk1103","html_url":"https://github.com/shchnk1103","followers_url":"https://api.github.com/users/shchnk1103/followers","following_url":"https://api.github.com/users/shchnk1103/following{/other_user}","gists_url":"https://api.github.com/users/shchnk1103/gists{/gist_id}","starred_url":"https://api.github.com/users/shchnk1103/starred{/owner}{/repo}","subscriptions_url":"https://api.github.com/users/shchnk1103/subscriptions","organizations_url":"https://api.github.com/users/shchnk1103/orgs","repos_url":"https://api.github.com/users/shchnk1103/repos","events_url":"https://api.github.com/users/shchnk1103/events{/privacy}","received_events_url":"https://api.github.com/users/shchnk1103/received_events","type":"User","user_view_type":"public","site_admin":false}}]
+    ~~~
+
+  - **结果：** RES-10 `live → released`，`release_evidence` 见 envelope（`observed_at` 10:43:00；`method` 与 RES-9 同样写成自由文本，仍属 `"1.0-proposed"` 台账，
+    与上文 S2 “观察”同类，交 S3）；AUTH 保持 `unconsumed`（按 §8.2 在 R2 末处置）。
+- `2026-10-01 10:45 Asia/Shanghai`: 删除后台账 reconcile（Executor-recorded）：RES-10 recorded `released`（本提交）/ observed absent（10:43:00 branches API 404、`git ls-remote` 空）→ 无漂移；
+  RES-11 recorded `live` / observed present（`kos-workspace-001/r2-s2-schemas-lib` → `69cbf76…`，PR #20 创建于 10:41:48）；RES-11 `pr_ref.number` 补入 20，`merge_authorization_ref`
+  `PD-KOS-WORKSPACE-001-PHASE-R2#M-S1..S9`，`head_sha` / `merge_commit` 由 S3 补齐；RES-1..RES-9 与上文 10:11 报告相同；无 worktree，无未登记资源。RES-1 内仍有本地分支
+  `kos-workspace-001/r2-s1-ci-pins`（上游已删除），属 RES-1 内部状态，未改动。
+- `2026-10-01 Asia/Shanghai`: **S2 merge 前条件（phase doc §3.1，M-S1..S9）：** 第一个推送提交 `69cbf76…` 的全部 check 为 success（GitGuardian `110193605877`；`tests` run
+  `36807041610`，矩阵 `110193597560` / `110193597326`）；本写回提交的 run ID 以 PR #20 的 check 为准，合并时由 `--match-head-commit` 锁定 head，由 S3 补记；
+  `git diff --name-only 820ae42..<head>` 为 S2 文件列（6 个 schema、`scripts/kos_workspace.py`、两个测试文件、两个 fixture）、W（Assignment、R2 证据文件）与 SUPP-1 第 6 项 /
+  [H2] 所列记录（两份 S1 核验报告、review 索引、处置记录、[H2] 原文）及 `PD-KOS-WORKSPACE-001-PHASE-R2` 末尾的 SUPP-1（[H2] 第 1 项）；Assignment 改动限于 W 与 SUPP-1 第 5 项所列位置；
+  §6.2 第 5 行冻结路径零差异；本步 V 行测试通过（本地 3.10 / 3.12 / 3.13，hosted 3.10 / 3.12，`Ran 113 tests`）；§7.4 第 9 项未处置 finding 计数为 0（108 个 ID）；
+  T3 reconcile 已在上文 10:11 条目，随本 PR 合并（期限 2026-10-02 09:56:29 +08:00）；分支处理：按 M-S1..S9 保留本 PR head 分支（RES-11），RES-10 已删除并写回；
+  未安装任何工具或运行时（[H2] 第 2 项）；不建 worktree。
 
 ## Related records
 
