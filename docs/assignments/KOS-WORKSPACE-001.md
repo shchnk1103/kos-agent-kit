@@ -9,7 +9,7 @@
   "lifecycle": "active",
   "current_phase": "R2 active: phase doc Rev 4 docs/design/kos-workspace-001-phase-R2.md (sha256 7e46d4411e407a3ef381417129dc21daf7f91cd11fc837152df44c78cc395b55, git blob 622aaf020763313bc68dc533be49d86a54561693) approved by PD-KOS-WORKSPACE-001-PHASE-R2 (scope of AUTH-KOS-WORKSPACE-001-R2 supplemented by its SUPP-1); AUTH-KOS-WORKSPACE-001-R2 (phase_execution) and AUTH-KOS-WORKSPACE-001-R2-BRANCH-DELETE active; AUTH-KOS-WORKSPACE-001-PLAN-2 consumed; S0b merged (PR #18, 0a81df671dd94bedfac5177b7f831484b1a19635); S1 merged (PR #19, 820ae420cacf6281c2af7c6dd51c95aab68fd418); S2 merged (PR #20, f503b67e6bda5fbf733cd01888b38a4c47aa43ce); S3 merged (PR #21, a10cad9a3dfc94bbd5363a55a27178c6ffb575a9); R2 sub-step S4 (kos-plan-check, PR branch kos-workspace-001/r2-s4-plan-check) in progress",
   "authorization_action": "phase_execution",
-  "updated_at": "2026-10-01T12:58:00+08:00",
+  "updated_at": "2026-10-01T13:02:00+08:00",
   "revalidation_triggers": ["scope_changed", "baseline_changed", "authority_revoked", "resource_ledger_changed", "independent_review_findings"],
   "parent_refs": [],
   "authorization_refs": ["AUTH-KOS-WORKSPACE-001-R2"],
@@ -1445,6 +1445,11 @@ L-01 尚未采用；下表仅为自用示例，不触发 closeout hard gate，�
   `registration_rewritten`（[H4] 决策一 (a) 判读：符合）。第一个推送提交的全部 check 为 success：GitGuardian Security Checks `110225072193`（12:54:46–12:54:47）；workflow `tests` run
   `36817307087`（pull_request，head `dfcda6f`，12:54:46–12:55:26；`tests (3.10)` `110225072855`、`tests (3.12)` `110225073109`；日志打印 Python 3.10.21 / 3.12.14，各 `Ran 169 tests`）。
   原文保存在 box `/workspace/kw001/s4-work/c1/`。RES-12 仍不删除（S4 阻塞，见上文）。
+- `2026-10-01 13:01 Asia/Shanghai`（第二个推送提交 `f1cc1c0f0d75473b365ad2d770cd6980313d8e43` 的 check；披露）：GitGuardian `110225925662` success；workflow `tests` run `36817586876`
+  （pull_request）：`tests (3.12)` `110225919187` success，`tests (3.10)` `110225919376` **failure**——`test_kos_plan_check.AssignmentDiffTests.test_changes_inside_w_and_the_step_pass` 在
+  `tearDown` 删除临时仓库时报 `OSError: [Errno 39] Directory not empty: '.git'`（测试本身的断言通过；同一提交在 3.12 与本地 3.10 / 3.12 / 3.13 均通过，属测试清理的竞态）。修正（S4 文件列内，
+  只改 `tests/test_kos_plan_check.py`）：临时仓库建立后设 `gc.auto=0`、`maintenance.auto=false`，临时目录删除改为带短暂重试的 `remove_tree`。本地连续 5 次运行 `test_kos_plan_check`
+  （3.10）与 `bash tests/run.sh`（3.10 / 3.12 / 3.13，`Ran 169 tests`）均通过。日志原文保存在 box `/workspace/kw001/s4-work/c1/joblog_110225919376.txt`。
 
 ## Related records
 

@@ -17,9 +17,11 @@ import io
 import json
 import os
 import re
+import shutil
 import subprocess
 import sys
 import tempfile
+import time
 import unittest
 from pathlib import Path
 
@@ -114,6 +116,37 @@ def git(base, *args):
                GIT_COMMITTER_EMAIL="t@example.invalid", GIT_CONFIG_GLOBAL=os.devnull, GIT_CONFIG_NOSYSTEM="1",
                GIT_AUTHOR_DATE=COMMIT_DATE, GIT_COMMITTER_DATE=COMMIT_DATE)
     return subprocess.run(["git", "-C", str(base), *args], capture_output=True, text=True, check=True, env=env).stdout
+
+
+def init_repo(base, *extra):
+    """A throw-away repository that never starts background maintenance (no auto gc / maintenance after commits)."""
+    git(base, "init", "-q", *extra)
+    git(base, "config", "gc.auto", "0")
+    git(base, "config", "maintenance.auto", "false")
+
+
+def remove_tree(path, attempts=5):
+    """rmtree with a short retry: a hosted runner can report ENOTEMPTY for .git while a just-finished git process is
+    still releasing files (observed once on tests (3.10), run 36817586876)."""
+    for attempt in range(attempts):
+        try:
+            shutil.rmtree(path)
+            return
+        except FileNotFoundError:
+            return
+        except OSError:
+            if attempt == attempts - 1:
+                raise
+            time.sleep(0.2 * (attempt + 1))
+
+
+@contextlib.contextmanager
+def scratch_dir():
+    path = tempfile.mkdtemp()
+    try:
+        yield path
+    finally:
+        remove_tree(path)
 
 
 def commit_all(base, message):
@@ -282,8 +315,8 @@ class LifecycleTests(unittest.TestCase):
 
 class FastPathTests(unittest.TestCase):
     def setUp(self):
-        self.tmp = tempfile.TemporaryDirectory()
-        self.base = write_plan_project(self.tmp.name)
+        self.tmp = tempfile.mkdtemp()
+        self.base = write_plan_project(self.tmp)
         self.profile = tlc.write_json(self.base, "profile.json", PWORLD["profile"])
         (self.base / "docs" / "guides").mkdir(parents=True)
         (self.base / "docs" / "guides" / "howto.md").write_text("# How to\n", encoding="utf-8")
@@ -293,7 +326,7 @@ class FastPathTests(unittest.TestCase):
         (self.base / "README.md").write_text("readme\n", encoding="utf-8")
 
     def tearDown(self):
-        self.tmp.cleanup()
+        remove_tree(self.tmp)
 
     def fast(self, *paths, profile=True):
         args = ["--fast-path", *(["--profile", self.profile] if profile else [])]
@@ -324,7 +357,7 @@ class FastPathTests(unittest.TestCase):
         git mode the changed paths come from git diff base..head, and an unreadable revision is exit 2 (record_unreadable), never 0."""
         code, data = self.fast("README.md", profile=False)
         self.assertEqual((code, blocking(data)), (2, ["docs_only_paths_unresolved"]))
-        git(self.base, "init", "-q", "-b", "main")
+        init_repo(self.base, "-b", "main")
         base_sha = commit_all(self.base, "base")
         (self.base / "docs" / "guides" / "howto.md").write_text("# How to\n\nmore\n", encoding="utf-8")
         commit_all(self.base, "docs only")
@@ -337,20 +370,20 @@ class FastPathTests(unittest.TestCase):
 
 class AssignmentDiffTests(unittest.TestCase):
     def setUp(self):
-        self.tmp = tempfile.TemporaryDirectory()
-        self.base = write_plan_project(self.tmp.name)
+        self.tmp = tempfile.mkdtemp()
+        self.base = write_plan_project(self.tmp)
         self.allowlist = self._write_allowlist()
-        git(self.base, "init", "-q", "-b", "main")
+        init_repo(self.base, "-b", "main")
         self.base_sha = commit_all(self.base, "base")
 
     def _write_allowlist(self):
-        path = Path(self.tmp.name + "-allowlist.json")
+        path = Path(self.tmp + "-allowlist.json")
         path.write_text(json.dumps(TEST_ALLOWLIST), encoding="utf-8")
         self.addCleanup(path.unlink)
         return str(path)
 
     def tearDown(self):
-        self.tmp.cleanup()
+        remove_tree(self.tmp)
 
     def diff(self, step="S4", *extra):
         return run_plan(self.base, "--assignment-diff", "--step", step, "--allowlist", self.allowlist, "--base", self.base_sha,
@@ -459,7 +492,7 @@ class AssignmentDiffTests(unittest.TestCase):
         self.assertEqual((code, blocking(data)), (2, ["record_unreadable"]))
         for content in ("not json", json.dumps({"version": 1, "w": {}, "steps": {"S4": {"paths": []}}})):
             with self.subTest(content=content[:10]):
-                bad = Path(self.tmp.name) / "bad.json"
+                bad = Path(self.tmp) / "bad.json"
                 bad.write_text(content, encoding="utf-8")
                 code, data = run_plan(self.base, "--assignment-diff", "--step", "S4", "--allowlist", str(bad), "--base", self.base_sha, "--git-dir", str(self.base))
                 self.assertEqual((code, blocking(data)), (2, ["allowlist_invalid"]))
@@ -499,9 +532,9 @@ class AllowlistFixtureTests(unittest.TestCase):
 class SafetyMigrationTests(unittest.TestCase):
     def test_every_mode_leaves_the_record_tree_unchanged(self):
         """V-X-5: --lifecycle, --fast-path and --assignment-diff leave the records tree and the git index unchanged."""
-        with tempfile.TemporaryDirectory() as tmp:
+        with scratch_dir() as tmp:
             base = write_plan_project(tmp)
-            git(base, "init", "-q", "-b", "main")
+            init_repo(base, "-b", "main")
             head = commit_all(base, "base")
             profile = tlc.write_json(base, "profile.json", PWORLD["profile"])
             allow = tlc.write_json(base, "allow.json", TEST_ALLOWLIST)

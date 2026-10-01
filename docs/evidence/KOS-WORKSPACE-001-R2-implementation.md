@@ -487,3 +487,5 @@ review 索引、处置记录与本证据文件均为只追加（`cmp -n <base �
 | `kos_ledger_check.py --registration --branch kos-workspace-001/r2-s4-plan-check` | exit 1；`registered_in_first_commit: true`；唯一 token RES-2 @ `d68d1d6` `registration_rewritten`（按 token 判读：符合） |
 | RES-13 平台创建 | 2026-10-01 12:43:05 +08:00，activity `branch_creation` `45107056262`；行 `created_at` 在本 PR 内更正为该时刻（`platform_event`，R2S3-07） |
 | check（`dfcda6f`） | GitGuardian `110225072193` success；`tests` run `36817307087`（pull_request）：`tests (3.10)` `110225072855`、`tests (3.12)` `110225073109` success，各 `Ran 169 tests` |
+| check（`f1cc1c0`） | GitGuardian `110225925662` success；`tests` run `36817586876`：`tests (3.12)` `110225919187` success，`tests (3.10)` `110225919376` **failure**（`AssignmentDiffTests` 的 `tearDown` 删除临时仓库时 `ENOTEMPTY: .git`，断言本身通过）；由下一提交修正测试清理（见 Assignment History 13:01 条目） |
+| `tests/test_kos_plan_check.py`（修正后） | 51665 字节，SHA-256 `4da098a9e5fbf3ecda0b486030fe8d6cad97b230844bb9488397ed4d2d890d00`（取代第 1 小节的值）；本地 `bash tests/run.sh` 3.10 / 3.12 / 3.13 均 `Ran 169 tests`，`OK` |
