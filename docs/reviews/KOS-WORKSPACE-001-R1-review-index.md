@@ -259,3 +259,28 @@ disposition），以及 Human 2026-10-01 11:07 Asia/Shanghai 逐字确认的 S2 
 ### R2 S2 核验记录非声明
 
 - 落库不接受、不修改、不取代任何 Decision，不签发或消费任何 AUTH，不授权任何 merge 或分支删除。
+
+## R2 S3 合并后核验记录（2026-10-01 追加；S4）
+
+两条 lane 对 S3（PR #21，`main` `a10cad9a3dfc94bbd5363a55a27178c6ffb575a9`）的只读核验，按接收字节原样落库，未做任何编辑；下表 SHA-256 即接收源文件与仓库文件的
+共同 digest（`cmp` 逐字节一致）。落库依据：`PD-KOS-WORKSPACE-001-PHASE-R2` 的 SUPP-1（[H] 第 6 项：在 `docs/reviews/` 原字节落库核验报告、只追加 review index 与
+disposition），以及 Human 2026-10-01 12:12 Asia/Shanghai 逐字确认的 S3 findings 处置原文（sha256 `d7fe1d2ed51102fef015d0b8c305c2dc8cfafdb0087d47470a6ecb9f6a7b4288`；
+“两份均在 S4 原字节落库并入 review index”）。reviewer_ref 同上节。上文各节不变。
+
+| Lane | 仓库文件 | 接收源文件（box） | 字节 | SHA-256（源 = 仓库文件） | git blob | 源文件 mtime | 核验对象 | 结论 | finding / 条件 |
+|---|---|---|---|---|---|---|---|---|---|
+| Architecture | [`KOS-WORKSPACE-001-R2-S3-verification-architecture.md`](KOS-WORKSPACE-001-R2-S3-verification-architecture.md) | `/workspace/kos-ws-001-review/R2-S3-verification-architecture.md` | 24949 | `adc5888fcd511427d7af57bd7701462c26d6e1d78d3beade8ceec52c86f50115` | `b889f3b2ccec0793fc79aa290ed7a689afa56ea0` | 2026-10-01 11:59:47 Asia/Shanghai | `main` `a10cad9`（S3，PR #21） | Pass with conditions | R2S3-01..R2S3-10；条件 C-1..C-3 |
+| Quality | [`KOS-WORKSPACE-001-R2-S3-verification-quality.md`](KOS-WORKSPACE-001-R2-S3-verification-quality.md) | `/workspace/kos-ws-001-review/R2-S3-verification-quality.md` | 35125 | `6c4113deea7623a3dd23979266b273a68ea9e986a57cfdc8bddf521f8a96886a` | `24046ed84b78090db481b5dd09562a6bc0ea8e3c` | 2026-10-01 12:09:01 Asia/Shanghai | `f503b67 -> a10cad9`（PR #21） | Bounded Pass with conditions | S3-Q-01..S3-Q-08；条件 S4-C-1..S4-C-9 |
+
+### R2 S3 核验记录阅读说明
+
+- **处置：** 全部 finding 的 M-03 处置见[处置记录](KOS-WORKSPACE-001-R1-disposition.md)“§6 追加 7”；条件的满足情况见 Assignment History（S4 条目）与
+  R2 实施证据 S4 节。
+- **编号对照：** Human 确认的处置原文“必做修复”第 4–6 项所写的 ID 与 Architecture 报告 §9 的编号相差一位：原文“R2S3-02/响应体”指报告的 R2S3-03，原文第 5 项
+  “R2S3-03”指报告的 R2S3-04，原文第 6 项“R2S3-04”指报告的 R2S3-05（各项的描述与报告该行一致）。处置记录按报告编号逐项登记，并注明原文所用编号。
+- **独立性：** 两份均为记录类核验；是否满足 required-independent 由 Human 判定（两份报告自述），本索引不作认定。
+- 仍不写 `kos-record` review envelope，理由同上文。
+
+### R2 S3 核验记录非声明
+
+- 落库不接受、不修改、不取代任何 Decision，不签发或消费任何 AUTH，不授权任何 merge 或分支删除。

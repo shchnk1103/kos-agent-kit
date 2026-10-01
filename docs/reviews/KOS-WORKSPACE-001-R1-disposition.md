@@ -611,3 +611,54 @@ phase doc 字节不改（批准确认原文第 11 项）；以下各项均由批
 - 本节共 14 项（Architecture 7：Major 1、Minor 3、Note 3；Quality 7：Medium 1、Low 2、Info 4），M-03 处置全部为 `fix`；其中含 carried 部分的 4 项（R2S2-06、
   S2-Q-03、S2-Q-04、S2-Q-05），去向见上表；无 `accept`、无 `tech_debt`。
 - 截至本节落库，两条 lane 全部 finding 中未按 M-03 处置的数目为 **0**（phase doc §7.4 第 9 项；逐 ID 核对方法与结果见 R2 实施证据 S3 节）。
+
+## §6 追加 7：R2 S3 合并后核验 finding 的处置（2026-10-01 追加；S4）
+
+> 本节在记录末尾**追加**（上文未改，行号不变）。依据：R2 S3 合并后核验记录
+> [Architecture](KOS-WORKSPACE-001-R2-S3-verification-architecture.md)（R2S3-01..10，sha256 `adc5888fcd511427d7af57bd7701462c26d6e1d78d3beade8ceec52c86f50115`）与
+> [Quality](KOS-WORKSPACE-001-R2-S3-verification-quality.md)（S3-Q-01..08，sha256 `6c4113deea7623a3dd23979266b273a68ea9e986a57cfdc8bddf521f8a96886a`）；
+> Human 2026-10-01 12:12 Asia/Shanghai（聊天记录时间戳，+08:00）逐字确认（「按建议确认 S3 findings 处置原文 sha256 d7fe1d2ed51102fef015d0b8c305c2dc8cfafdb0087d47470a6ecb9f6a7b4288：决策一选 (a) 保留规则、--registration 按 token 判读；S3-Q-07 失效条款改归属 Executor、默认不具约束力；KOS3527/响应体格式/registration 根因留 S7；必做修复与其余 findings 按原文在 S4 处置，S4 绿后合并（S4 分支保留，RES-12 按 T1 用 git push --delete 删除）」）
+> 的原文 [`human-seen/2026-10-01-1210-S3-findings-disposition.md`](../product-decisions/human-seen/2026-10-01-1210-S3-findings-disposition.md)
+> （下称 [H4]；“必做修复”第 1–6 项、决策一、“记录更正”、“留给 S7 的 Human 决策”、“其余 findings”、“S4 条件”）。严重度按报告原文；ID 按报告编号（[H4] 必做第 4–6 项所写 ID
+> 与报告相差一位，见下表“[H4] 所用编号”）。“fix now”指改动在本 S4 PR 内；“carried”指延后到写明的子步骤（S5、S6、S7）。
+>
+> **范围冲突（Executor 披露，未自行裁定）：** [H4] 必做第 2 项（S3-Q-02 / R2S3-06）与第 6 项（R2S3-05）要求修改 `scripts/kos_ledger_check.py`（S3 交付文件）。该文件不在 phase doc
+> §3.2 S4 行的文件列内（S4 列：`scripts/kos_plan_check.py`、`scripts/kos_workspace.py` 只追加、`tests/test_kos_plan_check.py`、`tests/fixtures/kos_plan_*.json`、
+> `tests/fixtures/kos_workspace_vrows.json`），也不在 S5–S9 任一行内；`AUTH-KOS-WORKSPACE-001-R2` 的 scope 限于各子步骤所列文件，[H4]“S4 条件”第 5 条要求“S3 交付文件零差异”，
+> [H3] 决策二要求扩范围一律走新 Decision 或新 AUTH，§3.1 规定改动越出白名单即停止。`kos_workspace.py` 的只追加改动无法改变 `kos_ledger_check.py` 的行为。因此这三个 ID 在本节
+> **未处置完毕（open）**，本 S4 PR 不合并、RES-12 不删除（[H4] 第 3 条“删除须在 C-2/C-3/C-5 满足之后”），等待 Human 裁定（选项见 Assignment History S4 阻塞条目）。
+
+### Architecture（R2S3-01..R2S3-10）
+
+| ID | 严重度 | [H4] 所用编号 | 摘要 | 处置 | 落点 |
+|---|---|---|---|---|---|
+| R2S3-01 | Minor | R2S3-01 | S2 的有缺陷函数仍被导出；防护测试只扫 `kos_ledger_check.py`，且只识别 `kw.<name>`，`from kos_workspace import …` 可绕过 | fix | fix now：[H4] 必做第 1 项：`tests/test_kos_plan_check.py` 的 `ToolGuardTests` 用 ast 扫描 `kos_plan_check.py` 与 `kos_ledger_check.py`，识别 `import kos_workspace [as X]` 后的 `X.<name>`、`from kos_workspace import <name> [as y]` / `*`、`getattr` 与任何字符串字面量，对 `SUPERSEDED_FOR_TOOLS` 三个函数断言零使用；扫描器自测覆盖各 import 形式。carried：S5（`kos_cleanup.py`）、S6（`kos_lease.py`）在各自测试中加同等断言；S7 合同把三个函数标为 deprecated |
+| R2S3-02 | Note | R2S3-02 | KOS3527 `remote_head_unverifiable` 退出码仍为 0 | fix | fix now：同一测试断言两个工具源文件不含 `KOS3527` / `remote_head_unverifiable`，`run_plan` 对每次 kos-plan-check 输出断言不出现该 token；S4 新码均为 KOS33xx 且退出码 ∈ {1, 2}，无未决类 token 映射为 0。carried：S7 改为 exit 2 或删除（[H4]“留给 S7 的 Human 决策”：KOS3527 死表项的修正由 Human 在 S7 裁定） |
+| R2S3-03 | Note | R2S3-02/响应体（必做第 4 项） | 谓词 3 的响应体是规范化 JSON 文本，不是原字节 | fix | carried：S7。[H4] 必做第 4 项：“若 reports schema 不在 S4 范围，记为 S7 承接项并在 History 写明”——reports schema 不在 S4 文件列，记为 S7 承接项（Assignment History S4 条目写明）；最终存储格式由 Human 在 S7 裁定（[H4]“留给 S7 的 Human 决策”）。在此之前删除的权威依据仍是 §7.4 人工核对，响应体逐字记入 History |
+| R2S3-04 | Note | R2S3-03（必做第 5 项） | 落库测试未覆盖 `private` 为字符串、`owner.type` 大小写、仓库 GET 非 200 叠加逐字 403、经 checked 路径的子串 / 大小写变体 | fix | fix now：[H4] 必做第 5 项：`tests/test_kos_plan_check.py` 的 `PredicateThreeCaseTests` 经 `kos-ledger-check --branch-delete-check`（即 `evaluate_branch_delete_checked`）补 `private: "true"`、`owner.type` `user` / `USER`、仓库 GET 404 / 500 / 0 叠加逐字 403、消息子串 / 后缀 / 前后空白 / 小写 / 附加句，均退出 2（`tests/test_kos_ledger_check.py` 不在 S4 文件列，故放在 S4 的测试文件中） |
+| R2S3-05 | Note | R2S3-04（必做第 6 项） | `LiveObserver` 把分支名直接拼进 API 路径，未做 URL 编码；`#`、`%` 会让请求查到另一个分支 | fix（S4，**受阻**） | **open**：[H4] 必做第 6 项要求在 S4 对 API 路径中的分支名做 URL 编码；改动点 `scripts/kos_ledger_check.py:726–735`（`LiveObserver.branch` / `branch_rules`）不在 S4 文件列，见上文“范围冲突”。现状缓解（不构成处置）：本 Assignment 的有界类别前缀 `kos-workspace-001/r2-` 与现有全部台账分支名都不含 `#`、`%`；删除的权威依据为 §7.4 人工核对（逐字 ref 的 GET）。修正草案（未提交）：`quote(branch, safe="/")` |
+| R2S3-06 | Note | （同 S3-Q-02，必做第 2 项） | `--registration` 中 `git show` 失败时 `ledger_rows_at` 返回 `{}`，可能少报 `registration_rewritten`；`tool_unavailable`（KOS3517）退出 1 | fix（S4，**受阻**） + carried | **open**：fail-open 修正（[H4] 必做第 2 项）改动点 `scripts/kos_ledger_check.py:597–600` 不在 S4 文件列，见上文“范围冲突”。carried：S7——KOS3517 退出码复核，以及“`--registration` 少报的根因处理”由 Human 在 S7 裁定（[H4]“留给 S7 的 Human 决策”）。在此之前 S4 证据中的 `--registration` 结果按 token 判读（[H4] 决策一 (a)），并以 `git show` 逐提交可读为前提另行核对（R2 实施证据 S4 节） |
+| R2S3-07 | Note | — | `updated_at` 曾晚于提交时刻；RES-12 `created_at`（executor_clock）比平台创建时刻早约 19 分钟 | fix | fix now：`kos-plan-check --assignment-diff` 报 `updated_at_after_commit`（KOS3311，退出 1：envelope `updated_at` 晚于 head commit 的 `%cI`），S4 的提交前检查以此逐提交核对；RES-13 在本 PR 第一个推送提交中按 `executor_clock` 登记，推送后在本 PR 内更正为 `platform_event`（branch_creation activity 时刻；T0 允许同一 PR 内更正）。phase doc §7.4 第 7 项文本不改（冻结路径；规则由工具与每步检查执行） |
+| R2S3-08 | Note | — | reconcile 的 `observed_at` 用 UTC，与 History 的 +08:00 混用 | fix | fix now：S4 的 T3 报告与 History 中的时刻一律按 +08:00 展示；工具输出或平台返回的 UTC 值换算后注明原值（`Z`） |
+| R2S3-09 | Note | — | 为使 `--consistency` 成立补了 `## Resource Ledger` 说明句（已披露） | fix（无需动作） | note：以后对说明句的改动同样逐条披露；S4 未改说明句（只加 RES-13 一行、改 RES-12 不显示的 `pr_ref`） |
+| R2S3-10 | Note | — | S4 须补记 S3 最终 head 的 check、squash、push run；RES-12 `pr_ref`；T3；RES-12 删除并写回 | fix | fix now：补记、RES-12 `pr_ref`（非循环来源）、T3 reconcile 均在本 PR（Assignment History S4 条目）。RES-12 删除：**待执行**——[H4] 第 3 条要求删除在 C-2 / C-3 / C-5 满足之后，C-5（finding open 计数为 0）因 R2S3-05 / R2S3-06 / S3-Q-02 未满足，故未删除 |
+
+### Quality（S3-Q-01..S3-Q-08）
+
+| ID | 严重度 | 摘要 | 处置 | 落点 |
+|---|---|---|---|---|
+| S3-Q-01 | Low | 10 个非等价变异存活（`created_at_source`、75% 等号边界、无 reconcile、只 `resolution_state: "unresolved"`、discover 失败、records root 为 symlink、receipt `exit_code` 重算、恰好 24h、早于删除的写回、`--activity` 单独给出） | fix | fix now：[H4] 必做第 3 项：`tests/test_kos_plan_check.py` 的 `LedgerCheckGapTests` 补 ①–⑩ 全部用例（经 `kos-ledger-check` CLI；`tests/test_kos_ledger_check.py` 不在 S4 文件列）。以报告 §4 的 10 个变异逐一复现（单字符串替换于 box 副本，跑 `tests.test_kos_plan_check`）：10 个全部被杀死（R2 实施证据 S4 节） |
+| S3-Q-02 | Low | `ledger_rows_at` 在 `git show` 失败时返回 `{}`，`--registration` fail-open（`--assignment-path` 写错也 exit 0） | fix（S4，**受阻**） | **open**：同 R2S3-06（[H4] 必做第 2 项，改动点在 `scripts/kos_ledger_check.py:597–600`，不在 S4 文件列）。修正草案（未提交）：`git show` 失败时用 `git ls-tree` 区分“该提交树中确无此路径”（返回空）与其他失败（返回 None → `record_unreadable` 退出 2） |
+| S3-Q-03 | Low | 按 V-L01-26 字面，`--registration` 对本 Assignment 永远 exit 1（RES-2 @ `d68d1d6` 的 R1 历史更正） | accept（已知例外） | [H4] 决策一 (a)：保留 V-L01-26 规则不放宽；本 Assignment 的 `--registration` 按 token 判读，RES-2 @ `d68d1d6` 的 `registration_rewritten` 为唯一允许的 token，退出码不单独作信号；记录与规则都不改。Assignment History 记载；S4 起每步证据按此判读 |
+| S3-Q-04 | Info | 精确 403 且非 private + User 时，覆盖谓词 3 结果，`default_or_protected_branch` 被改写为 `branch_rules_unverifiable`（仍阻断，原因被掩盖） | fix | fix now：补“protected + public + 逐字 403”用例，断言仍退出 2 且报 `branch_rules_unverifiable`（`PredicateThreeCaseTests`）。carried：保留原 token（`prior_token`）须改 S3 函数 `evaluate_branch_delete_checked`（只追加规则不允许改既有函数）或改 `kos_ledger_check.py` 的调用点，二者都不在 S4 文件列；承接步骤与上文“范围冲突”一并待 Human 裁定 |
+| S3-Q-05 | Info | S3 代码追加在 main guard 之后；import 时改写 `CODES` / `TOKEN_TO_CODE` | fix | carried：S7（V-REG-1）把 S3 / S4 码并入码表正文，追加区移到 main guard 之前。S4 同样只追加在文件末尾（只追加规则）；`kos-plan-check` 以模块方式 import `kos_workspace`，不经其脚本入口；无脚本入口依赖 S3 / S4 码 |
+| S3-Q-06 | Info | `--size` 不检查扩展版本（`"1.0-proposed"` 不带 `--accept-proposed` 也 exit 0、`non_authoritative: false`），与 docstring 及披露 ⑥ 不符 | fix | fix now：Assignment History 与 R2 实施证据 S4 节更正披露 ⑥：版本门槛只对 `--digest` 成立，`--size` 不检查扩展版本、不标 `non_authoritative`（原条目不改）。carried：模块 docstring（`scripts/kos_ledger_check.py:22`）的同一更正不在 S4 文件列，承接步骤与上文“范围冲突”一并待 Human 裁定 |
+| S3-Q-07 | Low | History L1233–1234 在“决策二”名下写入 [H3] 与 SUPP-1 原文都没有的失效条款 | fix | fix now：Assignment History 追加更正（原条目不改）：“SUPP-1 第 5、6 项随 `AUTH-KOS-WORKSPACE-001-R2` 到期或消费一同失效”是 Executor 的解读，不是 Human 决定，默认不具约束力（[H4]“记录更正”；Human 未要求其具约束力） |
+| S3-Q-08 | Info | ① 证据 L335 把 `d68d1d6` 写作“R1 写回”；② 测试日志只留摘要；③ 合并后 `current_phase` 仍写“S3 进行中” | fix | fix now：① History 与证据 S4 节追加更正：`d68d1d6` 是 R1 closeout（PR #16，含 RES-2 的更正）；② S4 测试日志保存完整 `-v` 输出，首行 `python3 --version`；③ 按 SUPP-1 第 5 项同步 `current_phase` 与 Stage deps R2 行 |
+
+### 计数
+
+- 本节共 18 项（Architecture 10：Minor 1、Note 9；Quality 8：Low 4、Info 4）。处置：`fix` 17、`accept` 1（S3-Q-03，Human 决策一 (a)）；无 `tech_debt`。含 carried 部分的
+  7 项（R2S3-01、R2S3-02、R2S3-03、R2S3-06、S3-Q-04、S3-Q-05、S3-Q-06），去向见上表；其中 S3-Q-04、S3-Q-06 的 carried 部分承接步骤待定。
+- 截至本节落库，**open 3 项：R2S3-05、R2S3-06、S3-Q-02**（[H4] 要求在 S4 修复，改动点在 S4 文件列之外，见“范围冲突”）。两条 lane 全部 finding（122 + 18 = 140 个 ID）中未按
+  M-03 处置完毕的数目为 **3**，phase doc §7.4 第 9 项不满足，S4 不合并、RES-12 不删除，待 Human 裁定后本节以追加方式更新计数。

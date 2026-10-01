@@ -1,0 +1,237 @@
+{
+  "version": 1,
+  "description": "Machine-readable per-step path allowlist and the field / section limits of W for KOS-WORKSPACE-001 phase R2 (phase doc section 3.1 W and section 3.2; where W and the section 8.1 AUTH scope differ the narrower one is used, R2A-26). Paths: 'dir/' is a directory prefix, a pattern with * ? [ is a glob within one directory level, anything else is exact. 'supplements' are applied only when named with --supplement.",
+  "source": {
+    "phase_doc": "docs/design/kos-workspace-001-phase-R2.md",
+    "sha256": "7e46d4411e407a3ef381417129dc21daf7f91cd11fc837152df44c78cc395b55",
+    "git_blob": "622aaf020763313bc68dc533be49d86a54561693",
+    "sections": [
+      "3.1",
+      "3.2"
+    ]
+  },
+  "w": {
+    "assignment_path": "docs/assignments/KOS-WORKSPACE-001.md",
+    "evidence_path": "docs/evidence/KOS-WORKSPACE-001-R2-implementation.md",
+    "envelope_fields": [
+      "extensions.kos.resource-ledger",
+      "updated_at"
+    ],
+    "sections": [
+      "## Resource Ledger",
+      "## Current Status",
+      "## History"
+    ],
+    "append_only_sections": [
+      "## History"
+    ],
+    "append_only_paths": [
+      "docs/evidence/KOS-WORKSPACE-001-R2-implementation.md"
+    ]
+  },
+  "steps": {
+    "S0b": {
+      "source": "section 3.2 S0b row (approval record PR; authorized by the approval Decision, not by the R2 AUTH)",
+      "paths": [
+        "docs/design/kos-workspace-001-phase-R2.md",
+        "docs/product-decisions/",
+        "docs/authorizations/",
+        "docs/reviews/"
+      ],
+      "envelope_fields": [
+        "authorization_action",
+        "authorization_refs",
+        "current_phase",
+        "extensions.kos.planning"
+      ],
+      "lifecycle": [
+        [
+          "acknowledged",
+          "ready"
+        ]
+      ],
+      "sections": [
+        "## Stage dependencies"
+      ]
+    },
+    "S1": {
+      "source": "section 3.2 S1 row; W and section 8.1 scope: S1 only lifecycle ready -> active (R2A-26)",
+      "paths": [
+        ".github/workflows/tests.yml",
+        "tests/test_ci_workflow_pins.py"
+      ],
+      "envelope_fields": [
+        "lifecycle"
+      ],
+      "lifecycle": [
+        [
+          "ready",
+          "active"
+        ]
+      ]
+    },
+    "S2": {
+      "source": "section 3.2 S2 row",
+      "paths": [
+        "schemas/kos-resource-ledger-v1.schema.json",
+        "schemas/kos-environment-reservation-v1.schema.json",
+        "schemas/kos-environment-lease-v1.schema.json",
+        "schemas/kos-planning-v1.schema.json",
+        "schemas/kos-lease-file-v1.schema.json",
+        "schemas/kos-workspace-reports-v1.schema.json",
+        "scripts/kos_workspace.py",
+        "tests/test_kos_workspace_schemas.py",
+        "tests/test_kos_vrow_coverage.py",
+        "tests/fixtures/kos_workspace_cases.json",
+        "tests/fixtures/kos_workspace_vrows.json"
+      ]
+    },
+    "S3": {
+      "source": "section 3.2 S3 row (kos_workspace.py append-only)",
+      "paths": [
+        "scripts/kos_ledger_check.py",
+        "scripts/kos_workspace.py",
+        "tests/test_kos_ledger_check.py",
+        "tests/fixtures/kos_ledger_*.json",
+        "tests/fixtures/kos_workspace_vrows.json"
+      ],
+      "append_only_paths": [
+        "scripts/kos_workspace.py"
+      ]
+    },
+    "S4": {
+      "source": "section 3.2 S4 row (kos_workspace.py append-only)",
+      "paths": [
+        "scripts/kos_plan_check.py",
+        "scripts/kos_workspace.py",
+        "tests/test_kos_plan_check.py",
+        "tests/fixtures/kos_plan_*.json",
+        "tests/fixtures/kos_workspace_vrows.json"
+      ],
+      "append_only_paths": [
+        "scripts/kos_workspace.py"
+      ]
+    },
+    "S5": {
+      "source": "section 3.2 S5 row (kos_workspace.py append-only)",
+      "paths": [
+        "scripts/kos_cleanup.py",
+        "scripts/kos_workspace.py",
+        "tests/test_kos_cleanup.py",
+        "tests/fixtures/kos_cleanup_*.json",
+        "tests/fixtures/kos_workspace_vrows.json"
+      ],
+      "append_only_paths": [
+        "scripts/kos_workspace.py"
+      ]
+    },
+    "S6": {
+      "source": "section 3.2 S6 row (kos_workspace.py append-only)",
+      "paths": [
+        "scripts/kos_lease.py",
+        "scripts/kos_workspace.py",
+        "tests/test_kos_lease.py",
+        "tests/fixtures/kos_lease_*.json",
+        "tests/fixtures/kos_workspace_vrows.json"
+      ],
+      "append_only_paths": [
+        "scripts/kos_workspace.py"
+      ]
+    },
+    "S7": {
+      "source": "section 3.2 S7 row (docs/project-adaptation.md additionally needs D-7)",
+      "paths": [
+        "ops/workspace-resources.md",
+        "ops/planning-lifecycle.md",
+        "ops/contract-registry.md",
+        "docs/project-adaptation.md",
+        "tests/test_kos_contract_registry.py",
+        "tests/fixtures/kos_workspace_vrows.json"
+      ]
+    },
+    "S8": {
+      "source": "section 3.2 S8 row (test_portable_ops_contracts.py append-only assertions)",
+      "paths": [
+        "templates/docs/assignments/_template.md",
+        "templates/docs/authorizations/_template.md",
+        "templates/docs/kos/HANDOFF_SNAPSHOT.md",
+        "templates/docs/plans/_plan_template.md",
+        "templates/docs/plans/_phase_template.md",
+        "tests/test_portable_ops_contracts.py",
+        "tests/test_kos_templates_scratch.py",
+        "tests/test_kos_vrow_coverage.py",
+        "tests/fixtures/kos_workspace_vrows.json"
+      ],
+      "append_only_paths": [
+        "tests/test_portable_ops_contracts.py"
+      ]
+    },
+    "S9": {
+      "source": "section 3.2 S9 row (README.md additionally needs D-7)",
+      "paths": [
+        "CHANGELOG.md",
+        "README.md"
+      ]
+    },
+    "S10": {
+      "source": "section 3.2 S10 row (R2 closeout record PR; authorized by the Human closeout confirmation); no lifecycle transition is listed",
+      "paths": [
+        "docs/reviews/",
+        "docs/authorizations/"
+      ],
+      "envelope_fields": [
+        "authorization_action",
+        "authorization_refs",
+        "current_phase"
+      ],
+      "lifecycle": []
+    },
+    "S-REC": {
+      "source": "section 3.1 / 4.3 T2 / T3 record-only write-back PR (kos-workspace-001/r2-rec-<n>-<slug>): W only",
+      "paths": []
+    }
+  },
+  "supplements": {
+    "SUPP-1": [
+      {
+        "item": 5,
+        "source": "PD-KOS-WORKSPACE-001-PHASE-R2 SUPP-1 item 5: S1-S9 standing permission to sync envelope current_phase and the Stage dependencies R2 row",
+        "steps": [
+          "S1",
+          "S2",
+          "S3",
+          "S4",
+          "S5",
+          "S6",
+          "S7",
+          "S8",
+          "S9"
+        ],
+        "envelope_fields": [
+          "current_phase"
+        ],
+        "sections": [
+          "## Stage dependencies"
+        ],
+        "row_prefixes": {
+          "## Stage dependencies": [
+            "| R2 "
+          ]
+        }
+      },
+      {
+        "item": 6,
+        "source": "PD-KOS-WORKSPACE-001-PHASE-R2 SUPP-1 item 6: verbatim review reports under docs/reviews/, append-only review index and disposition, verbatim human-seen texts (HD2-7)",
+        "steps": "all",
+        "new_file_prefixes": [
+          "docs/reviews/",
+          "docs/product-decisions/human-seen/"
+        ],
+        "append_only_paths": [
+          "docs/reviews/KOS-WORKSPACE-001-R1-review-index.md",
+          "docs/reviews/KOS-WORKSPACE-001-R1-disposition.md"
+        ]
+      }
+    ]
+  }
+}
