@@ -1,0 +1,99 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/shchnk1103/kos-agent-kit/schemas/kos-environment-lease-v1.schema.json",
+  "title": "KOS kos.environment-lease extension v1",
+  "description": "L-02 logical binding environment_lease{kind, resource_id, lease_id} on an Authorization envelope (extensions[\"kos.environment-lease\"].leases[]); the same binding must be repeated in the Authorization scope text. \"1.0\" is the supported contract version. \"1.0-proposed\" marks self-use records written before adoption; consumers read it only in read-only report mode with --accept-proposed and mark the output non_authoritative (phase doc section 3.3). Any other value makes the extension uninterpretable (UNKNOWN).",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "version",
+    "leases"
+  ],
+  "properties": {
+    "version": {
+      "$ref": "#/$defs/version"
+    },
+    "leases": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/lease_binding"
+      },
+      "minItems": 1,
+      "maxItems": 100
+    }
+  },
+  "$defs": {
+    "text": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 4096,
+      "not": {
+        "pattern": "^\\s*([Uu][Nn][Kk][Nn][Oo][Ww][Nn]|[Tt][Oo][Dd][Oo])\\s*$"
+      }
+    },
+    "datetime": {
+      "type": "string",
+      "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}(\\.[0-9]+)?(Z|[+-][0-9]{2}:[0-9]{2})$"
+    },
+    "sha40": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{40}$"
+    },
+    "sha256": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "record_id": {
+      "type": "string",
+      "maxLength": 1024,
+      "pattern": "^[A-Z][A-Z0-9_.-]+$"
+    },
+    "version": {
+      "type": "string",
+      "enum": [
+        "1.0",
+        "1.0-proposed"
+      ]
+    },
+    "env_kind": {
+      "anyOf": [
+        {
+          "type": "string",
+          "enum": [
+            "simulator",
+            "device",
+            "port"
+          ]
+        },
+        {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-z][a-z0-9_-]*\\.[a-z][a-z0-9_-]*$",
+          "not": {
+            "pattern": "^kos\\."
+          }
+        }
+      ]
+    },
+    "lease_binding": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "kind",
+        "resource_id",
+        "lease_id"
+      ],
+      "properties": {
+        "kind": {
+          "$ref": "#/$defs/env_kind"
+        },
+        "resource_id": {
+          "$ref": "#/$defs/text"
+        },
+        "lease_id": {
+          "$ref": "#/$defs/text"
+        }
+      }
+    }
+  }
+}

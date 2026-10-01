@@ -1,0 +1,7 @@
+{
+  "version": 1,
+  "description": "V-IDs delivered so far (phase doc section 6.1); each step appends its own list. V-COV-1 requires every listed ID to be named in at least one test method docstring.",
+  "steps": {
+    "S2": ["V-L01-24", "V-L01-25", "V-L01-27", "V-X-1", "V-X-2", "V-X-3", "V-F01-5", "V-SCH-1", "V-SCH-2", "V-COV-1"]
+  }
+}

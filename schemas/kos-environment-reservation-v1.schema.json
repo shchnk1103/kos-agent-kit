@@ -1,0 +1,291 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/shchnk1103/kos-agent-kit/schemas/kos-environment-reservation-v1.schema.json",
+  "title": "KOS kos.environment-reservation extension v1",
+  "description": "L-02 Assignment Environment reservation (extensions[\"kos.environment-reservation\"]). env_policy null means unresolved and requires resolution_state; readiness rules that span fields (needs non-empty with env_policy none or null, one reservation per needed kind) are evaluated by the reference evaluator and kos-ledger-check --ready, not by this schema. \"1.0\" is the supported contract version. \"1.0-proposed\" marks self-use records written before adoption; consumers read it only in read-only report mode with --accept-proposed and mark the output non_authoritative (phase doc section 3.3). Any other value makes the extension uninterpretable (UNKNOWN).",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "version",
+    "needs",
+    "env_policy",
+    "reservations"
+  ],
+  "properties": {
+    "version": {
+      "$ref": "#/$defs/version"
+    },
+    "needs": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/env_kind"
+      },
+      "minItems": 0,
+      "maxItems": 20,
+      "uniqueItems": true
+    },
+    "env_policy": {
+      "anyOf": [
+        {
+          "type": "string",
+          "enum": [
+            "none",
+            "clone-per-task",
+            "designated-exclusive"
+          ]
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "resolution_state": {
+      "const": "unresolved"
+    },
+    "reservations": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/reservation"
+      },
+      "minItems": 0,
+      "maxItems": 100
+    }
+  },
+  "allOf": [
+    {
+      "if": {
+        "required": [
+          "env_policy"
+        ],
+        "properties": {
+          "env_policy": {
+            "type": "null"
+          }
+        }
+      },
+      "then": {
+        "required": [
+          "resolution_state"
+        ]
+      }
+    },
+    {
+      "if": {
+        "required": [
+          "env_policy"
+        ],
+        "properties": {
+          "env_policy": {
+            "const": "clone-per-task"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "reservations": {
+            "items": {
+              "required": [
+                "base_env_id"
+              ]
+            }
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "required": [
+          "env_policy"
+        ],
+        "properties": {
+          "env_policy": {
+            "const": "designated-exclusive"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "reservations": {
+            "items": {
+              "required": [
+                "resource_id"
+              ]
+            }
+          }
+        }
+      }
+    }
+  ],
+  "$defs": {
+    "text": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 4096,
+      "not": {
+        "pattern": "^\\s*([Uu][Nn][Kk][Nn][Oo][Ww][Nn]|[Tt][Oo][Dd][Oo])\\s*$"
+      }
+    },
+    "datetime": {
+      "type": "string",
+      "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}(\\.[0-9]+)?(Z|[+-][0-9]{2}:[0-9]{2})$"
+    },
+    "sha40": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{40}$"
+    },
+    "sha256": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "record_id": {
+      "type": "string",
+      "maxLength": 1024,
+      "pattern": "^[A-Z][A-Z0-9_.-]+$"
+    },
+    "version": {
+      "type": "string",
+      "enum": [
+        "1.0",
+        "1.0-proposed"
+      ]
+    },
+    "env_kind": {
+      "anyOf": [
+        {
+          "type": "string",
+          "enum": [
+            "simulator",
+            "device",
+            "port"
+          ]
+        },
+        {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-z][a-z0-9_-]*\\.[a-z][a-z0-9_-]*$",
+          "not": {
+            "pattern": "^kos\\."
+          }
+        }
+      ]
+    },
+    "release_trigger": {
+      "anyOf": [
+        {
+          "type": "string",
+          "enum": [
+            "assignment_close",
+            "handoff",
+            "phase_exit",
+            "pr_merge"
+          ]
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "date"
+          ],
+          "properties": {
+            "date": {
+              "$ref": "#/$defs/datetime"
+            }
+          }
+        }
+      ]
+    },
+    "reservation": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "kind",
+        "allowed_ops",
+        "release_trigger"
+      ],
+      "properties": {
+        "kind": {
+          "$ref": "#/$defs/env_kind"
+        },
+        "base_env_id": {
+          "$ref": "#/$defs/text"
+        },
+        "resource_id": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/text"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "resolution_state": {
+          "const": "unresolved"
+        },
+        "device_type": {
+          "$ref": "#/$defs/text"
+        },
+        "runtime": {
+          "$ref": "#/$defs/text"
+        },
+        "allowed_ops": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "maxLength": 128,
+            "pattern": "^[a-z][a-z0-9_]*$"
+          },
+          "minItems": 1,
+          "maxItems": 50,
+          "uniqueItems": true
+        },
+        "lease_ref": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/text"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "release_trigger": {
+          "$ref": "#/$defs/release_trigger"
+        }
+      },
+      "allOf": [
+        {
+          "if": {
+            "anyOf": [
+              {
+                "required": [
+                  "resource_id"
+                ],
+                "properties": {
+                  "resource_id": {
+                    "type": "null"
+                  }
+                }
+              },
+              {
+                "required": [
+                  "lease_ref"
+                ],
+                "properties": {
+                  "lease_ref": {
+                    "type": "null"
+                  }
+                }
+              }
+            ]
+          },
+          "then": {
+            "required": [
+              "resolution_state"
+            ]
+          }
+        }
+      ]
+    }
+  }
+}

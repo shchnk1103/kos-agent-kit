@@ -186,3 +186,75 @@ RES-9 写回 `released`（写回提交）。T2 期限：写回须在 2026-10-02 
 | scratch-root validator（`--as-of 2026-10-01T09:55:11+08:00`，不早于 `updated_at` 09:55:00） | exit 0；`structural_result: pass`；diagnostics 恰为 `KOS2006`（09:54:40 先跑时另有 `KOS2222`：`updated_at` 晚于 as-of，属预期，故在 09:55 之后重跑） |
 | §7.4 第 1–6、9 项 | 全部 PASS；第 9 项 96 个 ID，未处置 **0** |
 | 冻结路径 / `diff --check` / 链接 / 追加前缀 | 冻结路径 exit 0；`diff --check` 无输出；`broken= 0`；追加前缀一致 |
+
+## S2：schemas 与共享库（2026-10-01；分支 `kos-workspace-001/r2-s2-schemas-lib`，基准 `820ae420cacf6281c2af7c6dd51c95aab68fd418`）
+
+`Executor-recorded`。授权：`AUTH-KOS-WORKSPACE-001-R2`（scope：S2 文件列与 W）+ `PD-KOS-WORKSPACE-001-PHASE-R2` SUPP-1；Human 2026-10-01 10:16 +08:00 确认的
+S1 findings 处置原文 [H2]（sha256 `2df36eb012f874f066c9c3d12dee6839e1539479bda2dccc98e23d27215733d3`）；merge 条款 `#M-S1..S9`。本地验证只用已存在的运行时
+（[H2] 第 2 项；本步未安装任何工具或运行时）。
+
+### 1. 交付文件（S2 文件列）
+
+| 文件 | 字节 | SHA-256 |
+|---|---|---|
+| `schemas/kos-resource-ledger-v1.schema.json` | 17749 | `96d2598ec9b56d867bc4a25eff519b637f57056bea4728f8243b47ac98e76011` |
+| `schemas/kos-environment-reservation-v1.schema.json` | 6587 | `52b30a088942c18dfbde470e98f18f1a7bddb7e12c7c7aff508d8d25588b4dfc` |
+| `schemas/kos-environment-lease-v1.schema.json` | 2656 | `d45d311d6abd1e0c9030c084e6eab5d61a39f0361aeaac6612c82850368d0e0c` |
+| `schemas/kos-planning-v1.schema.json` | 6427 | `79d23e65caf70cfa8419012e0a0a3415df6fa8550b6a12cb69f6479661b69974` |
+| `schemas/kos-lease-file-v1.schema.json` | 5169 | `6bd35c6e75f64a55386944bafb989f003a651536e2a5f191512439f9ffb2aeb3` |
+| `schemas/kos-workspace-reports-v1.schema.json` | 16567 | `7836bed67e78f6254a9d37298b7abf0c9cbd8c036824710e663d98bf7e302921` |
+| `scripts/kos_workspace.py` | 91698 | `fcbd11011008e6db2c5bea4a1896167af2f5a0a43c0f3948b3bd0796034e9ecc` |
+| `tests/test_kos_workspace_schemas.py` | 33715 | `eb5de28aed597398c2d3e98fdec0be7202714d43c157fcec667c1136e07514d1` |
+| `tests/test_kos_vrow_coverage.py` | 2711 | `39cd6b8924a659a5273a5d00c63022c795b3291e42ee109e1a7b33a88174447a` |
+| `tests/fixtures/kos_workspace_cases.json` | 75950 | `3dc8035c3456679e94ac55752e10150184a7e0f428018d20d72b7e46e9a11b36` |
+| `tests/fixtures/kos_workspace_vrows.json` | 339 | `c9520581b81c163feda7f44405f659ab313b7dac9ef71891c5e76fcd2d084608` |
+
+另：W（Assignment、本证据文件）；SUPP-1 第 6 项与 [H2] 所列记录（两份 S1 核验报告原字节、review 索引追加、处置记录“§6 追加 5”、[H2] 原文按 HD2-7 落库）；
+`PD-KOS-WORKSPACE-001-PHASE-R2` 末尾追加 SUPP-1（[H2] 第 1 项）。
+
+### 2. 命令与结果（§6.2）
+
+| # | 命令 | 结果 |
+|---|---|---|
+| §6.2-1 | `bash tests/run.sh`（`python3` 分别为 `/usr/bin/python3.13`（3.13.5）、`~/.local/bin/python3.10`（3.10.21）、`~/.local/bin/python3.12`（3.12.14），经 `PATH` 前置的符号链接选择） | 三者均 exit 0；`PASS  H-01 …`；`Ran 113 tests`，`OK`（S1 为 78；本步新增 35：`test_kos_workspace_schemas` 32、`test_kos_vrow_coverage` 3） |
+| §6.2-2 | `python3 -m unittest -v tests.test_kos_workspace_schemas tests.test_kos_vrow_coverage`（三个版本） | exit 0；`Ran 35 tests`，`OK` |
+| V 行 | V-L01-24、V-L01-25（evaluator）、V-L01-27、V-X-1、V-X-2、V-X-3、V-F01-5、V-SCH-1、V-SCH-2、V-COV-1 | 各由测试方法 docstring 引用（V-COV-1 以 `ast` 核对 `kos_workspace_vrows.json` 的 10 个 ID，全部有引用） |
+| parity | 85 个用例：每例 schema 解释器与独立 evaluator 结论相同，且与期望相同；V-SCH-1 / V-SCH-2 各含接受与拒绝两类 | 通过 |
+| digest | `2c19376` 台账 8 行的规范化 digest = `16382c62f2f9446d1f35967969f351eeb56d79311d76c731613e6af023f6c40e`（= 分支删除 AUTH 的 binding；与 §7.4 第 3 项命令同值） | 一致 |
+| §6.2-5 | `git diff --quiet d68d1d6da54c25878b719431c0b487104769337a <head> -- core/ schemas/kos-record-v1.schema.json schemas/project-profile-v2.schema.json scripts/kos_validate.py scripts/validate-kos.sh scripts/validate_release_evidence.py VERSION` | exit 0 |
+| §6.2-6 | `git diff --check d68d1d6…`；相对链接扫描（改动的 `.md`） | 无输出；`broken= 0` |
+
+### 3. scratch-root validator（§6.2-3、§6.2-4；`KOS_AS_OF=2026-10-01T10:41:30+08:00`，不早于 Assignment `updated_at` 10:40:00）
+
+scratch-root：复制 `templates/`；Assignment → `docs/assignments/`；全部 **8** 个 `KOS-WORKSPACE-001-*` Decision（`KOS-WORKSPACE-001-R1-closeout-decision.md`、
+`-R1-human-decisions-round2.md`、`-R1-human-decisions.md`、`-approach-2.md`、`-approach.md`、`-phase-R2-approval.md`、`-plan-approval-rev3.md`、`-plan-approval.md`）→
+`docs/decisions/`；全部 4 个 AUTH（`KOS-WORKSPACE-001-plan-only.md`、`-plan-only-2.md`、`-R2.md`、`-R2-branch-delete.md`）→ `docs/authorizations/`。
+
+| 用例 | 结果 |
+|---|---|
+| 基线 `python3 scripts/kos_validate.py <scratch> --as-of … --format json` | exit 0；`structural_result: pass`；diagnostics 恰为 `KOS2006` |
+| `KOS_AS_OF=… bash scripts/validate-kos.sh <scratch>` | exit 1；仅模板固有项 `FAIL  H-01 JSON structure is invalid` 与 `WARNING KOS2006`（同 S0b、S1） |
+| R2 AUTH `issuer_role` → `"Product Lead"` | `KOS2006` + `KOS2437` |
+| R2 AUTH `supersedes_ref` → `AUTH-KOS-WORKSPACE-001-PLAN-2` | `KOS2006` + `KOS2436` |
+| `--as-of 2027-01-01T00:00:00+08:00` | `KOS2006` + `KOS2293` ×2 |
+| 第一个 binding `sha256` → `TODO` | `KOS2006` + `KOS2219` + `KOS2290` |
+| Assignment `authorization_action` → `plan_only` | `KOS2006` + `KOS2437` |
+
+**更正（S1-Q-06）：** S0b 小节 §6.2-3 行与 S1 小节第 2 部分写的“全部 9 个 `KOS-WORKSPACE-001-*` Decision”有误，实际为上列 8 个（validator 结果不受影响）。原文不改，以本条为准。
+
+### 4. §7.4 人工核对（权威依据，D-14 (a)）
+
+- **第 1–6 项：** 全部 PASS（2026-10-01 10:39:24 复算；第 3 项 `2c19376` digest `16382c62…f6c40e`、自检 `36113dca…9606`；第 4 项 13/13、11/11；第 6 项全部字段为真，
+  `issuer_role` 逐字等于 Assignment `responsibilities.product_approver`）。
+- **第 7 项（Assignment 改动）：** envelope 改动键：`current_phase`（SUPP-1 第 5 项）、`updated_at`、`extensions.kos.resource-ledger.rows`（RES-10 `pr_ref.head_sha` / `merge_commit`；
+  新增 RES-11）。改动的节：`## Current Status`（镜像行）、`## Resource Ledger`（派生表）、`## History`（仅追加）、`## Stage dependencies` 的 R2 一行（SUPP-1 第 5 项）。其他节不变。
+- **第 9 项：** 来源 14 份（R2 phase doc R-a round 1–4 × 2、R2 S0b 核对 × 2、R2 S1 核验 × 2、R1 收尾核对 × 2）；按正则 `R2A-nn`、`R2D-Q-nn`、`R2D2-Q-nn`、`R2D3-Q-nn`、
+  `R2D4-Q-nn`、`CO-Q-nn`、`O-n`、`R2S0b-nn`、`S0B-Q-nn`、`R2S1-nn`、`S1-Q-nn` 提取 108 个不同 ID（96 + 12），逐个在处置记录“§6 追加 3”及之后出现；未处置清单为空，计数 **0**。
+- **第 8 项：** RES-10 删除见第 5 部分（全部 check 绿之后执行，写回提交追加）。
+
+### 5. 共享库对本 Assignment 记录的只读试算（辅助观察，非 Gate）
+
+`load_records` 读取 `docs/assignments`、`docs/authorizations`、`docs/product-decisions` 共 13 个 envelope，无读取错误。以 `accept_proposed` 解释 Assignment 的 `kos.*` extension：
+`kos.environment-reservation`、`kos.planning`、`kos.resource-ledger` 均为 `proposed_version_non_authoritative`；`kos.resource-ledger` 另为 `extension_schema_invalid`
+（RES-2..RES-9 的 `release_evidence.method` 为自由文本，不在 V-SCH-2 枚举内）。因此顶层与扩展槽位的 A-01 解析当前均为退出 2；这与 D-14 (a) 一致（本 Assignment 的删除以
+§7.4 为权威依据），留给 S3 决定 dogfood（§6.2 第 7 行）如何处理，本步不改记录。

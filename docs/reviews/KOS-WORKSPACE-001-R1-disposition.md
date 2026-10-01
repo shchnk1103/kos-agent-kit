@@ -530,3 +530,42 @@ phase doc 字节不改（批准确认原文第 11 项）；以下各项均由批
 - 本节共 16 项（Architecture 8：Minor 3、Note 5；Quality 8：Low 3、Info 5），M-03 处置全部为 `fix`；其中含 carried 部分的 5 项（R2S0b-04、S0B-Q-02、
   S0B-Q-03、S0B-Q-04、S0B-Q-08），去向见上表；无 `accept`、无 `tech_debt`。
 - 截至本节落库，两条 lane 全部 finding 中未按 M-03 处置的数目为 **0**（phase doc §7.4 第 9 项；逐 ID 核对方法与结果见 R2 实施证据 S1 节）。
+
+## §6 追加 5：R2 S1 合并后核验 finding 的处置（2026-10-01 追加；S2）
+
+> 本节在记录末尾**追加**（上文未改，行号不变）。依据：R2 S1 合并后核验记录
+> [Architecture](KOS-WORKSPACE-001-R2-S1-verification-architecture.md)（R2S1-01..06，sha256 `105f00cbbaf21a3d72874f683c0d2bc957d0a1939b680609f451098c3b31a9ef`）与
+> [Quality](KOS-WORKSPACE-001-R2-S1-verification-quality.md)（S1-Q-01..06，sha256 `e859037c700ade9dbcd0dc3eb6291a20b003219a586f2c96ae1ce5293b0389a0`）；
+> Human 2026-10-01 10:16 Asia/Shanghai（聊天记录时间戳，+08:00）逐字确认（「按建议确认 S1 findings 处置原文 sha256 2df36eb012f874f066c9c3d12dee6839e1539479bda2dccc98e23d27215733d3：SUPP-1 补充条款、S1-Q-02 从严认定并追认、其余按报告处置、满足 S2 条件；S2 绿后合并（S2 分支保留，RES-10 按 T1 用 git push --delete 删除）」）
+> 的原文 [`human-seen/2026-10-01-1010-S1-findings-disposition.md`](../product-decisions/human-seen/2026-10-01-1010-S1-findings-disposition.md)
+> （下称 [H2]，第 1–4 项）。严重度按报告原文。M-03 处置均为 `fix`；无 `accept`、无 `tech_debt`。“fix now”指改动在本 S2 PR 内或已由 [H2] 给出；
+> “carried”指延后到写明的子步骤或下一次 phase doc 修订（phase doc 字节本 PR 不改）。两条 lane 的认定：Architecture 认定 R2S1-01 指向 R2 AUTH 的记录结构而非其有效性
+> （§6.3 / D-13 不使 R2 AUTH 进入 `UNKNOWN`）；Quality 认定条件“不阻塞 S2 开始”，须在 S2 合并前完成（C-4、C-5）。本节是 S2 合并前 phase doc §7.4 第 9 项的计数依据。
+
+### Architecture（R2S1-01..R2S1-06）
+
+| ID | 严重度 | 摘要 | 处置 | 落点 |
+|---|---|---|---|---|
+| R2S1-01 | Minor | [H] 第 4–6 项扩大了 R2 AUTH 在 S1–S9 的 scope，但只记在 History 与 human-seen 原文，未进入 Decision / AUTH 链 | fix | fix now：[H2] 第 1 项：`PD-KOS-WORKSPACE-001-PHASE-R2` 末尾只追加 SUPP-1（[H] 第 4–6 项为 R2 AUTH 签发者对 scope 的补充）；AUTH 正文不改、不重签；Assignment History 记指向 SUPP-1 的条目（C-1） |
+| R2S1-02 | Note | V-CI-1 不检查 `# vX` 注释，也不检查 SHA 与 tag 的对应 | fix | carried：R-b 复核 tag 与 SHA 的对应；下一次 phase doc 修订考虑纳入“注释存在”断言（[H2] 第 3 项：测试覆盖缺口记 note）；S1 文件不改 |
+| R2S1-03 | Note | “Next Human decision”一条的改写超出 [H] 第 4 项字面 | fix（无需动作） | note：以后同类更正逐条写明授权依据（本 PR 各更正条目均写明依据） |
+| R2S1-04 | Note | 落库 [H] 原文所称依据（“末句”）不成立 | fix | fix now：S2 History 更正落库依据为 HD2-7（同 S1-Q-04）；SUPP-1 第 6 项此后覆盖 human-seen 原文落库 |
+| R2S1-05 | Note | 删除命令形式只能凭 Executor 侧证据 | fix（无需动作） | note：S3 的命令构造器与 V-L01-12 落地后，以工具 receipt 作辅助证据（D-14 (a)）；RES-10 删除仍以 `git push origin --delete`、退出码与 activity `before` 为证 |
+| R2S1-06 | Note | S1 最终 head 的 run ID 结构上只能由下一步补记 | fix | fix now：S2 History 补记 S1 最终 head run `36803390600`、squash `820ae42`、push run `36803475576`（C-2）；S2 自身最终 head 的 run ID 同样由 S3 补记 |
+
+### Quality（S1-Q-01..S1-Q-06）
+
+| ID | 严重度 | 摘要 | 处置 | 落点 |
+|---|---|---|---|---|
+| S1-Q-01 | Low | S1 的 W 外改动以 [H] 为依据，R2 AUTH 记录的 scope 与实际允许范围不一致 | fix | fix now：同 R2S1-01（SUPP-1；[H2] 第 1 项） |
+| S1-Q-02 | Low | S1 期间在 box 上新装 CPython 3.10.21（`~/.local/share/uv/python/`），未披露 | fix | fix now：[H2] 第 2 项：按 `host_or_environment_action` 从严认定为偏离；S2 History 补披露，Human 追认本次；已装运行时保留（box 用户目录、仅验证用、不入仓库）；自 S2 起未经 Human 事先同意不在 box 或用户电脑上新装任何工具或运行时，本地验证只用已存在的运行时（C-4） |
+| S1-Q-03 | Info | V-CI-1 文本断言的覆盖缺口（行内映射、其他 workflow 文件、`exclude:`、与 tag 不对应的 SHA；带引号写法与块状矩阵误报） | fix | carried：下一次 phase doc 修订（[H2] 第 3 项：测试覆盖缺口记 note）；S1 文件不改 |
+| S1-Q-04 | Info | History 写“按 [H] 末句落库 [H] 原文”，与 [H] 不符 | fix | fix now：S2 History 更正落库依据为 HD2-7（只追加更正，原条目不改） |
+| S1-Q-05 | Info | `current_phase` 与 Stage dependencies 合并后仍写“S1 in progress” | fix | fix now：S2 按 [H] 第 5 项 / SUPP-1 同步两处 |
+| S1-Q-06 | Info | 证据写“全部 9 个 Decision”，实际为 8 个 | fix | fix now：R2 实施证据 S2 节以追加方式更正为 8 个并列出文件名（S0b、S1 小节原文不改） |
+
+### 计数
+
+- 本节共 12 项（Architecture 6：Minor 1、Note 5；Quality 6：Low 2、Info 4），M-03 处置全部为 `fix`；其中含 carried 部分的 2 项（R2S1-02、S1-Q-03），去向见上表；
+  无 `accept`、无 `tech_debt`。
+- 截至本节落库，两条 lane 全部 finding 中未按 M-03 处置的数目为 **0**（phase doc §7.4 第 9 项；逐 ID 核对方法与结果见 R2 实施证据 S2 节）。

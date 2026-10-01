@@ -1,0 +1,2989 @@
+{
+ "version": 1,
+ "description": "S2 schema / evaluator parity cases (V-SCH-1, V-SCH-2 and supporting shapes) plus the 2c19376 ledger snapshot used for the digest cross-check.",
+ "cases": [
+  {
+   "name": "row_valid_live_branch",
+   "vrows": [
+    "V-SCH-1"
+   ],
+   "schema": "kos-resource-ledger-v1.schema.json",
+   "def": "row",
+   "value": {
+    "res_id": "RES-X",
+    "kind": "branch",
+    "host": "github.com",
+    "locator": "origin:kos-workspace-001/r2-sx",
+    "owner_lane": "KOS-WORKSPACE-001/executor",
+    "owner": "KOS-WORKSPACE-001/executor",
+    "created_at": "2026-10-01T10:30:00+08:00",
+    "created_at_source": "executor_clock",
+    "baseline": "820ae420cacf6281c2af7c6dd51c95aab68fd418",
+    "retention": {
+     "class": "ephemeral"
+    },
+    "release_trigger": "pr_merge",
+    "state": "live",
+    "pr_ref": {
+     "number": 20,
+     "head_sha": null,
+     "merge_commit": null,
+     "merge_authorization_ref": "PD-KOS-WORKSPACE-001-PHASE-R2#M-S1..S9"
+    }
+   },
+   "valid": true
+  },
+  {
+   "name": "row_valid_released",
+   "vrows": [
+    "V-SCH-1",
+    "V-SCH-2"
+   ],
+   "schema": "kos-resource-ledger-v1.schema.json",
+   "def": "row",
+   "value": {
+    "res_id": "RES-X",
+    "kind": "branch",
+    "host": "github.com",
+    "locator": "origin:kos-workspace-001/r2-sx",
+    "owner_lane": "KOS-WORKSPACE-001/executor",
+    "owner": "KOS-WORKSPACE-001/executor",
+    "created_at": "2026-10-01T10:30:00+08:00",
+    "created_at_source": "executor_clock",
+    "baseline": "820ae420cacf6281c2af7c6dd51c95aab68fd418",
+    "retention": {
+     "class": "ephemeral"
+    },
+    "release_trigger": "pr_merge",
+    "state": "released",
+    "pr_ref": {
+     "number": 20,
+     "head_sha": null,
+     "merge_commit": null,
+     "merge_authorization_ref": "PD-KOS-WORKSPACE-001-PHASE-R2#M-S1..S9"
+    },
+    "release_evidence": {
+     "released_by": "KOS-WORKSPACE-001/executor",
+     "observed_at": "2026-10-01T10:40:00+08:00",
+     "method": "hosting_api",
+     "evidence_ref": "History 2026-10-01",
+     "executor_statement": {
+      "command": "git push origin --delete refs/heads/x",
+      "stated_by": "executor",
+      "stated_at": "2026-10-01T10:39:00+08:00"
+     }
+    }
+   },
+   "valid": true
+  },
+  {
+   "name": "row_keep_missing_owner",
+   "vrows": [
+    "V-SCH-1"
+   ],
+   "schema": "kos-resource-ledger-v1.schema.json",
+   "def": "row",
+   "value": {
+    "res_id": "RES-X",
+    "kind": "branch",
+    "host": "github.com",
+    "locator": "origin:kos-workspace-001/r2-sx",
+    "owner_lane": "KOS-WORKSPACE-001/executor",
+    "owner": "KOS-WORKSPACE-001/executor",
+    "created_at": "2026-10-01T10:30:00+08:00",
+    "created_at_source": "executor_clock",
+    "baseline": "820ae420cacf6281c2af7c6dd51c95aab68fd418",
+    "retention": {
+     "class": "keep",
+     "reason": "r",
+     "review_by": "2026-12-01T00:00:00+08:00"
+    },
+    "release_trigger": "pr_merge",
+    "state": "live",
+    "pr_ref": {
+     "number": 20,
+     "head_sha": null,
+     "merge_commit": null,
+     "merge_authorization_ref": "PD-KOS-WORKSPACE-001-PHASE-R2#M-S1..S9"
+    }
+   },
+   "valid": false
+  },
+  {
+   "name": "row_keep_missing_review_by",
+   "vrows": [
+    "V-SCH-1"
+   ],
+   "schema": "kos-resource-ledger-v1.schema.json",
+   "def": "row",
+   "value": {
+    "res_id": "RES-X",
+    "kind": "branch",
+    "host": "github.com",
+    "locator": "origin:kos-workspace-001/r2-sx",
+    "owner_lane": "KOS-WORKSPACE-001/executor",
+    "owner": "KOS-WORKSPACE-001/executor",
+    "created_at": "2026-10-01T10:30:00+08:00",
+    "created_at_source": "executor_clock",
+    "baseline": "820ae420cacf6281c2af7c6dd51c95aab68fd418",
+    "retention": {
+     "class": "keep",
+     "owner": "o",
+     "reason": "r"
+    },
+    "release_trigger": "pr_merge",
+    "state": "live",
+    "pr_ref": {
+     "number": 20,
+     "head_sha": null,
+     "merge_commit": null,
+     "merge_authorization_ref": "PD-KOS-WORKSPACE-001-PHASE-R2#M-S1..S9"
+    }
+   },
+   "valid": false
+  },
+  {
+   "name": "row_keep_valid",
+   "vrows": [
+    "V-SCH-1"
+   ],
+   "schema": "kos-resource-ledger-v1.schema.json",
+   "def": "row",
+   "value": {
+    "res_id": "RES-X",
+    "kind": "branch",
+    "host": "github.com",
+    "locator": "origin:kos-workspace-001/r2-sx",
+    "owner_lane": "KOS-WORKSPACE-001/executor",
+    "owner": "KOS-WORKSPACE-001/executor",
+    "created_at": "2026-10-01T10:30:00+08:00",
+    "created_at_source": "executor_clock",
+    "baseline": "820ae420cacf6281c2af7c6dd51c95aab68fd418",
+    "retention": {
+     "class": "keep",
+     "owner": "o",
+     "reason": "r",
+     "review_by": "2026-12-01T00:00:00+08:00"
+    },
+    "release_trigger": "pr_merge",
+    "state": "live",
+    "pr_ref": {
+     "number": 20,
+     "head_sha": null,
+     "merge_commit": null,
+     "merge_authorization_ref": "PD-KOS-WORKSPACE-001-PHASE-R2#M-S1..S9"
+    }
+   },
+   "valid": true
+  },
+  {
+   "name": "row_released_missing_evidence",
+   "vrows": [
+    "V-SCH-1"
+   ],
+   "schema": "kos-resource-ledger-v1.schema.json",
+   "def": "row",
+   "value": {
+    "res_id": "RES-X",
+    "kind": "branch",
+    "host": "github.com",
+    "locator": "origin:kos-workspace-001/r2-sx",
+    "owner_lane": "KOS-WORKSPACE-001/executor",
+    "owner": "KOS-WORKSPACE-001/executor",
+    "created_at": "2026-10-01T10:30:00+08:00",
+    "created_at_source": "executor_clock",
+    "baseline": "820ae420cacf6281c2af7c6dd51c95aab68fd418",
+    "retention": {
+     "class": "ephemeral"
+    },
+    "release_trigger": "pr_merge",
+    "state": "released",
+    "pr_ref": {
+     "number": 20,
+     "head_sha": null,
+     "merge_commit": null,
+     "merge_authorization_ref": "PD-KOS-WORKSPACE-001-PHASE-R2#M-S1..S9"
+    }
+   },
+   "valid": false
+  },
+  {
+   "name": "row_observed_absent_missing_evidence",
+   "vrows": [
+    "V-SCH-1"
+   ],
+   "schema": "kos-resource-ledger-v1.schema.json",
+   "def": "row",
+   "value": {
+    "res_id": "RES-X",
+    "kind": "branch",
+    "host": "github.com",
+    "locator": "origin:kos-workspace-001/r2-sx",
+    "owner_lane": "KOS-WORKSPACE-001/executor",
+    "owner": "KOS-WORKSPACE-001/executor",
+    "created_at": "2026-10-01T10:30:00+08:00",
+    "created_at_source": "executor_clock",
+    "baseline": "820ae420cacf6281c2af7c6dd51c95aab68fd418",
+    "retention": {
+     "class": "ephemeral"
+    },
+    "release_trigger": "pr_merge",
+    "state": "observed_absent",
+    "pr_ref": {
+     "number": 20,
+     "head_sha": null,
+     "merge_commit": null,
+     "merge_authorization_ref": "PD-KOS-WORKSPACE-001-PHASE-R2#M-S1..S9"
+    }
+   },
+   "valid": false
+  },
+  {
+   "name": "row_transferred_missing_receiver",
+   "vrows": [
+    "V-SCH-1"
+   ],
+   "schema": "kos-resource-ledger-v1.schema.json",
+   "def": "row",
+   "value": {
+    "res_id": "RES-X",
+    "kind": "branch",
+    "host": "github.com",
+    "locator": "origin:kos-workspace-001/r2-sx",
+    "owner_lane": "KOS-WORKSPACE-001/executor",
+    "owner": "KOS-WORKSPACE-001/executor",
+    "created_at": "2026-10-01T10:30:00+08:00",
+    "created_at_source": "executor_clock",
+    "baseline": "820ae420cacf6281c2af7c6dd51c95aab68fd418",
+    "retention": {
+     "class": "ephemeral"
+    },
+    "release_trigger": "pr_merge",
+    "state": "transferred",
+    "pr_ref": {
+     "number": 20,
+     "head_sha": null,
+     "merge_commit": null,
+     "merge_authorization_ref": "PD-KOS-WORKSPACE-001-PHASE-R2#M-S1..S9"
+    }
+   },
+   "valid": false
+  },
+  {
+   "name": "row_release_failed_missing_reason",
+   "vrows": [
+    "V-SCH-1"
+   ],
+   "schema": "kos-resource-ledger-v1.schema.json",
+   "def": "row",
+   "value": {
+    "res_id": "RES-X",
+    "kind": "branch",
+    "host": "github.com",
+    "locator": "origin:kos-workspace-001/r2-sx",
+    "owner_lane": "KOS-WORKSPACE-001/executor",
+    "owner": "KOS-WORKSPACE-001/executor",
+    "created_at": "2026-10-01T10:30:00+08:00",
+    "created_at_source": "executor_clock",
+    "baseline": "820ae420cacf6281c2af7c6dd51c95aab68fd418",
+    "retention": {
+     "class": "ephemeral"
+    },
+    "release_trigger": "pr_merge",
+    "state": "release-failed",
+    "pr_ref": {
+     "number": 20,
+     "head_sha": null,
+     "merge_commit": null,
+     "merge_authorization_ref": "PD-KOS-WORKSPACE-001-PHASE-R2#M-S1..S9"
+    }
+   },
+   "valid": false
+  },
+  {
+   "name": "row_release_failed_valid",
+   "vrows": [
+    "V-SCH-1"
+   ],
+   "schema": "kos-resource-ledger-v1.schema.json",
+   "def": "row",
+   "value": {
+    "res_id": "RES-X",
+    "kind": "branch",
+    "host": "github.com",
+    "locator": "origin:kos-workspace-001/r2-sx",
+    "owner_lane": "KOS-WORKSPACE-001/executor",
+    "owner": "KOS-WORKSPACE-001/executor",
+    "created_at": "2026-10-01T10:30:00+08:00",
+    "created_at_source": "executor_clock",
+    "baseline": "820ae420cacf6281c2af7c6dd51c95aab68fd418",
+    "retention": {
+     "class": "ephemeral"
+    },
+    "release_trigger": "pr_merge",
+    "state": "release-failed",
+    "pr_ref": {
+     "number": 20,
+     "head_sha": null,
+     "merge_commit": null,
+     "merge_authorization_ref": "PD-KOS-WORKSPACE-001-PHASE-R2#M-S1..S9"
+    },
+    "failure_reason": "remote_head_mismatch"
+   },
+   "valid": true
+  },
+  {
+   "name": "row_evidence_hold_missing_refs",
+   "vrows": [
+    "V-SCH-1"
+   ],
+   "schema": "kos-resource-ledger-v1.schema.json",
+   "def": "row",
+   "value": {
+    "res_id": "RES-X",
+    "kind": "capture",
+    "host": "github.com",
+    "locator": "origin:kos-workspace-001/r2-sx",
+    "owner_lane": "KOS-WORKSPACE-001/executor",
+    "owner": "KOS-WORKSPACE-001/executor",
+    "created_at": "2026-10-01T10:30:00+08:00",
+    "created_at_source": "executor_clock",
+    "baseline": "n/a",
+    "retention": {
+     "class": "evidence-hold",
+     "owner": "o",
+     "until": {
+      "event": "gate_closed",
+      "ref": "G-1"
+     }
+    },
+    "release_trigger": "pr_merge",
+    "state": "live",
+    "pr_ref": {
+     "number": 20,
+     "head_sha": null,
+     "merge_commit": null,
+     "merge_authorization_ref": "PD-KOS-WORKSPACE-001-PHASE-R2#M-S1..S9"
+    }
+   },
+   "valid": false
+  },
+  {
+   "name": "row_branch_baseline_not_sha",
+   "vrows": [
+    "V-SCH-1"
+   ],
+   "schema": "kos-resource-ledger-v1.schema.json",
+   "def": "row",
+   "value": {
+    "res_id": "RES-X",
+    "kind": "branch",
+    "host": "github.com",
+    "locator": "origin:kos-workspace-001/r2-sx",
+    "owner_lane": "KOS-WORKSPACE-001/executor",
+    "owner": "KOS-WORKSPACE-001/executor",
+    "created_at": "2026-10-01T10:30:00+08:00",
+    "created_at_source": "executor_clock",
+    "baseline": "main",
+    "retention": {
+     "class": "ephemeral"
+    },
+    "release_trigger": "pr_merge",
+    "state": "live",
+    "pr_ref": {
+     "number": 20,
+     "head_sha": null,
+     "merge_commit": null,
+     "merge_authorization_ref": "PD-KOS-WORKSPACE-001-PHASE-R2#M-S1..S9"
+    }
+   },
+   "valid": false
+  },
+  {
+   "name": "row_null_owner_without_resolution_state",
+   "vrows": [
+    "V-SCH-1"
+   ],
+   "schema": "kos-resource-ledger-v1.schema.json",
+   "def": "row",
+   "value": {
+    "res_id": "RES-X",
+    "kind": "branch",
+    "host": "github.com",
+    "locator": "origin:kos-workspace-001/r2-sx",
+    "owner_lane": "KOS-WORKSPACE-001/executor",
+    "owner": null,
+    "created_at": "2026-10-01T10:30:00+08:00",
+    "created_at_source": "executor_clock",
+    "baseline": "820ae420cacf6281c2af7c6dd51c95aab68fd418",
+    "retention": {
+     "class": "ephemeral"
+    },
+    "release_trigger": "pr_merge",
+    "state": "live",
+    "pr_ref": {
+     "number": 20,
+     "head_sha": null,
+     "merge_commit": null,
+     "merge_authorization_ref": "PD-KOS-WORKSPACE-001-PHASE-R2#M-S1..S9"
+    }
+   },
+   "valid": false
+  },
+  {
+   "name": "row_null_owner_unresolved",
+   "vrows": [
+    "V-SCH-1"
+   ],
+   "schema": "kos-resource-ledger-v1.schema.json",
+   "def": "row",
+   "value": {
+    "res_id": "RES-X",
+    "kind": "branch",
+    "host": "github.com",
+    "locator": "origin:kos-workspace-001/r2-sx",
+    "owner_lane": "KOS-WORKSPACE-001/executor",
+    "owner": null,
+    "created_at": "2026-10-01T10:30:00+08:00",
+    "created_at_source": "executor_clock",
+    "baseline": "820ae420cacf6281c2af7c6dd51c95aab68fd418",
+    "retention": {
+     "class": "ephemeral"
+    },
+    "release_trigger": "pr_merge",
+    "state": "live",
+    "pr_ref": {
+     "number": 20,
+     "head_sha": null,
+     "merge_commit": null,
+     "merge_authorization_ref": "PD-KOS-WORKSPACE-001-PHASE-R2#M-S1..S9"
+    },
+    "resolution_state": "unresolved"
+   },
+   "valid": true
+  },
+  {
+   "name": "row_missing_locator",
+   "vrows": [
+    "V-SCH-1"
+   ],
+   "schema": "kos-resource-ledger-v1.schema.json",
+   "def": "row",
+   "value": {
+    "res_id": "RES-X",
+    "kind": "branch",
+    "host": "github.com",
+    "owner_lane": "KOS-WORKSPACE-001/executor",
+    "owner": "KOS-WORKSPACE-001/executor",
+    "created_at": "2026-10-01T10:30:00+08:00",
+    "created_at_source": "executor_clock",
+    "baseline": "820ae420cacf6281c2af7c6dd51c95aab68fd418",
+    "retention": {
+     "class": "ephemeral"
+    },
+    "release_trigger": "pr_merge",
+    "state": "live",
+    "pr_ref": {
+     "number": 20,
+     "head_sha": null,
+     "merge_commit": null,
+     "merge_authorization_ref": "PD-KOS-WORKSPACE-001-PHASE-R2#M-S1..S9"
+    }
+   },
+   "valid": false
+  },
+  {
+   "name": "row_unknown_literal_host",
+   "vrows": [
+    "V-SCH-1"
+   ],
+   "schema": "kos-resource-ledger-v1.schema.json",
+   "def": "row",
+   "value": {
+    "res_id": "RES-X",
+    "kind": "branch",
+    "host": "unknown",
+    "locator": "origin:kos-workspace-001/r2-sx",
+    "owner_lane": "KOS-WORKSPACE-001/executor",
+    "owner": "KOS-WORKSPACE-001/executor",
+    "created_at": "2026-10-01T10:30:00+08:00",
+    "created_at_source": "executor_clock",
+    "baseline": "820ae420cacf6281c2af7c6dd51c95aab68fd418",
+    "retention": {
+     "class": "ephemeral"
+    },
+    "release_trigger": "pr_merge",
+    "state": "live",
+    "pr_ref": {
+     "number": 20,
+     "head_sha": null,
+     "merge_commit": null,
+     "merge_authorization_ref": "PD-KOS-WORKSPACE-001-PHASE-R2#M-S1..S9"
+    }
+   },
+   "valid": false
+  },
+  {
+   "name": "row_todo_literal_owner",
+   "vrows": [
+    "V-SCH-1"
+   ],
+   "schema": "kos-resource-ledger-v1.schema.json",
+   "def": "row",
+   "value": {
+    "res_id": "RES-X",
+    "kind": "branch",
+    "host": "github.com",
+    "locator": "origin:kos-workspace-001/r2-sx",
+    "owner_lane": "KOS-WORKSPACE-001/executor",
+    "owner": " TODO ",
+    "created_at": "2026-10-01T10:30:00+08:00",
+    "created_at_source": "executor_clock",
+    "baseline": "820ae420cacf6281c2af7c6dd51c95aab68fd418",
+    "retention": {
+     "class": "ephemeral"
+    },
+    "release_trigger": "pr_merge",
+    "state": "live",
+    "pr_ref": {
+     "number": 20,
+     "head_sha": null,
+     "merge_commit": null,
+     "merge_authorization_ref": "PD-KOS-WORKSPACE-001-PHASE-R2#M-S1..S9"
+    }
+   },
+   "valid": false
+  },
+  {
+   "name": "row_unknown_key",
+   "vrows": [
+    "V-SCH-1"
+   ],
+   "schema": "kos-resource-ledger-v1.schema.json",
+   "def": "row",
+   "value": {
+    "res_id": "RES-X",
+    "kind": "branch",
+    "host": "github.com",
+    "locator": "origin:kos-workspace-001/r2-sx",
+    "owner_lane": "KOS-WORKSPACE-001/executor",
+    "owner": "KOS-WORKSPACE-001/executor",
+    "created_at": "2026-10-01T10:30:00+08:00",
+    "created_at_source": "executor_clock",
+    "baseline": "820ae420cacf6281c2af7c6dd51c95aab68fd418",
+    "retention": {
+     "class": "ephemeral"
+    },
+    "release_trigger": "pr_merge",
+    "state": "live",
+    "pr_ref": {
+     "number": 20,
+     "head_sha": null,
+     "merge_commit": null,
+     "merge_authorization_ref": "PD-KOS-WORKSPACE-001-PHASE-R2#M-S1..S9"
+    },
+    "note": "x"
+   },
+   "valid": false
+  },
+  {
+   "name": "row_adopter_kind_valid",
+   "vrows": [
+    "V-SCH-1"
+   ],
+   "schema": "kos-resource-ledger-v1.schema.json",
+   "def": "row",
+   "value": {
+    "res_id": "RES-X",
+    "kind": "acme.bucket",
+    "host": "github.com",
+    "locator": "origin:kos-workspace-001/r2-sx",
+    "owner_lane": "KOS-WORKSPACE-001/executor",
+    "owner": "KOS-WORKSPACE-001/executor",
+    "created_at": "2026-10-01T10:30:00+08:00",
+    "created_at_source": "executor_clock",
+    "baseline": "v1",
+    "retention": {
+     "class": "ephemeral"
+    },
+    "release_trigger": "pr_merge",
+    "state": "live",
+    "pr_ref": {
+     "number": 20,
+     "head_sha": null,
+     "merge_commit": null,
+     "merge_authorization_ref": "PD-KOS-WORKSPACE-001-PHASE-R2#M-S1..S9"
+    }
+   },
+   "valid": true
+  },
+  {
+   "name": "row_kos_prefixed_kind_rejected",
+   "vrows": [
+    "V-SCH-1"
+   ],
+   "schema": "kos-resource-ledger-v1.schema.json",
+   "def": "row",
+   "value": {
+    "res_id": "RES-X",
+    "kind": "kos.bucket",
+    "host": "github.com",
+    "locator": "origin:kos-workspace-001/r2-sx",
+    "owner_lane": "KOS-WORKSPACE-001/executor",
+    "owner": "KOS-WORKSPACE-001/executor",
+    "created_at": "2026-10-01T10:30:00+08:00",
+    "created_at_source": "executor_clock",
+    "baseline": "820ae420cacf6281c2af7c6dd51c95aab68fd418",
+    "retention": {
+     "class": "ephemeral"
+    },
+    "release_trigger": "pr_merge",
+    "state": "live",
+    "pr_ref": {
+     "number": 20,
+     "head_sha": null,
+     "merge_commit": null,
+     "merge_authorization_ref": "PD-KOS-WORKSPACE-001-PHASE-R2#M-S1..S9"
+    }
+   },
+   "valid": false
+  },
+  {
+   "name": "row_created_at_source_invalid",
+   "vrows": [
+    "V-SCH-2"
+   ],
+   "schema": "kos-resource-ledger-v1.schema.json",
+   "def": "row",
+   "value": {
+    "res_id": "RES-X",
+    "kind": "branch",
+    "host": "github.com",
+    "locator": "origin:kos-workspace-001/r2-sx",
+    "owner_lane": "KOS-WORKSPACE-001/executor",
+    "owner": "KOS-WORKSPACE-001/executor",
+    "created_at": "2026-10-01T10:30:00+08:00",
+    "created_at_source": "executor",
+    "baseline": "820ae420cacf6281c2af7c6dd51c95aab68fd418",
+    "retention": {
+     "class": "ephemeral"
+    },
+    "release_trigger": "pr_merge",
+    "state": "live",
+    "pr_ref": {
+     "number": 20,
+     "head_sha": null,
+     "merge_commit": null,
+     "merge_authorization_ref": "PD-KOS-WORKSPACE-001-PHASE-R2#M-S1..S9"
+    }
+   },
+   "valid": false
+  },
+  {
+   "name": "row_created_at_source_platform_event",
+   "vrows": [
+    "V-SCH-2"
+   ],
+   "schema": "kos-resource-ledger-v1.schema.json",
+   "def": "row",
+   "value": {
+    "res_id": "RES-X",
+    "kind": "branch",
+    "host": "github.com",
+    "locator": "origin:kos-workspace-001/r2-sx",
+    "owner_lane": "KOS-WORKSPACE-001/executor",
+    "owner": "KOS-WORKSPACE-001/executor",
+    "created_at": "2026-10-01T10:30:00+08:00",
+    "created_at_source": "platform_event",
+    "baseline": "820ae420cacf6281c2af7c6dd51c95aab68fd418",
+    "retention": {
+     "class": "ephemeral"
+    },
+    "release_trigger": "pr_merge",
+    "state": "live",
+    "pr_ref": {
+     "number": 20,
+     "head_sha": null,
+     "merge_commit": null,
+     "merge_authorization_ref": "PD-KOS-WORKSPACE-001-PHASE-R2#M-S1..S9"
+    }
+   },
+   "valid": true
+  },
+  {
+   "name": "row_created_at_source_pr_created",
+   "vrows": [
+    "V-SCH-2"
+   ],
+   "schema": "kos-resource-ledger-v1.schema.json",
+   "def": "row",
+   "value": {
+    "res_id": "RES-X",
+    "kind": "branch",
+    "host": "github.com",
+    "locator": "origin:kos-workspace-001/r2-sx",
+    "owner_lane": "KOS-WORKSPACE-001/executor",
+    "owner": "KOS-WORKSPACE-001/executor",
+    "created_at": "2026-10-01T10:30:00+08:00",
+    "created_at_source": "pr_created",
+    "baseline": "820ae420cacf6281c2af7c6dd51c95aab68fd418",
+    "retention": {
+     "class": "ephemeral"
+    },
+    "release_trigger": "pr_merge",
+    "state": "live",
+    "pr_ref": {
+     "number": 20,
+     "head_sha": null,
+     "merge_commit": null,
+     "merge_authorization_ref": "PD-KOS-WORKSPACE-001-PHASE-R2#M-S1..S9"
+    }
+   },
+   "valid": true
+  },
+  {
+   "name": "row_created_at_source_executor_clock",
+   "vrows": [
+    "V-SCH-2"
+   ],
+   "schema": "kos-resource-ledger-v1.schema.json",
+   "def": "row",
+   "value": {
+    "res_id": "RES-X",
+    "kind": "branch",
+    "host": "github.com",
+    "locator": "origin:kos-workspace-001/r2-sx",
+    "owner_lane": "KOS-WORKSPACE-001/executor",
+    "owner": "KOS-WORKSPACE-001/executor",
+    "created_at": "2026-10-01T10:30:00+08:00",
+    "created_at_source": "executor_clock",
+    "baseline": "820ae420cacf6281c2af7c6dd51c95aab68fd418",
+    "retention": {
+     "class": "ephemeral"
+    },
+    "release_trigger": "pr_merge",
+    "state": "live",
+    "pr_ref": {
+     "number": 20,
+     "head_sha": null,
+     "merge_commit": null,
+     "merge_authorization_ref": "PD-KOS-WORKSPACE-001-PHASE-R2#M-S1..S9"
+    }
+   },
+   "valid": true
+  },
+  {
+   "name": "row_release_method_free_text",
+   "vrows": [
+    "V-SCH-2"
+   ],
+   "schema": "kos-resource-ledger-v1.schema.json",
+   "def": "row",
+   "value": {
+    "res_id": "RES-X",
+    "kind": "branch",
+    "host": "github.com",
+    "locator": "origin:kos-workspace-001/r2-sx",
+    "owner_lane": "KOS-WORKSPACE-001/executor",
+    "owner": "KOS-WORKSPACE-001/executor",
+    "created_at": "2026-10-01T10:30:00+08:00",
+    "created_at_source": "executor_clock",
+    "baseline": "820ae420cacf6281c2af7c6dd51c95aab68fd418",
+    "retention": {
+     "class": "ephemeral"
+    },
+    "release_trigger": "pr_merge",
+    "state": "released",
+    "pr_ref": {
+     "number": 20,
+     "head_sha": null,
+     "merge_commit": null,
+     "merge_authorization_ref": "PD-KOS-WORKSPACE-001-PHASE-R2#M-S1..S9"
+    },
+    "release_evidence": {
+     "released_by": "KOS-WORKSPACE-001/executor",
+     "observed_at": "2026-10-01T10:40:00+08:00",
+     "method": "gh api GET branches -> 404",
+     "evidence_ref": "History 2026-10-01"
+    }
+   },
+   "valid": false
+  },
+  {
+   "name": "row_release_method_platform_event",
+   "vrows": [
+    "V-SCH-2"
+   ],
+   "schema": "kos-resource-ledger-v1.schema.json",
+   "def": "row",
+   "value": {
+    "res_id": "RES-X",
+    "kind": "branch",
+    "host": "github.com",
+    "locator": "origin:kos-workspace-001/r2-sx",
+    "owner_lane": "KOS-WORKSPACE-001/executor",
+    "owner": "KOS-WORKSPACE-001/executor",
+    "created_at": "2026-10-01T10:30:00+08:00",
+    "created_at_source": "executor_clock",
+    "baseline": "820ae420cacf6281c2af7c6dd51c95aab68fd418",
+    "retention": {
+     "class": "ephemeral"
+    },
+    "release_trigger": "pr_merge",
+    "state": "released",
+    "pr_ref": {
+     "number": 20,
+     "head_sha": null,
+     "merge_commit": null,
+     "merge_authorization_ref": "PD-KOS-WORKSPACE-001-PHASE-R2#M-S1..S9"
+    },
+    "release_evidence": {
+     "released_by": "KOS-WORKSPACE-001/executor",
+     "observed_at": "2026-10-01T10:40:00+08:00",
+     "method": "platform_event",
+     "evidence_ref": "History 2026-10-01"
+    }
+   },
+   "valid": true
+  },
+  {
+   "name": "row_release_method_hosting_api",
+   "vrows": [
+    "V-SCH-2"
+   ],
+   "schema": "kos-resource-ledger-v1.schema.json",
+   "def": "row",
+   "value": {
+    "res_id": "RES-X",
+    "kind": "branch",
+    "host": "github.com",
+    "locator": "origin:kos-workspace-001/r2-sx",
+    "owner_lane": "KOS-WORKSPACE-001/executor",
+    "owner": "KOS-WORKSPACE-001/executor",
+    "created_at": "2026-10-01T10:30:00+08:00",
+    "created_at_source": "executor_clock",
+    "baseline": "820ae420cacf6281c2af7c6dd51c95aab68fd418",
+    "retention": {
+     "class": "ephemeral"
+    },
+    "release_trigger": "pr_merge",
+    "state": "released",
+    "pr_ref": {
+     "number": 20,
+     "head_sha": null,
+     "merge_commit": null,
+     "merge_authorization_ref": "PD-KOS-WORKSPACE-001-PHASE-R2#M-S1..S9"
+    },
+    "release_evidence": {
+     "released_by": "KOS-WORKSPACE-001/executor",
+     "observed_at": "2026-10-01T10:40:00+08:00",
+     "method": "hosting_api",
+     "evidence_ref": "History 2026-10-01"
+    }
+   },
+   "valid": true
+  },
+  {
+   "name": "row_release_method_git_ls_remote",
+   "vrows": [
+    "V-SCH-2"
+   ],
+   "schema": "kos-resource-ledger-v1.schema.json",
+   "def": "row",
+   "value": {
+    "res_id": "RES-X",
+    "kind": "branch",
+    "host": "github.com",
+    "locator": "origin:kos-workspace-001/r2-sx",
+    "owner_lane": "KOS-WORKSPACE-001/executor",
+    "owner": "KOS-WORKSPACE-001/executor",
+    "created_at": "2026-10-01T10:30:00+08:00",
+    "created_at_source": "executor_clock",
+    "baseline": "820ae420cacf6281c2af7c6dd51c95aab68fd418",
+    "retention": {
+     "class": "ephemeral"
+    },
+    "release_trigger": "pr_merge",
+    "state": "released",
+    "pr_ref": {
+     "number": 20,
+     "head_sha": null,
+     "merge_commit": null,
+     "merge_authorization_ref": "PD-KOS-WORKSPACE-001-PHASE-R2#M-S1..S9"
+    },
+    "release_evidence": {
+     "released_by": "KOS-WORKSPACE-001/executor",
+     "observed_at": "2026-10-01T10:40:00+08:00",
+     "method": "git_ls_remote",
+     "evidence_ref": "History 2026-10-01"
+    }
+   },
+   "valid": true
+  },
+  {
+   "name": "row_release_method_filesystem_stat",
+   "vrows": [
+    "V-SCH-2"
+   ],
+   "schema": "kos-resource-ledger-v1.schema.json",
+   "def": "row",
+   "value": {
+    "res_id": "RES-X",
+    "kind": "branch",
+    "host": "github.com",
+    "locator": "origin:kos-workspace-001/r2-sx",
+    "owner_lane": "KOS-WORKSPACE-001/executor",
+    "owner": "KOS-WORKSPACE-001/executor",
+    "created_at": "2026-10-01T10:30:00+08:00",
+    "created_at_source": "executor_clock",
+    "baseline": "820ae420cacf6281c2af7c6dd51c95aab68fd418",
+    "retention": {
+     "class": "ephemeral"
+    },
+    "release_trigger": "pr_merge",
+    "state": "released",
+    "pr_ref": {
+     "number": 20,
+     "head_sha": null,
+     "merge_commit": null,
+     "merge_authorization_ref": "PD-KOS-WORKSPACE-001-PHASE-R2#M-S1..S9"
+    },
+    "release_evidence": {
+     "released_by": "KOS-WORKSPACE-001/executor",
+     "observed_at": "2026-10-01T10:40:00+08:00",
+     "method": "filesystem_stat",
+     "evidence_ref": "History 2026-10-01"
+    }
+   },
+   "valid": true
+  },
+  {
+   "name": "row_release_method_receipt",
+   "vrows": [
+    "V-SCH-2"
+   ],
+   "schema": "kos-resource-ledger-v1.schema.json",
+   "def": "row",
+   "value": {
+    "res_id": "RES-X",
+    "kind": "branch",
+    "host": "github.com",
+    "locator": "origin:kos-workspace-001/r2-sx",
+    "owner_lane": "KOS-WORKSPACE-001/executor",
+    "owner": "KOS-WORKSPACE-001/executor",
+    "created_at": "2026-10-01T10:30:00+08:00",
+    "created_at_source": "executor_clock",
+    "baseline": "820ae420cacf6281c2af7c6dd51c95aab68fd418",
+    "retention": {
+     "class": "ephemeral"
+    },
+    "release_trigger": "pr_merge",
+    "state": "released",
+    "pr_ref": {
+     "number": 20,
+     "head_sha": null,
+     "merge_commit": null,
+     "merge_authorization_ref": "PD-KOS-WORKSPACE-001-PHASE-R2#M-S1..S9"
+    },
+    "release_evidence": {
+     "released_by": "KOS-WORKSPACE-001/executor",
+     "observed_at": "2026-10-01T10:40:00+08:00",
+     "method": "receipt",
+     "evidence_ref": "History 2026-10-01"
+    }
+   },
+   "valid": true
+  },
+  {
+   "name": "row_executor_statement_missing_command",
+   "vrows": [
+    "V-SCH-2"
+   ],
+   "schema": "kos-resource-ledger-v1.schema.json",
+   "def": "row",
+   "value": {
+    "res_id": "RES-X",
+    "kind": "branch",
+    "host": "github.com",
+    "locator": "origin:kos-workspace-001/r2-sx",
+    "owner_lane": "KOS-WORKSPACE-001/executor",
+    "owner": "KOS-WORKSPACE-001/executor",
+    "created_at": "2026-10-01T10:30:00+08:00",
+    "created_at_source": "executor_clock",
+    "baseline": "820ae420cacf6281c2af7c6dd51c95aab68fd418",
+    "retention": {
+     "class": "ephemeral"
+    },
+    "release_trigger": "pr_merge",
+    "state": "released",
+    "pr_ref": {
+     "number": 20,
+     "head_sha": null,
+     "merge_commit": null,
+     "merge_authorization_ref": "PD-KOS-WORKSPACE-001-PHASE-R2#M-S1..S9"
+    },
+    "release_evidence": {
+     "released_by": "KOS-WORKSPACE-001/executor",
+     "observed_at": "2026-10-01T10:40:00+08:00",
+     "method": "hosting_api",
+     "evidence_ref": "History 2026-10-01",
+     "executor_statement": {
+      "stated_by": "executor"
+     }
+    }
+   },
+   "valid": false
+  },
+  {
+   "name": "row_executor_statement_missing_stated_by",
+   "vrows": [
+    "V-SCH-2"
+   ],
+   "schema": "kos-resource-ledger-v1.schema.json",
+   "def": "row",
+   "value": {
+    "res_id": "RES-X",
+    "kind": "branch",
+    "host": "github.com",
+    "locator": "origin:kos-workspace-001/r2-sx",
+    "owner_lane": "KOS-WORKSPACE-001/executor",
+    "owner": "KOS-WORKSPACE-001/executor",
+    "created_at": "2026-10-01T10:30:00+08:00",
+    "created_at_source": "executor_clock",
+    "baseline": "820ae420cacf6281c2af7c6dd51c95aab68fd418",
+    "retention": {
+     "class": "ephemeral"
+    },
+    "release_trigger": "pr_merge",
+    "state": "released",
+    "pr_ref": {
+     "number": 20,
+     "head_sha": null,
+     "merge_commit": null,
+     "merge_authorization_ref": "PD-KOS-WORKSPACE-001-PHASE-R2#M-S1..S9"
+    },
+    "release_evidence": {
+     "released_by": "KOS-WORKSPACE-001/executor",
+     "observed_at": "2026-10-01T10:40:00+08:00",
+     "method": "hosting_api",
+     "evidence_ref": "History 2026-10-01",
+     "executor_statement": {
+      "command": "git push origin --delete x"
+     }
+    }
+   },
+   "valid": false
+  },
+  {
+   "name": "row_release_evidence_command_key_rejected",
+   "vrows": [
+    "V-SCH-2"
+   ],
+   "schema": "kos-resource-ledger-v1.schema.json",
+   "def": "row",
+   "value": {
+    "res_id": "RES-X",
+    "kind": "branch",
+    "host": "github.com",
+    "locator": "origin:kos-workspace-001/r2-sx",
+    "owner_lane": "KOS-WORKSPACE-001/executor",
+    "owner": "KOS-WORKSPACE-001/executor",
+    "created_at": "2026-10-01T10:30:00+08:00",
+    "created_at_source": "executor_clock",
+    "baseline": "820ae420cacf6281c2af7c6dd51c95aab68fd418",
+    "retention": {
+     "class": "ephemeral"
+    },
+    "release_trigger": "pr_merge",
+    "state": "released",
+    "pr_ref": {
+     "number": 20,
+     "head_sha": null,
+     "merge_commit": null,
+     "merge_authorization_ref": "PD-KOS-WORKSPACE-001-PHASE-R2#M-S1..S9"
+    },
+    "release_evidence": {
+     "released_by": "KOS-WORKSPACE-001/executor",
+     "observed_at": "2026-10-01T10:40:00+08:00",
+     "method": "hosting_api",
+     "evidence_ref": "History 2026-10-01",
+     "command": "git push origin --delete x"
+    }
+   },
+   "valid": false
+  },
+  {
+   "name": "row_float_number_rejected",
+   "vrows": [
+    "V-SCH-1"
+   ],
+   "schema": "kos-resource-ledger-v1.schema.json",
+   "def": "row",
+   "value": {
+    "res_id": "RES-X",
+    "kind": "branch",
+    "host": "github.com",
+    "locator": "origin:kos-workspace-001/r2-sx",
+    "owner_lane": "KOS-WORKSPACE-001/executor",
+    "owner": "KOS-WORKSPACE-001/executor",
+    "created_at": "2026-10-01T10:30:00+08:00",
+    "created_at_source": "executor_clock",
+    "baseline": "820ae420cacf6281c2af7c6dd51c95aab68fd418",
+    "retention": {
+     "class": "ephemeral"
+    },
+    "release_trigger": "pr_merge",
+    "state": "live",
+    "pr_ref": {
+     "number": 20.0,
+     "head_sha": null,
+     "merge_commit": null,
+     "merge_authorization_ref": "PD-KOS-WORKSPACE-001-PHASE-R2#M-S1..S9"
+    }
+   },
+   "valid": false
+  },
+  {
+   "name": "ledger_assignment_valid",
+   "vrows": [
+    "V-SCH-1",
+    "V-X-3"
+   ],
+   "schema": "kos-resource-ledger-v1.schema.json",
+   "def": null,
+   "value": {
+    "version": "1.0",
+    "rows": [
+     {
+      "res_id": "RES-X",
+      "kind": "branch",
+      "host": "github.com",
+      "locator": "origin:kos-workspace-001/r2-sx",
+      "owner_lane": "KOS-WORKSPACE-001/executor",
+      "owner": "KOS-WORKSPACE-001/executor",
+      "created_at": "2026-10-01T10:30:00+08:00",
+      "created_at_source": "executor_clock",
+      "baseline": "820ae420cacf6281c2af7c6dd51c95aab68fd418",
+      "retention": {
+       "class": "ephemeral"
+      },
+      "release_trigger": "pr_merge",
+      "state": "live",
+      "pr_ref": {
+       "number": 20,
+       "head_sha": null,
+       "merge_commit": null,
+       "merge_authorization_ref": "PD-KOS-WORKSPACE-001-PHASE-R2#M-S1..S9"
+      }
+     }
+    ],
+    "authorization_refs": [
+     "AUTH-KOS-WORKSPACE-001-R2-BRANCH-DELETE"
+    ]
+   },
+   "valid": true
+  },
+  {
+   "name": "ledger_assignment_proposed_version_shape_valid",
+   "vrows": [
+    "V-SCH-1"
+   ],
+   "schema": "kos-resource-ledger-v1.schema.json",
+   "def": null,
+   "value": {
+    "version": "1.0-proposed",
+    "rows": [
+     {
+      "res_id": "RES-X",
+      "kind": "branch",
+      "host": "github.com",
+      "locator": "origin:kos-workspace-001/r2-sx",
+      "owner_lane": "KOS-WORKSPACE-001/executor",
+      "owner": "KOS-WORKSPACE-001/executor",
+      "created_at": "2026-10-01T10:30:00+08:00",
+      "created_at_source": "executor_clock",
+      "baseline": "820ae420cacf6281c2af7c6dd51c95aab68fd418",
+      "retention": {
+       "class": "ephemeral"
+      },
+      "release_trigger": "pr_merge",
+      "state": "live",
+      "pr_ref": {
+       "number": 20,
+       "head_sha": null,
+       "merge_commit": null,
+       "merge_authorization_ref": "PD-KOS-WORKSPACE-001-PHASE-R2#M-S1..S9"
+      }
+     }
+    ],
+    "authorization_refs": [
+     "AUTH-KOS-WORKSPACE-001-R2-BRANCH-DELETE"
+    ]
+   },
+   "valid": true
+  },
+  {
+   "name": "ledger_assignment_version_unknown",
+   "vrows": [
+    "V-SCH-1",
+    "V-X-1"
+   ],
+   "schema": "kos-resource-ledger-v1.schema.json",
+   "def": null,
+   "value": {
+    "version": "2.0",
+    "rows": [
+     {
+      "res_id": "RES-X",
+      "kind": "branch",
+      "host": "github.com",
+      "locator": "origin:kos-workspace-001/r2-sx",
+      "owner_lane": "KOS-WORKSPACE-001/executor",
+      "owner": "KOS-WORKSPACE-001/executor",
+      "created_at": "2026-10-01T10:30:00+08:00",
+      "created_at_source": "executor_clock",
+      "baseline": "820ae420cacf6281c2af7c6dd51c95aab68fd418",
+      "retention": {
+       "class": "ephemeral"
+      },
+      "release_trigger": "pr_merge",
+      "state": "live",
+      "pr_ref": {
+       "number": 20,
+       "head_sha": null,
+       "merge_commit": null,
+       "merge_authorization_ref": "PD-KOS-WORKSPACE-001-PHASE-R2#M-S1..S9"
+      }
+     }
+    ],
+    "authorization_refs": [
+     "AUTH-KOS-WORKSPACE-001-R2-BRANCH-DELETE"
+    ]
+   },
+   "valid": false
+  },
+  {
+   "name": "ledger_assignment_bad_row",
+   "vrows": [
+    "V-SCH-1",
+    "V-X-3"
+   ],
+   "schema": "kos-resource-ledger-v1.schema.json",
+   "def": "assignment_extension",
+   "value": {
+    "version": "1.0",
+    "rows": [
+     {
+      "res_id": "RES-X",
+      "kind": "branch",
+      "host": "github.com",
+      "locator": "origin:kos-workspace-001/r2-sx",
+      "owner_lane": "KOS-WORKSPACE-001/executor",
+      "owner": "KOS-WORKSPACE-001/executor",
+      "created_at": "2026-10-01T10:30:00+08:00",
+      "created_at_source": "executor_clock",
+      "baseline": "820ae420cacf6281c2af7c6dd51c95aab68fd418",
+      "retention": {
+       "class": "ephemeral"
+      },
+      "release_trigger": "pr_merge",
+      "pr_ref": {
+       "number": 20,
+       "head_sha": null,
+       "merge_commit": null,
+       "merge_authorization_ref": "PD-KOS-WORKSPACE-001-PHASE-R2#M-S1..S9"
+      }
+     }
+    ],
+    "authorization_refs": [
+     "AUTH-KOS-WORKSPACE-001-R2-BRANCH-DELETE"
+    ]
+   },
+   "valid": false
+  },
+  {
+   "name": "ledger_cleanup_valid",
+   "vrows": [
+    "V-SCH-1"
+   ],
+   "schema": "kos-resource-ledger-v1.schema.json",
+   "def": null,
+   "value": {
+    "version": "1.0",
+    "hosts": [
+     "grok-bot-vm"
+    ],
+    "snapshot_sha256": "16382c62f2f9446d1f35967969f351eeb56d79311d76c731613e6af023f6c40e",
+    "res_ids": [
+     "RES-1"
+    ],
+    "future_rows": {
+     "kinds": [
+      "derived_data",
+      "cache"
+     ],
+     "retention": "ephemeral",
+     "task_root_prefix": "/workspace/kw001/task",
+     "max_rows": 10,
+     "max_bytes": 1048576
+    }
+   },
+   "valid": true
+  },
+  {
+   "name": "ledger_cleanup_future_rows_keep_rejected",
+   "vrows": [
+    "V-SCH-1"
+   ],
+   "schema": "kos-resource-ledger-v1.schema.json",
+   "def": null,
+   "value": {
+    "version": "1.0",
+    "hosts": [
+     "grok-bot-vm"
+    ],
+    "snapshot_sha256": "16382c62f2f9446d1f35967969f351eeb56d79311d76c731613e6af023f6c40e",
+    "res_ids": [
+     "RES-1"
+    ],
+    "future_rows": {
+     "kinds": [
+      "derived_data",
+      "cache"
+     ],
+     "retention": "keep",
+     "task_root_prefix": "/workspace/kw001/task",
+     "max_rows": 10,
+     "max_bytes": 1048576
+    }
+   },
+   "valid": false
+  },
+  {
+   "name": "ledger_cleanup_bad_digest",
+   "vrows": [
+    "V-SCH-1"
+   ],
+   "schema": "kos-resource-ledger-v1.schema.json",
+   "def": null,
+   "value": {
+    "version": "1.0",
+    "hosts": [
+     "grok-bot-vm"
+    ],
+    "snapshot_sha256": "sha256:x",
+    "res_ids": [
+     "RES-1"
+    ],
+    "future_rows": {
+     "kinds": [
+      "derived_data",
+      "cache"
+     ],
+     "retention": "ephemeral",
+     "task_root_prefix": "/workspace/kw001/task",
+     "max_rows": 10,
+     "max_bytes": 1048576
+    }
+   },
+   "valid": false
+  },
+  {
+   "name": "ledger_branch_delete_valid",
+   "vrows": [
+    "V-SCH-1"
+   ],
+   "schema": "kos-resource-ledger-v1.schema.json",
+   "def": null,
+   "value": {
+    "version": "1.0",
+    "repository": "github.com/shchnk1103/kos-agent-kit",
+    "res_id_whitelist": [],
+    "bounded_class": {
+     "kind": "branch",
+     "release_trigger": "pr_merge",
+     "owner": "KOS-WORKSPACE-001/executor",
+     "ref_prefix": "kos-workspace-001/r2-",
+     "max_rows": 15
+    },
+    "merge_authorizations": [
+     "PD-KOS-WORKSPACE-001-PHASE-R2#M-S1..S9"
+    ],
+    "snapshot_commit": "2c19376eb903c7b4f918a679eb8054f8293e79fd"
+   },
+   "valid": true
+  },
+  {
+   "name": "ledger_branch_delete_empty_merge_auths",
+   "vrows": [
+    "V-SCH-1"
+   ],
+   "schema": "kos-resource-ledger-v1.schema.json",
+   "def": null,
+   "value": {
+    "version": "1.0",
+    "repository": "github.com/shchnk1103/kos-agent-kit",
+    "res_id_whitelist": [],
+    "bounded_class": {
+     "kind": "branch",
+     "release_trigger": "pr_merge",
+     "owner": "KOS-WORKSPACE-001/executor",
+     "ref_prefix": "kos-workspace-001/r2-",
+     "max_rows": 15
+    },
+    "merge_authorizations": [],
+    "snapshot_commit": "2c19376eb903c7b4f918a679eb8054f8293e79fd"
+   },
+   "valid": false
+  },
+  {
+   "name": "ledger_branch_delete_bounded_kind_worktree",
+   "vrows": [
+    "V-SCH-1"
+   ],
+   "schema": "kos-resource-ledger-v1.schema.json",
+   "def": null,
+   "value": {
+    "version": "1.0",
+    "repository": "github.com/shchnk1103/kos-agent-kit",
+    "res_id_whitelist": [],
+    "bounded_class": {
+     "kind": "worktree",
+     "release_trigger": "pr_merge",
+     "owner": "KOS-WORKSPACE-001/executor",
+     "ref_prefix": "kos-workspace-001/r2-",
+     "max_rows": 15
+    },
+    "merge_authorizations": [
+     "PD-KOS-WORKSPACE-001-PHASE-R2#M-S1..S9"
+    ],
+    "snapshot_commit": "2c19376eb903c7b4f918a679eb8054f8293e79fd"
+   },
+   "valid": false
+  },
+  {
+   "name": "reservation_valid_clone",
+   "vrows": [
+    "V-SCH-1"
+   ],
+   "schema": "kos-environment-reservation-v1.schema.json",
+   "def": null,
+   "value": {
+    "version": "1.0",
+    "needs": [
+     "simulator"
+    ],
+    "env_policy": "clone-per-task",
+    "reservations": [
+     {
+      "kind": "simulator",
+      "base_env_id": "iPhone-15-base",
+      "allowed_ops": [
+       "boot",
+       "install"
+      ],
+      "release_trigger": "assignment_close"
+     }
+    ]
+   },
+   "valid": true
+  },
+  {
+   "name": "reservation_clone_missing_base_env",
+   "vrows": [
+    "V-SCH-1"
+   ],
+   "schema": "kos-environment-reservation-v1.schema.json",
+   "def": null,
+   "value": {
+    "version": "1.0",
+    "needs": [
+     "simulator"
+    ],
+    "env_policy": "clone-per-task",
+    "reservations": [
+     {
+      "kind": "simulator",
+      "allowed_ops": [
+       "boot",
+       "install"
+      ],
+      "release_trigger": "assignment_close"
+     }
+    ]
+   },
+   "valid": false
+  },
+  {
+   "name": "reservation_designated_missing_resource",
+   "vrows": [
+    "V-SCH-1"
+   ],
+   "schema": "kos-environment-reservation-v1.schema.json",
+   "def": null,
+   "value": {
+    "version": "1.0",
+    "needs": [
+     "simulator"
+    ],
+    "env_policy": "designated-exclusive",
+    "reservations": [
+     {
+      "kind": "simulator",
+      "base_env_id": "iPhone-15-base",
+      "allowed_ops": [
+       "boot",
+       "install"
+      ],
+      "release_trigger": "assignment_close"
+     }
+    ]
+   },
+   "valid": false
+  },
+  {
+   "name": "reservation_designated_valid",
+   "vrows": [
+    "V-SCH-1"
+   ],
+   "schema": "kos-environment-reservation-v1.schema.json",
+   "def": null,
+   "value": {
+    "version": "1.0",
+    "needs": [
+     "simulator"
+    ],
+    "env_policy": "designated-exclusive",
+    "reservations": [
+     {
+      "kind": "simulator",
+      "base_env_id": "iPhone-15-base",
+      "allowed_ops": [
+       "boot",
+       "install"
+      ],
+      "release_trigger": "assignment_close",
+      "resource_id": "SIM-1"
+     }
+    ]
+   },
+   "valid": true
+  },
+  {
+   "name": "reservation_null_policy_without_resolution",
+   "vrows": [
+    "V-SCH-1"
+   ],
+   "schema": "kos-environment-reservation-v1.schema.json",
+   "def": null,
+   "value": {
+    "version": "1.0",
+    "needs": [
+     "simulator"
+    ],
+    "env_policy": null,
+    "reservations": [
+     {
+      "kind": "simulator",
+      "base_env_id": "iPhone-15-base",
+      "allowed_ops": [
+       "boot",
+       "install"
+      ],
+      "release_trigger": "assignment_close"
+     }
+    ]
+   },
+   "valid": false
+  },
+  {
+   "name": "reservation_null_policy_unresolved",
+   "vrows": [
+    "V-SCH-1"
+   ],
+   "schema": "kos-environment-reservation-v1.schema.json",
+   "def": null,
+   "value": {
+    "version": "1.0",
+    "needs": [
+     "simulator"
+    ],
+    "env_policy": null,
+    "reservations": [
+     {
+      "kind": "simulator",
+      "base_env_id": "iPhone-15-base",
+      "allowed_ops": [
+       "boot",
+       "install"
+      ],
+      "release_trigger": "assignment_close"
+     }
+    ],
+    "resolution_state": "unresolved"
+   },
+   "valid": true
+  },
+  {
+   "name": "reservation_null_resource_without_resolution",
+   "vrows": [
+    "V-SCH-1"
+   ],
+   "schema": "kos-environment-reservation-v1.schema.json",
+   "def": null,
+   "value": {
+    "version": "1.0",
+    "needs": [
+     "simulator"
+    ],
+    "env_policy": "designated-exclusive",
+    "reservations": [
+     {
+      "kind": "simulator",
+      "base_env_id": "iPhone-15-base",
+      "allowed_ops": [
+       "boot",
+       "install"
+      ],
+      "release_trigger": "assignment_close",
+      "resource_id": null
+     }
+    ]
+   },
+   "valid": false
+  },
+  {
+   "name": "reservation_unknown_literal",
+   "vrows": [
+    "V-SCH-1"
+   ],
+   "schema": "kos-environment-reservation-v1.schema.json",
+   "def": null,
+   "value": {
+    "version": "1.0",
+    "needs": [
+     "simulator"
+    ],
+    "env_policy": "clone-per-task",
+    "reservations": [
+     {
+      "kind": "simulator",
+      "base_env_id": "Unknown",
+      "allowed_ops": [
+       "boot",
+       "install"
+      ],
+      "release_trigger": "assignment_close"
+     }
+    ]
+   },
+   "valid": false
+  },
+  {
+   "name": "reservation_none_empty_valid",
+   "vrows": [
+    "V-SCH-1"
+   ],
+   "schema": "kos-environment-reservation-v1.schema.json",
+   "def": null,
+   "value": {
+    "version": "1.0",
+    "needs": [],
+    "env_policy": "none",
+    "reservations": []
+   },
+   "valid": true
+  },
+  {
+   "name": "environment_lease_valid",
+   "vrows": [
+    "V-SCH-1"
+   ],
+   "schema": "kos-environment-lease-v1.schema.json",
+   "def": null,
+   "value": {
+    "version": "1.0",
+    "leases": [
+     {
+      "kind": "simulator",
+      "resource_id": "SIM-1",
+      "lease_id": "L-1"
+     }
+    ]
+   },
+   "valid": true
+  },
+  {
+   "name": "environment_lease_empty",
+   "vrows": [
+    "V-SCH-1"
+   ],
+   "schema": "kos-environment-lease-v1.schema.json",
+   "def": null,
+   "value": {
+    "version": "1.0",
+    "leases": []
+   },
+   "valid": false
+  },
+  {
+   "name": "environment_lease_missing_lease_id",
+   "vrows": [
+    "V-SCH-1"
+   ],
+   "schema": "kos-environment-lease-v1.schema.json",
+   "def": null,
+   "value": {
+    "version": "1.0",
+    "leases": [
+     {
+      "kind": "simulator",
+      "resource_id": "SIM-1"
+     }
+    ]
+   },
+   "valid": false
+  },
+  {
+   "name": "planning_assignment_valid",
+   "vrows": [
+    "V-SCH-1"
+   ],
+   "schema": "kos-planning-v1.schema.json",
+   "def": null,
+   "value": {
+    "version": "1.0",
+    "plan_path": "docs/plans/KOS-WORKSPACE-001.md",
+    "plan_revision": 3,
+    "plan_sha256": "16382c62f2f9446d1f35967969f351eeb56d79311d76c731613e6af023f6c40e",
+    "plan_git_blob": "99c30a0000de849a7437b803a8a1b3427e23eb29",
+    "plan_ref": "PD-KOS-WORKSPACE-001-PLAN-REV3",
+    "plan_approval_state": "accepted",
+    "phase_docs": [
+     {
+      "phase": "R2",
+      "path": "docs/design/kos-workspace-001-phase-R2.md",
+      "sha256": "16382c62f2f9446d1f35967969f351eeb56d79311d76c731613e6af023f6c40e",
+      "git_blob": "820ae420cacf6281c2af7c6dd51c95aab68fd418",
+      "decision_ref": "PD-KOS-WORKSPACE-001-PHASE-R2"
+     }
+    ],
+    "authorization_history": [
+     {
+      "auth_ref": "AUTH-KOS-WORKSPACE-001-PLAN-2",
+      "action": "plan_only",
+      "state": "superseded",
+      "replaced_by": "AUTH-KOS-WORKSPACE-001-R2"
+     }
+    ]
+   },
+   "valid": true
+  },
+  {
+   "name": "planning_assignment_missing_blob",
+   "vrows": [
+    "V-SCH-1"
+   ],
+   "schema": "kos-planning-v1.schema.json",
+   "def": null,
+   "value": {
+    "version": "1.0",
+    "plan_path": "docs/plans/KOS-WORKSPACE-001.md",
+    "plan_revision": 3,
+    "plan_sha256": "16382c62f2f9446d1f35967969f351eeb56d79311d76c731613e6af023f6c40e",
+    "plan_ref": "PD-KOS-WORKSPACE-001-PLAN-REV3",
+    "plan_approval_state": "accepted",
+    "phase_docs": [
+     {
+      "phase": "R2",
+      "path": "docs/design/kos-workspace-001-phase-R2.md",
+      "sha256": "16382c62f2f9446d1f35967969f351eeb56d79311d76c731613e6af023f6c40e",
+      "git_blob": "820ae420cacf6281c2af7c6dd51c95aab68fd418",
+      "decision_ref": "PD-KOS-WORKSPACE-001-PHASE-R2"
+     }
+    ],
+    "authorization_history": [
+     {
+      "auth_ref": "AUTH-KOS-WORKSPACE-001-PLAN-2",
+      "action": "plan_only",
+      "state": "superseded",
+      "replaced_by": "AUTH-KOS-WORKSPACE-001-R2"
+     }
+    ]
+   },
+   "valid": false
+  },
+  {
+   "name": "planning_phase_doc_bad_state",
+   "vrows": [
+    "V-SCH-1"
+   ],
+   "schema": "kos-planning-v1.schema.json",
+   "def": null,
+   "value": {
+    "version": "1.0",
+    "plan_path": "docs/plans/KOS-WORKSPACE-001.md",
+    "plan_revision": 3,
+    "plan_sha256": "16382c62f2f9446d1f35967969f351eeb56d79311d76c731613e6af023f6c40e",
+    "plan_git_blob": "99c30a0000de849a7437b803a8a1b3427e23eb29",
+    "plan_ref": "PD-KOS-WORKSPACE-001-PLAN-REV3",
+    "plan_approval_state": "accepted",
+    "phase_docs": [
+     {
+      "phase": "R2",
+      "path": "docs/design/kos-workspace-001-phase-R2.md",
+      "sha256": "16382c62f2f9446d1f35967969f351eeb56d79311d76c731613e6af023f6c40e",
+      "git_blob": "820ae420cacf6281c2af7c6dd51c95aab68fd418",
+      "decision_ref": "PD-KOS-WORKSPACE-001-PHASE-R2",
+      "approval_state": "approved"
+     }
+    ],
+    "authorization_history": [
+     {
+      "auth_ref": "AUTH-KOS-WORKSPACE-001-PLAN-2",
+      "action": "plan_only",
+      "state": "superseded",
+      "replaced_by": "AUTH-KOS-WORKSPACE-001-R2"
+     }
+    ]
+   },
+   "valid": false
+  },
+  {
+   "name": "planning_profile_valid",
+   "vrows": [
+    "V-SCH-1"
+   ],
+   "schema": "kos-planning-v1.schema.json",
+   "def": null,
+   "value": {
+    "version": "1.0",
+    "docs_only_paths": [
+     "docs/notes/"
+    ]
+   },
+   "valid": true
+  },
+  {
+   "name": "planning_profile_mixed_rejected",
+   "vrows": [
+    "V-SCH-1"
+   ],
+   "schema": "kos-planning-v1.schema.json",
+   "def": null,
+   "value": {
+    "version": "1.0",
+    "plan_path": "docs/plans/KOS-WORKSPACE-001.md",
+    "plan_revision": 3,
+    "plan_sha256": "16382c62f2f9446d1f35967969f351eeb56d79311d76c731613e6af023f6c40e",
+    "plan_git_blob": "99c30a0000de849a7437b803a8a1b3427e23eb29",
+    "plan_ref": "PD-KOS-WORKSPACE-001-PLAN-REV3",
+    "plan_approval_state": "accepted",
+    "phase_docs": [
+     {
+      "phase": "R2",
+      "path": "docs/design/kos-workspace-001-phase-R2.md",
+      "sha256": "16382c62f2f9446d1f35967969f351eeb56d79311d76c731613e6af023f6c40e",
+      "git_blob": "820ae420cacf6281c2af7c6dd51c95aab68fd418",
+      "decision_ref": "PD-KOS-WORKSPACE-001-PHASE-R2"
+     }
+    ],
+    "authorization_history": [
+     {
+      "auth_ref": "AUTH-KOS-WORKSPACE-001-PLAN-2",
+      "action": "plan_only",
+      "state": "superseded",
+      "replaced_by": "AUTH-KOS-WORKSPACE-001-R2"
+     }
+    ],
+    "docs_only_paths": [
+     "docs/"
+    ]
+   },
+   "valid": false
+  },
+  {
+   "name": "lease_file_valid",
+   "vrows": [
+    "V-SCH-1"
+   ],
+   "schema": "kos-lease-file-v1.schema.json",
+   "def": null,
+   "value": {
+    "version": "1.0",
+    "lease_id": "L-1",
+    "kind": "simulator",
+    "resource_id": "SIM-1",
+    "owner": {
+     "task": "KOS-WORKSPACE-001",
+     "lane": "executor",
+     "host": "vm-1",
+     "runtime_instance": "agent-1",
+     "pid": 4242,
+     "pid_start_time": "12345",
+     "boot_id": "b-1"
+    },
+    "mode": "exclusive",
+    "acquired_at": "2026-10-01T10:00:00+08:00",
+    "heartbeat_at": "2026-10-01T10:05:00+08:00",
+    "ttl_seconds": 900,
+    "expires_at": "2026-10-01T10:20:00+08:00",
+    "purpose": "ui test"
+   },
+   "valid": true
+  },
+  {
+   "name": "lease_file_proposed_version_rejected",
+   "vrows": [
+    "V-SCH-1"
+   ],
+   "schema": "kos-lease-file-v1.schema.json",
+   "def": null,
+   "value": {
+    "version": "1.0-proposed",
+    "lease_id": "L-1",
+    "kind": "simulator",
+    "resource_id": "SIM-1",
+    "owner": {
+     "task": "KOS-WORKSPACE-001",
+     "lane": "executor",
+     "host": "vm-1",
+     "runtime_instance": "agent-1",
+     "pid": 4242,
+     "pid_start_time": "12345",
+     "boot_id": "b-1"
+    },
+    "mode": "exclusive",
+    "acquired_at": "2026-10-01T10:00:00+08:00",
+    "heartbeat_at": "2026-10-01T10:05:00+08:00",
+    "ttl_seconds": 900,
+    "expires_at": "2026-10-01T10:20:00+08:00",
+    "purpose": "ui test"
+   },
+   "valid": false
+  },
+  {
+   "name": "lease_file_ttl_too_small",
+   "vrows": [
+    "V-SCH-1"
+   ],
+   "schema": "kos-lease-file-v1.schema.json",
+   "def": null,
+   "value": {
+    "version": "1.0",
+    "lease_id": "L-1",
+    "kind": "simulator",
+    "resource_id": "SIM-1",
+    "owner": {
+     "task": "KOS-WORKSPACE-001",
+     "lane": "executor",
+     "host": "vm-1",
+     "runtime_instance": "agent-1",
+     "pid": 4242,
+     "pid_start_time": "12345",
+     "boot_id": "b-1"
+    },
+    "mode": "exclusive",
+    "acquired_at": "2026-10-01T10:00:00+08:00",
+    "heartbeat_at": "2026-10-01T10:05:00+08:00",
+    "ttl_seconds": 59,
+    "expires_at": "2026-10-01T10:20:00+08:00",
+    "purpose": "ui test"
+   },
+   "valid": false
+  },
+  {
+   "name": "lease_file_ttl_too_large",
+   "vrows": [
+    "V-SCH-1"
+   ],
+   "schema": "kos-lease-file-v1.schema.json",
+   "def": null,
+   "value": {
+    "version": "1.0",
+    "lease_id": "L-1",
+    "kind": "simulator",
+    "resource_id": "SIM-1",
+    "owner": {
+     "task": "KOS-WORKSPACE-001",
+     "lane": "executor",
+     "host": "vm-1",
+     "runtime_instance": "agent-1",
+     "pid": 4242,
+     "pid_start_time": "12345",
+     "boot_id": "b-1"
+    },
+    "mode": "exclusive",
+    "acquired_at": "2026-10-01T10:00:00+08:00",
+    "heartbeat_at": "2026-10-01T10:05:00+08:00",
+    "ttl_seconds": 3601,
+    "expires_at": "2026-10-01T10:20:00+08:00",
+    "purpose": "ui test"
+   },
+   "valid": false
+  },
+  {
+   "name": "lease_file_owner_missing_boot_id",
+   "vrows": [
+    "V-SCH-1"
+   ],
+   "schema": "kos-lease-file-v1.schema.json",
+   "def": null,
+   "value": {
+    "version": "1.0",
+    "lease_id": "L-1",
+    "kind": "simulator",
+    "resource_id": "SIM-1",
+    "owner": {
+     "task": "KOS-WORKSPACE-001",
+     "lane": "executor",
+     "host": "vm-1",
+     "runtime_instance": "agent-1",
+     "pid": 4242,
+     "pid_start_time": "12345"
+    },
+    "mode": "exclusive",
+    "acquired_at": "2026-10-01T10:00:00+08:00",
+    "heartbeat_at": "2026-10-01T10:05:00+08:00",
+    "ttl_seconds": 900,
+    "expires_at": "2026-10-01T10:20:00+08:00",
+    "purpose": "ui test"
+   },
+   "valid": false
+  },
+  {
+   "name": "lease_file_transfer_offer_valid",
+   "vrows": [
+    "V-SCH-1"
+   ],
+   "schema": "kos-lease-file-v1.schema.json",
+   "def": null,
+   "value": {
+    "version": "1.0",
+    "lease_id": "L-1",
+    "kind": "simulator",
+    "resource_id": "SIM-1",
+    "owner": {
+     "task": "KOS-WORKSPACE-001",
+     "lane": "executor",
+     "host": "vm-1",
+     "runtime_instance": "agent-1",
+     "pid": 4242,
+     "pid_start_time": "12345",
+     "boot_id": "b-1"
+    },
+    "mode": "exclusive",
+    "acquired_at": "2026-10-01T10:00:00+08:00",
+    "heartbeat_at": "2026-10-01T10:05:00+08:00",
+    "ttl_seconds": 900,
+    "expires_at": "2026-10-01T10:20:00+08:00",
+    "purpose": "ui test",
+    "transfer_offer": {
+     "offered_by": {
+      "task": "KOS-WORKSPACE-001",
+      "lane": "executor",
+      "host": "vm-1",
+      "runtime_instance": "agent-1",
+      "pid": 4242,
+      "pid_start_time": "12345",
+      "boot_id": "b-1"
+     },
+     "offered_at": "2026-10-01T10:06:00+08:00",
+     "receiver": {
+      "task": "T2",
+      "lane": "executor"
+     }
+    }
+   },
+   "valid": true
+  },
+  {
+   "name": "reclaim_record_valid",
+   "vrows": [
+    "V-SCH-1"
+   ],
+   "schema": "kos-lease-file-v1.schema.json",
+   "def": "reclaim_record",
+   "value": {
+    "version": "1.0",
+    "lease_id": "L-1",
+    "kind": "simulator",
+    "resource_id": "SIM-1",
+    "original_owner": {
+     "task": "KOS-WORKSPACE-001",
+     "lane": "executor",
+     "host": "vm-1",
+     "runtime_instance": "agent-1",
+     "pid": 4242,
+     "pid_start_time": "12345",
+     "boot_id": "b-1"
+    },
+    "reason": "expired and owner absent",
+    "reclaimed_by": {
+     "task": "KOS-WORKSPACE-001",
+     "lane": "executor",
+     "host": "vm-1",
+     "runtime_instance": "agent-1",
+     "pid": 5000,
+     "pid_start_time": "12345",
+     "boot_id": "b-1"
+    },
+    "reclaimed_at": "2026-10-01T11:00:00+08:00"
+   },
+   "valid": true
+  },
+  {
+   "name": "reclaim_record_missing_reason",
+   "vrows": [
+    "V-SCH-1"
+   ],
+   "schema": "kos-lease-file-v1.schema.json",
+   "def": "reclaim_record",
+   "value": {
+    "version": "1.0",
+    "lease_id": "L-1",
+    "kind": "simulator",
+    "resource_id": "SIM-1",
+    "original_owner": {
+     "task": "KOS-WORKSPACE-001",
+     "lane": "executor",
+     "host": "vm-1",
+     "runtime_instance": "agent-1",
+     "pid": 4242,
+     "pid_start_time": "12345",
+     "boot_id": "b-1"
+    },
+    "reclaimed_by": {
+     "task": "KOS-WORKSPACE-001",
+     "lane": "executor",
+     "host": "vm-1",
+     "runtime_instance": "agent-1",
+     "pid": 5000,
+     "pid_start_time": "12345",
+     "boot_id": "b-1"
+    },
+    "reclaimed_at": "2026-10-01T11:00:00+08:00"
+   },
+   "valid": false
+  },
+  {
+   "name": "report_tool_result_valid",
+   "vrows": [
+    "V-SCH-1"
+   ],
+   "schema": "kos-workspace-reports-v1.schema.json",
+   "def": null,
+   "value": {
+    "report_type": "tool_result",
+    "tool": "kos-ledger-check",
+    "mode": "closeout",
+    "exit_code": 1,
+    "non_authoritative": true,
+    "diagnostics": [
+     {
+      "code": "KOS3101",
+      "token": "row_not_terminal",
+      "path": "$.rows[RES-1]",
+      "res_id": "RES-1",
+      "message": ""
+     }
+    ]
+   },
+   "valid": true
+  },
+  {
+   "name": "report_tool_result_bad_exit",
+   "vrows": [
+    "V-SCH-1"
+   ],
+   "schema": "kos-workspace-reports-v1.schema.json",
+   "def": null,
+   "value": {
+    "report_type": "tool_result",
+    "tool": "kos-ledger-check",
+    "mode": "closeout",
+    "exit_code": 3,
+    "non_authoritative": true,
+    "diagnostics": [
+     {
+      "code": "KOS3101",
+      "token": "row_not_terminal",
+      "path": "$.rows[RES-1]",
+      "res_id": "RES-1",
+      "message": ""
+     }
+    ]
+   },
+   "valid": false
+  },
+  {
+   "name": "report_tool_result_bool_exit",
+   "vrows": [
+    "V-SCH-1"
+   ],
+   "schema": "kos-workspace-reports-v1.schema.json",
+   "def": null,
+   "value": {
+    "report_type": "tool_result",
+    "tool": "kos-ledger-check",
+    "mode": "closeout",
+    "exit_code": true,
+    "non_authoritative": true,
+    "diagnostics": [
+     {
+      "code": "KOS3101",
+      "token": "row_not_terminal",
+      "path": "$.rows[RES-1]",
+      "res_id": "RES-1",
+      "message": ""
+     }
+    ]
+   },
+   "valid": false
+  },
+  {
+   "name": "report_reconcile_unregistered_valid",
+   "vrows": [
+    "V-SCH-1"
+   ],
+   "schema": "kos-workspace-reports-v1.schema.json",
+   "def": null,
+   "value": {
+    "report_type": "reconcile_report",
+    "assignment_id": "KOS-WORKSPACE-001",
+    "observed_at": "2026-10-01T10:11:27+08:00",
+    "rows": [
+     {
+      "res_id": null,
+      "locator": "origin:stray",
+      "recorded_state": null,
+      "observed": "present",
+      "drift": "unregistered",
+      "observer": "executor",
+      "observed_at": "2026-10-01T10:11:27+08:00",
+      "method": "git ls-remote"
+     }
+    ]
+   },
+   "valid": true
+  },
+  {
+   "name": "report_reconcile_unregistered_with_state",
+   "vrows": [
+    "V-SCH-1"
+   ],
+   "schema": "kos-workspace-reports-v1.schema.json",
+   "def": null,
+   "value": {
+    "report_type": "reconcile_report",
+    "assignment_id": "KOS-WORKSPACE-001",
+    "observed_at": "2026-10-01T10:11:27+08:00",
+    "rows": [
+     {
+      "res_id": null,
+      "locator": "origin:stray",
+      "recorded_state": "live",
+      "observed": "present",
+      "drift": "unregistered",
+      "observer": "executor",
+      "observed_at": "2026-10-01T10:11:27+08:00",
+      "method": "git ls-remote"
+     }
+    ]
+   },
+   "valid": false
+  },
+  {
+   "name": "report_reconcile_unregistered_missing_locator",
+   "vrows": [
+    "V-SCH-1"
+   ],
+   "schema": "kos-workspace-reports-v1.schema.json",
+   "def": null,
+   "value": {
+    "report_type": "reconcile_report",
+    "assignment_id": "KOS-WORKSPACE-001",
+    "observed_at": "2026-10-01T10:11:27+08:00",
+    "rows": [
+     {
+      "res_id": null,
+      "recorded_state": null,
+      "observed": "present",
+      "drift": "unregistered",
+      "observer": "executor",
+      "observed_at": "2026-10-01T10:11:27+08:00",
+      "method": "git ls-remote"
+     }
+    ]
+   },
+   "valid": false
+  },
+  {
+   "name": "report_cleanup_receipt_valid",
+   "vrows": [
+    "V-SCH-1"
+   ],
+   "schema": "kos-workspace-reports-v1.schema.json",
+   "def": null,
+   "value": {
+    "report_type": "cleanup_receipt",
+    "run_id": "run-1",
+    "auth_id": "AUTH-X",
+    "a01_chain": [
+     {
+      "record_id": "AUTH-X",
+      "path": "docs/authorizations/x.md",
+      "git_blob": null
+     }
+    ],
+    "default_branch_commit": "820ae420cacf6281c2af7c6dd51c95aab68fd418",
+    "triggered_by": "executor",
+    "snapshot_sha256": "16382c62f2f9446d1f35967969f351eeb56d79311d76c731613e6af023f6c40e",
+    "executed_at": "2026-10-01T12:00:00+08:00",
+    "rows": [
+     {
+      "res_id": "RES-1",
+      "action": "skip",
+      "result": "skipped",
+      "token": "remote_branch_delete"
+     }
+    ]
+   },
+   "valid": true
+  },
+  {
+   "name": "report_cleanup_receipt_empty_chain",
+   "vrows": [
+    "V-SCH-1"
+   ],
+   "schema": "kos-workspace-reports-v1.schema.json",
+   "def": null,
+   "value": {
+    "report_type": "cleanup_receipt",
+    "run_id": "run-1",
+    "auth_id": "AUTH-X",
+    "a01_chain": [],
+    "default_branch_commit": "820ae420cacf6281c2af7c6dd51c95aab68fd418",
+    "triggered_by": "executor",
+    "snapshot_sha256": "16382c62f2f9446d1f35967969f351eeb56d79311d76c731613e6af023f6c40e",
+    "executed_at": "2026-10-01T12:00:00+08:00",
+    "rows": [
+     {
+      "res_id": "RES-1",
+      "action": "skip",
+      "result": "skipped",
+      "token": "remote_branch_delete"
+     }
+    ]
+   },
+   "valid": false
+  },
+  {
+   "name": "report_branch_delete_valid",
+   "vrows": [
+    "V-SCH-1",
+    "V-L01-25"
+   ],
+   "schema": "kos-workspace-reports-v1.schema.json",
+   "def": null,
+   "value": {
+    "report_type": "branch_delete_receipt",
+    "res_id": "RES-X",
+    "ref": "refs/heads/kos-workspace-001/r2-sx",
+    "repository": "github.com/shchnk1103/kos-agent-kit",
+    "authorization_source": {
+     "kind": "authorization",
+     "ref": "AUTH-KOS-WORKSPACE-001-R2-BRANCH-DELETE"
+    },
+    "predicates": [
+     {
+      "predicate": 1,
+      "result": "pass",
+      "token": null,
+      "observed": {
+       "n": 1
+      }
+     },
+     {
+      "predicate": 2,
+      "result": "pass",
+      "token": null,
+      "observed": {
+       "n": 2
+      }
+     },
+     {
+      "predicate": 3,
+      "result": "pass",
+      "token": null,
+      "observed": {
+       "n": 3
+      }
+     },
+     {
+      "predicate": 4,
+      "result": "pass",
+      "token": null,
+      "observed": {
+       "n": 4
+      }
+     },
+     {
+      "predicate": 5,
+      "result": "pass",
+      "token": null,
+      "observed": {
+       "n": 5
+      }
+     },
+     {
+      "predicate": 6,
+      "result": "pass",
+      "token": null,
+      "observed": {
+       "n": 6
+      }
+     }
+    ],
+    "exit_code": 0,
+    "non_authoritative": true,
+    "executed": false
+   },
+   "valid": true
+  },
+  {
+   "name": "report_branch_delete_five_predicates",
+   "vrows": [
+    "V-SCH-1",
+    "V-L01-25"
+   ],
+   "schema": "kos-workspace-reports-v1.schema.json",
+   "def": null,
+   "value": {
+    "report_type": "branch_delete_receipt",
+    "res_id": "RES-X",
+    "ref": "refs/heads/kos-workspace-001/r2-sx",
+    "repository": "github.com/shchnk1103/kos-agent-kit",
+    "authorization_source": {
+     "kind": "authorization",
+     "ref": "AUTH-KOS-WORKSPACE-001-R2-BRANCH-DELETE"
+    },
+    "predicates": [
+     {
+      "predicate": 1,
+      "result": "pass",
+      "token": null,
+      "observed": {
+       "n": 1
+      }
+     },
+     {
+      "predicate": 2,
+      "result": "pass",
+      "token": null,
+      "observed": {
+       "n": 2
+      }
+     },
+     {
+      "predicate": 3,
+      "result": "pass",
+      "token": null,
+      "observed": {
+       "n": 3
+      }
+     },
+     {
+      "predicate": 4,
+      "result": "pass",
+      "token": null,
+      "observed": {
+       "n": 4
+      }
+     },
+     {
+      "predicate": 5,
+      "result": "pass",
+      "token": null,
+      "observed": {
+       "n": 5
+      }
+     }
+    ],
+    "exit_code": 0,
+    "non_authoritative": true,
+    "executed": false
+   },
+   "valid": false
+  },
+  {
+   "name": "report_branch_delete_executed_missing_post",
+   "vrows": [
+    "V-SCH-1",
+    "V-L01-25"
+   ],
+   "schema": "kos-workspace-reports-v1.schema.json",
+   "def": null,
+   "value": {
+    "report_type": "branch_delete_receipt",
+    "res_id": "RES-X",
+    "ref": "refs/heads/kos-workspace-001/r2-sx",
+    "repository": "github.com/shchnk1103/kos-agent-kit",
+    "authorization_source": {
+     "kind": "authorization",
+     "ref": "AUTH-KOS-WORKSPACE-001-R2-BRANCH-DELETE"
+    },
+    "predicates": [
+     {
+      "predicate": 1,
+      "result": "pass",
+      "token": null,
+      "observed": {
+       "n": 1
+      }
+     },
+     {
+      "predicate": 2,
+      "result": "pass",
+      "token": null,
+      "observed": {
+       "n": 2
+      }
+     },
+     {
+      "predicate": 3,
+      "result": "pass",
+      "token": null,
+      "observed": {
+       "n": 3
+      }
+     },
+     {
+      "predicate": 4,
+      "result": "pass",
+      "token": null,
+      "observed": {
+       "n": 4
+      }
+     },
+     {
+      "predicate": 5,
+      "result": "pass",
+      "token": null,
+      "observed": {
+       "n": 5
+      }
+     },
+     {
+      "predicate": 6,
+      "result": "pass",
+      "token": null,
+      "observed": {
+       "n": 6
+      }
+     }
+    ],
+    "exit_code": 0,
+    "non_authoritative": true,
+    "executed": true
+   },
+   "valid": false
+  },
+  {
+   "name": "report_branch_delete_executed_valid",
+   "vrows": [
+    "V-SCH-1",
+    "V-L01-25"
+   ],
+   "schema": "kos-workspace-reports-v1.schema.json",
+   "def": null,
+   "value": {
+    "report_type": "branch_delete_receipt",
+    "res_id": "RES-X",
+    "ref": "refs/heads/kos-workspace-001/r2-sx",
+    "repository": "github.com/shchnk1103/kos-agent-kit",
+    "authorization_source": {
+     "kind": "authorization",
+     "ref": "AUTH-KOS-WORKSPACE-001-R2-BRANCH-DELETE"
+    },
+    "predicates": [
+     {
+      "predicate": 1,
+      "result": "pass",
+      "token": null,
+      "observed": {
+       "n": 1
+      }
+     },
+     {
+      "predicate": 2,
+      "result": "pass",
+      "token": null,
+      "observed": {
+       "n": 2
+      }
+     },
+     {
+      "predicate": 3,
+      "result": "pass",
+      "token": null,
+      "observed": {
+       "n": 3
+      }
+     },
+     {
+      "predicate": 4,
+      "result": "pass",
+      "token": null,
+      "observed": {
+       "n": 4
+      }
+     },
+     {
+      "predicate": 5,
+      "result": "pass",
+      "token": null,
+      "observed": {
+       "n": 5
+      }
+     },
+     {
+      "predicate": 6,
+      "result": "pass",
+      "token": null,
+      "observed": {
+       "n": 6
+      }
+     }
+    ],
+    "exit_code": 0,
+    "non_authoritative": true,
+    "executed": true,
+    "deleted_at": "2026-10-01T11:00:00+08:00",
+    "post_delete": {
+     "branch_get_status": 404
+    },
+    "activity_check": {
+     "status": "verified",
+     "activity_id": 1,
+     "before": "99c30a0000de849a7437b803a8a1b3427e23eb29",
+     "timestamp": "2026-10-01T03:00:00Z"
+    }
+   },
+   "valid": true
+  },
+  {
+   "name": "report_branch_delete_float_observed",
+   "vrows": [
+    "V-SCH-1"
+   ],
+   "schema": "kos-workspace-reports-v1.schema.json",
+   "def": null,
+   "value": {
+    "report_type": "branch_delete_receipt",
+    "res_id": "RES-X",
+    "ref": "refs/heads/kos-workspace-001/r2-sx",
+    "repository": "github.com/shchnk1103/kos-agent-kit",
+    "authorization_source": {
+     "kind": "authorization",
+     "ref": "AUTH-KOS-WORKSPACE-001-R2-BRANCH-DELETE"
+    },
+    "predicates": [
+     {
+      "predicate": 1,
+      "result": "pass",
+      "token": null,
+      "observed": {
+       "n": 1,
+       "x": 1.5
+      }
+     },
+     {
+      "predicate": 2,
+      "result": "pass",
+      "token": null,
+      "observed": {
+       "n": 2
+      }
+     },
+     {
+      "predicate": 3,
+      "result": "pass",
+      "token": null,
+      "observed": {
+       "n": 3
+      }
+     },
+     {
+      "predicate": 4,
+      "result": "pass",
+      "token": null,
+      "observed": {
+       "n": 4
+      }
+     },
+     {
+      "predicate": 5,
+      "result": "pass",
+      "token": null,
+      "observed": {
+       "n": 5
+      }
+     },
+     {
+      "predicate": 6,
+      "result": "pass",
+      "token": null,
+      "observed": {
+       "n": 6
+      }
+     }
+    ],
+    "exit_code": 0,
+    "non_authoritative": true,
+    "executed": false
+   },
+   "valid": false
+  },
+  {
+   "name": "report_lease_event_valid",
+   "vrows": [
+    "V-SCH-1"
+   ],
+   "schema": "kos-workspace-reports-v1.schema.json",
+   "def": null,
+   "value": {
+    "report_type": "lease_event",
+    "event": "acquire",
+    "lease_id": "L-1",
+    "kind": "simulator",
+    "resource_id": "SIM-1",
+    "owner": {
+     "task": "KOS-WORKSPACE-001",
+     "lane": "executor",
+     "host": "vm-1",
+     "runtime_instance": "agent-1",
+     "pid": 4242,
+     "pid_start_time": "12345",
+     "boot_id": "b-1"
+    },
+    "at": "2026-10-01T10:00:00+08:00"
+   },
+   "valid": true
+  },
+  {
+   "name": "report_lease_event_unknown_event",
+   "vrows": [
+    "V-SCH-1"
+   ],
+   "schema": "kos-workspace-reports-v1.schema.json",
+   "def": null,
+   "value": {
+    "report_type": "lease_event",
+    "event": "steal",
+    "lease_id": "L-1",
+    "kind": "simulator",
+    "resource_id": "SIM-1",
+    "owner": {
+     "task": "KOS-WORKSPACE-001",
+     "lane": "executor",
+     "host": "vm-1",
+     "runtime_instance": "agent-1",
+     "pid": 4242,
+     "pid_start_time": "12345",
+     "boot_id": "b-1"
+    },
+    "at": "2026-10-01T10:00:00+08:00"
+   },
+   "valid": false
+  },
+  {
+   "name": "report_unknown_type",
+   "vrows": [
+    "V-SCH-1"
+   ],
+   "schema": "kos-workspace-reports-v1.schema.json",
+   "def": null,
+   "value": {
+    "report_type": "other",
+    "event": "acquire",
+    "lease_id": "L-1",
+    "kind": "simulator",
+    "resource_id": "SIM-1",
+    "owner": {
+     "task": "KOS-WORKSPACE-001",
+     "lane": "executor",
+     "host": "vm-1",
+     "runtime_instance": "agent-1",
+     "pid": 4242,
+     "pid_start_time": "12345",
+     "boot_id": "b-1"
+    },
+    "at": "2026-10-01T10:00:00+08:00"
+   },
+   "valid": false
+  }
+ ],
+ "digest_snapshot": {
+  "commit": "2c19376eb903c7b4f918a679eb8054f8293e79fd",
+  "sha256": "16382c62f2f9446d1f35967969f351eeb56d79311d76c731613e6af023f6c40e",
+  "rows": [
+   {
+    "res_id": "RES-1",
+    "kind": "clone",
+    "host": "grok-bot-vm-405893368",
+    "locator": "/workspace/kw001/kos-agent-kit",
+    "owner_lane": "KOS-WORKSPACE-001/r1-drafting",
+    "owner": "KOS-WORKSPACE-001/executor",
+    "created_at": "2026-09-29T22:09:00+08:00",
+    "baseline": "37e8f11f6870b4592cd68426e5ef391c094502c6",
+    "retention": {
+     "class": "ephemeral"
+    },
+    "release_trigger": "assignment_close",
+    "state": "live"
+   },
+   {
+    "res_id": "RES-2",
+    "kind": "branch",
+    "host": "github.com",
+    "locator": "origin:docs/kos-workspace-001-design",
+    "owner_lane": "KOS-WORKSPACE-001/r1-drafting",
+    "owner": "KOS-WORKSPACE-001/executor",
+    "created_at": "2026-09-29T22:22:40+08:00",
+    "baseline": "37e8f11f6870b4592cd68426e5ef391c094502c6",
+    "retention": {
+     "class": "ephemeral"
+    },
+    "release_trigger": "assignment_close",
+    "state": "released",
+    "release_evidence": {
+     "released_by": "shchnk1103",
+     "observed_at": "2026-09-30T09:20:00+08:00",
+     "method": "GitHub PR #10 issue events: merged 2026-09-29T22:35:32+08:00, head_ref_deleted 2026-09-29T22:35:36+08:00 by shchnk1103; branches API lists only main; deletion did not follow the registered release_trigger",
+     "evidence_ref": "docs/assignments/KOS-WORKSPACE-001.md#history"
+    }
+   },
+   {
+    "res_id": "RES-3",
+    "kind": "branch",
+    "host": "github.com",
+    "locator": "origin:docs/kos-workspace-001-reviewers",
+    "owner_lane": "KOS-WORKSPACE-001/executor",
+    "owner": "KOS-WORKSPACE-001/executor",
+    "created_at": "2026-09-29T22:43:36+08:00",
+    "baseline": "1d66d9922b6b7046b71bdf3a75556a5c3b43fd5e",
+    "retention": {
+     "class": "ephemeral"
+    },
+    "release_trigger": "pr_merge",
+    "state": "released",
+    "release_evidence": {
+     "released_by": "shchnk1103",
+     "observed_at": "2026-09-30T09:20:00+08:00",
+     "method": "GitHub PR #11 issue events: merged 2026-09-29T22:44:06+08:00, head_ref_deleted 2026-09-29T22:44:09+08:00 by shchnk1103; registered retroactively",
+     "evidence_ref": "docs/assignments/KOS-WORKSPACE-001.md#history"
+    }
+   },
+   {
+    "res_id": "RES-4",
+    "kind": "branch",
+    "host": "github.com",
+    "locator": "origin:docs/kos-workspace-001-r1-reviews",
+    "owner_lane": "KOS-WORKSPACE-001/executor",
+    "owner": "KOS-WORKSPACE-001/executor",
+    "created_at": "2026-09-29T23:11:28+08:00",
+    "baseline": "97d566d890b0144f3d0f5e333f3f2e771eb284b1",
+    "retention": {
+     "class": "ephemeral"
+    },
+    "release_trigger": "pr_merge",
+    "state": "released",
+    "release_evidence": {
+     "released_by": "shchnk1103",
+     "observed_at": "2026-09-30T09:20:00+08:00",
+     "method": "GitHub PR #13 issue events: merged 2026-09-29T23:11:51+08:00, head_ref_deleted 2026-09-29T23:11:53+08:00 by shchnk1103; registered retroactively",
+     "evidence_ref": "docs/assignments/KOS-WORKSPACE-001.md#history"
+    }
+   },
+   {
+    "res_id": "RES-5",
+    "kind": "branch",
+    "host": "github.com",
+    "locator": "origin:docs/kos-workspace-001-r1-revision",
+    "owner_lane": "KOS-WORKSPACE-001/executor",
+    "owner": "KOS-WORKSPACE-001/executor",
+    "created_at": "2026-09-30T09:31:00+08:00",
+    "baseline": "27ab55225c1026f79602a1e059219702871e79ee",
+    "retention": {
+     "class": "ephemeral"
+    },
+    "release_trigger": "pr_merge",
+    "state": "released",
+    "release_evidence": {
+     "released_by": "shchnk1103",
+     "observed_at": "2026-09-30T10:22:00+08:00",
+     "method": "Reconcile 2026-09-30T10:22:00+08:00: branches API 404 and git ls-remote shows no such head (live -> observed_absent); GitHub PR #14 issue events: merged 2026-09-30T09:34:59+08:00 (squash 5dba7c3d43fc19016e1bd39eb861d5404fc68da8), head_ref_deleted 2026-09-30T09:35:01+08:00 by shchnk1103 (delete_branch_on_merge false, so the deletion was explicit; command form gh pr merge --squash --delete-branch is an Executor statement, not observable on the platform) (observed_absent -> released); the deletion was outside AUTH-KOS-WORKSPACE-001-PLAN (excludes remote_branch_delete) and HD-11 (squash-merge only); ratified by Human 2026-09-30T10:14:00+08:00 in PD-KOS-WORKSPACE-001-R1-HD2 (HD2-2)",
+     "evidence_ref": "docs/assignments/KOS-WORKSPACE-001.md#history"
+    }
+   },
+   {
+    "res_id": "RES-6",
+    "kind": "branch",
+    "host": "github.com",
+    "locator": "origin:docs/kos-workspace-001-r1-record-correction",
+    "owner_lane": "KOS-WORKSPACE-001/executor",
+    "owner": "KOS-WORKSPACE-001/executor",
+    "created_at": "2026-09-30T10:18:07+08:00",
+    "baseline": "5dba7c3d43fc19016e1bd39eb861d5404fc68da8",
+    "retention": {
+     "class": "ephemeral"
+    },
+    "release_trigger": "pr_merge",
+    "state": "released",
+    "release_evidence": {
+     "released_by": "shchnk1103",
+     "observed_at": "2026-09-30T14:14:58+08:00",
+     "method": "Reconcile 2026-09-30T14:14:58+08:00 (S0a): branches API 404 and git ls-remote shows no such head (live -> observed_absent); repo activity API branch_deletion id 44991241173: ref refs/heads/docs/kos-workspace-001-r1-record-correction, before 1d3017352da6a66ea3e5866c1c37c04efa3d46c3, timestamp 2026-09-30T11:15:48+08:00 (03:15:48Z), actor shchnk1103; PR #15 issue event head_ref_deleted 2026-09-30T11:15:48+08:00 by shchnk1103 (observed_absent -> released); deletion authorized by PD-KOS-WORKSPACE-001-R1-CLOSEOUT CO-7 and executed after the PR #16 merge (2026-09-30T11:15:45+08:00); written back by the S0a record PR under the Human confirmation 2026-09-30T14:10:00+08:00 of record write-back proposal Rev 2 (sha256 48933891bec453d34e48297f4a9e37a5ce5ad21d9d89fc2701fd647ac6ed934b)",
+     "evidence_ref": "docs/assignments/KOS-WORKSPACE-001.md#history"
+    }
+   },
+   {
+    "res_id": "RES-7",
+    "kind": "branch",
+    "host": "github.com",
+    "locator": "origin:docs/kos-workspace-001-r1-closeout",
+    "owner_lane": "KOS-WORKSPACE-001/executor",
+    "owner": "KOS-WORKSPACE-001/executor",
+    "created_at": "2026-09-30T11:04:31+08:00",
+    "baseline": "3d8b1b896e6ace152340b395ea8621c542dc140c",
+    "retention": {
+     "class": "ephemeral"
+    },
+    "release_trigger": "pr_merge",
+    "state": "released",
+    "release_evidence": {
+     "released_by": "shchnk1103",
+     "observed_at": "2026-09-30T14:14:58+08:00",
+     "method": "Reconcile 2026-09-30T14:14:58+08:00 (S0a): branches API 404 and git ls-remote shows no such head (live -> observed_absent); repo activity API branch_deletion id 44991240617: ref refs/heads/docs/kos-workspace-001-r1-closeout, before f06f0606d730aebf34a8b6cd41922b5018285187 (PR #16 head), timestamp 2026-09-30T11:15:47+08:00 (03:15:47Z), actor shchnk1103; PR #16 issue events: merged 2026-09-30T11:15:45+08:00 (squash d68d1d6da54c25878b719431c0b487104769337a), head_ref_deleted 2026-09-30T11:15:47+08:00 by shchnk1103 (observed_absent -> released); deletion authorized by PD-KOS-WORKSPACE-001-R1-CLOSEOUT CO-7 / A-4; written back by the S0a record PR under the Human confirmation 2026-09-30T14:10:00+08:00 of record write-back proposal Rev 2 (sha256 48933891bec453d34e48297f4a9e37a5ce5ad21d9d89fc2701fd647ac6ed934b)",
+     "evidence_ref": "docs/assignments/KOS-WORKSPACE-001.md#history"
+    }
+   },
+   {
+    "res_id": "RES-8",
+    "kind": "branch",
+    "host": "github.com",
+    "locator": "origin:docs/kos-workspace-001-r1-writeback",
+    "owner_lane": "KOS-WORKSPACE-001/executor",
+    "owner": "KOS-WORKSPACE-001/executor",
+    "created_at": "2026-09-30T14:17:15+08:00",
+    "baseline": "d68d1d6da54c25878b719431c0b487104769337a",
+    "retention": {
+     "class": "ephemeral"
+    },
+    "release_trigger": "pr_merge",
+    "state": "live"
+   }
+  ]
+ }
+}

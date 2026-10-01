@@ -79,3 +79,26 @@ digest 的逐字确认（CO-Q-02 ②③ 的同类情况）。复核：`sha256sum
 - 不开始 S1：S1 的执行以 S0b 合并、R2 AUTH `active` 为 Entry（phase doc §3.2），并在 M-S1..S9 条款下进行；
 - 不授权任何不在 §4.2 AUTH / 例外之内的远端分支删除，也不授权 `kos-cleanup --apply` 或任何 host 动作；
 - 不是 Architecture / Quality 结论；R-b（Exit 审阅）另行进行，其独立性另行认定。
+
+## SUPP-1 补充条款（2026-10-01 追加；S2；只追加）
+
+> 本节在记录末尾**追加**；上文（含 `kos-record` envelope 与 Decisions 表）未改。依据：Human Product Owner DoubleShy0N acting as Product Lead
+> 于 `2026-10-01 10:16 Asia/Shanghai`（`2026-10-01T10:16:00+08:00`，聊天记录时间戳；Executor（Grok Bot）逐字转录，未作出也未替代任何决定）的逐字确认：
+>
+> 「按建议确认 S1 findings 处置原文 sha256 2df36eb012f874f066c9c3d12dee6839e1539479bda2dccc98e23d27215733d3：SUPP-1 补充条款、S1-Q-02 从严认定并追认、其余按报告处置、满足 S2 条件；S2 绿后合并（S2 分支保留，RES-10 按 T1 用 git push --delete 删除）」
+>
+> 被确认原文：[`human-seen/2026-10-01-1010-S1-findings-disposition.md`](human-seen/2026-10-01-1010-S1-findings-disposition.md)（2180 字节，git blob
+> `7d11b1d4cf6db82cd2a79a5c0b9b899e76cff9cb`，sha256 `2df36eb012f874f066c9c3d12dee6839e1539479bda2dccc98e23d27215733d3`）第 1 项；本条款按该项逐字内容写出。
+
+**SUPP-1：** Human 处置原文 [H]（[`human-seen/2026-09-30-1510-S0b-deviation-disposition-and-S1-start.md`](human-seen/2026-09-30-1510-S0b-deviation-disposition-and-S1-start.md)，
+sha256 `bfe2b888cd98060bf0622dc16c98f9c7e63a5166632c2eb7cc7c5a5c38b90a60`）第 4–6 项是 [`AUTH-KOS-WORKSPACE-001-R2`](../authorizations/KOS-WORKSPACE-001-R2.md)
+签发者对 scope 的补充：
+
+- 第 4 项为一次性 frontier 更正；
+- 第 5 项为 S1–S9 常设许可，仅限每步同步 envelope `current_phase` 与 Stage dependencies R2 行；
+- 第 6 项许可在 `docs/reviews/` 原字节落库核验报告、只追加 review index 与 disposition，以及按 HD2-7 原字节落库 human-seen 原文。
+
+`AUTH-KOS-WORKSPACE-001-R2` 文件正文不改、不重签；Assignment History 记一条指向 SUPP-1 的条目。此后 R-b 与审阅按 AUTH scope + SUPP-1 判定。
+
+处置的 finding：R2S1-01（Architecture S1 核验）、S1-Q-01（Quality S1 核验），见处置记录“§6 追加 5”。本节不修改本 Decision 的 envelope 与上文各节，
+不签发、不消费、不修改任何 AUTH。

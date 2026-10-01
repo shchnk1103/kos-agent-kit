@@ -1,0 +1,766 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/shchnk1103/kos-agent-kit/schemas/kos-resource-ledger-v1.schema.json",
+  "title": "KOS kos.resource-ledger extension v1",
+  "description": "L-01 resource ledger. On an Assignment envelope: extensions[\"kos.resource-ledger\"] with rows and extension authorization_refs. On an Authorization envelope: the cleanup_task_resources snapshot and bounded-class form, or the delete_task_remote_branch form (phase doc section 8.2). Floats are not used anywhere so that the canonical rows digest is deterministic. \"1.0\" is the supported contract version. \"1.0-proposed\" marks self-use records written before adoption; consumers read it only in read-only report mode with --accept-proposed and mark the output non_authoritative (phase doc section 3.3). Any other value makes the extension uninterpretable (UNKNOWN).",
+  "oneOf": [
+    {
+      "$ref": "#/$defs/assignment_extension"
+    },
+    {
+      "$ref": "#/$defs/cleanup_authorization_extension"
+    },
+    {
+      "$ref": "#/$defs/branch_delete_authorization_extension"
+    }
+  ],
+  "$defs": {
+    "text": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 4096,
+      "not": {
+        "pattern": "^\\s*([Uu][Nn][Kk][Nn][Oo][Ww][Nn]|[Tt][Oo][Dd][Oo])\\s*$"
+      }
+    },
+    "datetime": {
+      "type": "string",
+      "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}(\\.[0-9]+)?(Z|[+-][0-9]{2}:[0-9]{2})$"
+    },
+    "sha40": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{40}$"
+    },
+    "sha256": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "record_id": {
+      "type": "string",
+      "maxLength": 1024,
+      "pattern": "^[A-Z][A-Z0-9_.-]+$"
+    },
+    "version": {
+      "type": "string",
+      "enum": [
+        "1.0",
+        "1.0-proposed"
+      ]
+    },
+    "kind": {
+      "anyOf": [
+        {
+          "type": "string",
+          "enum": [
+            "worktree",
+            "branch",
+            "derived_data",
+            "env_clone",
+            "capture",
+            "export",
+            "clone",
+            "result_bundle",
+            "cache",
+            "lease"
+          ]
+        },
+        {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-z][a-z0-9_-]*\\.[a-z][a-z0-9_-]*$",
+          "not": {
+            "pattern": "^kos\\."
+          }
+        }
+      ]
+    },
+    "release_trigger": {
+      "anyOf": [
+        {
+          "type": "string",
+          "enum": [
+            "assignment_close",
+            "handoff",
+            "phase_exit",
+            "pr_merge"
+          ]
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "date"
+          ],
+          "properties": {
+            "date": {
+              "$ref": "#/$defs/datetime"
+            }
+          }
+        }
+      ]
+    },
+    "retention": {
+      "oneOf": [
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "class"
+          ],
+          "properties": {
+            "class": {
+              "const": "ephemeral"
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "class",
+            "owner",
+            "until"
+          ],
+          "properties": {
+            "class": {
+              "const": "evidence-hold"
+            },
+            "owner": {
+              "$ref": "#/$defs/text"
+            },
+            "until": {
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/datetime"
+                },
+                {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "event",
+                    "ref"
+                  ],
+                  "properties": {
+                    "event": {
+                      "type": "string",
+                      "enum": [
+                        "gate_closed",
+                        "review_closed",
+                        "assignment_closed"
+                      ]
+                    },
+                    "ref": {
+                      "$ref": "#/$defs/text"
+                    }
+                  }
+                }
+              ]
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "class",
+            "owner",
+            "reason",
+            "review_by"
+          ],
+          "properties": {
+            "class": {
+              "const": "keep"
+            },
+            "owner": {
+              "$ref": "#/$defs/text"
+            },
+            "reason": {
+              "$ref": "#/$defs/text"
+            },
+            "review_by": {
+              "$ref": "#/$defs/datetime"
+            }
+          }
+        }
+      ]
+    },
+    "release_evidence": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "released_by",
+        "observed_at",
+        "method",
+        "evidence_ref"
+      ],
+      "properties": {
+        "released_by": {
+          "$ref": "#/$defs/text"
+        },
+        "observed_at": {
+          "$ref": "#/$defs/datetime"
+        },
+        "method": {
+          "type": "string",
+          "enum": [
+            "platform_event",
+            "hosting_api",
+            "git_ls_remote",
+            "filesystem_stat",
+            "receipt"
+          ]
+        },
+        "evidence_ref": {
+          "$ref": "#/$defs/text"
+        },
+        "summary": {
+          "$ref": "#/$defs/text"
+        },
+        "executor_statement": {
+          "$ref": "#/$defs/executor_statement"
+        }
+      }
+    },
+    "executor_statement": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "command",
+        "stated_by"
+      ],
+      "properties": {
+        "command": {
+          "$ref": "#/$defs/text"
+        },
+        "stated_by": {
+          "$ref": "#/$defs/text"
+        },
+        "stated_at": {
+          "$ref": "#/$defs/datetime"
+        }
+      }
+    },
+    "receiver": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "owner",
+        "record_ref",
+        "accepted_at"
+      ],
+      "properties": {
+        "owner": {
+          "$ref": "#/$defs/text"
+        },
+        "record_ref": {
+          "$ref": "#/$defs/text"
+        },
+        "accepted_at": {
+          "$ref": "#/$defs/datetime"
+        }
+      }
+    },
+    "pr_ref": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "number",
+        "head_sha",
+        "merge_commit",
+        "merge_authorization_ref"
+      ],
+      "properties": {
+        "number": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "head_sha": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/sha40"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "merge_commit": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/sha40"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "merge_authorization_ref": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/text"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      }
+    },
+    "row": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "res_id",
+        "kind",
+        "host",
+        "locator",
+        "owner_lane",
+        "owner",
+        "created_at",
+        "baseline",
+        "retention",
+        "release_trigger",
+        "state"
+      ],
+      "properties": {
+        "res_id": {
+          "type": "string",
+          "maxLength": 64,
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]*$"
+        },
+        "kind": {
+          "$ref": "#/$defs/kind"
+        },
+        "host": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/text"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "locator": {
+          "$ref": "#/$defs/text"
+        },
+        "owner_lane": {
+          "$ref": "#/$defs/text"
+        },
+        "owner": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/text"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "created_at": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/datetime"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "created_at_source": {
+          "type": "string",
+          "enum": [
+            "platform_event",
+            "pr_created",
+            "executor_clock"
+          ]
+        },
+        "baseline": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/text"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "retention": {
+          "$ref": "#/$defs/retention"
+        },
+        "release_trigger": {
+          "$ref": "#/$defs/release_trigger"
+        },
+        "state": {
+          "type": "string",
+          "enum": [
+            "live",
+            "observed_absent",
+            "released",
+            "retained",
+            "transferred",
+            "release-failed"
+          ]
+        },
+        "resolution_state": {
+          "const": "unresolved"
+        },
+        "release_evidence": {
+          "$ref": "#/$defs/release_evidence"
+        },
+        "evidence_refs": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/text"
+          },
+          "minItems": 1,
+          "maxItems": 100
+        },
+        "archive_ref": {
+          "$ref": "#/$defs/text"
+        },
+        "receiver": {
+          "$ref": "#/$defs/receiver"
+        },
+        "failure_reason": {
+          "$ref": "#/$defs/text"
+        },
+        "pr_ref": {
+          "$ref": "#/$defs/pr_ref"
+        }
+      },
+      "allOf": [
+        {
+          "if": {
+            "anyOf": [
+              {
+                "required": [
+                  "host"
+                ],
+                "properties": {
+                  "host": {
+                    "type": "null"
+                  }
+                }
+              },
+              {
+                "required": [
+                  "owner"
+                ],
+                "properties": {
+                  "owner": {
+                    "type": "null"
+                  }
+                }
+              },
+              {
+                "required": [
+                  "created_at"
+                ],
+                "properties": {
+                  "created_at": {
+                    "type": "null"
+                  }
+                }
+              },
+              {
+                "required": [
+                  "baseline"
+                ],
+                "properties": {
+                  "baseline": {
+                    "type": "null"
+                  }
+                }
+              }
+            ]
+          },
+          "then": {
+            "required": [
+              "resolution_state"
+            ]
+          }
+        },
+        {
+          "if": {
+            "required": [
+              "state"
+            ],
+            "properties": {
+              "state": {
+                "enum": [
+                  "released",
+                  "observed_absent"
+                ]
+              }
+            }
+          },
+          "then": {
+            "required": [
+              "release_evidence"
+            ]
+          }
+        },
+        {
+          "if": {
+            "required": [
+              "state"
+            ],
+            "properties": {
+              "state": {
+                "const": "transferred"
+              }
+            }
+          },
+          "then": {
+            "required": [
+              "receiver"
+            ]
+          }
+        },
+        {
+          "if": {
+            "required": [
+              "state"
+            ],
+            "properties": {
+              "state": {
+                "const": "release-failed"
+              }
+            }
+          },
+          "then": {
+            "required": [
+              "failure_reason"
+            ]
+          }
+        },
+        {
+          "if": {
+            "required": [
+              "retention"
+            ],
+            "properties": {
+              "retention": {
+                "required": [
+                  "class"
+                ],
+                "properties": {
+                  "class": {
+                    "const": "evidence-hold"
+                  }
+                }
+              }
+            }
+          },
+          "then": {
+            "required": [
+              "evidence_refs"
+            ]
+          }
+        },
+        {
+          "if": {
+            "required": [
+              "kind"
+            ],
+            "properties": {
+              "kind": {
+                "enum": [
+                  "worktree",
+                  "branch"
+                ]
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "baseline": {
+                "anyOf": [
+                  {
+                    "$ref": "#/$defs/sha40"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              }
+            }
+          }
+        }
+      ]
+    },
+    "assignment_extension": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "version",
+        "rows"
+      ],
+      "properties": {
+        "version": {
+          "$ref": "#/$defs/version"
+        },
+        "rows": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/row"
+          },
+          "minItems": 0,
+          "maxItems": 1000
+        },
+        "authorization_refs": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/record_id"
+          },
+          "minItems": 0,
+          "maxItems": 100,
+          "uniqueItems": true
+        }
+      }
+    },
+    "cleanup_authorization_extension": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "version",
+        "hosts",
+        "snapshot_sha256",
+        "res_ids"
+      ],
+      "properties": {
+        "version": {
+          "$ref": "#/$defs/version"
+        },
+        "hosts": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/text"
+          },
+          "minItems": 1,
+          "maxItems": 100,
+          "uniqueItems": true
+        },
+        "snapshot_sha256": {
+          "$ref": "#/$defs/sha256"
+        },
+        "res_ids": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/text"
+          },
+          "minItems": 0,
+          "maxItems": 1000,
+          "uniqueItems": true
+        },
+        "future_rows": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "kinds",
+            "retention",
+            "task_root_prefix",
+            "max_rows",
+            "max_bytes"
+          ],
+          "properties": {
+            "kinds": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/kind"
+              },
+              "minItems": 1,
+              "maxItems": 20,
+              "uniqueItems": true
+            },
+            "retention": {
+              "const": "ephemeral"
+            },
+            "task_root_prefix": {
+              "$ref": "#/$defs/text"
+            },
+            "max_rows": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "max_bytes": {
+              "type": "integer",
+              "minimum": 1
+            }
+          }
+        }
+      }
+    },
+    "branch_delete_authorization_extension": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "version",
+        "repository",
+        "res_id_whitelist",
+        "merge_authorizations"
+      ],
+      "properties": {
+        "version": {
+          "$ref": "#/$defs/version"
+        },
+        "repository": {
+          "type": "string",
+          "maxLength": 512,
+          "pattern": "^[A-Za-z0-9.-]+/[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$"
+        },
+        "res_id_whitelist": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/text"
+          },
+          "minItems": 0,
+          "maxItems": 1000,
+          "uniqueItems": true
+        },
+        "bounded_class": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "kind",
+            "release_trigger",
+            "owner",
+            "ref_prefix",
+            "max_rows"
+          ],
+          "properties": {
+            "kind": {
+              "const": "branch"
+            },
+            "release_trigger": {
+              "const": "pr_merge"
+            },
+            "owner": {
+              "$ref": "#/$defs/text"
+            },
+            "ref_prefix": {
+              "$ref": "#/$defs/text"
+            },
+            "max_rows": {
+              "type": "integer",
+              "minimum": 1
+            }
+          }
+        },
+        "merge_authorizations": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/text"
+          },
+          "minItems": 1,
+          "maxItems": 100,
+          "uniqueItems": true
+        },
+        "snapshot_commit": {
+          "$ref": "#/$defs/sha40"
+        }
+      }
+    }
+  }
+}
