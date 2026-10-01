@@ -1,0 +1,225 @@
+{
+  "description": "kos-ledger-check fixture world (S3): one Assignment adopting kos.* extensions at version 1.0, its phase AUTH, a delete_task_remote_branch AUTH and the accepted Decision. Tests render these envelopes into kos-record Markdown files in a temporary directory.",
+  "assignment": {
+    "schema_version": {
+      "major": 1,
+      "minor": 0
+    },
+    "record_id": "KOS-T-1",
+    "record_type": "assignment",
+    "lifecycle": "active",
+    "authorization_action": "phase_execution",
+    "updated_at": "2026-10-01T10:00:00+08:00",
+    "authorization_refs": [
+      "AUTH-T-PHASE"
+    ],
+    "responsibilities": {
+      "product_approver": "Human Product Owner T acting as Product Lead"
+    },
+    "extensions": {
+      "kos.resource-ledger": {
+        "version": "1.0",
+        "authorization_refs": [
+          "AUTH-T-DEL"
+        ],
+        "rows": [
+          {
+            "res_id": "RES-1",
+            "kind": "clone",
+            "host": "vm-1",
+            "locator": "/srv/kos-t-1/clone",
+            "owner_lane": "KOS-T-1/executor",
+            "owner": "KOS-T-1/executor",
+            "created_at": "2026-10-01T08:00:00+08:00",
+            "created_at_source": "executor_clock",
+            "baseline": "3333333333333333333333333333333333333333",
+            "retention": {
+              "class": "ephemeral"
+            },
+            "release_trigger": "assignment_close",
+            "state": "live"
+          },
+          {
+            "res_id": "RES-2",
+            "kind": "branch",
+            "host": "github.com",
+            "locator": "origin:kos-t-1/s1",
+            "owner_lane": "KOS-T-1/executor",
+            "owner": "KOS-T-1/executor",
+            "created_at": "2026-10-01T08:10:00+08:00",
+            "created_at_source": "executor_clock",
+            "baseline": "3333333333333333333333333333333333333333",
+            "retention": {
+              "class": "ephemeral"
+            },
+            "release_trigger": "pr_merge",
+            "state": "released",
+            "release_evidence": {
+              "released_by": "acme-bot",
+              "observed_at": "2026-10-01T09:00:00+08:00",
+              "method": "receipt",
+              "summary": "Deleted after the PR merge; receipt in History",
+              "executor_statement": {
+                "command": "git push origin --delete refs/heads/kos-t-1/s1",
+                "stated_by": "Executor"
+              },
+              "evidence_ref": "docs/assignments/KOS-T-1.md#history"
+            },
+            "pr_ref": {
+              "number": 6,
+              "head_sha": "2222222222222222222222222222222222222222",
+              "merge_commit": "3333333333333333333333333333333333333333",
+              "merge_authorization_ref": "PD-T-1#M-1"
+            }
+          },
+          {
+            "res_id": "RES-3",
+            "kind": "branch",
+            "host": "github.com",
+            "locator": "origin:kos-t-1/s2",
+            "owner_lane": "KOS-T-1/executor",
+            "owner": "KOS-T-1/executor",
+            "created_at": "2026-10-01T09:30:00+08:00",
+            "created_at_source": "executor_clock",
+            "baseline": "2222222222222222222222222222222222222222",
+            "retention": {
+              "class": "ephemeral"
+            },
+            "release_trigger": "pr_merge",
+            "state": "live",
+            "pr_ref": {
+              "number": 7,
+              "head_sha": "1111111111111111111111111111111111111111",
+              "merge_commit": "2222222222222222222222222222222222222222",
+              "merge_authorization_ref": "PD-T-1#M-1"
+            }
+          }
+        ]
+      },
+      "kos.environment-reservation": {
+        "version": "1.0",
+        "needs": [],
+        "env_policy": "none",
+        "reservations": []
+      }
+    }
+  },
+  "decision": {
+    "schema_version": {
+      "major": 1,
+      "minor": 0
+    },
+    "record_id": "PD-T-1",
+    "record_type": "decision",
+    "status": "accepted"
+  },
+  "authorizations": [
+    {
+      "schema_version": {
+        "major": 1,
+        "minor": 0
+      },
+      "record_id": "AUTH-T-PHASE",
+      "record_type": "authorization",
+      "status": "active",
+      "authorization": {
+        "action": "phase_execution",
+        "target": "KOS-T-1",
+        "artifact_bindings": [
+          {
+            "kind": "sha256",
+            "identity": "rows",
+            "sha256": "4444444444444444444444444444444444444444444444444444444444444444"
+          }
+        ],
+        "scope": "phase_execution for KOS-T-1",
+        "exclusions": [
+          "merge",
+          "tag",
+          "release"
+        ],
+        "issuer_role": "Human Product Owner T acting as Product Lead",
+        "decision_source": "PD-T-1",
+        "issued_at": "2026-10-01T07:00:00+08:00",
+        "expires_at": "2026-12-31T23:59:59+08:00",
+        "supersedes_ref": null,
+        "consumption_state": "unconsumed"
+      }
+    },
+    {
+      "schema_version": {
+        "major": 1,
+        "minor": 0
+      },
+      "record_id": "AUTH-T-DEL",
+      "record_type": "authorization",
+      "status": "active",
+      "authorization": {
+        "action": "delete_task_remote_branch",
+        "target": "KOS-T-1",
+        "artifact_bindings": [
+          {
+            "kind": "sha256",
+            "identity": "rows",
+            "sha256": "4444444444444444444444444444444444444444444444444444444444444444"
+          }
+        ],
+        "scope": "delete_task_remote_branch for KOS-T-1",
+        "exclusions": [
+          "default_or_protected_branch",
+          "pr_not_merged",
+          "remote_head_mismatch",
+          "other_task",
+          "row_outside_snapshot_or_bounds",
+          "path_not_in_ledger",
+          "force_flags",
+          "cleanup_task_resources",
+          "merge",
+          "tag",
+          "release"
+        ],
+        "issuer_role": "Human Product Owner T acting as Product Lead",
+        "decision_source": "PD-T-1",
+        "issued_at": "2026-10-01T07:00:00+08:00",
+        "expires_at": "2026-12-31T23:59:59+08:00",
+        "supersedes_ref": null,
+        "consumption_state": "unconsumed"
+      },
+      "extensions": {
+        "kos.resource-ledger": {
+          "version": "1.0",
+          "repository": "github.com/acme/widget",
+          "res_id_whitelist": [],
+          "bounded_class": {
+            "kind": "branch",
+            "release_trigger": "pr_merge",
+            "owner": "KOS-T-1/executor",
+            "ref_prefix": "kos-t-1/",
+            "max_rows": 5
+          },
+          "merge_authorizations": [
+            "PD-T-1#M-1"
+          ]
+        }
+      }
+    }
+  ],
+  "omitted_columns": [
+    "release_evidence",
+    "created_at_source",
+    "pr_ref"
+  ],
+  "columns": [
+    "res_id",
+    "kind",
+    "host",
+    "locator",
+    "owner_lane",
+    "owner",
+    "created_at",
+    "baseline",
+    "retention",
+    "release_trigger",
+    "state"
+  ]
+}

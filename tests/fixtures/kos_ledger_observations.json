@@ -1,0 +1,75 @@
+{
+  "description": "Injected observations for --branch-delete-check (S3): the positive case for RES-3 of kos_ledger_world.json, shaped like gh api GET results ([status, body]).",
+  "positive": {
+    "remote_url": "https://github.com/acme/widget.git",
+    "repository": [
+      200,
+      {
+        "default_branch": "main",
+        "private": true,
+        "visibility": "private",
+        "owner": {
+          "login": "acme",
+          "type": "User"
+        }
+      }
+    ],
+    "branch": [
+      200,
+      {
+        "name": "kos-t-1/s2",
+        "protected": false,
+        "commit": {
+          "sha": "1111111111111111111111111111111111111111"
+        }
+      }
+    ],
+    "branch_rules": [
+      403,
+      {
+        "message": "Upgrade to GitHub Pro or make this repository public to enable this feature.",
+        "documentation_url": "https://docs.github.com/rest/repos/rules#get-rules-for-a-branch",
+        "status": "403"
+      }
+    ],
+    "pull": [
+      200,
+      {
+        "number": 7,
+        "merged": true,
+        "head": {
+          "ref": "kos-t-1/s2",
+          "sha": "1111111111111111111111111111111111111111"
+        },
+        "merge_commit_sha": "2222222222222222222222222222222222222222"
+      }
+    ],
+    "ls_remote": "1111111111111111111111111111111111111111"
+  },
+  "activity": [
+    {
+      "id": 101,
+      "activity_type": "branch_deletion",
+      "ref": "refs/heads/kos-t-1/s2",
+      "before": "5555555555555555555555555555555555555555",
+      "after": "0000000000000000000000000000000000000000",
+      "timestamp": "2026-10-01T01:00:00Z"
+    },
+    {
+      "id": 202,
+      "activity_type": "branch_deletion",
+      "ref": "refs/heads/kos-t-1/s2",
+      "before": "1111111111111111111111111111111111111111",
+      "after": "0000000000000000000000000000000000000000",
+      "timestamp": "2026-10-01T03:00:01Z"
+    },
+    {
+      "id": 303,
+      "activity_type": "branch_deletion",
+      "ref": "refs/heads/kos-t-1/s2",
+      "before": "6666666666666666666666666666666666666666",
+      "after": "0000000000000000000000000000000000000000",
+      "timestamp": "2026-10-01T05:00:00Z"
+    }
+  ]
+}
