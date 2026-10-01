@@ -1,0 +1,198 @@
+{
+  "description": "kos-plan-check fixture world (S4; V-F01-1..7, V-X-1, V-X-5, V-MIG-1). Files are written verbatim; the SHA-256 / git blob values below are the digests of those bytes (FixtureTests recompute them).",
+  "files": {
+    "docs/plans/KOS-P-1/plan.md": "# Plan KOS-P-1\n\n## P1\n\n- Goal: fixture phase.\n- Exit: tests pass.\n\n## Revision log\n\n| Rev | Date | Trigger | Change | Affected phases | Approval ref | Supersedes |\n|---|---|---|---|---|---|---|\n| 1 | 2026-10-01 | intake | first plan | P1 | PD-P-PLAN | — |\n",
+    "docs/plans/KOS-P-1/phase-P1.md": "# Phase doc P1\n\nScope: fixture source change.\n\n## Revision log\n\n| Rev | Date | Trigger | Change | Affected phases | Approval ref | Supersedes |\n|---|---|---|---|---|---|---|\n| 1 | 2026-10-01 | plan approved | first phase doc | P1 | PD-P-PHASE1 | — |\n"
+  },
+  "assignment": {
+    "schema_version": {
+      "major": 1,
+      "minor": 0
+    },
+    "record_id": "KOS-P-1",
+    "record_type": "assignment",
+    "lifecycle": "active",
+    "authorization_action": "phase_execution",
+    "updated_at": "2026-10-01T10:00:00+08:00",
+    "authorization_refs": [
+      "AUTH-P-PHASE1"
+    ],
+    "responsibilities": {
+      "product_approver": "Human Product Owner P acting as Product Lead"
+    },
+    "extensions": {
+      "kos.planning": {
+        "version": "1.0",
+        "plan_path": "docs/plans/KOS-P-1/plan.md",
+        "plan_revision": 1,
+        "plan_sha256": "8fb2dac7c6a4f90c82e112db61f0c6069ee739bdc8a3c0c9c319f987951f065e",
+        "plan_git_blob": "17eb667ba019b09a7ac91243ffe450a4efd8679a",
+        "plan_ref": "PD-P-PLAN",
+        "plan_approval_state": "accepted",
+        "approach_ref": "PD-P-APPROACH",
+        "approach_state": "accepted",
+        "phase_docs": [
+          {
+            "phase": "P1",
+            "path": "docs/plans/KOS-P-1/phase-P1.md",
+            "revision": 1,
+            "sha256": "4841693f94bbc175eb9564519ae79d1a8446e0bc951209be937d2eee713192d1",
+            "git_blob": "54e89dbe5b9045cc2491724190dd25558f1be653",
+            "decision_ref": "PD-P-PHASE1",
+            "approval_state": "accepted"
+          }
+        ],
+        "authorization_history": [
+          {
+            "auth_ref": "AUTH-P-PLAN",
+            "action": "plan_only",
+            "state": "consumed",
+            "replaced_by": "AUTH-P-PHASE1",
+            "decision_ref": "PD-P-PLAN"
+          }
+        ]
+      }
+    }
+  },
+  "decisions": [
+    {
+      "schema_version": {
+        "major": 1,
+        "minor": 0
+      },
+      "record_id": "PD-P-APPROACH",
+      "record_type": "decision",
+      "status": "accepted",
+      "decision": {
+        "authority_role": "Product Lead",
+        "scope": "Approach for KOS-P-1"
+      }
+    },
+    {
+      "schema_version": {
+        "major": 1,
+        "minor": 0
+      },
+      "record_id": "PD-P-PLAN",
+      "record_type": "decision",
+      "status": "accepted",
+      "decision": {
+        "authority_role": "Product Lead",
+        "scope": "Plan Rev 1 of KOS-P-1: docs/plans/KOS-P-1/plan.md, sha256 8fb2dac7c6a4f90c82e112db61f0c6069ee739bdc8a3c0c9c319f987951f065e, git blob 17eb667ba019b09a7ac91243ffe450a4efd8679a"
+      }
+    },
+    {
+      "schema_version": {
+        "major": 1,
+        "minor": 0
+      },
+      "record_id": "PD-P-PHASE1",
+      "record_type": "decision",
+      "status": "accepted",
+      "decision": {
+        "authority_role": "Product Lead",
+        "scope": "Phase doc P1 of KOS-P-1: docs/plans/KOS-P-1/phase-P1.md, sha256 4841693f94bbc175eb9564519ae79d1a8446e0bc951209be937d2eee713192d1, git blob 54e89dbe5b9045cc2491724190dd25558f1be653"
+      }
+    },
+    {
+      "schema_version": {
+        "major": 1,
+        "minor": 0
+      },
+      "record_id": "PD-P-DRAFT",
+      "record_type": "decision",
+      "status": "proposed",
+      "decision": {
+        "authority_role": "Product Lead",
+        "scope": "Draft plan of KOS-P-1: docs/plans/KOS-P-1/plan.md"
+      }
+    }
+  ],
+  "authorizations": [
+    {
+      "schema_version": {
+        "major": 1,
+        "minor": 0
+      },
+      "record_id": "AUTH-P-PLAN",
+      "record_type": "authorization",
+      "status": "consumed",
+      "authorization": {
+        "action": "plan_only",
+        "target": "KOS-P-1",
+        "artifact_bindings": [
+          {
+            "kind": "sha256",
+            "identity": "docs/plans/KOS-P-1/plan.md",
+            "sha256": "8fb2dac7c6a4f90c82e112db61f0c6069ee739bdc8a3c0c9c319f987951f065e"
+          }
+        ],
+        "scope": "plan_only for KOS-P-1",
+        "exclusions": [
+          "source_change",
+          "merge",
+          "tag",
+          "release"
+        ],
+        "issuer_role": "Human Product Owner P acting as Product Lead",
+        "decision_source": "PD-P-APPROACH",
+        "issued_at": "2026-10-01T07:00:00+08:00",
+        "expires_at": "2026-12-31T23:59:59+08:00",
+        "supersedes_ref": null,
+        "consumption_state": "consumed"
+      }
+    },
+    {
+      "schema_version": {
+        "major": 1,
+        "minor": 0
+      },
+      "record_id": "AUTH-P-PHASE1",
+      "record_type": "authorization",
+      "status": "active",
+      "authorization": {
+        "action": "phase_execution",
+        "target": "KOS-P-1",
+        "artifact_bindings": [
+          {
+            "kind": "sha256",
+            "identity": "docs/plans/KOS-P-1/phase-P1.md",
+            "sha256": "4841693f94bbc175eb9564519ae79d1a8446e0bc951209be937d2eee713192d1"
+          },
+          {
+            "kind": "sha256",
+            "identity": "docs/plans/KOS-P-1/plan.md",
+            "sha256": "8fb2dac7c6a4f90c82e112db61f0c6069ee739bdc8a3c0c9c319f987951f065e"
+          }
+        ],
+        "scope": "phase_execution for KOS-P-1",
+        "exclusions": [
+          "merge",
+          "tag",
+          "release"
+        ],
+        "issuer_role": "Human Product Owner P acting as Product Lead",
+        "decision_source": "PD-P-PHASE1",
+        "issued_at": "2026-10-01T07:00:00+08:00",
+        "expires_at": "2026-12-31T23:59:59+08:00",
+        "supersedes_ref": null,
+        "consumption_state": "unconsumed"
+      }
+    }
+  ],
+  "profile": {
+    "record_envelopes": {
+      "mode": "optional"
+    },
+    "extensions": {
+      "kos.planning": {
+        "version": "1.0",
+        "docs_only_paths": [
+          "docs/guides/",
+          "README.md",
+          "docs/notes/*.md"
+        ]
+      }
+    }
+  }
+}

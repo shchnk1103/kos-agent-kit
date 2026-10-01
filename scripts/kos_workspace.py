@@ -1975,3 +1975,103 @@ def load_records_checked(project_root: Path, roots: Iterable[str], *, limits: Ma
     for item in validator.diagnostics:
         diagnostics.append(diag("record_unreadable", item.path, message=f"{item.code} {item.message}"))
     return envelopes, diagnostics
+
+
+# ==========================================================================
+# S4 additions (phase doc section 3.2 S4 row: kos_workspace.py append-only; every
+# name and signature above is unchanged and no S2 / S3 function is modified).
+# Codes for kos-plan-check (KOS33xx planning) and small read-only helpers.
+# ==========================================================================
+S4_CODES: dict[str, tuple[str, int]] = {
+    "KOS3303": ("pre_approval_action_not_plan_only", EXIT_BLOCKED),
+    "KOS3304": ("source_change_exclusion_missing", EXIT_BLOCKED),
+    "KOS3305": ("artifact_binding_mismatch", EXIT_UNKNOWN),
+    "KOS3306": ("revision_treated_substantive", EXIT_UNKNOWN),
+    "KOS3307": ("fast_path_path_out_of_bounds", EXIT_BLOCKED),
+    "KOS3308": ("path_outside_allowlist", EXIT_BLOCKED),
+    "KOS3309": ("docs_only_paths_unresolved", EXIT_UNKNOWN),
+    "KOS3310": ("append_only_violation", EXIT_BLOCKED),
+    "KOS3311": ("updated_at_after_commit", EXIT_BLOCKED),
+    "KOS3312": ("allowlist_invalid", EXIT_UNKNOWN),
+}
+for _code, _entry in S4_CODES.items():
+    if _code in CODES or _entry[0] in TOKEN_TO_CODE:
+        raise RuntimeError(f"S4 code {_code} collides with the S2 / S3 table")
+    CODES[_code] = _entry
+    TOKEN_TO_CODE[_entry[0]] = _code
+del _code, _entry
+
+# Design Rev 3 F-01 "Fast path": authority-bearing paths are never docs-only. Record files are classified by their
+# kos-record envelope (Authorization / Decision / Gate records), wherever they live.
+AUTHORITY_BEARING_PREFIXES: tuple[str, ...] = ("core/", "ops/", "schemas/", "scripts/", "tests/", "templates/", ".github/")
+AUTHORITY_RECORD_TYPES: frozenset[str] = frozenset({"authorization", "decision", "gate"})
+KOS_RECORD_FENCE = re.compile(r"^```kos-record\n(.*?)\n```", re.S | re.M)
+
+
+def git_blob_sha(data: bytes) -> str:
+    """The git blob id of ``data`` (``git hash-object``), computed without running git."""
+    import hashlib
+
+    return hashlib.sha1(b"blob " + str(len(data)).encode("ascii") + b"\0" + data).hexdigest()
+
+
+def sha256_hex(data: bytes) -> str:
+    import hashlib
+
+    return hashlib.sha256(data).hexdigest()
+
+
+def path_matches(path: str, pattern: str) -> bool:
+    """Allowlist matching: ``dir/`` is a directory prefix; a pattern with ``*``, ``?`` or ``[`` is a glob that never
+    crosses ``/``; anything else is an exact repository-relative path."""
+    import fnmatch
+
+    if pattern.endswith("/"):
+        return path.startswith(pattern)
+    if any(char in pattern for char in "*?["):
+        return path.count("/") == pattern.count("/") and fnmatch.fnmatchcase(path, pattern)
+    return path == pattern
+
+
+def record_envelope_text(text: str) -> Any:
+    """The first ``kos-record`` envelope of a Markdown document, or ``None`` when absent or not JSON."""
+    match = KOS_RECORD_FENCE.search(text)
+    if not match:
+        return None
+    try:
+        return json.loads(match.group(1))
+    except ValueError:
+        return None
+
+
+def markdown_sections(text: str) -> list[tuple[str, str]]:
+    """Split a record document into ``(heading, body)`` pairs at ``## `` headings. The ``kos-record`` fence body is
+    replaced by a fixed marker (the envelope is compared field by field elsewhere); the text before the first
+    heading is returned under the heading ``""``."""
+    stripped = KOS_RECORD_FENCE.sub("```kos-record\n<envelope>\n```", text, count=1)
+    sections: list[tuple[str, str]] = []
+    heading, lines = "", []
+    in_fence = False
+    for line in stripped.split("\n"):
+        if line.startswith("```") or line.startswith("~~~"):
+            in_fence = not in_fence
+        if not in_fence and line.startswith("## "):
+            sections.append((heading, "\n".join(lines)))
+            heading, lines = line.rstrip(), []
+            continue
+        lines.append(line)
+    sections.append((heading, "\n".join(lines)))
+    return sections
+
+
+def changed_lines(before: str, after: str) -> list[str]:
+    """Lines removed from ``before`` or added in ``after`` (line-level diff)."""
+    import difflib
+
+    a, b = before.split("\n"), after.split("\n")
+    changed: list[str] = []
+    for tag, i1, i2, j1, j2 in difflib.SequenceMatcher(a=a, b=b, autojunk=False).get_opcodes():
+        if tag != "equal":
+            changed.extend(a[i1:i2])
+            changed.extend(b[j1:j2])
+    return changed

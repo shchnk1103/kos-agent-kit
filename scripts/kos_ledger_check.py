@@ -37,6 +37,7 @@ import tempfile
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from typing import Any, Callable, Iterable, Mapping
+from urllib.parse import quote
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
@@ -597,7 +598,10 @@ def mode_timeliness(ctx: Context, as_of: datetime) -> dict[str, Any]:
 def ledger_rows_at(git_dir: Path, rev: str, path: str) -> dict[str, dict[str, Any]] | None:
     text = git_show(git_dir, rev, path)
     if text is None:
-        return {}
+        # fail closed (S3-Q-02 / R2S3-06; AUTH-KOS-WORKSPACE-001-R2-S4-LEDGER-FIX): no rows only when git ls-tree proves the
+        # path is absent from that commit's tree; any other failure is unreadable (None)
+        code, out = run(["git", "-C", str(git_dir), "ls-tree", "--name-only", rev, "--", path])
+        return {} if code == 0 and not out.strip() else None
     match = re.search(r"^```kos-record\n(.*?)\n```", text, re.S | re.M)
     try:
         envelope = json.loads(match.group(1)) if match else {}
@@ -726,10 +730,10 @@ class LiveObserver(kw.Observer):
         return self._get(f"repos/{owner}/{repo}")
 
     def branch(self, owner: str, repo: str, branch: str) -> tuple[int, Any]:
-        return self._get(f"repos/{owner}/{repo}/branches/{branch}")
+        return self._get(f"repos/{owner}/{repo}/branches/{quote(branch, safe='/')}")
 
     def branch_rules(self, owner: str, repo: str, branch: str) -> tuple[int, Any]:
-        return self._get(f"repos/{owner}/{repo}/rules/branches/{branch}")
+        return self._get(f"repos/{owner}/{repo}/rules/branches/{quote(branch, safe='/')}")
 
     def pull(self, owner: str, repo: str, number: int) -> tuple[int, Any]:
         return self._get(f"repos/{owner}/{repo}/pulls/{number}")

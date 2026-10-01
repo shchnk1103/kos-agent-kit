@@ -785,3 +785,65 @@ class CodeTableTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+# --------------------------------------------------------------------------
+# Appended in S4 under AUTH-KOS-WORKSPACE-001-R2-S4-LEDGER-FIX (tests for the two scoped fixes only; nothing above is
+# changed). Placed after the main guard because the file is append-only here; tests/run.sh uses unittest discovery.
+# --------------------------------------------------------------------------
+class LedgerFixS4Tests(unittest.TestCase):
+    PATH = "docs/assignments/KOS-T-1.md"
+
+    def commit(self, base, w, message):
+        write_project(base, w)
+        git(base, "add", "docs")
+        git(base, "commit", "-q", "-m", message)
+        return git(base, "rev-parse", "HEAD").strip()
+
+    def test_registration_fails_closed_when_git_show_fails(self):
+        """V-L01-26 / S3-Q-02 / R2S3-06: ledger_rows_at returns no rows only when git ls-tree proves the path is absent from the
+        commit's tree; a commit whose Assignment blob cannot be read (object missing) or an unknown revision is unreadable, and
+        --registration exits 2 with record_unreadable instead of silently passing; commits before the file existed still pass."""
+        with tempfile.TemporaryDirectory() as tmp:
+            base = Path(tmp)
+            git(base, "init", "-q", "-b", "main")
+            git(base, "config", "gc.auto", "0")
+            (base / "README").write_text("before the record\n", encoding="utf-8")
+            git(base, "add", "README")
+            git(base, "commit", "-q", "-m", "no record yet")
+            before = git(base, "rev-parse", "HEAD").strip()
+            w = world()
+            rows_of(w)[:] = rows_of(w)[:2]
+            first = self.commit(base, w, "record 1")
+            w["assignment"]["title"] = "changed title, same rows"
+            self.commit(base, w, "record 2")
+            args = ("--registration", "--git-dir", str(base))
+            code, data = run_cli(base, *args)
+            self.assertEqual((code, tokens_of(data)), (0, []))
+            self.assertEqual(klc.ledger_rows_at(base, before, self.PATH), {})
+            self.assertIsNone(klc.ledger_rows_at(base, "0" * 40, self.PATH))
+            blob = git(base, "rev-parse", f"{first}:{self.PATH}").strip()
+            os.remove(base / ".git" / "objects" / blob[:2] / blob[2:])
+            self.assertIsNone(klc.ledger_rows_at(base, first, self.PATH))
+            code, data = run_cli(base, *args)
+            self.assertEqual(code, 2, data)
+            self.assertEqual(tokens_of(data), ["record_unreadable"])
+            self.assertEqual(data["tool_result"]["diagnostics"][0]["path"], f"{first}:{self.PATH}")
+            self.assertEqual(data["tool_result"]["diagnostics"][0]["code"], kw.TOKEN_TO_CODE["record_unreadable"])
+
+    def test_live_observer_url_encodes_branch_names(self):
+        """V-L01-25 (CLI) / R2S3-05: branch() and branch_rules() URL-encode the branch name (urllib.parse.quote, safe="/"), so a
+        ref containing "#" or "%" is requested as itself; "/" separators and ordinary names are unchanged."""
+        calls = []
+
+        def runner(command, cwd):
+            calls.append(command[-1])
+            return 0, "HTTP/2.0 404 Not Found\n\n{}"
+
+        observer = klc.LiveObserver(Path("."), runner)
+        for name, encoded in (("kos-t-1/s2", "kos-t-1/s2"), ("a#b", "a%23b"), ("a%2Fb", "a%252Fb"), ("x/a b#c%d", "x/a%20b%23c%25d")):
+            with self.subTest(name=name):
+                calls.clear()
+                observer.branch("acme", "widget", name)
+                observer.branch_rules("acme", "widget", name)
+                self.assertEqual(calls, [f"repos/acme/widget/branches/{encoded}", f"repos/acme/widget/rules/branches/{encoded}"])
