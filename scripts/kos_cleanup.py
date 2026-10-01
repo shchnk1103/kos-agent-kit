@@ -1,0 +1,1017 @@
+#!/usr/bin/env python3
+"""kos-cleanup: L-01 task-resource cleanup (phase doc KOS-WORKSPACE-001-PHASE-R2, S5; guards of section 4.1).
+
+Modes:
+
+* dry-run (default)  inventory every ``live`` ledger row of the Assignment, evaluate the section 4.1 guards and report
+                     per row ``res_id / action / result / token`` plus the orphans under the task root. Read-only: no
+                     file, index or ref is written (``git --no-optional-locks``), nothing is fetched; a local branch
+                     that is not an ancestor of ``<remote>/<default>`` is checked against the remote's archive tags with
+                     a read-only ``git ls-remote``.
+* ``--apply``        Design Rev 3 D:385-401 and phase doc section 4.1: records the trigger (``--triggered-by``), runs
+                     ``git fetch <remote> <default>`` and records that commit, reads the records *at that commit*,
+                     resolves Assignment -> AUTH (``cleanup_task_resources``, ``kos.resource-ledger`` slot) -> accepted
+                     Decision through A-01 with the fixed 18-token exclusion floor, checks the snapshot digest of the
+                     rows at ``--snapshot-commit`` against the AUTH extension and its ``artifact_bindings``, then
+                     deletes only rows inside the snapshot (``res_ids``) or the bounded ``future_rows`` class whose
+                     ``release_trigger`` fired and that pass every guard. Anything unresolvable is UNKNOWN (exit 2) and
+                     nothing is deleted. ``"1.0-proposed"``, ``--accept-proposed`` and ``--as-of`` are never accepted.
+                     A ``cleanup_receipt`` (schema ``kos-workspace-reports-v1``) is emitted for every run that reached
+                     the default-branch commit and the snapshot digest; the tool never writes records, so the AUTH stays
+                     ``unconsumed`` (the record writer appends the receipt and marks consumption, V-L01-20).
+
+Guards (all fail-closed; first hit per row is its token): realpath inside ``--task-root`` or a ``--provider-root``
+that is itself a ledger row, target not a symlink (``symlink_or_root_escape``); same ``st_dev`` as the root, no mount
+point inside, file-system type in the allowlist (``virtual_or_foreign_mount``); no write in 24 h / no future timestamp
+(``recent_write_24h`` / ``clock_skew``); caller cwd and every process outside the target with global visibility
+(``open_files`` / ``tool_unavailable``); worktrees clean, no ignored files, not main, not locked; local branches
+(locator ``refs/heads/<b>``) an ancestor of the fetched default commit or pointed at by a pushed ``archive/*`` tag,
+not checked out anywhere and not HEAD; remote locators (``<remote>:<ref>``) are always skipped
+(``remote_branch_delete``); evidence-hold / keep rows are never touched. Before each deletion the target is re-checked
+(``inventory_changed``). Command builders never carry force-type arguments (``force_flags``).
+
+Exit codes (section 3.3): 0 pass (info tokens such as ``orphan_reported`` allowed), 1 at least one blocking token,
+2 UNKNOWN, 64 usage. Output is deterministic JSON (sorted keys) with a ``tool_result``. Standard library only;
+Python >= 3.10.
+"""
+
+from __future__ import annotations
+
+import argparse
+import os
+import shutil
+import socket
+import stat
+import subprocess
+import sys
+import tempfile
+import uuid
+from dataclasses import dataclass, field
+from datetime import datetime, timezone
+from pathlib import Path
+from typing import Any, Callable, Iterable, Mapping
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+
+import kos_workspace as kw  # noqa: E402
+
+TOOL = "kos-cleanup"
+LEDGER = "kos.resource-ledger"
+ACTION = "cleanup_task_resources"
+DAY = 86400
+SKEW = 300
+# Tokens that leave a row untouched by policy (action "skip"); every other token is a guard hit ("release-failed").
+SKIP_TOKENS = frozenset({"remote_branch_delete", "row_outside_snapshot_or_bounds", "other_task", "keep_row",
+                         "evidence_hold_original", "operate_non_leased_resource"})
+
+
+class UsageError(Exception):
+    pass
+
+
+Runner = Callable[[list[str]], "tuple[int, str, str]"]
+
+
+def run(command: list[str]) -> tuple[int, str, str]:
+    try:
+        completed = subprocess.run(command, capture_output=True, text=True, timeout=120, check=False)
+    except (OSError, subprocess.TimeoutExpired) as error:
+        return 127, "", str(error)
+    return completed.returncode, completed.stdout, completed.stderr
+
+
+# --------------------------------------------------------------------------
+# Command builders (V-L01-12: none of them may carry a force-type argument).
+# --------------------------------------------------------------------------
+def git_cmd(repo: str, *args: str) -> list[str]:
+    return ["git", "--no-optional-locks", "-C", repo, *args]
+
+
+def cmd_status(path: str) -> list[str]:
+    return git_cmd(path, "status", "--porcelain", "--untracked-files=all")
+
+
+def cmd_status_ignored(path: str) -> list[str]:
+    return git_cmd(path, "status", "--porcelain", "--ignored")
+
+
+def cmd_worktree_list(repo: str) -> list[str]:
+    return git_cmd(repo, "worktree", "list", "--porcelain")
+
+
+def cmd_worktree_remove(main: str, path: str) -> list[str]:
+    return git_cmd(main, "worktree", "remove", path)
+
+
+def cmd_toplevel(repo: str) -> list[str]:
+    return git_cmd(repo, "rev-parse", "--show-toplevel")
+
+
+def cmd_rev_parse(repo: str, rev: str) -> list[str]:
+    return git_cmd(repo, "rev-parse", "--verify", "--quiet", rev)
+
+
+def cmd_symbolic_head(repo: str) -> list[str]:
+    return git_cmd(repo, "symbolic-ref", "-q", "HEAD")
+
+
+def cmd_is_ancestor(repo: str, commit: str, tip: str) -> list[str]:
+    return git_cmd(repo, "merge-base", "--is-ancestor", commit, tip)
+
+
+def cmd_archive_tags(repo: str, remote: str) -> list[str]:
+    return git_cmd(repo, "ls-remote", "--tags", remote, "refs/tags/archive/*")
+
+
+def cmd_fetch(repo: str, remote: str, default: str) -> list[str]:
+    return git_cmd(repo, "fetch", "--no-tags", remote, f"refs/heads/{default}")
+
+
+def cmd_ls_tree(repo: str, commit: str, roots: Iterable[str]) -> list[str]:
+    return git_cmd(repo, "ls-tree", "-r", "--full-tree", commit, "--", *roots)
+
+
+def cmd_show(repo: str, commit: str, path: str) -> list[str]:
+    return git_cmd(repo, "show", f"{commit}:{path}")
+
+
+def cmd_branch_delete(repo: str, branch: str, expected: str) -> list[str]:
+    return git_cmd(repo, "update-ref", "-d", f"refs/heads/{branch}", expected)
+
+
+BUILDERS: tuple[Callable[..., list[str]], ...] = (
+    cmd_status, cmd_status_ignored, cmd_worktree_list, cmd_worktree_remove, cmd_toplevel, cmd_rev_parse,
+    cmd_symbolic_head, cmd_is_ancestor, cmd_archive_tags, cmd_fetch, cmd_ls_tree, cmd_show, cmd_branch_delete,
+)
+
+
+def force_arguments(command: Iterable[str]) -> list[str]:
+    return [item for item in command if item in kw.FORCE_ARGUMENTS or item.startswith("+")]
+
+
+# --------------------------------------------------------------------------
+# Probes (tests inject fakes; the CLI always uses this class).
+# --------------------------------------------------------------------------
+def within(path: str, root: str) -> bool:
+    return path == root or path.startswith(root.rstrip(os.sep) + os.sep)
+
+
+def _unescape_mount(text: str) -> str:
+    return text.replace("\\040", " ").replace("\\011", "\t").replace("\\012", "\n").replace("\\134", "\\")
+
+
+class Probes:
+    """Read-only host probes. Every method either answers or raises / returns ``None``; callers map that to
+    ``tool_unavailable``."""
+
+    def __init__(self, runner: Runner = run, proc_root: str = "/proc", platform: str = sys.platform) -> None:
+        self.runner = runner
+        self.proc_root = proc_root
+        self.platform = platform
+
+    # clock and process
+    def now(self) -> datetime:
+        return datetime.now(timezone.utc)
+
+    def cwd(self) -> str:
+        return os.path.realpath(os.getcwd())
+
+    def euid(self) -> int:
+        return os.geteuid() if hasattr(os, "geteuid") else -1
+
+    # file system
+    def lstat(self, path: str) -> os.stat_result:
+        return os.lstat(path)
+
+    def scandir(self, path: str) -> list[os.DirEntry]:
+        with os.scandir(path) as entries:
+            return list(entries)
+
+    def ismount(self, path: str) -> bool:
+        return os.path.ismount(path)
+
+    def listdir(self, path: str) -> list[str]:
+        return os.listdir(path)
+
+    def readlink(self, path: str) -> str:
+        return os.readlink(path)
+
+    def mount_table(self) -> list[tuple[str, str]] | None:
+        """``(mount point, fstype)`` pairs, or ``None`` when the probe is unavailable or unparsable."""
+        if self.platform.startswith("linux"):
+            try:
+                text = Path(self.proc_root, "self", "mountinfo").read_text(encoding="utf-8")
+            except OSError:
+                return None
+            table = []
+            for line in text.splitlines():
+                left, sep, right = line.partition(" - ")
+                fields, tail = left.split(), right.split()
+                if not sep or len(fields) < 5 or not tail:
+                    return None
+                table.append((_unescape_mount(fields[4]), tail[0]))
+            return table or None
+        if self.platform == "darwin":
+            code, out, _err = self.runner(["/sbin/mount"])
+            if code != 0:
+                return None
+            table = []
+            for line in out.splitlines():
+                head, sep, rest = line.partition(" on ")
+                point, sep2, options = rest.rpartition(" (")
+                if not sep or not sep2 or not options:
+                    return None
+                table.append((point, options.split(",")[0].strip(" )")))
+            return table or None
+        return None
+
+    def fstype(self, path: str) -> str | None:
+        table = self.mount_table()
+        if not table:
+            return None
+        matches = [(len(point), kind) for point, kind in table if within(path, point) or point == "/"]
+        return max(matches)[1] if matches else None
+
+    def open_holders(self, target: str) -> tuple[list[str] | None, str]:
+        """Holders of ``target`` (``None`` when the probe failed) and the visibility (``global`` / ``partial``)."""
+        if self.platform.startswith("linux"):
+            return self._linux_holders(target)
+        if self.platform == "darwin":
+            return self._lsof_holders(target)
+        return None, "partial"
+
+    def _linux_holders(self, target: str) -> tuple[list[str] | None, str]:
+        try:
+            pids = sorted(name for name in self.listdir(self.proc_root) if name.isdigit())
+        except OSError:
+            return None, "partial"
+        holders: list[str] = []
+        partial = False
+
+        def link(path: str) -> str | None:
+            nonlocal partial
+            try:
+                return self.readlink(path).removesuffix(" (deleted)")
+            except FileNotFoundError:
+                return None
+            except OSError:
+                partial = True
+                return None
+
+        for pid in pids:
+            base = os.path.join(self.proc_root, pid)
+            cwd = link(os.path.join(base, "cwd"))
+            if cwd is not None and within(cwd, target):
+                holders.append(f"{pid}:cwd")
+            try:
+                fds = self.listdir(os.path.join(base, "fd"))
+            except FileNotFoundError:
+                continue
+            except OSError:
+                partial = True
+                continue
+            for fd in fds:
+                name = link(os.path.join(base, "fd", fd))
+                if name is not None and within(name, target):
+                    holders.append(f"{pid}:{fd}")
+        return holders, "partial" if partial else "global"
+
+    def _lsof_holders(self, target: str) -> tuple[list[str] | None, str]:
+        visibility = "global" if self.euid() == 0 else "partial"
+        code, out, err = self.runner(["lsof", "-n", "-P", "-F", "pn", "+D", target])
+        if code == 1 and not out and not err:
+            return [], visibility
+        if code != 0:
+            return None, visibility
+        holders = [line[1:] for line in out.splitlines() if line.startswith("p")]
+        if not holders:
+            return None, visibility
+        return holders, visibility
+
+    def rmtree_safe(self) -> bool:
+        return getattr(shutil.rmtree, "avoids_symlink_attacks", False) is True
+
+    def remove_tree(self, path: str) -> None:
+        shutil.rmtree(path)
+
+    def remove_file(self, path: str) -> None:
+        os.unlink(path)
+
+
+def tree_entries(probes: Probes, target: str) -> list[tuple[str, os.stat_result]]:
+    """``target`` and every descendant (``scandir`` without following symlinks), each with its ``lstat``."""
+    first = probes.lstat(target)
+    entries = [(target, first)]
+    stack = [target] if stat.S_ISDIR(first.st_mode) else []
+    while stack:
+        current = stack.pop()
+        for entry in sorted(probes.scandir(current), key=lambda item: item.name):
+            info = probes.lstat(entry.path)
+            entries.append((entry.path, info))
+            if stat.S_ISDIR(info.st_mode):
+                stack.append(entry.path)
+    return entries
+
+
+def tree_snapshot(root: str) -> list[tuple[str, int, int, int]]:
+    """``(path, size, mtime_ns, mode)`` of ``root`` and its descendants (V-L01-6 / V-X-5)."""
+    found = []
+    for current, dirnames, filenames in os.walk(root, followlinks=False):
+        for name in sorted(dirnames) + sorted(filenames):
+            path = os.path.join(current, name)
+            info = os.lstat(path)
+            found.append((os.path.relpath(path, root), info.st_size, info.st_mtime_ns, info.st_mode))
+    return sorted(found)
+
+
+# --------------------------------------------------------------------------
+# Rows
+# --------------------------------------------------------------------------
+@dataclass
+class Item:
+    res_id: str
+    row: Mapping[str, Any]
+    action: str = "delete"
+    result: str = "pending"
+    token: str | None = None
+    message: str = ""
+    coverage: str | None = None
+    target: str | None = None
+    identity: tuple[int, int] | str | None = None
+    is_dir: bool = False
+    size: int = 0
+    detail: dict[str, Any] = field(default_factory=dict)
+
+    def stop(self, token: str | None, message: str = "") -> None:
+        if self.result != "pending":
+            return
+        self.token, self.message = token, message
+        if token is None or token in SKIP_TOKENS:
+            self.action, self.result = "skip", "skipped"
+        else:
+            self.result = "release-failed"
+
+    @property
+    def open(self) -> bool:
+        return self.result == "pending"
+
+
+@dataclass
+class Options:
+    assignment_id: str
+    task_root: str
+    records_roots: list[str]
+    project_root: str = "."
+    git_dir: str | None = None
+    auth: str | None = None
+    apply: bool = False
+    accept_proposed: bool = False
+    as_of: datetime | None = None
+    remote: str = "origin"
+    default_branch: str = "main"
+    provider_roots: list[str] = field(default_factory=list)
+    triggers: list[str] = field(default_factory=list)
+    closeout: bool = False
+    snapshot_commit: str | None = None
+    triggered_by: str | None = None
+    run_id: str | None = None
+    host: str = ""
+    fstype_deny: list[str] = field(default_factory=list)
+
+
+class Cleanup:
+    def __init__(self, options: Options, probes: Probes, runner: Runner, before_delete: Callable[[], None] | None = None) -> None:
+        self.o = options
+        self.probes = probes
+        self.runner = runner
+        self.before_delete = before_delete
+        self.diagnostics: list[kw.Diagnostic] = []
+        self.non_authoritative = False
+        self.commands: list[list[str]] = []
+        self.output: dict[str, Any] = {}
+        self.ext: Mapping[str, Any] | None = None
+        self.auth: Mapping[str, Any] | None = None
+        self.default_commit: str | None = None
+        self.repo: str | None = None
+        self.chain: list[dict[str, Any]] = []
+        self.snapshot_digest: str | None = None
+        self.items: list[Item] = []
+        self.task_root = os.path.realpath(options.task_root)
+        self.provider_roots: list[str] = []
+
+    # helpers ------------------------------------------------------------
+    def add(self, token: str, path: str, message: str = "", res_id: str | None = None) -> None:
+        item = kw.diag(token, path, res_id, message)
+        if item not in self.diagnostics:
+            self.diagnostics.append(item)
+
+    @property
+    def fatal(self) -> bool:
+        return kw.exit_code_for(self.diagnostics) == kw.EXIT_UNKNOWN
+
+    def git(self, command: list[str]) -> tuple[int, str, str]:
+        forced = force_arguments(command)
+        if forced:
+            self.add("force_flags", "$command", f"refused to run a command with {forced}")
+            return 126, "", "force-type argument refused"
+        self.commands.append(list(command))
+        return self.runner(command)
+
+    # records ------------------------------------------------------------
+    def load_working_tree(self) -> list[dict[str, Any]]:
+        records, found = kw.load_records_checked(Path(self.o.project_root), self.o.records_roots)
+        self.diagnostics.extend(found)
+        return records
+
+    def load_at_commit(self, commit: str) -> tuple[list[dict[str, Any]], dict[str, tuple[str, str]]]:
+        """Records of ``commit`` (written into a private temporary directory) and record_id -> (path, blob)."""
+        assert self.repo is not None
+        code, out, err = self.git(cmd_ls_tree(self.repo, commit, self.o.records_roots))
+        if code != 0:
+            self.add("record_unreadable", "$git", f"git ls-tree {commit} failed: {err.strip()[:200]}")
+            return [], {}
+        blobs: dict[str, tuple[str, str]] = {}
+        with tempfile.TemporaryDirectory(prefix="kos-cleanup-records-") as temp:
+            for line in out.splitlines():
+                meta, _tab, path = line.partition("\t")
+                parts = meta.split()
+                if len(parts) != 3 or parts[1] != "blob" or not path.endswith(".md"):
+                    continue
+                code, text, err = self.git(cmd_show(self.repo, commit, path))
+                if code != 0:
+                    self.add("record_unreadable", path, f"git show failed: {err.strip()[:200]}")
+                    continue
+                destination = Path(temp, path)
+                destination.parent.mkdir(parents=True, exist_ok=True)
+                destination.write_text(text, encoding="utf-8")
+                envelope = kw.record_envelope_text(text)
+                if isinstance(envelope, dict) and isinstance(envelope.get("record_id"), str):
+                    blobs.setdefault(envelope["record_id"], (path, parts[2]))
+            for root in self.o.records_roots:
+                Path(temp, root).mkdir(parents=True, exist_ok=True)
+            records, found = kw.load_records_checked(Path(temp), self.o.records_roots)
+        self.diagnostics.extend(found)
+        return records, blobs
+
+    # A-01 ----------------------------------------------------------------
+    def resolve(self, records: list[dict[str, Any]], assignment: Mapping[str, Any], as_of: datetime,
+                blobs: Mapping[str, tuple[str, str]] | None) -> None:
+        assert self.o.auth is not None
+        resolution = kw.resolve_authorization(records, assignment, self.o.auth, slot=LEDGER, as_of=as_of,
+                                              required_action=ACTION, accept_proposed=self.o.accept_proposed)
+        self.diagnostics.extend(resolution.diagnostics)
+        self.non_authoritative |= resolution.non_authoritative
+        if not resolution.ok or resolution.authorization is None:
+            return
+        self.auth = resolution.authorization
+        self.diagnostics.extend(kw.check_exclusion_floor(self.auth, ACTION))
+        view = kw.interpret_extensions(self.auth, f"$.{self.o.auth}", accept_proposed=self.o.accept_proposed, record_type="authorization")
+        ext = view.values.get(LEDGER)
+        if ext is None or "snapshot_sha256" not in ext or "hosts" not in ext:
+            self.add("extension_schema_invalid", f"$.{self.o.auth}.extensions",
+                     "the AUTH carries no cleanup_task_resources kos.resource-ledger form")
+            return
+        self.ext = ext
+        if blobs is not None:
+            body = self.auth.get("authorization") or {}
+            ids = [assignment.get("record_id"), self.o.auth, *resolution.chain, body.get("decision_source")]
+            for record_id in ids:
+                if isinstance(record_id, str):
+                    path, blob = blobs.get(record_id, ("", None))
+                    self.chain.append({"record_id": record_id, "path": path or "(not found)", "git_blob": blob})
+
+    def check_snapshot(self, rows: list[Mapping[str, Any]], assignment_path: str | None) -> None:
+        if self.ext is None or self.o.snapshot_commit is None:
+            return
+        if self.repo is None or assignment_path is None:
+            self.add("snapshot_digest_mismatch", "$snapshot", "no git repository or Assignment path for --snapshot-commit")
+            return
+        code, text, err = self.git(cmd_show(self.repo, self.o.snapshot_commit, assignment_path))
+        envelope = kw.record_envelope_text(text) if code == 0 else None
+        try:
+            snapshot_rows = envelope["extensions"][LEDGER]["rows"]  # type: ignore[index]
+            digest = kw.rows_digest(snapshot_rows)
+        except (TypeError, KeyError, ValueError):
+            self.add("snapshot_digest_mismatch", "$snapshot", f"rows at {self.o.snapshot_commit} unreadable: {err.strip()[:200]}")
+            return
+        self.snapshot_digest = digest
+        bindings = (self.auth or {}).get("authorization", {}).get("artifact_bindings") or []
+        bound = any(isinstance(item, Mapping) and item.get("kind") == "sha256" and item.get("sha256") == digest for item in bindings)
+        if digest != self.ext.get("snapshot_sha256") or not bound:
+            self.add("snapshot_digest_mismatch", "$snapshot", f"rows digest {digest} at {self.o.snapshot_commit} != AUTH snapshot_sha256 / artifact_bindings")
+            return
+        current = {row.get("res_id"): row for row in rows if isinstance(row, Mapping)}
+        before = {row.get("res_id"): row for row in snapshot_rows if isinstance(row, Mapping)}
+        for res_id in self.ext.get("res_ids") or []:
+            old, new = before.get(res_id), current.get(res_id)
+            keys = ("kind", "host", "locator", "retention", "owner")
+            if old is None or new is None or any(old.get(key) != new.get(key) for key in keys):
+                self.add("snapshot_row_changed", f"$snapshot.{res_id}", "row missing from the snapshot or its kind / host / locator / retention / owner changed", res_id)
+
+    # inventory -------------------------------------------------------------
+    def registered_paths(self, rows: list[Mapping[str, Any]]) -> list[str]:
+        return [os.path.realpath(row["locator"]) for row in rows
+                if isinstance(row.get("locator"), str) and os.path.isabs(row["locator"])]
+
+    def set_provider_roots(self, rows: list[Mapping[str, Any]]) -> None:
+        registered = set(self.registered_paths(rows))
+        for root in self.o.provider_roots:
+            real = os.path.realpath(root)
+            if real in registered:
+                self.provider_roots.append(real)
+            else:
+                self.add("path_not_in_ledger", root, "a provider root must itself be a ledger row")
+
+    def coverage(self, item: Item) -> None:
+        if self.ext is None:
+            item.coverage = None
+            return
+        row = item.row
+        if item.res_id in (self.ext.get("res_ids") or []):
+            item.coverage = "snapshot"
+        else:
+            future = self.ext.get("future_rows")
+            locator = row.get("locator")
+            prefix = os.path.realpath(os.path.expanduser(future["task_root_prefix"])) if future else None
+            if (future and row.get("kind") in future.get("kinds", []) and (row.get("retention") or {}).get("class") == "ephemeral"
+                    and isinstance(locator, str) and os.path.isabs(locator) and prefix and within(os.path.realpath(locator), prefix)
+                    and os.path.realpath(locator) != prefix):
+                item.coverage = "future_rows"
+            else:
+                item.stop("row_outside_snapshot_or_bounds", "row is neither in the AUTH snapshot res_ids nor in the bounded future_rows class")
+                return
+        if row.get("host") not in (self.ext.get("hosts") or []):
+            item.stop("row_outside_snapshot_or_bounds", f"host {row.get('host')!r} is not in the AUTH hosts")
+
+    def evaluate(self, rows: list[Mapping[str, Any]], as_of: datetime) -> None:
+        prefix = f"{self.o.assignment_id}/"
+        for row in rows:
+            if not isinstance(row, Mapping) or row.get("state") != "live":
+                continue
+            item = Item(str(row.get("res_id")), row)
+            self.items.append(item)
+            if not (str(row.get("owner", "")).startswith(prefix) and str(row.get("owner_lane", "")).startswith(prefix)):
+                item.stop("other_task", "owner / owner_lane belong to another task")
+                continue
+            if self.o.triggers and row.get("release_trigger") not in self.o.triggers:
+                item.stop(None, f"release_trigger {row.get('release_trigger')!r} has not fired")
+                continue
+            self.coverage(item)
+            if not item.open:
+                continue
+            if row.get("kind") == "branch" and kw._split_locator(row.get("locator")) is not None:
+                item.stop("remote_branch_delete", "kos-cleanup never deletes remote branches")
+                continue
+            if row.get("host") != self.o.host:
+                item.stop("row_outside_snapshot_or_bounds", f"row host {row.get('host')!r} is not this host {self.o.host!r}")
+                continue
+            retention = (row.get("retention") or {}).get("class")
+            if retention == "evidence-hold":
+                item.stop("evidence_hold_original", "evidence-hold originals are never deleted in R2")
+                continue
+            if retention == "keep":
+                item.stop("keep_row")
+                continue
+            if retention != "ephemeral":
+                item.stop("row_unresolved_field", f"retention {retention!r}")
+                continue
+            kind = row.get("kind")
+            if kind == "branch":
+                self.branch_guards(item)
+            elif kind in ("env_clone", "lease"):
+                item.stop("operate_non_leased_resource", f"{kind} rows are not held by a lease of this task in R2")
+            elif kind == "worktree":
+                if self.path_guards(item, as_of):
+                    self.worktree_guards(item)
+            elif kind in kw.CLEANUP_PATH_KINDS:
+                self.path_guards(item, as_of)
+            else:
+                item.stop("row_unresolved_field", f"kind {kind!r}")
+        self.future_bounds()
+        for item in self.items:
+            if item.open:
+                item.result = "would_release"
+
+    def future_bounds(self) -> None:
+        future = (self.ext or {}).get("future_rows")
+        members = [item for item in self.items if item.coverage == "future_rows" and item.open]
+        if not future or not members:
+            return
+        count, total = len(members), sum(item.size for item in members)
+        if count > future["max_rows"] or total > future["max_bytes"]:
+            for item in members:
+                item.stop("future_rows_bound_exceeded", f"{count} rows / {total} bytes exceed max_rows {future['max_rows']} / max_bytes {future['max_bytes']}")
+
+    def path_guards(self, item: Item, as_of: datetime) -> bool:
+        row = item.row
+        target = row.get("locator")
+        if not isinstance(target, str) or not os.path.isabs(target):
+            item.stop("row_unresolved_field", "locator is not an absolute path")
+            return False
+        item.target = target
+        try:
+            first = self.probes.lstat(target)
+        except FileNotFoundError:
+            item.stop("target_absent", "target does not exist (reconcile with kos-ledger-check)")
+            return False
+        except OSError as error:
+            item.stop("tool_unavailable", f"lstat failed: {error}")
+            return False
+        if stat.S_ISLNK(first.st_mode):
+            item.stop("symlink_or_root_escape", "target is a symlink")
+            return False
+        real = os.path.realpath(target)
+        roots = [root for root in [self.task_root, *self.provider_roots] if within(real, root) and real != root]
+        if not roots:
+            item.stop("symlink_or_root_escape", f"realpath {real} is not inside the task root or a registered provider root")
+            return False
+        try:
+            root_dev = self.probes.lstat(roots[0]).st_dev
+            entries = tree_entries(self.probes, target)
+        except OSError as error:
+            item.stop("tool_unavailable", f"inventory failed: {error}")
+            return False
+        for path, info in entries:
+            if info.st_dev != root_dev:
+                item.stop("virtual_or_foreign_mount", f"{path} is on another device")
+                return False
+            if stat.S_ISDIR(info.st_mode) and self.probes.ismount(path):
+                item.stop("virtual_or_foreign_mount", f"{path} is a mount point")
+                return False
+        fstype = self.probes.fstype(real)
+        if fstype is None:
+            item.stop("tool_unavailable", "file-system type probe unavailable or unparsable")
+            return False
+        if fstype not in kw.CLEANUP_FSTYPE_ALLOWLIST - set(self.o.fstype_deny):
+            item.stop("virtual_or_foreign_mount", f"file-system type {fstype!r} is not in the allowlist")
+            return False
+        now = as_of.timestamp()
+        newest = max(max(info.st_mtime, info.st_ctime) for _path, info in entries)
+        if any(max(info.st_mtime, info.st_ctime) > now + SKEW for _path, info in entries):
+            item.stop("clock_skew", "a timestamp is later than now + 300 s")
+            return False
+        exempt = (self.o.closeout and row.get("kind") in kw.CLOSEOUT_EXEMPT_KINDS and not row.get("evidence_refs"))
+        if now - newest < DAY and not exempt:
+            item.stop("recent_write_24h", f"last write {int(now - newest)} s ago")
+            return False
+        if within(self.probes.cwd(), real):
+            item.stop("open_files", "the caller's cwd is inside the target")
+            return False
+        holders, visibility = self.probes.open_holders(real)
+        item.detail["visibility"] = visibility
+        if holders is None or visibility != "global":
+            item.stop("tool_unavailable", f"open-file probe unavailable or visibility {visibility}")
+            return False
+        if holders:
+            item.stop("open_files", f"held by {holders[:5]}")
+            return False
+        item.identity = (first.st_dev, first.st_ino)
+        item.is_dir = stat.S_ISDIR(first.st_mode)
+        item.size = sum(info.st_size for _path, info in entries)
+        return True
+
+    def worktree_guards(self, item: Item) -> None:
+        target = str(item.target)
+        code, out, _err = self.git(cmd_status(target))
+        if code != 0:
+            item.stop("tool_unavailable", "git status failed")
+            return
+        if out.strip():
+            item.stop("dirty_worktree")
+            return
+        code, out, _err = self.git(cmd_status_ignored(target))
+        if code != 0:
+            item.stop("tool_unavailable", "git status --ignored failed")
+            return
+        if any(line.startswith("!! ") for line in out.splitlines()):
+            item.stop("ignored_files_in_worktree")
+            return
+        code, out, _err = self.git(cmd_worktree_list(target))
+        blocks = [block.splitlines() for block in out.strip().split("\n\n") if block.strip()] if code == 0 else []
+        if not blocks or not blocks[0][0].startswith("worktree "):
+            item.stop("tool_unavailable", "git worktree list failed or is unparsable")
+            return
+        real = os.path.realpath(target)
+        main = blocks[0][0][len("worktree "):]
+        if os.path.realpath(main) == real:
+            item.stop("main_or_locked_worktree", "target is the main worktree")
+            return
+        mine = [block for block in blocks if block[0] == f"worktree {target}" or os.path.realpath(block[0][len("worktree "):]) == real]
+        if not mine:
+            item.stop("tool_unavailable", "target is not listed by git worktree list")
+            return
+        if any(line == "locked" or line.startswith("locked ") for line in mine[0]):
+            item.stop("main_or_locked_worktree", "worktree is locked")
+            return
+        item.detail["main"] = main
+
+    def branch_guards(self, item: Item) -> None:
+        locator = item.row.get("locator")
+        if kw._split_locator(locator) is not None:
+            item.stop("remote_branch_delete", "kos-cleanup never deletes remote branches")
+            return
+        if not isinstance(locator, str) or not locator.startswith("refs/heads/") or len(locator) <= len("refs/heads/"):
+            item.stop("row_unresolved_field", "branch locator must be <remote>:<ref> (remote) or refs/heads/<b> (local)")
+            return
+        branch = locator[len("refs/heads/"):]
+        if self.repo is None:
+            item.stop("tool_unavailable", "no --git-dir for a local branch row")
+            return
+        code, sha, _err = self.git(cmd_rev_parse(self.repo, f"refs/heads/{branch}^{{commit}}"))
+        if code != 0:
+            item.stop("target_absent" if code == 1 else "tool_unavailable", "branch does not resolve")
+            return
+        sha = sha.strip()
+        code, head, _err = self.git(cmd_symbolic_head(self.repo))
+        if code not in (0, 1):
+            item.stop("tool_unavailable", "git symbolic-ref failed")
+            return
+        if head.strip() == locator:
+            item.stop("branch_checked_out", "branch is the current HEAD")
+            return
+        code, out, _err = self.git(cmd_worktree_list(self.repo))
+        if code != 0:
+            item.stop("tool_unavailable", "git worktree list failed")
+            return
+        if f"branch {locator}" in out.splitlines():
+            item.stop("branch_checked_out", "branch is checked out in a worktree")
+            return
+        if self.default_commit is None:
+            item.stop("tool_unavailable", f"{self.o.remote}/{self.o.default_branch} commit unknown")
+            return
+        code, _out, _err = self.git(cmd_is_ancestor(self.repo, sha, self.default_commit))
+        if code == 0:
+            item.detail["deletable_because"] = "ancestor"
+        elif code == 1:
+            code, out, _err = self.git(cmd_archive_tags(self.repo, self.o.remote))
+            if code not in (0, 2):
+                item.stop("tool_unavailable", "git ls-remote --tags failed")
+                return
+            if not any(line.split("\t")[0] == sha for line in out.splitlines() if "\t" in line):
+                item.stop("unmerged_or_unarchived_branch", "not an ancestor of the default branch and no pushed archive tag points at its head")
+                return
+            item.detail["deletable_because"] = "archive_tag"
+        else:
+            item.stop("tool_unavailable", "git merge-base --is-ancestor failed")
+            return
+        item.target, item.identity = branch, sha
+
+    def orphans(self, rows: list[Mapping[str, Any]]) -> list[str]:
+        registered = self.registered_paths(rows)
+        found: list[str] = []
+        stack = [self.task_root]
+        while stack:
+            current = stack.pop()
+            try:
+                entries = self.probes.scandir(current)
+            except OSError as error:
+                self.add("tool_unavailable", current, f"task root scan failed: {error}")
+                return found
+            for entry in sorted(entries, key=lambda item: item.name):
+                real = os.path.realpath(entry.path) if not entry.is_symlink() else entry.path
+                if real in registered:
+                    continue
+                if entry.is_dir(follow_symlinks=False) and any(within(path, real) for path in registered):
+                    stack.append(entry.path)
+                    continue
+                found.append(os.path.relpath(entry.path, self.task_root))
+        for path in sorted(found):
+            self.add("orphan_reported", path, "unregistered content under the task root; reported, never deleted")
+        return sorted(found)
+
+    # apply ------------------------------------------------------------------
+    def delete(self) -> None:
+        pending = [item for item in self.items if item.result == "would_release"]
+        if self.before_delete is not None:
+            self.before_delete()
+        for item in pending:
+            item.result = "pending"
+            kind = item.row.get("kind")
+            if kind == "branch":
+                assert isinstance(item.identity, str) and self.repo is not None
+                code, _out, err = self.git(cmd_branch_delete(self.repo, str(item.target), item.identity))
+                if code != 0:
+                    item.stop("inventory_changed", f"update-ref -d with the expected SHA failed: {err.strip()[:200]}")
+                continue
+            target = str(item.target)
+            try:
+                again = self.probes.lstat(target)
+            except OSError as error:
+                item.stop("inventory_changed", f"target vanished before delete: {error}")
+                continue
+            if stat.S_ISLNK(again.st_mode) or (again.st_dev, again.st_ino) != item.identity:
+                item.stop("inventory_changed", "target was replaced between inventory and delete")
+                continue
+            if kind == "worktree":
+                code, _out, err = self.git(cmd_worktree_remove(item.detail["main"], target))
+                if code != 0:
+                    item.stop("tool_unavailable", f"git worktree remove failed: {err.strip()[:200]}")
+                continue
+            try:
+                if item.is_dir:
+                    if not self.probes.rmtree_safe():
+                        item.stop("tool_unavailable", "shutil.rmtree.avoids_symlink_attacks is not True")
+                        continue
+                    self.probes.remove_tree(target)
+                else:
+                    self.probes.remove_file(target)
+            except OSError as error:
+                item.stop("tool_unavailable", f"delete failed: {error}")
+        for item in pending:
+            if item.result == "pending":
+                item.result = "released"
+
+    # driver -------------------------------------------------------------------
+    def find_assignment(self, records: list[dict[str, Any]]) -> Mapping[str, Any] | None:
+        assignment = next((item for item in records if item.get("record_id") == self.o.assignment_id
+                           and item.get("record_type") == "assignment"), None)
+        if assignment is None:
+            self.add("record_unreadable", f"$.{self.o.assignment_id}", "assignment not found under the records roots")
+        return assignment
+
+    def ledger_rows(self, assignment: Mapping[str, Any]) -> list[Mapping[str, Any]] | None:
+        view = kw.interpret_extensions(assignment, "$assignment", accept_proposed=self.o.accept_proposed, record_type="assignment")
+        self.diagnostics.extend(view.diagnostics)
+        self.non_authoritative |= view.non_authoritative
+        ledger = view.values.get(LEDGER)
+        if ledger is None:
+            if not any(diag.exit_code == kw.EXIT_UNKNOWN for diag in view.diagnostics):
+                self.add("record_unreadable", "$assignment.extensions", "no interpretable kos.resource-ledger extension")
+            return None
+        return list(ledger.get("rows") or [])
+
+    def execute(self) -> dict[str, Any]:
+        o = self.o
+        as_of = self.probes.now() if o.apply else (o.as_of or self.probes.now())
+        if o.git_dir:
+            code, out, _err = self.git(cmd_toplevel(o.git_dir))
+            if code != 0:
+                self.add("record_unreadable", "$git", f"--git-dir {o.git_dir} is not a git work tree")
+            else:
+                self.repo = out.strip()
+        blobs = None
+        assignment_path = None
+        if o.apply:
+            if self.repo is None:
+                self.add("record_unreadable", "$git", "--apply needs --git-dir")
+                return self.finish(as_of)
+            code, _out, err = self.git(cmd_fetch(self.repo, o.remote, o.default_branch))
+            code2, sha, _err2 = self.git(cmd_rev_parse(self.repo, "FETCH_HEAD^{commit}")) if code == 0 else (1, "", "")
+            if code != 0 or code2 != 0:
+                self.add("record_unreadable", "$git", f"git fetch {o.remote} {o.default_branch} failed: {err.strip()[:200]}")
+                return self.finish(as_of)
+            self.default_commit = sha.strip()
+            records, blobs = self.load_at_commit(self.default_commit)
+            assignment_path = blobs.get(o.assignment_id, (None, None))[0]
+        else:
+            records = self.load_working_tree()
+            if self.repo is not None:
+                code, sha, _err = self.git(cmd_rev_parse(self.repo, f"refs/remotes/{o.remote}/{o.default_branch}^{{commit}}"))
+                self.default_commit = sha.strip() if code == 0 else None
+                found = kw_record_path(Path(o.project_root), o.records_roots, o.assignment_id)
+                if found is not None:
+                    try:
+                        assignment_path = found.resolve().relative_to(Path(self.repo).resolve()).as_posix()
+                    except ValueError:
+                        assignment_path = None
+        assignment = self.find_assignment(records)
+        if assignment is None or self.fatal:
+            return self.finish(as_of)
+        rows = self.ledger_rows(assignment)
+        if rows is None or self.fatal:
+            return self.finish(as_of)
+        if o.auth:
+            self.resolve(records, assignment, as_of, blobs)
+            self.check_snapshot(rows, assignment_path)
+        if self.fatal:
+            return self.finish(as_of)
+        self.set_provider_roots(rows)
+        self.evaluate(rows, as_of)
+        self.output["orphans"] = self.orphans(rows)
+        if o.apply:
+            self.delete()
+        for item in self.items:
+            if item.token is not None:
+                self.add(item.token, f"$.rows.{item.res_id}", item.message, item.res_id)
+        return self.finish(as_of)
+
+    def finish(self, as_of: datetime) -> dict[str, Any]:
+        rows = [{"res_id": item.res_id, "action": item.action, "result": item.result, "token": item.token,
+                 "message": item.message, "coverage": item.coverage, **({"visibility": item.detail["visibility"]} if "visibility" in item.detail else {})}
+                for item in self.items]
+        if self.o.apply:
+            receipt = None
+            if self.default_commit and self.snapshot_digest and self.chain:
+                receipt = {
+                    "report_type": "cleanup_receipt", "run_id": self.o.run_id or uuid.uuid4().hex, "auth_id": self.o.auth,
+                    "a01_chain": self.chain, "default_branch_commit": self.default_commit, "triggered_by": self.o.triggered_by,
+                    "snapshot_sha256": self.snapshot_digest, "executed_at": self.probes.now().astimezone().isoformat(timespec="seconds"),
+                    "rows": [{key: row[key] for key in ("res_id", "action", "result", "token")} for row in rows],
+                }
+                errors = kw.evaluate_report(receipt)
+                if errors:
+                    raise RuntimeError(f"internal error: cleanup_receipt does not match its schema: {errors}")
+            self.output["receipt"] = receipt
+            self.output["executed_rows"] = rows
+        else:
+            self.output["plan"] = {"rows": rows, "default_branch_commit": self.default_commit, "auth_id": self.o.auth,
+                                   "snapshot_sha256": self.snapshot_digest}
+        result = kw.tool_result(TOOL, "apply" if self.o.apply else "dry_run", self.diagnostics, non_authoritative=self.non_authoritative)
+        self.output.update({"tool_result": result, "as_of": as_of.isoformat(), "assignment_id": self.o.assignment_id,
+                            "commands": [" ".join(command) for command in self.commands]})
+        return self.output
+
+
+def kw_record_path(project_root: Path, roots: Iterable[str], record_id: str) -> Path | None:
+    for root in roots:
+        base = project_root / root
+        if not base.is_dir() or base.is_symlink():
+            continue
+        for current, dirnames, filenames in os.walk(base, followlinks=False):
+            dirnames[:] = sorted(name for name in dirnames if not (Path(current) / name).is_symlink())
+            for name in sorted(filenames):
+                path = Path(current) / name
+                if name.endswith(".md") and not path.is_symlink():
+                    envelope = kw.record_envelope_text(path.read_text(encoding="utf-8", errors="replace"))
+                    if isinstance(envelope, dict) and envelope.get("record_id") == record_id:
+                        return path
+    return None
+
+
+# --------------------------------------------------------------------------
+# CLI
+# --------------------------------------------------------------------------
+class Parser(argparse.ArgumentParser):
+    def error(self, message: str) -> None:  # usage errors exit 64 (section 3.3)
+        raise UsageError(message)
+
+
+def build_parser() -> argparse.ArgumentParser:
+    parser = Parser(prog="kos_cleanup.py", description="L-01 task-resource cleanup; dry-run by default (exit 0 / 1 / 2 / 64).")
+    parser.add_argument("assignment_id")
+    parser.add_argument("--task-root", required=True)
+    parser.add_argument("--records-root", action="append", default=[])
+    parser.add_argument("--project-root", default=".")
+    parser.add_argument("--git-dir")
+    parser.add_argument("--auth")
+    parser.add_argument("--apply", action="store_true")
+    parser.add_argument("--accept-proposed", action="store_true", help="dry-run only; output is non_authoritative")
+    parser.add_argument("--as-of", help="dry-run only")
+    parser.add_argument("--remote", default="origin")
+    parser.add_argument("--default-branch", default="main")
+    parser.add_argument("--provider-root", action="append", default=[])
+    parser.add_argument("--trigger", action="append", default=[], help="a release trigger that has fired (repeatable)")
+    parser.add_argument("--closeout", action="store_true")
+    parser.add_argument("--snapshot-commit")
+    parser.add_argument("--triggered-by")
+    parser.add_argument("--run-id")
+    parser.add_argument("--host", default=socket.gethostname())
+    parser.add_argument("--fstype-deny", action="append", default=[], help="remove a type from the allowlist (never adds)")
+    return parser
+
+
+def parse_options(argv: list[str] | None) -> Options:
+    args = build_parser().parse_args(argv)
+    if not args.records_root:
+        raise UsageError("at least one --records-root is required")
+    as_of = None
+    if args.as_of is not None:
+        try:
+            as_of = kw.parse_datetime(args.as_of)
+        except ValueError as error:
+            raise UsageError(str(error)) from error
+    if args.apply:
+        if args.accept_proposed or args.as_of is not None:
+            raise UsageError("--apply never accepts --accept-proposed or --as-of")
+        missing = [name for name in ("auth", "git_dir", "snapshot_commit", "triggered_by") if not getattr(args, name)]
+        if missing or not args.trigger:
+            raise UsageError(f"--apply needs --auth, --git-dir, --snapshot-commit, --triggered-by and --trigger (missing {missing or ['--trigger']})")
+    return Options(assignment_id=args.assignment_id, task_root=args.task_root, records_roots=list(args.records_root),
+                   project_root=args.project_root, git_dir=args.git_dir, auth=args.auth, apply=args.apply,
+                   accept_proposed=args.accept_proposed, as_of=as_of, remote=args.remote, default_branch=args.default_branch,
+                   provider_roots=list(args.provider_root), triggers=list(args.trigger), closeout=args.closeout,
+                   snapshot_commit=args.snapshot_commit, triggered_by=args.triggered_by, run_id=args.run_id, host=args.host,
+                   fstype_deny=list(args.fstype_deny))
+
+
+def execute(argv: list[str] | None, *, probes: Probes | None = None, runner: Runner = run,
+            before_delete: Callable[[], None] | None = None) -> tuple[int, dict[str, Any] | None]:
+    """Python API used by the tests (fake probes, clock and hooks). ``main`` always passes the real probes."""
+    try:
+        options = parse_options(argv)
+    except UsageError as error:
+        print(f"usage error: {error}", file=sys.stderr)
+        return kw.EXIT_USAGE, None
+    output = Cleanup(options, probes or Probes(runner), runner, before_delete).execute()
+    return output["tool_result"]["exit_code"], output
+
+
+def main(argv: list[str] | None = None, stdout: Any = None) -> int:
+    code, output = execute(argv)
+    if output is not None:
+        print(kw.dumps(output), file=stdout or sys.stdout)
+    return code
+
+
+if __name__ == "__main__":
+    sys.exit(main())

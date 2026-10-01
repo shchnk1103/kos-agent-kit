@@ -684,3 +684,57 @@ phase doc 字节不改（批准确认原文第 11 项）；以下各项均由批
 
 - 本节落库后，“§6 追加 7”的 18 项中 open **0** 项（R2S3-05、R2S3-06、S3-Q-02 均为 resolved）。两条 lane 全部 finding（122 + 18 = 140 个 ID）中未按 M-03 处置完毕的数目为 **0**，
   phase doc §7.4 第 9 项满足（核对见 Assignment History S4 条目与 R2 实施证据 S4 节 §8）。
+
+## §6 追加 9：R2 S4 合并后核验 finding 的处置（2026-10-01 追加；S5）
+
+> 本节在记录末尾**追加**（上文含“§6 追加 7”“§6 追加 8”均未改，行号不变）。依据：R2 S4 合并后核验记录
+> [Architecture](KOS-WORKSPACE-001-R2-S4-verification-architecture.md)（R2S4-01..10，sha256 `710ce285d22005e5b867943edb378aeb2431d67dddba85f03e4f5e1c8bd6c99c`）与
+> [Quality](KOS-WORKSPACE-001-R2-S4-verification-quality.md)（S4-Q-01..11，sha256 `1ebe05190a830439aa5d809e4b96988c6c845e11d1f56bfaa42afda47021b870`）；
+> Human 2026-10-01 14:54 Asia/Shanghai（聊天时间戳，+08:00）逐字确认（「确认 S4 findings 处置 `2026-10-01-1442-S4-findings-disposition.md`，sha256 `885c35dddb2d5a39df2a8e99abd81c8b84b6bb0b9a9f8c43cb5871f4955d92a6`。按第 1 节默认建议处置 D-A 至 D-F。开始 S5；分支处理：合并时保留 S5 分支；RES-13 按 T1 用 git push origin --delete 删除，并核对 before=5a74d66。」）
+> 的原文 [`human-seen/2026-10-01-1442-S4-findings-disposition.md`](../product-decisions/human-seen/2026-10-01-1442-S4-findings-disposition.md)（下称 [H5]；第 1 节 D-A..D-F 取默认建议，
+> 第 2 节直接处置，第 4 节 S5 合并前事项）。严重度按报告原文。“fix now”指改动在本 S5 PR 内；“carried（S7）”指由 S7 承接（[H5] 第 1 节 D-E / D-F、第 2 节）。
+
+### Architecture（R2S4-01..R2S4-10）
+
+| ID | 严重度 | 摘要 | 处置 | 落点 |
+|---|---|---|---|---|
+| R2S4-01 | Minor | `ledger_rows_at` 的 `git ls-tree` pathspec 相对 cwd；`--git-dir` 指工作树子目录且 blob 缺失时被判为“不存在”，`--registration` exit 0 | fix（carried） | carried（S7）：[H5] D-E（默认）归入 S7 承接项“`--registration` 少报的根因处理”（`--full-tree` 或 `--show-toplevel` 校验）；`kos_ledger_check.py` 不在 S5–S9 文件列，S5 不改。S5 的 `--registration` 以 `--git-dir` = 仓库顶层运行并按 token 判读（R2 实施证据 S5 节）；`kos_cleanup.py` 自身的 git 读取用 `rev-parse --show-toplevel` 与 `ls-tree --full-tree`，不受此影响 |
+| R2S4-02 | Minor | 12:35:20 box `~/.local` 有一次 `pip --user` 安装 `websockets 17.1`，证据写“未安装”而检查脚本只查 worktree | accept（Human） | [H5] D-B（默认）：(i) 认定非 Executor 所为，不升级为违规（Executor 声明见 Assignment History S5 条目）；(ii) 不卸载；(iii) 自 S5 起每步环境检查加入已安装包清单（各解释器 `pip list --user`、`~/.local/lib/python3.*/site-packages` 与 `~/.local/bin` 的 mtime、`uv` 是否存在），S5 结果见 R2 实施证据 S5 节 |
+| R2S4-03 | Minor | 13:55 Human 确认经转述，逐字回复未入记录 | fix | fix now：[H5] D-D（默认）接受“以 sha256 绑定的转述确认”这一记录形态；本次 Human 14:54 的逐字回复记入 Assignment History S5 条目与本节引语，即构成留痕 |
+| R2S4-04 | Note | allowlist 以 AUTH ID 为键的 supplement 有术语风险；`authorization_ref` 不经 A-01 解析 | accept（Human） + carried | [H5] D-C（默认）：作为记录载体接受、不回退；carried（S7）：改名、去掉重复的 human-seen 路径、工具对 `authorization_ref` 做 A-01 解析。S5 的 `--assignment-diff` 不带该 supplement（R2 实施证据 S5 节） |
+| R2S4-05 | Note | git blob 文本的 `kos-record` fence 抽取另用正则，未闭合 / 多个 / 嵌套与 `kos_validate` 不一致 | fix（carried） | carried（S7）：共用的文本 envelope 抽取函数，未闭合、多个或缺失一律 unreadable（[H5] 第 2 节）。`kos_cleanup.py` 读取默认分支 commit 上的记录时把 blob 写入临时目录再经 `load_records_checked`（复用 kos_validate），只在定位文件时用 `record_envelope_text` |
+| R2S4-06 | Note | 无 git / `rev-list` 失败时 KOS3517 退出 1 而非 2 | fix（carried） | carried（S7）：与 R2S3-06 的 KOS3517 退出码复核一并裁定（[H5] 第 2 节）。`kos_cleanup.py` 中 git 读取失败在 A-01 / 记录层面为 `record_unreadable`（exit 2），逐行探针失败为 `tool_unavailable`（phase doc §4.1 / V-L01-14 规定的 token） |
+| R2S4-07 | Note | [H4] 第 4–6 项所写 ID 与报告编号相差一位 | fix（carried） | carried（S7）：[H5] 第 2 节归 S7；Human 原文按原字节保存、不改（“§6 追加 7”已按报告编号登记并注明原文编号）；起草 [H5] 时已按报告编号核对 |
+| R2S4-08 | Note | 分步 AUTH 只能经 History 文字链到达，工具与 validator 不解析 | fix（carried） | carried（S7）：契约规定分步 AUTH 的机器可达引用位置（例如 `kos.planning.authorization_history`）（[H5] 第 2 节） |
+| R2S4-09 | Note | S4 追加的测试位于 main guard 之后 | fix（carried） | carried（S7）：与 S3-Q-05 一并处理（[H5] 第 2 节）。S5 的 `tests/test_kos_cleanup.py` 是新文件，测试均在 main guard 之前；`kos_workspace.py` 的 S5 追加段仍在文件末尾（只追加规则） |
+| R2S4-10 | Note | S5 承接项列表（S4 check / run 补记、RES-13 `pr_ref`、T3、RES-13 删除、AUTH consumed、`current_phase`、tool guard） | fix | fix now：本 S5 PR（Assignment History S5 条目、RES-13 行、`AUTH-KOS-WORKSPACE-001-R2-S4-LEDGER-FIX` 记录、`tests/test_kos_cleanup.py::ToolGuardTests`）；RES-13 的删除与写回在本 PR 内于第一个推送提交全绿后执行 |
+
+### Quality（S4-Q-01..S4-Q-11）
+
+| ID | 严重度 | 摘要 | 处置 | 落点 |
+|---|---|---|---|---|
+| S4-Q-01 | Low | 1310 第 37 行“CI 在 3.10 / 3.12 / 3.13 全绿”按字面未满足（托管只有 3.10 / 3.12），记录未标注 | accept（Human 追认） | [H5] D-A（默认）：Human 追认“3.13 本地验证 + 3.10 / 3.12 托管 CI”满足该条；**偏差**在 Assignment History S5 条目与 R2 实施证据 S5 节标明。S5 同样以本地 3.13.5 覆盖 3.13 |
+| S4-Q-02 | Low | S3-Q-02 的 fail-open 残余仍可复现；`--branch` 子模式把 `None` 当作无行 | fix（carried） | carried（S7）：[H5] D-E（默认）归入 S7“`--registration` 少报的根因处理”；S3-Q-02 补标 carried（见下文“对上文条目的补注”） |
+| S4-Q-03 | Low | allowlist supplement 超出 AUTH scope (3) 字面（检查方编辑自身白名单） | accept（Human） + carried | [H5] D-C（默认）：Human 知悉并接受（记录载体，不作权威范围，以 §7.4 人工核对为准）；carried（S7）同 R2S4-04 |
+| S4-Q-04 | Low | 存活变异：supplement 的 step 过滤、新文件前缀只限新增文件、`pull()` 路径 | fix（carried） | carried（S7）（[H5] 第 2 节）。S5 的 §7.4 人工核对逐项覆盖前两个盲点：所用 supplement 只含适用于 S5 的条目；`new_file_prefixes` 只放行状态 `A` 的文件（不修改既有 human-seen / reviews 文件）（R2 实施证据 S5 节） |
+| S4-Q-05 | Low | Assignment L346 “Material non-claims”与证据 L472 仍写“S4 未改 S3 交付文件” | fix | fix now：Current Status “Material non-claims”行按事实更正；证据文件以追加方式更正 L472（原行不改）（Assignment History S5 条目、R2 实施证据 S5 节） |
+| S4-Q-06 | Info | S3-Q-04 代码部分与 S3-Q-06 docstring 为 carried 但无承接步骤 | fix | fix now：[H5] D-F（默认）指定由 S7 承接（与 D-E 同批）；见下文补注 |
+| S4-Q-07 | Info | S4 新测试追加在 `if __name__ == "__main__"` 之后 | fix（carried） | carried（S7）：同 R2S4-09 |
+| S4-Q-08 | Info | 已合并的 PR #22 标题仍写“(BLOCKED: scope conflict, do not merge)” | accept | [H5] 第 2 节：仅显示问题；squash 提交已用 `--subject` 写明正确内容；不改已合并 PR 的标题，在 Assignment History S5 条目注明 |
+| S4-Q-09 | Info | S4 时段内一次无法归因的 pip 用户级安装 | accept（Human） | 同 R2S4-02（[H5] D-B）；Executor 声明：非 Executor 所为 |
+| S4-Q-10 | Info | 变异测试在执行方 clone 中原地进行；授权前已起草补丁 | accept | [H5] 第 2 节：无需动作（已还原；补丁只在 box、未提交）。S5 的变异测试一律在 scratch 副本中进行（R2 实施证据 S5 节） |
+| S4-Q-11 | Info | S3-Q-01 的补充测试放在 `test_kos_plan_check.py` | accept | [H5] 第 2 节：无需动作（符合 [H4]） |
+
+### 对上文条目的补注（不改原行）
+
+- **S3-Q-02 / R2S3-06**（“§6 追加 8”第 678–679 行）：两处修复维持 **resolved**；其**剩余盲点**（路径在每个被检查提交都不存在时 exit 0；`--git-dir` 子目录；`--branch` 的 `or {}`）补标
+  **carried（S7）**——承接项“`--registration` 少报的根因处理”（[H5] D-E、第 2 节）。
+- **S3-Q-04**（代码部分：`prior_token` 保留）与 **S3-Q-06**（`scripts/kos_ledger_check.py` docstring 更正）：承接步骤指定为 **S7**（[H5] D-F）。
+- R2S3-05 维持 resolved。
+
+### 计数
+
+- 本节共 21 项（Architecture 10：Minor 3、Note 7；Quality 11：Low 5、Info 6）。处置：`fix` 13——fix now 4 项（R2S4-03、R2S4-10、S4-Q-05、S4-Q-06），carried（S7）9 项（R2S4-01、
+  R2S4-05、R2S4-06、R2S4-07、R2S4-08、R2S4-09、S4-Q-02、S4-Q-04、S4-Q-07）；`accept` 8 项（R2S4-02、R2S4-04、S4-Q-01、S4-Q-03、S4-Q-08、S4-Q-09、S4-Q-10、S4-Q-11；其中 R2S4-02、
+  R2S4-04、S4-Q-01、S4-Q-03、S4-Q-09 为 Human 在 [H5] D-A..D-C 的裁定，R2S4-04、S4-Q-03 另有 carried（S7）部分）；无 `tech_debt`。
+- 两条 lane 全部 finding（140 + 21 = **161** 个 ID）中未按 M-03 处置完毕的数目为 **0**，phase doc §7.4 第 9 项满足（核对见 Assignment History S5 条目与 R2 实施证据 S5 节）。

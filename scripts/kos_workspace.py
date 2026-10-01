@@ -2075,3 +2075,33 @@ def changed_lines(before: str, after: str) -> list[str]:
             changed.extend(a[i1:i2])
             changed.extend(b[j1:j2])
     return changed
+
+
+# ==========================================================================
+# S5 additions (phase doc section 3.2 S5 row: kos_workspace.py append-only; every
+# name and signature above is unchanged and no S2 / S3 / S4 function is modified).
+# Codes for kos-cleanup (KOS35xx cleanup guards) and the fixed guard constants.
+# ==========================================================================
+S5_CODES: dict[str, tuple[str, int]] = {
+    "KOS3528": ("snapshot_digest_mismatch", EXIT_UNKNOWN),
+    "KOS3529": ("snapshot_row_changed", EXIT_UNKNOWN),
+    "KOS3530": ("main_or_locked_worktree", EXIT_BLOCKED),
+    "KOS3531": ("target_absent", EXIT_BLOCKED),
+    "KOS3532": ("future_rows_bound_exceeded", EXIT_BLOCKED),
+}
+for _code, _entry in S5_CODES.items():
+    if _code in CODES or _entry[0] in TOKEN_TO_CODE:
+        raise RuntimeError(f"S5 code {_code} collides with the S2 / S3 / S4 table")
+    CODES[_code] = _entry
+    TOKEN_TO_CODE[_entry[0]] = _code
+del _code, _entry
+
+# Phase doc section 4.1: file-system type allowlist (initial values; a Profile may only remove types) and the
+# force-type arguments no kos-cleanup command builder may emit (V-L01-12).
+CLEANUP_FSTYPE_ALLOWLIST: frozenset[str] = frozenset({"ext4", "xfs", "btrfs", "apfs", "hfs"})
+FORCE_ARGUMENTS: frozenset[str] = frozenset({"--force", "-f", "-D", "-rf", "-fr", "-Rf", "-fR", "--force-with-lease",
+                                             "--force-if-includes", "-ff"})
+# Row kinds kos-cleanup removes as a directory tree (or a single file) after the path guards (section 4.1).
+CLEANUP_PATH_KINDS: frozenset[str] = frozenset({"derived_data", "cache", "capture", "export", "result_bundle", "clone"})
+# Closeout exemption from the 24h guard (section 4.1): ephemeral, kind in this set, and no evidence_refs.
+CLOSEOUT_EXEMPT_KINDS: frozenset[str] = frozenset({"derived_data", "cache"})

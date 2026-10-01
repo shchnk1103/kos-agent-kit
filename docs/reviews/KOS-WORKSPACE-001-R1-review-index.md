@@ -284,3 +284,27 @@ disposition），以及 Human 2026-10-01 12:12 Asia/Shanghai 逐字确认的 S3 
 ### R2 S3 核验记录非声明
 
 - 落库不接受、不修改、不取代任何 Decision，不签发或消费任何 AUTH，不授权任何 merge 或分支删除。
+
+## R2 S4 合并后核验记录（2026-10-01 追加；S5）
+
+两条 lane 对 S4（PR #22，`main` `1b8aa1ce7e90777efed789f5c0f0a4aa01474161`）的只读核验，按接收字节原样落库，未做任何编辑；下表 SHA-256 即接收源文件与仓库文件的
+共同 digest（`cmp` 逐字节一致）。落库依据：`PD-KOS-WORKSPACE-001-PHASE-R2` 的 SUPP-1（[H] 第 6 项：在 `docs/reviews/` 原字节落库核验报告、只追加 review index 与
+disposition），以及 Human 2026-10-01 14:54 Asia/Shanghai 逐字确认的 S4 findings 处置原文（sha256 `885c35dddb2d5a39df2a8e99abd81c8b84b6bb0b9a9f8c43cb5871f4955d92a6`；
+“两份报告在 S5 记录 PR 中逐字节落库”）。reviewer_ref 同上节。上文各节不变。
+
+| Lane | 仓库文件 | 接收源文件（box） | 字节 | SHA-256（源 = 仓库文件） | git blob | 源文件 mtime | 核验对象 | 结论 | finding / 条件 |
+|---|---|---|---|---|---|---|---|---|---|
+| Architecture | [`KOS-WORKSPACE-001-R2-S4-verification-architecture.md`](KOS-WORKSPACE-001-R2-S4-verification-architecture.md) | `/workspace/kos-ws-001-review/R2-S4-verification-architecture.md` | 32536 | `710ce285d22005e5b867943edb378aeb2431d67dddba85f03e4f5e1c8bd6c99c` | `ec63071e47b02d6cf9d554771f08395c0d1a37f0` | 2026-10-01 14:35:26 Asia/Shanghai | PR #22 / `main` `1b8aa1c`（S4） | Pass with conditions | R2S4-01..R2S4-10；条件 C-1..C-5 |
+| Quality | [`KOS-WORKSPACE-001-R2-S4-verification-quality.md`](KOS-WORKSPACE-001-R2-S4-verification-quality.md) | `/workspace/kos-ws-001-review/R2-S4-verification-quality.md` | 32548 | `1ebe05190a830439aa5d809e4b96988c6c845e11d1f56bfaa42afda47021b870` | `e6711d4809a40a983dc3e9f1bf0a163c71914a64` | 2026-10-01 14:34:55 Asia/Shanghai | `a10cad9 -> 1b8aa1c`（PR #22，head `5a74d66`） | Bounded Pass with conditions | S4-Q-01..S4-Q-11；条件 S5-C-1..S5-C-10 |
+
+### R2 S4 核验记录阅读说明
+
+- **处置：** 全部 finding 的 M-03 处置见[处置记录](KOS-WORKSPACE-001-R1-disposition.md)“§6 追加 9”；条件的满足情况见 Assignment History（S5 条目）与
+  R2 实施证据 S5 节。处置原文另按原字节落库于
+  [`human-seen/2026-10-01-1442-S4-findings-disposition.md`](../product-decisions/human-seen/2026-10-01-1442-S4-findings-disposition.md)。
+- **独立性：** 两份均为记录类核验；是否满足 required-independent 由 Human 判定（两份报告自述），本索引不作认定。
+- 仍不写 `kos-record` review envelope，理由同上文。
+
+### R2 S4 核验记录非声明
+
+- 落库不接受、不修改、不取代任何 Decision，不签发或消费任何 AUTH，不授权任何 merge 或分支删除。
