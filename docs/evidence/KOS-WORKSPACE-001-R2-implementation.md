@@ -526,3 +526,68 @@ review 索引、处置记录与本证据文件均为只追加（`cmp -n <base �
 - **删除后：** 分支 GET 404（14:10:05）、`git ls-remote` 空、PR #21 `head_ref_deleted`（14:10:05）；activity `branch_deletion` `45112667265`（14:10:04 +08:00），`before`
   `d4b2b7f8c879bdbdc8978bb5f9dc550ed5226d3c` = PR #21 head（N-2：不早于删除开始时刻的最早一条）。
 - **写回：** RES-12 `released`（`method: receipt`）；删除后 reconcile（14:11:20）RES-1..RES-13 `drift: none`。T2 期限 2026-10-02 14:10:04 +08:00。AUTH 保持 `unconsumed`。
+
+## S5：kos-cleanup（2026-10-01；分支 `kos-workspace-001/r2-s5-cleanup`，基准 `1b8aa1ce7e90777efed789f5c0f0a4aa01474161`）
+
+`Executor-recorded`。授权：`AUTH-KOS-WORKSPACE-001-R2`（scope：S5 文件列与 W）+ `PD-KOS-WORKSPACE-001-PHASE-R2` SUPP-1 第 5、6 项；Human 2026-10-01 14:54 +08:00 逐字确认的
+S4 findings 处置原文 [H5]（`human-seen/2026-10-01-1442-S4-findings-disposition.md`，sha256 `885c35dddb2d5a39df2a8e99abd81c8b84b6bb0b9a9f8c43cb5871f4955d92a6`；回复原话见 Assignment History
+14:54 条目）；merge 条款 `#M-S1..S9`；RES-13 删除经 `AUTH-KOS-WORKSPACE-001-R2-BRANCH-DELETE`。本步未安装任何工具或运行时，未建 worktree，未用 `git add -A`（逐个路径暂存）。
+
+### 1. 交付文件（S5 文件列）
+
+| 文件 | 字节 | SHA-256 |
+|---|---|---|
+| `scripts/kos_cleanup.py`（新增） | 49617 | `ee9a35118f56b575e6385deeed6754e5190b48c3f277b9fa2f310dfd502aec79` |
+| `scripts/kos_workspace.py`（只追加，+30 行，0 行删除） | 109361 | `659d919d8ecf13b00abc3ddfd21e9fabe349e04320101221833b27b8afa1f2ec` |
+| `tests/test_kos_cleanup.py`（新增） | 49623 | `a20d068ce1b225ac300b69c5147dfb0734fb2139d9b5deb2f181e6a386896d3e` |
+| `tests/fixtures/kos_cleanup_world.json`（新增） | 10813 | `45041a0f0986646778bad52ed1f696e8e3e81112b378645b4dfdb9b2f9937faf` |
+| `tests/fixtures/kos_workspace_vrows.json`（追加 `S5` 列表） | 751 | `440f62d703837a6959a4a36140af6af1ed7b64f2edd5b8aad79f6006e129e090` |
+
+另：W（Assignment、本证据文件）；SUPP-1 第 6 项所列记录（两份 S4 核验报告原字节、review 索引追加、处置记录“§6 追加 9”、[H5] 原文落库）；`docs/authorizations/KOS-WORKSPACE-001-R2-S4-ledger-fix.md`
+标 `consumed`（不在 S5 文件列、W 与 SUPP-1 内；依据 1310 原文第 3 节与 [H5] 第 2、4 节，见第 4 小节）。
+
+### 2. 命令与结果（§6.2）
+
+| # | 命令 | 结果 |
+|---|---|---|
+| §6.2-1 | `bash tests/run.sh`（`python3` 经 `PATH=/tmp/py3.10|3.12|3.13` 选择；日志首行 `python3 --version`） | Python 3.10.21 / 3.12.14 / 3.13.5 均 exit 0；`Ran 199 tests`，`OK`（S4 为 172；S5 新增 27）；完整日志 box `/workspace/kw001/s5-work/tests-<v>.log` |
+| V 行 | V-L01-3、4、5、6、8、9、10、11、12、13、14、15、16、20；V-X-1 | 各由 `tests/test_kos_cleanup.py` 的测试方法 docstring 引用；`kos_workspace_vrows.json` 追加的 `S5` 列表 14 个 ID 均被引用（V-COV-1）；V-X-1 已在 S2 列表，不重复登记 |
+| `--apply` 范围（S5-C-9） | 测试中 `--apply` 的全部执行 | 只在 `tempfile` 临时目录中的 fixture 世界里（git 仓库 + 本地 bare `origin`）；fake 探针注入挂载、时钟与打开文件；linked worktree 路径用 fake git runner（不运行 `git worktree add`） |
+| 变异（S4-Q-10） | `/workspace/kw001/s5-work/mutate.py`：`git ls-files -co --exclude-standard` 复制到临时目录，逐个替换后跑 `tests.test_kos_cleanup`（3.13.5） | 17 个变异全部被杀死（`mutation.log`）；clone 内文件未改 |
+| §6.2-5 | `git diff --quiet d68d1d6da54c25878b719431c0b487104769337a -- core/ schemas/kos-record-v1.schema.json schemas/project-profile-v2.schema.json scripts/kos_validate.py scripts/validate-kos.sh scripts/validate_release_evidence.py VERSION` | exit 0 |
+| S5-C-8 / [H5] 第 4 节 | `git diff --quiet 1b8aa1c -- scripts/kos_ledger_check.py tests/test_kos_ledger_check.py tests/fixtures/kos_ledger_*.json`；`… -- scripts/kos_plan_check.py tests/test_kos_plan_check.py tests/fixtures/kos_plan_*.json`；`… -- schemas/ tests/test_kos_workspace_schemas.py tests/test_kos_vrow_coverage.py tests/fixtures/kos_workspace_cases.json`；`kos_workspace.py` 的 `-` 行数 | 均 exit 0（S3 / S4 交付文件、S2 schema 与测试零差异）；`kos_workspace.py` 删除 0 行，`1b8aa1c` 版本是其字节前缀 |
+| `tests.yml` | `grep uses: .github/workflows/tests.yml` | 仍按 SHA 固定（`actions/checkout@3d3c42e5…`、`actions/setup-python@5fda3b95…`），文件未改 |
+| §6.2-6 | `git diff --check 1b8aa1c`；相对链接扫描（改动与新增的 `.md`） | 无输出；`broken= 0` |
+| 只追加 | review 索引、处置记录、本证据文件、`kos_workspace.py` 对 `1b8aa1c` 的字节前缀；Assignment `## History` 为前缀扩展 | 全部 `prefix-ok`；Assignment 改动的节为 `## Current Status`、`## Resource Ledger`、`## Stage dependencies`（R2 行）、`## History`（追加），envelope 为 `current_phase`、`updated_at`、`extensions.kos.resource-ledger` |
+| scratch-root validator | `/workspace/kw001/s3-work/scratch.sh`（`--as-of 2026-10-01T15:30:00+08:00`，不早于 `updated_at` 15:30:00） | `kos_validate` exit 0，`structural_result: pass`，仅 `KOS2006`；`validate-kos.sh` exit 1，仅模板固有 H-01 与 `KOS2006`（同 S0b–S4） |
+
+### 3. dogfood（辅助，非证据）
+
+| 命令 | 结果 |
+|---|---|
+| `kos_cleanup.py KOS-WORKSPACE-001 --task-root /workspace/kw001 --records-root …（3 个）--git-dir . --accept-proposed`（dry-run） | exit 1，`non_authoritative: true`；RES-1 `release-failed` / `virtual_or_foreign_mount`（`/workspace` 为 overlay）；RES-13、RES-14 `skipped` / `remote_branch_delete`；task root 下 13 项未登记内容 `orphan_reported`；`default_branch_commit` `1b8aa1c…`（本地 `refs/remotes/origin/main`，未 fetch）；dry-run 只读：15:25 复跑时，运行前后 `/workspace/kw001`（除 `s5-work` 与 `.git`）的 `(path, size, mtime, mode)` 列表加 `git status --porcelain` 的 sha256 相同（`fd0c4948…`） |
+| 同上，不带 `--accept-proposed` | exit 2，`extension_version_unsupported`（本 Assignment 记录为 `"1.0-proposed"`，不迁移） |
+
+### 4. 记录与条件（Architecture S4 C-1..C-5；Quality S5-C-1..S5-C-10；[H5] 第 2、4 节）
+
+| 条件 | 状态 |
+|---|---|
+| S4 check / run 补记、squash、push run（R2S4-10；S5-C-1） | 满足：Assignment History 15:16 条目（表列 5 个 PR 提交的 run / job / GitGuardian 与 `main` push run `36823928363`） |
+| RES-13 `pr_ref`（非循环来源） | 满足：`head_sha` `5a74d66…`、`merge_commit` `1b8aa1c…`；来源 pulls/22、activity `45107056262` / `45113041721`、分支 GET（GET 原文 box `/workspace/kw001/s5-work/res13/`） |
+| `AUTH-KOS-WORKSPACE-001-R2-S4-LEDGER-FIX` 标 `consumed`（S5-C-5） | 满足：`status` / `consumption_state` `consumed`，Current Status 表同步，追加消费说明（引用 PR #22 / `1b8aa1c`） |
+| `current_phase` 同步 | 满足（SUPP-1 第 5 项；Stage deps R2 行与 Current Status 同步） |
+| L346 / L472 更正（S4-Q-05） | 满足：Current Status “Material non-claims”行已按事实改写；本文件 L472 的更正见下文第 5 小节（追加，原行不改） |
+| carried 项承接（S5-C-6；D-E、D-F） | 满足：S3-Q-02 剩余盲点、R2S4-01、S3-Q-04、S3-Q-06、S4-Q-04、R2S4-04..09（R2S4-04 为 accept（Human，D-C）+ carried 部分）及 S4-Q-02、S4-Q-07 均标 carried（S7），见处置记录“§6 追加 9” |
+| D-A 偏差、D-B 结论、D-D 留痕（S5-C-7；C-2、C-3） | 满足：Assignment History 14:54 条目（Human 回复原话逐字记载；D-A 偏差标明；D-B (i)–(iii)） |
+| D-C 知悉（C-4） | 满足：Human 按 [H5] D-C 默认建议接受，写入处置记录 |
+| open 计数（C-5；S5-C-6） | 满足：140 + 21 = 161 个 ID，open 0 |
+| tool guard 纳入 `kos_cleanup.py` | 满足：`tests/test_kos_cleanup.py::ToolGuardTests.test_kos_cleanup_tool_guard` |
+| 环境检查含已安装包清单（D-B (iii)） | 满足：每次检查列出 3 个解释器的 `pip list --user`、`~/.local` site-packages 与 bin 的 mtime、S4 合并后新的 dist-info / 非 `.pyc` 文件（无）、uv / pipx；第一次清单生成了字节码缓存（已披露于 Assignment History S5 条目） |
+| `--registration` 判读、`rows_on_default`（S5-C-10） | 推送后追加（下文） |
+| `--assignment-diff --step S5 --supplement SUPP-1` 与人工核对（S5-C-8；S4-Q-04 两个盲点） | 推送前在本地提交上运行，结果追加于下文 |
+| RES-13 删除、T3（S5-C-3、S5-C-4） | 第一个推送提交全绿后执行，结果追加于下文 |
+
+### 5. 对上文 S4 节的更正（S4-Q-05；追加，原行不改）
+
+- 上文 S4 第 5 小节“范围（S4-C-7）”一行（L472）写“满足（第 2 小节；未改 S3 交付文件）”，自选项 A 起已不成立：S4 依 `AUTH-KOS-WORKSPACE-001-R2-S4-LEDGER-FIX` 改了 S3 交付文件
+  `scripts/kos_ledger_check.py`（两处限定修复）与 `tests/test_kos_ledger_check.py`（只追加测试），其余 S3 交付文件未改；范围判读以上文第 8 小节与 L515 为准。

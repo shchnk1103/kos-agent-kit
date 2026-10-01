@@ -6,8 +6,8 @@
   "record_id": "AUTH-KOS-WORKSPACE-001-R2-S4-LEDGER-FIX",
   "record_type": "authorization",
   "title": "KOS-WORKSPACE-001 R2 S4 scoped fix of scripts/kos_ledger_check.py (S3-Q-02 / R2S3-06, R2S3-05) and appended tests (phase_execution)",
-  "status": "active",
-  "updated_at": "2026-10-01T13:55:00+08:00",
+  "status": "consumed",
+  "updated_at": "2026-10-01T15:30:00+08:00",
   "revalidation_triggers": ["scope_changed", "authority_revoked", "baseline_changed", "phase_doc_digest_changed", "independent_review_findings"],
   "parent_refs": ["KOS-WORKSPACE-001", "PD-KOS-WORKSPACE-001-R2-S4-LEDGER-FIX"],
   "authorization": {
@@ -25,7 +25,7 @@
     "issued_at": "2026-10-01T13:55:00+08:00",
     "expires_at": "2026-10-03T23:59:59+08:00",
     "supersedes_ref": null,
-    "consumption_state": "unconsumed"
+    "consumption_state": "consumed"
   }
 }
 ```
@@ -34,7 +34,7 @@
 
 | Field | Value |
 |---|---|
-| Status | active |
+| Status | consumed |
 
 ---
 
@@ -55,3 +55,8 @@
   [`AUTH-KOS-WORKSPACE-001-R2-BRANCH-DELETE`](KOS-WORKSPACE-001-R2-branch-delete.md) 授权。
 - **消费：** PR #22 squash-merge 后即用尽；在下一个记录 PR（S5 PR 或 `kos-workspace-001/r2-rec-<n>-<slug>`）中标 `consumed`（原文第 3 节）。
 - **签发：** 由 Executor 按 Human 确认的原文记录；Executor 未作出任何授权决定。
+- **消费（2026-10-01 追加；S5 记录 PR）：** 本 AUTH 的唯一用途（S4 PR [#22](https://github.com/shchnk1103/kos-agent-kit/pull/22) 内对 `scripts/kos_ledger_check.py` 的两处限定修复、
+  `tests/test_kos_ledger_check.py` 的追加测试与 allowlist 标注）已随 PR #22 squash-merge 进入 `main`（`1b8aa1ce7e90777efed789f5c0f0a4aa01474161`，单 parent `a10cad9`，2026-10-01 14:16:43 +08:00；
+  head `5a74d669821ba3941a251d73c4a8ba9721cde0f5`）完成，故标 `status: consumed`、`consumption_state: consumed`（原文第 3 节“PR #22 squash-merge 后即用尽……标 `consumed`”；Human 2026-10-01 14:54 +08:00
+  逐字确认的 S4 findings 处置原文 [`human-seen/2026-10-01-1442-S4-findings-disposition.md`](../product-decisions/human-seen/2026-10-01-1442-S4-findings-disposition.md) 第 2、4 节）。
+  S5 及以后的任何步骤不得据本 AUTH 改动 `scripts/kos_ledger_check.py` 或 `tests/test_kos_ledger_check.py`。上文各条描述签发时的状态，按 append-only 不改。
