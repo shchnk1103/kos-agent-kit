@@ -1,0 +1,744 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/shchnk1103/kos-agent-kit/schemas/kos-workspace-reports-v1.schema.json",
+  "title": "KOS workspace reports v1",
+  "description": "Deterministic outputs of the opt-in workspace tools: tool_result (exit code + diagnostics with code, token, path, res_id), reconcile_report (res_id / recorded_state / observed / drift / observer / observed_at / method; unregistered rows have recorded_state null and drift unregistered), cleanup_receipt, branch_delete_receipt (predicates 1-6 with observed values) and lease_event (acquire / renew / release / transfer / reclaim). Reports are data, not authority.",
+  "oneOf": [
+    {
+      "$ref": "#/$defs/tool_result"
+    },
+    {
+      "$ref": "#/$defs/reconcile_report"
+    },
+    {
+      "$ref": "#/$defs/cleanup_receipt"
+    },
+    {
+      "$ref": "#/$defs/branch_delete_receipt"
+    },
+    {
+      "$ref": "#/$defs/lease_event"
+    }
+  ],
+  "$defs": {
+    "text": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 4096,
+      "not": {
+        "pattern": "^\\s*([Uu][Nn][Kk][Nn][Oo][Ww][Nn]|[Tt][Oo][Dd][Oo])\\s*$"
+      }
+    },
+    "datetime": {
+      "type": "string",
+      "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}(\\.[0-9]+)?(Z|[+-][0-9]{2}:[0-9]{2})$"
+    },
+    "sha40": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{40}$"
+    },
+    "sha256": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "record_id": {
+      "type": "string",
+      "maxLength": 1024,
+      "pattern": "^[A-Z][A-Z0-9_.-]+$"
+    },
+    "version": {
+      "type": "string",
+      "enum": [
+        "1.0",
+        "1.0-proposed"
+      ]
+    },
+    "token": {
+      "type": "string",
+      "maxLength": 128,
+      "pattern": "^[a-z][a-z0-9_]*$"
+    },
+    "observed_values": {
+      "type": "object",
+      "maxProperties": 64,
+      "additionalProperties": {
+        "type": [
+          "string",
+          "integer",
+          "boolean",
+          "null"
+        ]
+      }
+    },
+    "diagnostic": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "code",
+        "token",
+        "path"
+      ],
+      "properties": {
+        "code": {
+          "type": "string",
+          "pattern": "^KOS3[1-5][0-9]{2}$"
+        },
+        "token": {
+          "$ref": "#/$defs/token"
+        },
+        "path": {
+          "type": "string",
+          "maxLength": 1024
+        },
+        "res_id": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/text"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "message": {
+          "type": "string",
+          "maxLength": 4096
+        }
+      }
+    },
+    "tool_result": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "report_type",
+        "tool",
+        "exit_code",
+        "non_authoritative",
+        "diagnostics"
+      ],
+      "properties": {
+        "report_type": {
+          "const": "tool_result"
+        },
+        "tool": {
+          "$ref": "#/$defs/text"
+        },
+        "mode": {
+          "$ref": "#/$defs/text"
+        },
+        "exit_code": {
+          "type": "integer",
+          "enum": [
+            0,
+            1,
+            2,
+            64
+          ]
+        },
+        "non_authoritative": {
+          "type": "boolean"
+        },
+        "diagnostics": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/diagnostic"
+          },
+          "minItems": 0,
+          "maxItems": 10000
+        }
+      }
+    },
+    "reconcile_row": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "res_id",
+        "recorded_state",
+        "observed",
+        "drift",
+        "observer",
+        "observed_at",
+        "method"
+      ],
+      "properties": {
+        "res_id": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/text"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "locator": {
+          "$ref": "#/$defs/text"
+        },
+        "recorded_state": {
+          "anyOf": [
+            {
+              "type": "string",
+              "enum": [
+                "live",
+                "observed_absent",
+                "released",
+                "retained",
+                "transferred",
+                "release-failed"
+              ]
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "observed": {
+          "type": "string",
+          "enum": [
+            "present",
+            "absent",
+            "unobservable"
+          ]
+        },
+        "drift": {
+          "type": "string",
+          "enum": [
+            "none",
+            "absent",
+            "unregistered",
+            "unobservable"
+          ]
+        },
+        "suggested_state": {
+          "type": "string",
+          "enum": [
+            "live",
+            "observed_absent",
+            "released",
+            "retained",
+            "transferred",
+            "release-failed"
+          ]
+        },
+        "observer": {
+          "$ref": "#/$defs/text"
+        },
+        "observed_at": {
+          "$ref": "#/$defs/datetime"
+        },
+        "method": {
+          "$ref": "#/$defs/text"
+        },
+        "deleted_at": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/datetime"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "tokens": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/token"
+          },
+          "minItems": 0,
+          "maxItems": 50,
+          "uniqueItems": true
+        }
+      },
+      "allOf": [
+        {
+          "if": {
+            "required": [
+              "drift"
+            ],
+            "properties": {
+              "drift": {
+                "const": "unregistered"
+              }
+            }
+          },
+          "then": {
+            "required": [
+              "locator"
+            ],
+            "properties": {
+              "recorded_state": {
+                "type": "null"
+              }
+            }
+          }
+        }
+      ]
+    },
+    "reconcile_report": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "report_type",
+        "assignment_id",
+        "observed_at",
+        "rows"
+      ],
+      "properties": {
+        "report_type": {
+          "const": "reconcile_report"
+        },
+        "assignment_id": {
+          "$ref": "#/$defs/record_id"
+        },
+        "observed_at": {
+          "$ref": "#/$defs/datetime"
+        },
+        "non_authoritative": {
+          "type": "boolean"
+        },
+        "rows": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/reconcile_row"
+          },
+          "minItems": 0,
+          "maxItems": 1000
+        }
+      }
+    },
+    "chain_entry": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "record_id",
+        "path",
+        "git_blob"
+      ],
+      "properties": {
+        "record_id": {
+          "$ref": "#/$defs/record_id"
+        },
+        "path": {
+          "$ref": "#/$defs/text"
+        },
+        "git_blob": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/sha40"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      }
+    },
+    "cleanup_receipt": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "report_type",
+        "run_id",
+        "auth_id",
+        "a01_chain",
+        "default_branch_commit",
+        "triggered_by",
+        "snapshot_sha256",
+        "executed_at",
+        "rows"
+      ],
+      "properties": {
+        "report_type": {
+          "const": "cleanup_receipt"
+        },
+        "run_id": {
+          "$ref": "#/$defs/text"
+        },
+        "auth_id": {
+          "$ref": "#/$defs/record_id"
+        },
+        "a01_chain": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/chain_entry"
+          },
+          "minItems": 1,
+          "maxItems": 20
+        },
+        "default_branch_commit": {
+          "$ref": "#/$defs/sha40"
+        },
+        "triggered_by": {
+          "$ref": "#/$defs/text"
+        },
+        "snapshot_sha256": {
+          "$ref": "#/$defs/sha256"
+        },
+        "executed_at": {
+          "$ref": "#/$defs/datetime"
+        },
+        "rows": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "res_id",
+              "action",
+              "result",
+              "token"
+            ],
+            "properties": {
+              "res_id": {
+                "$ref": "#/$defs/text"
+              },
+              "action": {
+                "type": "string",
+                "enum": [
+                  "delete",
+                  "skip",
+                  "report"
+                ]
+              },
+              "result": {
+                "type": "string",
+                "enum": [
+                  "released",
+                  "release-failed",
+                  "skipped",
+                  "reported"
+                ]
+              },
+              "token": {
+                "anyOf": [
+                  {
+                    "$ref": "#/$defs/token"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              }
+            }
+          },
+          "minItems": 0,
+          "maxItems": 1000
+        }
+      }
+    },
+    "predicate_result": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "predicate",
+        "result",
+        "token",
+        "observed"
+      ],
+      "properties": {
+        "predicate": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 6
+        },
+        "result": {
+          "type": "string",
+          "enum": [
+            "pass",
+            "fail",
+            "unknown"
+          ]
+        },
+        "token": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/token"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "observed": {
+          "$ref": "#/$defs/observed_values"
+        }
+      }
+    },
+    "branch_delete_receipt": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "report_type",
+        "res_id",
+        "ref",
+        "repository",
+        "authorization_source",
+        "predicates",
+        "exit_code",
+        "non_authoritative",
+        "executed"
+      ],
+      "properties": {
+        "report_type": {
+          "const": "branch_delete_receipt"
+        },
+        "res_id": {
+          "$ref": "#/$defs/text"
+        },
+        "ref": {
+          "$ref": "#/$defs/text"
+        },
+        "repository": {
+          "$ref": "#/$defs/text"
+        },
+        "authorization_source": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "kind",
+            "ref"
+          ],
+          "properties": {
+            "kind": {
+              "type": "string",
+              "enum": [
+                "authorization",
+                "exception"
+              ]
+            },
+            "ref": {
+              "$ref": "#/$defs/text"
+            }
+          }
+        },
+        "evaluated_at": {
+          "$ref": "#/$defs/datetime"
+        },
+        "predicates": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/predicate_result"
+          },
+          "minItems": 6,
+          "maxItems": 6
+        },
+        "exit_code": {
+          "type": "integer",
+          "enum": [
+            0,
+            1,
+            2
+          ]
+        },
+        "non_authoritative": {
+          "type": "boolean"
+        },
+        "executed": {
+          "type": "boolean"
+        },
+        "deleted_at": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/datetime"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "post_delete": {
+          "$ref": "#/$defs/observed_values"
+        },
+        "activity_check": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "status"
+          ],
+          "properties": {
+            "status": {
+              "type": "string",
+              "enum": [
+                "verified",
+                "mismatch",
+                "unverifiable"
+              ]
+            },
+            "activity_id": {
+              "anyOf": [
+                {
+                  "type": "integer",
+                  "minimum": 1
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "before": {
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/sha40"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "timestamp": {
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/datetime"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            }
+          }
+        }
+      },
+      "allOf": [
+        {
+          "if": {
+            "required": [
+              "executed"
+            ],
+            "properties": {
+              "executed": {
+                "const": true
+              }
+            }
+          },
+          "then": {
+            "required": [
+              "deleted_at",
+              "post_delete",
+              "activity_check"
+            ]
+          }
+        }
+      ]
+    },
+    "lease_event": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "report_type",
+        "event",
+        "lease_id",
+        "kind",
+        "resource_id",
+        "owner",
+        "at"
+      ],
+      "properties": {
+        "report_type": {
+          "const": "lease_event"
+        },
+        "event": {
+          "type": "string",
+          "enum": [
+            "acquire",
+            "renew",
+            "release",
+            "transfer",
+            "reclaim"
+          ]
+        },
+        "lease_id": {
+          "$ref": "#/$defs/text"
+        },
+        "kind": {
+          "$ref": "#/$defs/text"
+        },
+        "resource_id": {
+          "$ref": "#/$defs/text"
+        },
+        "owner": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "task",
+            "lane",
+            "host",
+            "runtime_instance",
+            "pid",
+            "pid_start_time",
+            "boot_id"
+          ],
+          "properties": {
+            "task": {
+              "$ref": "#/$defs/text"
+            },
+            "lane": {
+              "$ref": "#/$defs/text"
+            },
+            "host": {
+              "$ref": "#/$defs/text"
+            },
+            "runtime_instance": {
+              "$ref": "#/$defs/text"
+            },
+            "pid": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "pid_start_time": {
+              "$ref": "#/$defs/text"
+            },
+            "boot_id": {
+              "$ref": "#/$defs/text"
+            }
+          }
+        },
+        "at": {
+          "$ref": "#/$defs/datetime"
+        },
+        "expires_at": {
+          "$ref": "#/$defs/datetime"
+        },
+        "detail": {
+          "$ref": "#/$defs/observed_values"
+        }
+      }
+    },
+    "owner": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "task",
+        "lane",
+        "host",
+        "runtime_instance",
+        "pid",
+        "pid_start_time",
+        "boot_id"
+      ],
+      "properties": {
+        "task": {
+          "$ref": "#/$defs/text"
+        },
+        "lane": {
+          "$ref": "#/$defs/text"
+        },
+        "host": {
+          "$ref": "#/$defs/text"
+        },
+        "runtime_instance": {
+          "$ref": "#/$defs/text"
+        },
+        "pid": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "pid_start_time": {
+          "$ref": "#/$defs/text"
+        },
+        "boot_id": {
+          "$ref": "#/$defs/text"
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,229 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/shchnk1103/kos-agent-kit/schemas/kos-lease-file-v1.schema.json",
+  "title": "KOS host-local lease file v1",
+  "description": "L-02 host-local lease file ~/.kos/leases/<kind>/<id>.json (never in Git). expires_at must equal heartbeat_at + ttl_seconds and heartbeat_at must not precede acquired_at; these cross-field rules are checked by the reference evaluator. $defs.reclaim_record is the format of ~/.kos/leases/<kind>/_reclaimed/<lease_id>.<UTC time>.json. Lease files carry only version \"1.0\"; an unknown version is lease_file_invalid.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "version",
+    "lease_id",
+    "kind",
+    "resource_id",
+    "owner",
+    "mode",
+    "acquired_at",
+    "heartbeat_at",
+    "ttl_seconds",
+    "expires_at",
+    "purpose"
+  ],
+  "properties": {
+    "version": {
+      "const": "1.0"
+    },
+    "lease_id": {
+      "$ref": "#/$defs/text"
+    },
+    "kind": {
+      "$ref": "#/$defs/env_kind"
+    },
+    "resource_id": {
+      "$ref": "#/$defs/text"
+    },
+    "owner": {
+      "$ref": "#/$defs/owner"
+    },
+    "mode": {
+      "type": "string",
+      "enum": [
+        "exclusive",
+        "shared-read"
+      ]
+    },
+    "acquired_at": {
+      "$ref": "#/$defs/datetime"
+    },
+    "heartbeat_at": {
+      "$ref": "#/$defs/datetime"
+    },
+    "ttl_seconds": {
+      "type": "integer",
+      "minimum": 60,
+      "maximum": 3600
+    },
+    "expires_at": {
+      "$ref": "#/$defs/datetime"
+    },
+    "purpose": {
+      "$ref": "#/$defs/text"
+    },
+    "transfer_offer": {
+      "$ref": "#/$defs/transfer_offer"
+    }
+  },
+  "$defs": {
+    "text": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 4096,
+      "not": {
+        "pattern": "^\\s*([Uu][Nn][Kk][Nn][Oo][Ww][Nn]|[Tt][Oo][Dd][Oo])\\s*$"
+      }
+    },
+    "datetime": {
+      "type": "string",
+      "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}(\\.[0-9]+)?(Z|[+-][0-9]{2}:[0-9]{2})$"
+    },
+    "sha40": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{40}$"
+    },
+    "sha256": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "record_id": {
+      "type": "string",
+      "maxLength": 1024,
+      "pattern": "^[A-Z][A-Z0-9_.-]+$"
+    },
+    "version": {
+      "type": "string",
+      "enum": [
+        "1.0",
+        "1.0-proposed"
+      ]
+    },
+    "env_kind": {
+      "anyOf": [
+        {
+          "type": "string",
+          "enum": [
+            "simulator",
+            "device",
+            "port"
+          ]
+        },
+        {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-z][a-z0-9_-]*\\.[a-z][a-z0-9_-]*$",
+          "not": {
+            "pattern": "^kos\\."
+          }
+        }
+      ]
+    },
+    "owner": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "task",
+        "lane",
+        "host",
+        "runtime_instance",
+        "pid",
+        "pid_start_time",
+        "boot_id"
+      ],
+      "properties": {
+        "task": {
+          "$ref": "#/$defs/text"
+        },
+        "lane": {
+          "$ref": "#/$defs/text"
+        },
+        "host": {
+          "$ref": "#/$defs/text"
+        },
+        "runtime_instance": {
+          "$ref": "#/$defs/text"
+        },
+        "pid": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "pid_start_time": {
+          "$ref": "#/$defs/text"
+        },
+        "boot_id": {
+          "$ref": "#/$defs/text"
+        }
+      }
+    },
+    "transfer_offer": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "offered_by",
+        "offered_at",
+        "receiver"
+      ],
+      "properties": {
+        "offered_by": {
+          "$ref": "#/$defs/owner"
+        },
+        "offered_at": {
+          "$ref": "#/$defs/datetime"
+        },
+        "receiver": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "task",
+            "lane"
+          ],
+          "properties": {
+            "task": {
+              "$ref": "#/$defs/text"
+            },
+            "lane": {
+              "$ref": "#/$defs/text"
+            }
+          }
+        }
+      }
+    },
+    "reclaim_record": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "version",
+        "lease_id",
+        "kind",
+        "resource_id",
+        "original_owner",
+        "reason",
+        "reclaimed_by",
+        "reclaimed_at"
+      ],
+      "properties": {
+        "version": {
+          "const": "1.0"
+        },
+        "lease_id": {
+          "$ref": "#/$defs/text"
+        },
+        "kind": {
+          "$ref": "#/$defs/env_kind"
+        },
+        "resource_id": {
+          "$ref": "#/$defs/text"
+        },
+        "original_owner": {
+          "$ref": "#/$defs/owner"
+        },
+        "reason": {
+          "$ref": "#/$defs/text"
+        },
+        "reclaimed_by": {
+          "$ref": "#/$defs/owner"
+        },
+        "reclaimed_at": {
+          "$ref": "#/$defs/datetime"
+        }
+      }
+    }
+  }
+}

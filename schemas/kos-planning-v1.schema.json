@@ -1,0 +1,263 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/shchnk1103/kos-agent-kit/schemas/kos-planning-v1.schema.json",
+  "title": "KOS kos.planning extension v1",
+  "description": "F-01 planning lifecycle. On an Assignment envelope: plan binding (path + SHA-256 + git blob), plan_ref to the Plan Approval Decision, phase_docs and authorization_history (D-6). On a Profile: docs_only_paths for the fast path (S7 contract). \"1.0\" is the supported contract version. \"1.0-proposed\" marks self-use records written before adoption; consumers read it only in read-only report mode with --accept-proposed and mark the output non_authoritative (phase doc section 3.3). Any other value makes the extension uninterpretable (UNKNOWN).",
+  "oneOf": [
+    {
+      "$ref": "#/$defs/assignment_extension"
+    },
+    {
+      "$ref": "#/$defs/profile_extension"
+    }
+  ],
+  "$defs": {
+    "text": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 4096,
+      "not": {
+        "pattern": "^\\s*([Uu][Nn][Kk][Nn][Oo][Ww][Nn]|[Tt][Oo][Dd][Oo])\\s*$"
+      }
+    },
+    "datetime": {
+      "type": "string",
+      "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}(\\.[0-9]+)?(Z|[+-][0-9]{2}:[0-9]{2})$"
+    },
+    "sha40": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{40}$"
+    },
+    "sha256": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "record_id": {
+      "type": "string",
+      "maxLength": 1024,
+      "pattern": "^[A-Z][A-Z0-9_.-]+$"
+    },
+    "version": {
+      "type": "string",
+      "enum": [
+        "1.0",
+        "1.0-proposed"
+      ]
+    },
+    "decision_state": {
+      "type": "string",
+      "enum": [
+        "proposed",
+        "recorded",
+        "accepted",
+        "superseded",
+        "rejected"
+      ]
+    },
+    "approved_plan": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "revision",
+        "path",
+        "sha256",
+        "git_blob",
+        "decision_ref"
+      ],
+      "properties": {
+        "revision": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "path": {
+          "$ref": "#/$defs/text"
+        },
+        "sha256": {
+          "$ref": "#/$defs/sha256"
+        },
+        "git_blob": {
+          "$ref": "#/$defs/sha40"
+        },
+        "historical_commit": {
+          "$ref": "#/$defs/sha40"
+        },
+        "decision_ref": {
+          "$ref": "#/$defs/record_id"
+        }
+      }
+    },
+    "phase_doc": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "phase",
+        "path",
+        "sha256",
+        "git_blob",
+        "decision_ref"
+      ],
+      "properties": {
+        "phase": {
+          "$ref": "#/$defs/text"
+        },
+        "path": {
+          "$ref": "#/$defs/text"
+        },
+        "revision": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "sha256": {
+          "$ref": "#/$defs/sha256"
+        },
+        "git_blob": {
+          "$ref": "#/$defs/sha40"
+        },
+        "decision_ref": {
+          "$ref": "#/$defs/record_id"
+        },
+        "approval_state": {
+          "$ref": "#/$defs/decision_state"
+        }
+      }
+    },
+    "authorization_history_entry": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "auth_ref",
+        "action",
+        "state"
+      ],
+      "properties": {
+        "auth_ref": {
+          "$ref": "#/$defs/record_id"
+        },
+        "action": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-z][a-z0-9_]*$"
+        },
+        "state": {
+          "type": "string",
+          "enum": [
+            "active",
+            "consumed",
+            "expired",
+            "superseded",
+            "revoked"
+          ]
+        },
+        "replaced_by": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/record_id"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "decision_ref": {
+          "$ref": "#/$defs/record_id"
+        }
+      }
+    },
+    "assignment_extension": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "version",
+        "plan_path",
+        "plan_sha256",
+        "plan_git_blob",
+        "plan_ref"
+      ],
+      "properties": {
+        "version": {
+          "$ref": "#/$defs/version"
+        },
+        "plan_path": {
+          "$ref": "#/$defs/text"
+        },
+        "plan_revision": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "plan_sha256": {
+          "$ref": "#/$defs/sha256"
+        },
+        "plan_git_blob": {
+          "$ref": "#/$defs/sha40"
+        },
+        "plan_ref": {
+          "$ref": "#/$defs/record_id"
+        },
+        "plan_approval_state": {
+          "$ref": "#/$defs/decision_state"
+        },
+        "approach_ref": {
+          "$ref": "#/$defs/record_id"
+        },
+        "approach_state": {
+          "$ref": "#/$defs/decision_state"
+        },
+        "superseded_refs": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/record_id"
+          },
+          "minItems": 0,
+          "maxItems": 100,
+          "uniqueItems": true
+        },
+        "last_approved_plan": {
+          "$ref": "#/$defs/approved_plan"
+        },
+        "previous_approved_plan": {
+          "$ref": "#/$defs/approved_plan"
+        },
+        "phase_docs": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/phase_doc"
+          },
+          "minItems": 0,
+          "maxItems": 100
+        },
+        "authorization_history": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/authorization_history_entry"
+          },
+          "minItems": 0,
+          "maxItems": 100
+        }
+      }
+    },
+    "profile_extension": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "version",
+        "docs_only_paths"
+      ],
+      "properties": {
+        "version": {
+          "$ref": "#/$defs/version"
+        },
+        "docs_only_paths": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 1024
+          },
+          "minItems": 0,
+          "maxItems": 200,
+          "uniqueItems": true
+        }
+      }
+    }
+  }
+}
