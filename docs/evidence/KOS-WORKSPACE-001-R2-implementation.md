@@ -157,3 +157,32 @@ RES-8 写回 `released`（写回提交）。T2 期限：写回须在 2026-10-01 
 | Assignment `authorization_action` → `plan_only` | `KOS2006` + `KOS2437` |
 
 lifecycle 改为 `active` 后基线仍只有 `KOS2006`。
+
+### 5. §7.4 第 8 项：RES-9 删除（经 `AUTH-KOS-WORKSPACE-001-R2-BRANCH-DELETE`）
+
+在 PR #19 第一个推送提交 `6c5d2d626624b63ec03073e7f6551b135c8f5b46` 的全部 check 为 success（GitGuardian `110181391633`；`tests` run `36803040634`：`tests (3.10)`
+`110181382554`、`tests (3.12)` `110181382651`）之后，于同一会话 09:52:55–09:53:06 执行；逐项观察值、403 完整响应体与 activity 响应原文见 Assignment History
+“RES-9 删除 receipt”条目。
+
+| 谓词 / 步骤 | 观察 | 结果 |
+|---|---|---|
+| 1 行条件 | RES-9：`branch` / `live` / `pr_merge` / owner `KOS-WORKSPACE-001/executor`；白名单空，有界类别内（前缀 `kos-workspace-001/r2-`，2 行 ≤ 15） | 成立 |
+| 2 仓库与 ref | `git remote get-url origin` = `https://github.com/shchnk1103/kos-agent-kit.git` = AUTH 仓库；locator 逐字相等 | 成立 |
+| 3 默认 / 保护 / ruleset | 仓库 200：`private: true`、`owner.type: User`、`default_branch: main`；分支 200、`protected: false`；`rules/branches/<b>` 403，`message` 整串相等（N-1） | 成立 |
+| 4 PR 与 merge 授权 | `pulls/18`：`merged: true`、`head.sha` `8bba4ad…`、`merge_commit_sha` `0a81df6…`，与行一致；`#M-S0b` 在 AUTH 列表，Decision `accepted`；另以 `branches` GET 与 activity 独立复核 head | 成立 |
+| 5 删除前 ref | `git ls-remote` = `8bba4ad9211872961a29204dec48cc025ca58ef0`（09:52:58） | 成立 |
+| 6 AUTH A-01 | §7.4 第 6 项全部为真；snapshot digest 复算 `16382c62…f6c40e`；未过期；11 个固定下限齐全 | 成立 |
+| 删除 | `git push origin --delete refs/heads/kos-workspace-001/r2-s0b-approval` → 退出码 0（09:52:59，无 force 类参数） | — |
+| 删除后 | 分支 GET 404（09:52:59）；`git ls-remote` 空；PR #18 `head_ref_deleted` 09:52:59 | — |
+| activity 复核（N-2） | `branch_deletion` id `45096775991`，01:52:59Z（09:52:59 +08:00），`before` = `8bba4ad…` = `head_sha` | 一致 |
+
+RES-9 写回 `released`（写回提交）。T2 期限：写回须在 2026-10-02 09:52:59 +08:00 前进入 `main`。
+
+### 6. 写回提交上的复核（merge 前）
+
+| 项 | 结果 |
+|---|---|
+| `bash tests/run.sh` | exit 0；`Ran 78 tests`，`OK` |
+| scratch-root validator（`--as-of 2026-10-01T09:55:11+08:00`，不早于 `updated_at` 09:55:00） | exit 0；`structural_result: pass`；diagnostics 恰为 `KOS2006`（09:54:40 先跑时另有 `KOS2222`：`updated_at` 晚于 as-of，属预期，故在 09:55 之后重跑） |
+| §7.4 第 1–6、9 项 | 全部 PASS；第 9 项 96 个 ID，未处置 **0** |
+| 冻结路径 / `diff --check` / 链接 / 追加前缀 | 冻结路径 exit 0；`diff --check` 无输出；`broken= 0`；追加前缀一致 |
