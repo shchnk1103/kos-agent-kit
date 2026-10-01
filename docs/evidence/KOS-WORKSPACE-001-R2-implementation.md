@@ -478,3 +478,12 @@ review 索引、处置记录与本证据文件均为只追加（`cmp -n <base �
 [H4] 必做第 2 项（S3-Q-02 / R2S3-06，`scripts/kos_ledger_check.py:597–600`）与第 6 项（R2S3-05，`scripts/kos_ledger_check.py:726–735`）都要求修改 S3 交付文件
 `scripts/kos_ledger_check.py`；该文件不在 phase doc §3.2 S4 行（及 S5–S9 各行）的文件列，[H4]“S4 条件”第 5 条又要求 S3 交付文件零差异。Executor 未改该文件，等待 Human 裁定
 （选项 A / B / C 见 Assignment History S4 阻塞条目；选项 A 的修正草案在 box `/workspace/kw001/s4-work/draft-optionA-kos_ledger_check.patch`，未提交）。在裁定之前本 PR 不合并，RES-12 不删除。
+
+### 7. 推送后（第一个推送提交 `dfcda6fc35327e9efe56e1012a47a6081935b1a1`；PR [#22](https://github.com/shchnk1103/kos-agent-kit/pull/22)）
+
+| 项 | 结果 |
+|---|---|
+| `kos_plan_check.py --assignment-diff --step S4 --supplement SUPP-1 --allowlist tests/fixtures/kos_plan_r2_allowlist.json --base a10cad9 --head dfcda6f --accept-proposed …` | exit 0；只有 3 条 `proposed_version_non_authoritative`（info）。不带 `--supplement SUPP-1` 时 exit 1（`current_phase`、Stage deps R2 行、`docs/reviews/` 与 `human-seen/` 新文件只由 SUPP-1 放行）——符合预期 |
+| `kos_ledger_check.py --registration --branch kos-workspace-001/r2-s4-plan-check` | exit 1；`registered_in_first_commit: true`；唯一 token RES-2 @ `d68d1d6` `registration_rewritten`（按 token 判读：符合） |
+| RES-13 平台创建 | 2026-10-01 12:43:05 +08:00，activity `branch_creation` `45107056262`；行 `created_at` 在本 PR 内更正为该时刻（`platform_event`，R2S3-07） |
+| check（`dfcda6f`） | GitGuardian `110225072193` success；`tests` run `36817307087`（pull_request）：`tests (3.10)` `110225072855`、`tests (3.12)` `110225073109` success，各 `Ran 169 tests` |
