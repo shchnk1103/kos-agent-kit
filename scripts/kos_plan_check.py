@@ -453,6 +453,10 @@ def load_allowlist(ctx: Context) -> dict[str, Any] | None:
             for name, step in data["steps"].items():
                 if not isinstance(step, dict) or not isinstance(step.get("paths"), list):
                     problems.append(f"steps.{name}.paths must be a list")
+                elif not all(isinstance(item, dict) and isinstance(item.get("path"), str) and isinstance(item.get("authorization_ref"), str)
+                             and item["authorization_ref"].startswith("AUTH-") for item in step.get("authorized_paths", [])
+                             ) or not isinstance(step.get("authorized_paths", []), list):
+                    problems.append(f"steps.{name}.authorized_paths entries need a path and an AUTH- authorization_ref")
         if not isinstance(data.get("supplements", {}), dict):
             problems.append("supplements must be an object")
     if problems:
@@ -481,6 +485,12 @@ def collect_rules(allowlist: Mapping[str, Any], step: str, supplements: list[str
         "lifecycle": [tuple(item) for item in spec.get("lifecycle", []) if isinstance(item, list) and len(item) == 2],
     }
     rules["append_only_paths"].update({path: step for path in _strings(spec, "append_only_paths")})
+    # paths added to a step by a separate authorization (annotated with its id; e.g. AUTH-KOS-WORKSPACE-001-R2-S4-LEDGER-FIX)
+    for item in spec.get("authorized_paths", []):
+        label = f"{step}.paths ({item['authorization_ref']})"
+        rules["paths"].append((item["path"], label))
+        if item.get("append_only") is True:
+            rules["append_only_paths"][item["path"]] = label
     rules["envelope_fields"].update({name: step for name in _strings(spec, "envelope_fields")})
     rules["sections"].extend((name, step) for name in _strings(spec, "sections"))
     for name in supplements:

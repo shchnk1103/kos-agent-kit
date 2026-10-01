@@ -479,6 +479,33 @@ class AssignmentDiffTests(unittest.TestCase):
             self.assertEqual(kpc.main(["--project-root", str(self.base), *ROOTS, "--assignment-diff", "--allowlist", self.allowlist, "--step", "S4",
                                        "--supplement", "SUPP-9", "--base", self.base_sha, "KOS-P-1"], stdout=io.StringIO()), 64)
 
+    def test_paths_added_by_a_separate_authorization(self):
+        """V-F01-7: a path added to a step by a separate AUTH (steps.<S>.authorized_paths) is allowed with a rule that names the
+        AUTH id; an append_only entry may only be appended; the same path is out of bounds for another step; an entry without
+        an AUTH- authorization_ref makes the allowlist invalid (exit 2)."""
+        (self.base / "scripts").mkdir(exist_ok=True)
+        (self.base / "tests").mkdir(exist_ok=True)
+        (self.base / "scripts" / "kos_ledger_check.py").write_text("# tool\n", encoding="utf-8")
+        (self.base / "tests" / "test_kos_ledger_check.py").write_text("# tests\n", encoding="utf-8")
+        self.base_sha = commit_all(self.base, "base with S3 files")
+        self.change(files={"scripts/kos_ledger_check.py": "# tool, fixed\n", "tests/test_kos_ledger_check.py": "# tests\n# appended\n"})
+        code, data = self.diff()
+        self.assertEqual(code, 0, data)
+        rules = {item["path"]: item["rule"] for item in data["assignment_diff"]["paths"]}
+        self.assertEqual(rules["scripts/kos_ledger_check.py"], "S4.paths (AUTH-KOS-WORKSPACE-001-R2-S4-LEDGER-FIX)")
+        self.assertEqual(rules["tests/test_kos_ledger_check.py"], "S4.paths (AUTH-KOS-WORKSPACE-001-R2-S4-LEDGER-FIX)")
+        self.assertEqual((self.diff("S5")[0], blocking(self.diff("S5")[1])), (1, ["path_outside_allowlist", "path_outside_allowlist"]))
+        git(self.base, "reset", "-q", "--hard", self.base_sha)
+        self.change(files={"tests/test_kos_ledger_check.py": "# rewritten\n"})
+        code, data = self.diff()
+        self.assertEqual((code, blocking(data)), (1, ["append_only_violation"]))
+        bad = copy.deepcopy(TEST_ALLOWLIST)
+        bad["steps"]["S4"]["authorized_paths"] = [{"path": "scripts/kos_ledger_check.py", "authorization_ref": "PD-X"}]
+        path = Path(self.tmp) / "bad-auth.json"
+        path.write_text(json.dumps(bad), encoding="utf-8")
+        code, data = run_plan(self.base, "--assignment-diff", "--step", "S4", "--allowlist", str(path), "--base", self.base_sha, "--git-dir", str(self.base))
+        self.assertEqual((code, blocking(data)), (2, ["allowlist_invalid"]))
+
     def test_updated_at_git_failures_and_bad_allowlist(self):
         """V-F01-7 / R2S3-07: an updated_at later than the head commit time -> exit 1 updated_at_after_commit; an unreadable base
         revision -> exit 2 record_unreadable; an allowlist that is not valid JSON or lacks the W paths -> exit 2 allowlist_invalid."""
@@ -527,6 +554,12 @@ class AllowlistFixtureTests(unittest.TestCase):
         for step in ("S3", "S4", "S5", "S6"):
             self.assertIn("scripts/kos_workspace.py", ALLOWLIST["steps"][step]["append_only_paths"])
         self.assertEqual([item["item"] for item in ALLOWLIST["supplements"]["SUPP-1"]], [5, 6])
+        # AUTH-KOS-WORKSPACE-001-R2-S4-LEDGER-FIX scope (3): the S4 row lists exactly the two paths, annotated with that AUTH id
+        auth = "AUTH-KOS-WORKSPACE-001-R2-S4-LEDGER-FIX"
+        self.assertEqual([(item["path"], item["authorization_ref"], item.get("append_only", False)) for item in ALLOWLIST["steps"]["S4"]["authorized_paths"]],
+                         [("scripts/kos_ledger_check.py", auth, False), ("tests/test_kos_ledger_check.py", auth, True)])
+        self.assertEqual([step for step, spec in ALLOWLIST["steps"].items() if "authorized_paths" in spec], ["S4"])
+        self.assertEqual(ALLOWLIST["supplements"][auth][0]["steps"], ["S4"])
 
 
 class SafetyMigrationTests(unittest.TestCase):

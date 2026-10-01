@@ -662,3 +662,25 @@ phase doc 字节不改（批准确认原文第 11 项）；以下各项均由批
   7 项（R2S3-01、R2S3-02、R2S3-03、R2S3-06、S3-Q-04、S3-Q-05、S3-Q-06），去向见上表；其中 S3-Q-04、S3-Q-06 的 carried 部分承接步骤待定。
 - 截至本节落库，**open 3 项：R2S3-05、R2S3-06、S3-Q-02**（[H4] 要求在 S4 修复，改动点在 S4 文件列之外，见“范围冲突”）。两条 lane 全部 finding（122 + 18 = 140 个 ID）中未按
   M-03 处置完毕的数目为 **3**，phase doc §7.4 第 9 项不满足，S4 不合并、RES-12 不删除，待 Human 裁定后本节以追加方式更新计数。
+
+## §6 追加 8：R2S3-05、R2S3-06、S3-Q-02 的处置更新（2026-10-01 追加；S4，选项 A）
+
+> 本节在记录末尾**追加**（上文含“§6 追加 7”均未改，行号不变）。依据：Human 2026-10-01 13:55 Asia/Shanghai（聊天时间戳，+08:00；经编排方转述，回复逐字原文未转给 Executor）
+> 确认的原文 [`human-seen/2026-10-01-1310-S4-ledger-fix-AUTH.md`](../product-decisions/human-seen/2026-10-01-1310-S4-ledger-fix-AUTH.md)
+> （sha256 `807d3af87769caae504d5a79a8d4df5ec1a6f5a69025b393e967fab3035ff482`），即新 Decision
+> [`PD-KOS-WORKSPACE-001-R2-S4-LEDGER-FIX`](../product-decisions/KOS-WORKSPACE-001-R2-S4-ledger-fix.md)（选项 A）与新 AUTH
+> [`AUTH-KOS-WORKSPACE-001-R2-S4-LEDGER-FIX`](../authorizations/KOS-WORKSPACE-001-R2-S4-ledger-fix.md)。“§6 追加 7”的“范围冲突”由此解决；下表**取代**“§6 追加 7”表中这三行的
+> “处置 / 落点”列（原行不改），其余 15 行不变。
+
+| ID | 处置 | 落点 |
+|---|---|---|
+| R2S3-05 | fix（**resolved**） | fix now：`scripts/kos_ledger_check.py` 的 `LiveObserver.branch` / `branch_rules` 对 API 路径中的分支名用 `urllib.parse.quote(branch, safe='/')` 编码（新 AUTH scope 第 (1) 项）；`tests/test_kos_ledger_check.py` 末尾追加 `LedgerFixS4Tests.test_live_observer_url_encodes_branch_names`（`#`、`%`、空格被编码，`/` 保留）。将该改动回退的变异被杀死（Assignment History S4 条目） |
+| R2S3-06 | fix（**resolved**） + carried | fix now：`ledger_rows_at` 在 `git show` 失败时以 `git ls-tree --name-only <rev> -- <path>` 判别：只有退出 0 且输出为空（该提交树确无此路径）才返回空；其他失败返回 `None`，`--registration` 以既有 token `record_unreadable` 退出 2（新 AUTH scope 第 (1) 项；无新码、无新 token、无签名或退出码改动）；追加 `LedgerFixS4Tests.test_registration_fails_closed_when_git_show_fails`。carried 部分不变：S7——KOS3517 退出码复核与“`--registration` 少报的根因处理”（[H4]“留给 S7 的 Human 决策”）。**残余（披露）：** 路径在被检查的每个提交上都不存在时（例如 `--assignment-path` 写成不存在的路径），`git ls-tree` 证明缺失，结果仍为 0 行、退出 0；这属上述 S7 承接项，不在新 AUTH scope 内，未改 |
+| S3-Q-02 | fix（**resolved**） | fix now：同 R2S3-06 |
+
+- S3-Q-04 的代码部分（`prior_token` 保留）与 S3-Q-06 的脚本 docstring 更正：新 Decision 明确**不覆盖**，仍为 carried，承接步骤另行裁定；本节不改其状态。S3-Q-05 与 S7 承接项不变。
+
+### 计数（更新）
+
+- 本节落库后，“§6 追加 7”的 18 项中 open **0** 项（R2S3-05、R2S3-06、S3-Q-02 均为 resolved）。两条 lane 全部 finding（122 + 18 = 140 个 ID）中未按 M-03 处置完毕的数目为 **0**，
+  phase doc §7.4 第 9 项满足（核对见 Assignment History S4 条目与 R2 实施证据 S4 节 §8）。

@@ -489,3 +489,27 @@ review 索引、处置记录与本证据文件均为只追加（`cmp -n <base �
 | check（`dfcda6f`） | GitGuardian `110225072193` success；`tests` run `36817307087`（pull_request）：`tests (3.10)` `110225072855`、`tests (3.12)` `110225073109` success，各 `Ran 169 tests` |
 | check（`f1cc1c0`） | GitGuardian `110225925662` success；`tests` run `36817586876`：`tests (3.12)` `110225919187` success，`tests (3.10)` `110225919376` **failure**（`AssignmentDiffTests` 的 `tearDown` 删除临时仓库时 `ENOTEMPTY: .git`，断言本身通过）；由下一提交修正测试清理（见 Assignment History 13:01 条目） |
 | `tests/test_kos_plan_check.py`（修正后） | 51665 字节，SHA-256 `4da098a9e5fbf3ecda0b486030fe8d6cad97b230844bb9488397ed4d2d890d00`（取代第 1 小节的值）；本地 `bash tests/run.sh` 3.10 / 3.12 / 3.13 均 `Ran 169 tests`，`OK` |
+
+### 8. 选项 A（Human 2026-10-01 13:55 +08:00；`AUTH-KOS-WORKSPACE-001-R2-S4-LEDGER-FIX`）
+
+- 授权：Human 确认原文 [`human-seen/2026-10-01-1310-S4-ledger-fix-AUTH.md`](../product-decisions/human-seen/2026-10-01-1310-S4-ledger-fix-AUTH.md)（sha256
+  `807d3af87769caae504d5a79a8d4df5ec1a6f5a69025b393e967fab3035ff482`；经编排方转述，回复逐字原文未转给 Executor）→ Decision
+  [`PD-KOS-WORKSPACE-001-R2-S4-LEDGER-FIX`](../product-decisions/KOS-WORKSPACE-001-R2-S4-ledger-fix.md) 与 AUTH
+  [`AUTH-KOS-WORKSPACE-001-R2-S4-LEDGER-FIX`](../authorizations/KOS-WORKSPACE-001-R2-S4-ledger-fix.md)。A-01 链与字段见 Assignment History 13:55 条目；顶层 `authorization_refs` 不改。第 6 小节的阻塞由此解除。
+- 修复与测试（详见 Assignment History 14:05 条目）：
+
+| 文件 | 字节 | SHA-256 | 改动 |
+|---|---|---|---|
+| `scripts/kos_ledger_check.py` | 46025 | `75f891bb099b99581d0edd9aa06ccd5c1cd52e6754c012a070cc2dfb8aacaa01` | +7 / −3：`ledger_rows_at` fail closed（`git ls-tree` 证明缺失才返回空，否则 `None` → `record_unreadable` exit 2）；`branch()` / `branch_rules()` `quote(branch, safe='/')` |
+| `tests/test_kos_ledger_check.py` | 55168 | `4d2f2b8b1403e4e91e82a83b732c413f632c50599c521656b3f50cca10c6c4b2` | 只追加 `LedgerFixS4Tests`（2 个测试）；`a10cad9` 版本为字节前缀 |
+| `scripts/kos_plan_check.py` | 36750 | `9456c235f3400f3cdbbb72a2d0882d71b16ce020bb222a6aa2d9cbfd90163d68` | +10：allowlist `steps.<S>.authorized_paths`（取代第 1 小节的值） |
+| `tests/test_kos_plan_check.py` | 54521 | `6f0535352aa84429e445d620a58097861aa62bdcd6025a8d788ecb010ed402cf` | 镜像断言 + `test_paths_added_by_a_separate_authorization`（取代第 7 小节的值） |
+| `tests/fixtures/kos_plan_r2_allowlist.json` | 8675 | `b20596c61daed17ce324bc635307254149310a9afab9c677ffab81a5fb8e323c` | S4 `authorized_paths`（注 AUTH id）；supplement `AUTH-KOS-WORKSPACE-001-R2-S4-LEDGER-FIX`（三份新记录文件） |
+
+- 变异（Python 3.12，`/workspace/kw001/s4-work/mut_ledgerfix.log`）：M1（失败一律返回空）、M2（`branch()` 不编码）、M3（`branch_rules()` 不编码）均被杀死。
+- 本地 `bash tests/run.sh -v`：3.10.21 / 3.12.14 / 3.13.5 均 `Ran 172 tests`，`OK`。托管 CI 仅 3.10 / 3.12，3.13 为本地覆盖（披露）。
+- 第三个推送提交 `57fa0a5` 的 check：GitGuardian `110226908486`；`tests` run `36817892635`（`110226850614` 3.10、`110226850440` 3.12），均 success。
+- dogfood `kos-ledger-check --registration`（修复后）：exit 1，唯一非 info token 为 RES-2 @ `d68d1d6` `registration_rewritten`（决策一 (a) 判读：符合），无 `record_unreadable`。
+- 残余（披露）：路径在所有被检查提交上都不存在时仍为 0 行、exit 0（S7 承接项“`--registration` 少报的根因处理”）。
+- §7.4 第 9 项人工核对：处置记录“§6 追加 7”18 项 + 既有 122 个 ID，处置后 open **0**（R2S3-05、R2S3-06、S3-Q-02 由“§6 追加 8”标 resolved）。第 5 小节表中 Arch C-3 / S4-C-5 自此满足；
+  “范围（S4-C-7）”一行改按新 AUTH 判读（S3 交付文件只有上表两项按 AUTH scope 改动，其余 S3 交付文件零差异）。`--assignment-diff` 辅助输出与人工核对的对照、RES-12 删除与合并见下文追加。

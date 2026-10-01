@@ -110,6 +110,19 @@
       ],
       "append_only_paths": [
         "scripts/kos_workspace.py"
+      ],
+      "authorized_paths": [
+        {
+          "path": "scripts/kos_ledger_check.py",
+          "authorization_ref": "AUTH-KOS-WORKSPACE-001-R2-S4-LEDGER-FIX",
+          "note": "limited to the ledger_rows_at fail-closed fix and URL-encoding in branch() / branch_rules() (AUTH scope (1))"
+        },
+        {
+          "path": "tests/test_kos_ledger_check.py",
+          "authorization_ref": "AUTH-KOS-WORKSPACE-001-R2-S4-LEDGER-FIX",
+          "append_only": true,
+          "note": "append tests for those two fixes only (AUTH scope (2))"
+        }
       ]
     },
     "S5": {
@@ -230,6 +243,20 @@
         "append_only_paths": [
           "docs/reviews/KOS-WORKSPACE-001-R1-review-index.md",
           "docs/reviews/KOS-WORKSPACE-001-R1-disposition.md"
+        ]
+      }
+    ],
+    "AUTH-KOS-WORKSPACE-001-R2-S4-LEDGER-FIX": [
+      {
+        "item": 3,
+        "source": "AUTH-KOS-WORKSPACE-001-R2-S4-LEDGER-FIX / PD-KOS-WORKSPACE-001-R2-S4-LEDGER-FIX section 3 (record placement; Human confirmation 2026-10-01 13:55 +08:00 of text sha256 807d3af87769caae504d5a79a8d4df5ec1a6f5a69025b393e967fab3035ff482): the confirmation text verbatim and the new Decision and AUTH records of this change, new files only",
+        "steps": [
+          "S4"
+        ],
+        "new_file_prefixes": [
+          "docs/product-decisions/human-seen/2026-10-01-1310-S4-ledger-fix-AUTH.md",
+          "docs/product-decisions/KOS-WORKSPACE-001-R2-S4-ledger-fix.md",
+          "docs/authorizations/KOS-WORKSPACE-001-R2-S4-ledger-fix.md"
         ]
       }
     ]

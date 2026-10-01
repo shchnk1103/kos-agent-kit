@@ -9,7 +9,7 @@
   "lifecycle": "active",
   "current_phase": "R2 active: phase doc Rev 4 docs/design/kos-workspace-001-phase-R2.md (sha256 7e46d4411e407a3ef381417129dc21daf7f91cd11fc837152df44c78cc395b55, git blob 622aaf020763313bc68dc533be49d86a54561693) approved by PD-KOS-WORKSPACE-001-PHASE-R2 (scope of AUTH-KOS-WORKSPACE-001-R2 supplemented by its SUPP-1); AUTH-KOS-WORKSPACE-001-R2 (phase_execution) and AUTH-KOS-WORKSPACE-001-R2-BRANCH-DELETE active; AUTH-KOS-WORKSPACE-001-PLAN-2 consumed; S0b merged (PR #18, 0a81df671dd94bedfac5177b7f831484b1a19635); S1 merged (PR #19, 820ae420cacf6281c2af7c6dd51c95aab68fd418); S2 merged (PR #20, f503b67e6bda5fbf733cd01888b38a4c47aa43ce); S3 merged (PR #21, a10cad9a3dfc94bbd5363a55a27178c6ffb575a9); R2 sub-step S4 (kos-plan-check, PR branch kos-workspace-001/r2-s4-plan-check) in progress",
   "authorization_action": "phase_execution",
-  "updated_at": "2026-10-01T13:02:00+08:00",
+  "updated_at": "2026-10-01T14:08:00+08:00",
   "revalidation_triggers": ["scope_changed", "baseline_changed", "authority_revoked", "resource_ledger_changed", "independent_review_findings"],
   "parent_refs": [],
   "authorization_refs": ["AUTH-KOS-WORKSPACE-001-R2"],
@@ -336,7 +336,7 @@
 | Lifecycle | active |
 | Current Phase | R2 active: phase doc Rev 4 docs/design/kos-workspace-001-phase-R2.md (sha256 7e46d4411e407a3ef381417129dc21daf7f91cd11fc837152df44c78cc395b55, git blob 622aaf020763313bc68dc533be49d86a54561693) approved by PD-KOS-WORKSPACE-001-PHASE-R2 (scope of AUTH-KOS-WORKSPACE-001-R2 supplemented by its SUPP-1); AUTH-KOS-WORKSPACE-001-R2 (phase_execution) and AUTH-KOS-WORKSPACE-001-R2-BRANCH-DELETE active; AUTH-KOS-WORKSPACE-001-PLAN-2 consumed; S0b merged (PR #18, 0a81df671dd94bedfac5177b7f831484b1a19635); S1 merged (PR #19, 820ae420cacf6281c2af7c6dd51c95aab68fd418); S2 merged (PR #20, f503b67e6bda5fbf733cd01888b38a4c47aa43ce); S3 merged (PR #21, a10cad9a3dfc94bbd5363a55a27178c6ffb575a9); R2 sub-step S4 (kos-plan-check, PR branch kos-workspace-001/r2-s4-plan-check) in progress |
 | Material non-claims | R2 按 phase doc Rev 4 与 [`AUTH-KOS-WORKSPACE-001-R2`](../authorizations/KOS-WORKSPACE-001-R2.md)（`phase_execution`，`active`；scope 经 `PD-KOS-WORKSPACE-001-PHASE-R2` 的 SUPP-1 补充）逐子步骤执行，分支删除经 [`AUTH-KOS-WORKSPACE-001-R2-BRANCH-DELETE`](../authorizations/KOS-WORKSPACE-001-R2-branch-delete.md)（`active`）；`AUTH-KOS-WORKSPACE-001-PLAN-2` 已 `consumed`；S3 已合并（PR #21，`a10cad9`）；S4 只新增 `scripts/kos_plan_check.py`、在 `scripts/kos_workspace.py` 末尾只追加、新增 `tests/test_kos_plan_check.py` 与 `tests/fixtures/kos_plan_*.json`、追加 `tests/fixtures/kos_workspace_vrows.json`（及记录）；S4 未改 S3 交付文件；未改 S2 的 6 个 schema；未改 `core/`、record / Profile schema、validator 与 validate 脚本、`tests/run.sh`、`VERSION`、CHANGELOG、README；不 tag、不 Release；不修改任何 adopter |
-| Next handoff / decision | **Human 裁定（S4 阻塞）：** [H4] 必做第 2、6 项（S3-Q-02 / R2S3-06、R2S3-05）须改 `scripts/kos_ledger_check.py`，不在 S4 文件列（见 History S4 阻塞条目）；裁定前 S4 PR（分支 `kos-workspace-001/r2-s4-plan-check`，RES-13）不合并、RES-12 不删除。裁定并完成处置后：全部 check 绿 → 按 §4.2 删除 RES-12（`git push origin --delete`）并写回 → 再次全绿后按 M-S1..S9 squash-merge，合并时**保留** head 分支（RES-13），由 S5 删除并写回。T3 期限 2026-10-02 11:48:05 +08:00 |
+| Next handoff / decision | **S4 选项 A 已裁定（Human 13:55，`AUTH-KOS-WORKSPACE-001-R2-S4-LEDGER-FIX`）**：修复已在 S4 PR（分支 `kos-workspace-001/r2-s4-plan-check`，RES-13）；open 0。全部 check 绿 → 按 §4.2 删除 RES-12（`git push origin --delete`）并写回 → 再次全绿后按 M-S1..S9 squash-merge，合并时**保留** head 分支（RES-13），由 S5 删除并写回；之后停在 S5 之前，待 S4 只读复核。T3 期限 2026-10-02 11:48:05 +08:00 |
 | Residuals | R1 各轮 finding 与条件、R1 收尾核对 O-1..O-5 / CO-Q-01..05、R2 phase doc R-a round 1–4 全部 finding（70 项）、R2 S0b 合并后核对 R2S0b-01..08 / S0B-Q-01..08（16 项）、R2 S1 合并后核验 R2S1-01..06 / S1-Q-01..06（12 项）、R2 S2 合并后核验 R2S2-01..07 / S2-Q-01..07（14 项）均已按 M-03 处置为 `fix`（[处置记录](../reviews/KOS-WORKSPACE-001-R1-disposition.md)“§6 追加”至“§6 追加 6”）；carried 项去向见处置记录与 phase doc §5；无 `accept`、无 `tech_debt` |
 
 ---
@@ -1450,6 +1450,44 @@ L-01 尚未采用；下表仅为自用示例，不触发 closeout hard gate，�
   `tearDown` 删除临时仓库时报 `OSError: [Errno 39] Directory not empty: '.git'`（测试本身的断言通过；同一提交在 3.12 与本地 3.10 / 3.12 / 3.13 均通过，属测试清理的竞态）。修正（S4 文件列内，
   只改 `tests/test_kos_plan_check.py`）：临时仓库建立后设 `gc.auto=0`、`maintenance.auto=false`，临时目录删除改为带短暂重试的 `remove_tree`。本地连续 5 次运行 `test_kos_plan_check`
   （3.10）与 `bash tests/run.sh`（3.10 / 3.12 / 3.13，`Ran 169 tests`）均通过。日志原文保存在 box `/workspace/kw001/s4-work/c1/joblog_110225919376.txt`。
+- `2026-10-01 13:55 Asia/Shanghai`（**Human 裁定 S4 阻塞：选项 A**；新 Decision + 新 AUTH）：Human Product Owner DoubleShy0N acting as Product Lead 于 2026-10-01 13:55 +08:00（聊天时间戳）确认原文
+  [`human-seen/2026-10-01-1310-S4-ledger-fix-AUTH.md`](../product-decisions/human-seen/2026-10-01-1310-S4-ledger-fix-AUTH.md)（6246 字节，sha256 `807d3af87769caae504d5a79a8d4df5ec1a6f5a69025b393e967fab3035ff482`，
+  git blob `d29ef01cb2fe38da642f0a7bbdaa42f9a97ddac7`；与 box 源文件 `cmp` 一致）。**披露：** 该确认经编排方转述给 Executor（“Human 已于 2026-10-01 13:55 +08:00 逐字确认 S4 ledger 修复的新 Decision + 新 AUTH”），
+  Human 回复的逐字原文未转给 Executor，故此处只以原文 sha256 绑定。落库（原文第 3 节）：Decision
+  [`PD-KOS-WORKSPACE-001-R2-S4-LEDGER-FIX`](../product-decisions/KOS-WORKSPACE-001-R2-S4-ledger-fix.md)（`accepted`，`parent_refs` `KOS-WORKSPACE-001`、`PD-KOS-WORKSPACE-001-PHASE-R2`）与 AUTH
+  [`AUTH-KOS-WORKSPACE-001-R2-S4-LEDGER-FIX`](../authorizations/KOS-WORKSPACE-001-R2-S4-ledger-fix.md)（`active`，`phase_execution`，`target` `KOS-WORKSPACE-001`，`decision_source` 该 Decision，
+  `supersedes_ref: null`，`unconsumed`，`issued_at` 2026-10-01T13:55:00+08:00，`expires_at` 2026-10-03T23:59:59+08:00；`issuer_role`、`artifact_bindings`、`scope`、`exclusions`、`revalidation_triggers`
+  逐字取自原文第 2 节；无 `kos.*` extension，故无 scope 镜像要求）。**A-01 链：** 本 Assignment History（本条）→ `AUTH-KOS-WORKSPACE-001-R2-S4-LEDGER-FIX` → `PD-KOS-WORKSPACE-001-R2-S4-LEDGER-FIX`。
+  按 W 限制与原文第 3 节，顶层 `authorization_refs` **不改**（仍为 `AUTH-KOS-WORKSPACE-001-R2`）；`AUTH-KOS-WORKSPACE-001-R2`、`AUTH-KOS-WORKSPACE-001-R2-BRANCH-DELETE`、phase doc 与 S1–S3 处置文本不改字节。
+  `artifact_bindings` 核对（改动前）：phase doc SHA-256 `7e46d441…5b55`；`main` `a10cad9…` 上 `scripts/kos_ledger_check.py` `10b3bc7e…26b7`、`tests/test_kos_ledger_check.py` `f8ca7c00…6dca`，与 PR #22
+  改动前两文件字节相同，AUTH 适用。消费：PR #22 squash-merge 后即用尽，在下一个记录 PR（S5 PR 或 `kos-workspace-001/r2-rec-<n>-<slug>`）标 `consumed`。上文 S4 内容条目“未改 S3 交付文件 …
+  任何 AUTH、Decision”的表述自本条起不再成立（原条目不改，以本条与下条为准）。
+- `2026-10-01 14:05 Asia/Shanghai`（**S4 选项 A 修复**；授权 = 上条 AUTH 的 scope，另 S4 文件列内的改动仍依 `AUTH-KOS-WORKSPACE-001-R2`）：
+  - `scripts/kos_ledger_check.py`（+7 / −3；46025 字节，SHA-256 `75f891bb099b99581d0edd9aa06ccd5c1cd52e6754c012a070cc2dfb8aacaa01`）：① `ledger_rows_at` 在 `git show <rev>:<path>` 失败时运行
+    `git -C <dir> ls-tree --name-only <rev> -- <path>`：只有退出 0 且输出为空（该提交树确无此路径）才返回空；其他失败（对象缺失、未知 revision、ls-tree 失败）返回 `None`，`--registration` 由既有路径报
+    `record_unreadable`（既有 token 与码）并退出 2（S3-Q-02 / R2S3-06）；② `LiveObserver.branch` / `branch_rules` 对 API 路径中的分支名用 `urllib.parse.quote(branch, safe='/')`（R2S3-05）；另加
+    `from urllib.parse import quote` 一行。签名、退出码、诊断码、token 与其他行为不变。
+  - `tests/test_kos_ledger_check.py`（只追加 62 行于文件末尾；55168 字节，SHA-256 `4d2f2b8b1403e4e91e82a83b732c413f632c50599c521656b3f50cca10c6c4b2`；`a10cad9` 版本是其字节前缀）：
+    `LedgerFixS4Tests.test_registration_fails_closed_when_git_show_fails`（文件出现前的提交 → 空；未知 revision → `None`；删除某提交的 Assignment blob 对象 → `None`，CLI 退出 2、唯一 token
+    `record_unreadable`、`path` = `<commit>:<path>`）与 `test_live_observer_url_encodes_branch_names`（`#`、`%`、空格编码，`/` 保留）。既有测试未删未改。**披露：** 追加位于 main guard 之后（只追加；
+    `tests/run.sh` 用 unittest discovery，不经脚本入口），与 S3-Q-05 同类，由 S7 一并处理。
+  - `tests/fixtures/kos_plan_r2_allowlist.json`（S4 文件列内）：S4 行加 `authorized_paths`（两路径，各注 `authorization_ref` `AUTH-KOS-WORKSPACE-001-R2-S4-LEDGER-FIX`；测试文件标 `append_only`）；
+    `supplements` 加 `AUTH-KOS-WORKSPACE-001-R2-S4-LEDGER-FIX`（原文第 3 节落库：上条三份新文件，只许新建）。**披露（设计选择）：** 第二处不是 AUTH scope 第 (3) 项所写的“S4 行”，而是为让
+    `--assignment-diff` 与 §7.4 人工核对一致，以与 SUPP-1 相同的方式编码原文第 3 节；`scripts/kos_plan_check.py`（S4 文件列内，+10）相应接受 `steps.<S>.authorized_paths`（每项须有 `path` 与
+    `AUTH-` 开头的 `authorization_ref`，否则 `allowlist_invalid`），`tests/test_kos_plan_check.py` 的镜像测试逐项断言该列表并新增 `test_paths_added_by_a_separate_authorization`。
+  - 变异核对（box 副本外不留改动；`/workspace/kw001/s4-work/mut_ledgerfix.py` / `.log`，Python 3.12）：M1 `ledger_rows_at` 失败一律返回空、M2 `branch()` 不编码、M3 `branch_rules()` 不编码——三者均被
+    `LedgerFixS4Tests` 杀死；还原后 SHA-256 与上文一致。dogfood `kos-ledger-check --registration`（修复后，本仓库）：exit 1，唯一非 info token 为 RES-2 @ `d68d1d6` `registration_rewritten`（[H4] 决策一 (a)
+    判读：符合），无 `record_unreadable`，即每个被检查提交的 Assignment blob 均可读。
+  - **残余（披露，不在 AUTH scope 内，未改）：** 路径在每个被检查提交上都不存在时（例如 `--assignment-path` 写错），`git ls-tree` 证明缺失，结果为 0 行、退出 0；`--registration --branch` 子模式把
+    `None` 视为无行（报 `registered_late` 退出 1，不静默通过）。两者归入 S7 承接项“`--registration` 少报的根因处理”。
+  - 本地 `bash tests/run.sh -v`（首行 `python3 --version`）：Python 3.10.21 / 3.12.14 / 3.13.5 均 `Ran 172 tests`，`OK`（完整日志 box `/workspace/kw001/s4-work/tests-<v>-optA.log`）。托管 CI 只有
+    3.10 / 3.12（`.github/workflows/tests.yml` 不在任何文件列，不改），3.13 由本地运行覆盖。
+  - 第三个推送提交 `57fa0a5fc7e4fb6335eed0c363bcb5c3bd779924`（13:02:13）的 check 均 success：GitGuardian `110226908486`（13:02:35）；workflow `tests` run `36817892635`（pull_request）：
+    `tests (3.10)` `110226850614`（13:02:22–13:03:17）、`tests (3.12)` `110226850440`（13:02:22–13:02:56）。
+  - 处置：R2S3-05、R2S3-06、S3-Q-02 标 **resolved**（处置记录“§6 追加 8”）；“§6 追加 7”的 18 项 open 0，140 个 ID 中 open **0**，§7.4 第 9 项满足。S3-Q-04 代码部分与 S3-Q-06 docstring 仍 carried
+    （新 Decision 不覆盖，另行裁定）。合并与删除：全部 check 绿后按 §4.2 删除 RES-12（`git push origin --delete`，经 `AUTH-KOS-WORKSPACE-001-R2-BRANCH-DELETE`）并写回，再次全绿后按 M-S1..S9 squash-merge，
+    **保留** RES-13（由 S5 删除并写回）。
+
 
 ## Related records
 
