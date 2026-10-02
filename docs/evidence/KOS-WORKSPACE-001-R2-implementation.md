@@ -928,3 +928,85 @@ merge 由 [H6] F-4 为本 PR 一次性恢复的 M-REC 授权。本 PR 不新增�
 | `--registration --branch kos-workspace-001/r2-rec-1-t3-s5-overdue` | exit 1；`registered_in_first_commit: true`；`rows_on_default` 14（非空）；唯一非 info token RES-2 @ `d68d1d6` `registration_rewritten`（按 token 判读：符合） |
 | §7.4 第 9 项 | open 0（已落库 161 个 ID + S5 处置 1615 的 19 个 ID，共 180 个） |
 | 分支处理 | 合并时保留 RES-15；RES-14 不动；均由 S6 PR 按 T1 删除 |
+
+## S6：kos-sim lease helper（2026-10-02；分支 `kos-workspace-001/r2-s6-lease-helper`，基准 `a2b5a18f54ba358b2dcb55ad2083a3b1bda7a258`）
+
+`Executor-recorded`。授权：`AUTH-KOS-WORKSPACE-001-R2`（scope：S6 文件列与 W）+ `PD-KOS-WORKSPACE-001-PHASE-R2` SUPP-1 第 5、6 项；Human 2026-10-02 21:54 +08:00 逐字确认的
+S5 findings 处置原文 [H7]（`human-seen/2026-10-01-1615-S5-findings-disposition.md`，sha256 `afbf6b2dc563fc7bfc202fe73e5571cabf71050d6ad870cc62e8dcc50aca4318`；回复原话见 Assignment History
+21:54 条目）；merge 条款 `#M-S1..S9`（[H6] F-5 于 PR #24 合并后恢复）；RES-14 / RES-15 删除经 `AUTH-KOS-WORKSPACE-001-R2-BRANCH-DELETE`。本步未安装任何工具或运行时，未建 worktree，未用 `git add -A`
+（逐个路径暂存），所有 Python 命令带 `-B` / `PYTHONDONTWRITEBYTECODE=1`；按 [H7] E-1 (ii) 未以任何模式对真实路径运行 `kos_cleanup`。
+
+### 1. 交付文件（S6 文件列）
+
+| 文件 | 字节 | SHA-256 |
+|---|---|---|
+| `scripts/kos_lease.py`（新增，100755） | 36044 | `4357a3dfe5b58226f8680551eeebda3c84ed5e72ab06fdf148b1e6b7f5448e63` |
+| `scripts/kos_workspace.py`（只追加，+31 行，0 行删除） | 110891 | `261d33d5a64a2b2a9c5e510db63da964e7def5f358982d7f059595a09091cfa7` |
+| `tests/test_kos_lease.py`（新增） | 47871 | `db261a4135dfa2937b71600d1e9f1825ef8fcecb994d11bd67a82441e26b0eff` |
+| `tests/fixtures/kos_lease_cases.json`（新增） | 2814 | `3da596dc44cd809b2decdab27e909b7f3982958d74c7e8ea5df522777223b1b1` |
+| `tests/fixtures/kos_workspace_vrows.json`（追加 `S6` 列表） | 899 | `13296bffe70f41ad96728ee207b5f5d5ea051fdbfa333c8bba6151a2975bd930` |
+
+另：W（Assignment、本证据文件）；SUPP-1 第 6 项所列记录（两份 S5 核验报告原字节、review 索引追加、处置记录“§6 追加 10”、[H7] 原文落库）；SUPP-1 第 5 项（`current_phase` 与 Stage
+dependencies R2 行）。
+
+**实现要点（phase doc §4.1 lease 各行）：** 子命令 `acquire` / `renew` / `release` / `offer-transfer` / `accept-transfer` / `reclaim` / `status` / `op` / `hold`；lease 文件
+`<lease-root>/<kind>/<lease_id>.json`（缺省 `~/.kos/leases`）；获取 = 每个 kind 一把 `flock` + 临时文件 `link` 排他创建（已存在即失败、从不覆盖）；`exclusive` 与任何 lease 互斥、多个 `shared-read`
+可共存；续约 / 释放只由 owner（7 元组全等）；`expires_at = heartbeat_at + ttl_seconds`，`now >= expires_at` 视为过期，过期后不续约；回收仅当过期且 owner 不存在（pid 不存活，或存活但
+`pid_start_time` / `boot_id` 不同），先写 `<kind>/_reclaimed/<lease_id>.<UTC>.json` 再删 lease；owner 身份不可观察（他 host、探针缺失）→ 不回收；移交须 receiver `{task, lane}` 确认、原子接管、
+不等 TTL、只换 owner；`op` 只经 fake adapter（只记录、不执行），base 设备 erase / delete → `erase_or_delete_base_device`，base 设备其他非读操作与非本人租约 / `shared-read` 上的变更操作 →
+`operate_non_leased_resource`。新码（`kos_workspace.py` S6 段，KOS32xx）：KOS3204 `lease_file_invalid`（2）、KOS3205 `lease_not_owner`（1）、KOS3206 `lease_owner_identity_unavailable`（2）、
+KOS3207 `lease_conflict`（1）、KOS3208 `lease_not_reclaimable`（1）、KOS3209 `lease_transfer_unconfirmed`（1）、KOS3210 `lease_expired`（1）、KOS3211 `lease_absent`（1）；TTL 不在 [60, 3600]
+或心跳间隔大于 ttl / 3 → 用法错误 64。登记表收录归 S7（V-REG-1）。
+
+### 2. 命令与结果（§6.2）
+
+| # | 命令 | 结果 |
+|---|---|---|
+| §6.2-1 | `TMPDIR=/dev/shm/kw-s6/t<v> bash tests/run.sh`（`python3` 经 `PATH=/tmp/py3.10|3.12|3.13` 选择；日志首行 `python3 -B --version`；22:40:53–22:43:00） | Python 3.10.21 / 3.12.14 / 3.13.5 均 exit 0；`Ran 224 tests`，`OK`（S5 为 199；S6 新增 25）；完整日志 box `/workspace/kw001/s6-work/tests-<v>.log` |
+| V 行 | V-L02-1、2、3、5、6、7、8、9、10、11、12、13 | 各由 `tests/test_kos_lease.py` 的测试方法 docstring 逐项引用；`kos_workspace_vrows.json` 追加的 `S6` 列表 12 个 ID 均被引用（V-COV-1） |
+| lease 范围（S6-C-7） | 测试中的全部 lease 操作 | 只在 `tempfile` 临时目录中、显式 `--lease-root`；fake adapter；身份探针注入（只读 smoke 测试读真实 `/proc/self`，并发测试起两个真实进程，均对临时根）；模块结束时核对 `~/.kos` 未变（本 box 上不存在，测试后仍不存在） |
+| 变异（S6-C-7） | `/workspace/kw001/s6-work/mutate.py`：`git ls-files -co --exclude-standard` 复制到临时目录，逐个替换后跑 `python3 -B -m unittest tests.test_kos_lease`（3.13.5，`TMPDIR=/dev/shm/…`） | **38 / 38 杀死，存活 0**（`mutation.log`）：TTL 下限 / 上限、心跳间隔上限与缺省、owner 元组（只比 task/lane；不比 `pid_start_time` / `boot_id`）、PID 复用、boot 变化、身份未知 / 他 host、过期边界、未过期回收、owner 存活回收、mode 兼容两向、覆盖创建、无锁创建、过期续约、续约不推 `expires_at`、移交 receiver / 过期 offer / offer 残留 / 非 owner offer、未知 `version` 与 schema 不校验、位置不校验、跟随 symlink、NaN、base 设备 erase / boot、他人租约、`shared-read` 变更、过期租约操作、`/proc` 第 22 字段错位、release 事件缺失、reclaim 记录不写、hold 重复 renew 事件、KOS3204 / KOS3206 退出码。clone 内文件未改 |
+| §6.2-5 | `git diff --quiet d68d1d6da54c25878b719431c0b487104769337a -- core/ schemas/kos-record-v1.schema.json schemas/project-profile-v2.schema.json scripts/kos_validate.py scripts/validate-kos.sh scripts/validate_release_evidence.py VERSION` | exit 0 |
+| S6-C-6 | `git diff --quiet a2b5a18 -- <S3 交付文件>`、`<S4 交付文件>`、`scripts/kos_cleanup.py tests/test_kos_cleanup.py tests/fixtures/kos_cleanup_*.json`、`schemas/ tests/test_kos_workspace_schemas.py tests/test_kos_vrow_coverage.py tests/fixtures/kos_workspace_cases.json`；`kos_workspace.py` 的 `-` 行数 | 均 exit 0（S3 / S4 / S5 交付文件、S2 schema 与测试零差异）；`kos_workspace.py` 删除 0 行，`a2b5a18` 版本是其字节前缀 |
+| `tests.yml` | `grep uses: .github/workflows/tests.yml` | 仍按 SHA 固定（`actions/checkout@3d3c42e5…`、`actions/setup-python@5fda3b95…`），文件未改 |
+| §6.2-6 | `git diff --check a2b5a18`；相对链接扫描（改动与新增的 `.md`） | 无输出；`broken= 0` |
+| 只追加 | review 索引、处置记录、本证据文件、`kos_workspace.py` 对 `a2b5a18` 的字节前缀；Assignment `## History` 为前缀扩展 | 全部 `prefix-ok`；Assignment 改动的节为 `## Current Status`、`## Resource Ledger`、`## Stage dependencies`（R2 行）、`## History`（追加），envelope 为 `current_phase`、`updated_at`、`extensions.kos.resource-ledger` |
+| 原字节落库 | `cmp` 两份 S5 核验报告与 [H7] 原文 | 一致（sha256 `a0078715…`、`6a386c9f…`、`afbf6b2d…`） |
+
+### 3. 记录与条件（Architecture R2S5-10 第 11 节 1–8；Quality S6-C-1..S6-C-10；[H7] 第 4 节）
+
+| 条件 | 状态 |
+|---|---|
+| S5 check / run 补记、squash、push run（S6-C-1）；REC-1 同 | 满足：Assignment History 22:26:24 条目（6 个提交的 run / job / GitGuardian；GET 原文 box `/workspace/kw001/s6-work/get/`） |
+| RES-14 `pr_ref`（S6-C-2；非循环来源） | 满足：`{23, 3db47c2…, bc429c4…, #M-S1..S9}`；来源 pulls/23、activity `45118657625` / `45119192327`、分支 GET |
+| RES-15 `pr_ref` | 满足：`{24, 467f214…, a2b5a18…, #M-REC}`；来源 pulls/24、activity `45260117778` / `45260535255`、分支 GET |
+| S5 finding 处置（S6-C-5） | 满足：处置记录“§6 追加 10”，161 + 19 = 180 个 ID，open 0 |
+| `current_phase` 同步 | 满足（SUPP-1 第 5 项；Stage deps R2 行与 Current Status 同步） |
+| tool guard 纳入 `kos_lease.py` | 满足：`tests/test_kos_lease.py::ToolGuardTests.test_kos_lease_tool_guard` |
+| 环境清单（S6-C-8；R2S5-07） | 满足：见第 4 小节 |
+| [H7] E-1 (ii) / E-2 / E-3 / E-4 | 满足：未运行 `kos_cleanup`；偏差见第 5 小节；无 worktree；E-4 更正记入 Assignment History 21:54 条目 |
+| `--registration` 判读（S6-C-9）、`--assignment-diff --step S6 --supplement SUPP-1` 与人工核对（S6-C-6） | 推送后追加（下文） |
+| RES-14、RES-15 删除与写回，T3（S6-C-3、S6-C-4） | 第一个推送提交全绿后执行，结果追加于下文 |
+| 证据（S6-C-10） | 测试日志首行为版本；GET 原文已保存；变异在 scratch 副本中并带 `-B` |
+
+### 4. 环境检查（S6-C-8；[H7] 第 4 节）
+
+- 单一 worktree（clone 本身），无 `/workspace/kw001/wt-*`；未运行任何 `git worktree` 命令。
+- `pip list --user`（各解释器 `-B`）：3.10、3.12 为空；3.13 为 `mss==10.2.0`、`websockets==17.1`（与 S5、REC-1 相同）。2026-10-02 22:03（REC-1 会话开始）与 22:28（S6 开始）之后：`~/.local`、
+  `/usr/local/lib`、`/usr/lib/python3*` 无新 dist-info；`~/.local` 下无新的非 `.pyc` 文件；`~/.local` 与 `/usr/lib/python3*` 下新 `.pyc` 0 个；`~/.cache` 无新写入。
+- `/usr/local` 下 22:28 之后的非 `.pyc` 写入只有 `/usr/local/bin/cursor-agent-store-fuse` 与 `cursor_agent_store_fuse_version`（root 所有，2026-10-02 22:34:16），属 box 平台的 agent 工具，
+  **不是 Executor 所为**（Executor 未使用 sudo，未安装任何东西）。
+- 其他包管理器：`~/.npm` 自 REC-1 以来只有 `_update-notifier-last-checked`（22:04:32）与 `_logs` 目录 mtime（22:06:22，删除 REC-1 debug 日志所致），均已在 REC-1 节披露；S6 未运行任何 npm 命令。
+  `~/.local/lib/node_modules/ws` 的归属同 REC-1 节。`uv` / `uvx` 在 `/usr/local/bin`，无 pipx。
+- `.pyc` 完整清单（R2S5-07 更正口径见处置记录“§6 追加 10”）：S6 期间新写入 0 个。
+- `~/.kos`：不存在（测试前后相同）。
+
+### 5. 偏差
+
+- **D-A / [H7] E-2：** 托管 CI 只有 3.10 / 3.12，3.13 只在本地 3.13.5 验证；phase doc 不要求托管 3.13，由本地 3.13 覆盖（S5-Q-07 措辞更正）。
+- **`TMPDIR=/dev/shm/…`：** box `/tmp` 为 overlayfs，自 2026-10-01 18:18:39 重启后对文件与目录报告不同的 `st_dev`（实测 40 / 39），`tests/test_kos_cleanup.py` 在默认 `TMPDIR` 下 20 个失败
+  （全部 `virtual_or_foreign_mount`，pristine `main` 同样）；本地全量测试以 tmpfs 临时目录运行。不改 S5 测试；测试封闭性列入 E-1 修复批（处置记录“§6 追加 10”补注）。托管 runner 不受影响。
+- **git 身份：** 重启后 box 的 git 身份配置丢失，提交以 `git -c user.name=… -c user.email=…` 使用与此前提交相同的作者身份。
+- **mtime：** 两份 S5 核验报告与 [H7] 源文件的 mtime 为重启恢复后的值（2026-10-01 18:19:23），review 索引如实记载。
+- **S5 证据的变异标签更正（[H7] 第 2 节 Info；追加，原行不改）：** 上文 S5 第 2 小节所述 17 个变异中，变异脚本与日志（box `/workspace/kw001/s5-work/mutate.py`、`mutation.log`）里 M15 的标签“S5 code collides”不准确——该变异实际把 KOS3532 的退出码由 `EXIT_BLOCKED` 改为
+  `EXIT_PASS`（没有制造码冲突）。

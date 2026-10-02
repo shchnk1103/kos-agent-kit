@@ -1,0 +1,764 @@
+"""KOS-WORKSPACE-001 R2 S6: kos-sim lease helper (scripts/kos_lease.py) and the S6 additions of kos_workspace.py.
+
+V rows (phase doc section 6.1 / section 3.2 S6 row): V-L02-1, V-L02-2, V-L02-3, V-L02-5, V-L02-6, V-L02-7, V-L02-8,
+V-L02-9, V-L02-10, V-L02-11, V-L02-12 and V-L02-13. Every test method names the V-ID(s) it covers in its docstring.
+It also carries the S5 verification item "kos_lease.py in the tool guard" (R2S5-10 carry-over list).
+
+Every lease root is a ``tempfile`` directory passed with an explicit ``--lease-root``; no test writes ``~/.kos/leases``
+(checked at module teardown). Environment operations go only through the fake adapter, which performs nothing. Host
+identity probes (clock, sleep, host name, boot ID, pid liveness and start time) are injected fakes, except the
+read-only smoke tests of the real ``/proc`` probe and one concurrency test that starts two real ``kos_lease.py``
+processes against a temporary lease root. No worktree is created. Standard library only; no network.
+"""
+
+import ast
+import contextlib
+import copy
+import io
+import json
+import os
+import stat
+import subprocess
+import sys
+import tempfile
+import threading
+import unittest
+from datetime import datetime, timedelta, timezone
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(ROOT / "scripts"))
+sys.path.insert(0, str(ROOT / "tests"))
+
+import kos_lease as kl  # noqa: E402
+import kos_workspace as kw  # noqa: E402
+import test_kos_plan_check as tpc  # noqa: E402  (superseded_uses tool-guard scanner)
+
+CASES = json.loads((ROOT / "tests" / "fixtures" / "kos_lease_cases.json").read_text(encoding="utf-8"))
+LEASE_SCHEMA = kw.load_schema("kos-lease-file-v1.schema.json")
+REPORTS = kw.load_schema("kos-workspace-reports-v1.schema.json")
+HOST = CASES["host"]
+BOOT = CASES["boot_id"]
+NOW = kw.parse_datetime(CASES["now"])
+OWNERS = CASES["owners"]
+HOME_LEASES = Path.home() / ".kos"
+
+
+def _home_snapshot():
+    if not HOME_LEASES.exists():
+        return None
+    return sorted((str(path), path.stat().st_mtime_ns) for path in HOME_LEASES.rglob("*"))
+
+
+HOME_BEFORE = _home_snapshot()
+
+
+def tearDownModule():
+    if _home_snapshot() != HOME_BEFORE:
+        raise AssertionError("test_kos_lease changed ~/.kos")
+
+
+class FakeProbes(kl.Probes):
+    """Injected host: clock, sleep, host name, boot ID and a pid table ``pid -> start time`` (None = alive, unobservable)."""
+
+    def __init__(self, now=NOW, host=HOST, boot=BOOT, procs=None, liveness_unknown=False, on_sleep=None):
+        super().__init__(platform="linux", proc_root="/nonexistent-kos-proc")
+        self.clock = now
+        self.host = host
+        self.boot = boot
+        self.procs = {owner["pid"]: owner["pid_start_time"] for owner in OWNERS.values()} if procs is None else dict(procs)
+        self.liveness_unknown = liveness_unknown
+        self.slept = []
+        self.on_sleep = on_sleep
+
+    def now(self):
+        return self.clock
+
+    def sleep(self, seconds):
+        self.slept.append(seconds)
+        if self.on_sleep:
+            self.on_sleep(self)
+        self.clock += timedelta(seconds=seconds)
+
+    def hostname(self):
+        return self.host
+
+    def boot_id(self):
+        return self.boot
+
+    def pid_alive(self, pid):
+        return None if self.liveness_unknown else pid in self.procs
+
+    def pid_start_time(self, pid):
+        return self.procs.get(pid)
+
+
+def owner_args(name):
+    owner = OWNERS[name]
+    return ["--task", owner["task"], "--lane", owner["lane"], "--runtime-instance", owner["runtime_instance"],
+            "--owner-pid", str(owner["pid"])]
+
+
+def full_owner(name):
+    owner = dict(OWNERS[name])
+    owner.update({"host": HOST, "boot_id": BOOT})
+    return owner
+
+
+class LeaseCase(unittest.TestCase):
+    def setUp(self):
+        self._tmp = tempfile.TemporaryDirectory(prefix="kos-lease-test-")
+        self.root = Path(self._tmp.name) / "leases"
+        self.probes = FakeProbes()
+        self.adapter = kl.FakeAdapter()
+
+    def tearDown(self):
+        self._tmp.cleanup()
+
+    def run_tool(self, *argv, probes=None, adapter=None):
+        err = io.StringIO()
+        with contextlib.redirect_stderr(err):
+            code, out = kl.execute([argv[0], "--lease-root", str(self.root), *argv[1:]], probes=probes or self.probes,
+                                   adapter=adapter or self.adapter)
+        if out is not None:
+            self.assertEqual(kw.schema_errors(REPORTS, out["tool_result"]), [], out["tool_result"])
+            self.assertEqual(kw.evaluate_report(out["tool_result"]), [])
+            self.assertEqual(out["tool_result"]["exit_code"], code)
+            for event in out["events"]:
+                self.assertEqual(kw.schema_errors(REPORTS, event, "lease_event"), [], event)
+                self.assertEqual(kw.evaluate_report(event), [])
+        return code, out
+
+    def acquire(self, name="a", lease_id="L1", resource="sim-1", mode="exclusive", ttl=None, kind="simulator", probes=None):
+        argv = ["acquire", "--kind", kind, "--lease-id", lease_id, "--resource-id", resource, "--mode", mode, "--purpose", "ui tests",
+                *owner_args(name)]
+        if ttl is not None:
+            argv += ["--ttl-seconds", str(ttl)]
+        return self.run_tool(*argv, probes=probes)
+
+    def lease_file(self, lease_id="L1", kind="simulator"):
+        return self.root / kind / f"{lease_id}.json"
+
+    def read_lease(self, lease_id="L1", kind="simulator"):
+        return json.loads(self.lease_file(lease_id, kind).read_text(encoding="utf-8"))
+
+    def write_lease(self, value, lease_id="L1", kind="simulator"):
+        path = self.lease_file(lease_id, kind)
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(json.dumps(value) + "\n", encoding="utf-8")
+        return path
+
+    def tokens(self, out):
+        return [item["token"] for item in out["tool_result"]["diagnostics"]]
+
+    def codes(self, out):
+        return [item["code"] for item in out["tool_result"]["diagnostics"]]
+
+
+class AcquireTests(LeaseCase):
+    def test_acquire_writes_a_valid_lease_file_atomically(self):
+        """V-L02-10, V-L02-12: acquire writes <root>/<kind>/<lease_id>.json matching kos-lease-file-v1 (default TTL 900,
+        expires_at = heartbeat_at + ttl_seconds, owner tuple from the probes), mode 0600 in a 0700 directory, leaves no
+        temporary file and emits one acquire lease_event."""
+        code, out = self.acquire()
+        self.assertEqual(code, 0, out)
+        lease = self.read_lease()
+        self.assertEqual(kw.schema_errors(LEASE_SCHEMA, lease), [])
+        self.assertEqual(kw.evaluate_lease_file(lease), [])
+        self.assertEqual(lease["ttl_seconds"], 900)
+        self.assertEqual(lease["owner"], full_owner("a"))
+        self.assertEqual(kw.parse_datetime(lease["expires_at"]) - kw.parse_datetime(lease["heartbeat_at"]), timedelta(seconds=900))
+        self.assertEqual(lease["acquired_at"], CASES["now"])
+        self.assertEqual(out["lease"], lease)
+        self.assertEqual(stat.S_IMODE(self.lease_file().stat().st_mode), 0o600)
+        self.assertEqual(stat.S_IMODE(self.lease_file().parent.stat().st_mode), 0o700)
+        self.assertEqual(sorted(os.listdir(self.lease_file().parent)), [".lock", "L1.json"])
+        self.assertEqual([event["event"] for event in out["events"]], ["acquire"])
+        self.assertEqual(out["events"][0]["owner"], full_owner("a"))
+        self.assertEqual(out["events"][0]["expires_at"], lease["expires_at"])
+
+    def test_concurrent_acquire_exactly_one_wins(self):
+        """V-L02-1: eight owners acquiring the same simulator at the same moment (threads released by a barrier) -> exactly
+        one succeeds, every other one gets lease_conflict (KOS3207, exit 1) and one lease file exists; the same lease_id
+        created twice through the store (bypassing the lock) is refused by the exclusive link, never overwritten."""
+        barrier = threading.Barrier(8)
+        results = []
+
+        def worker(index):
+            probes = FakeProbes(procs={5000 + i: f"2026-10-02T12:00:0{i}.000Z" for i in range(8)})
+            argv = ["acquire", "--lease-root", str(self.root), "--kind", "simulator", "--lease-id", f"T{index}", "--resource-id", "sim-1",
+                    "--purpose", "race", "--task", "KOS-TEST-001", "--lane", f"lane{index}", "--runtime-instance", f"rt{index}",
+                    "--owner-pid", str(5000 + index)]
+            barrier.wait()
+            results.append(kl.execute(argv, probes=probes))
+
+        threads = [threading.Thread(target=worker, args=(index,)) for index in range(8)]
+        for thread in threads:
+            thread.start()
+        for thread in threads:
+            thread.join()
+        self.assertEqual(sorted(code for code, _ in results), [0] + [1] * 7)
+        for code, out in results:
+            if code:
+                self.assertEqual(self.tokens(out), ["lease_conflict"])
+                self.assertEqual(self.codes(out), ["KOS3207"])
+        self.assertEqual(len([name for name in os.listdir(self.root / "simulator") if name.endswith(".json")]), 1)
+        store = kl.Store(self.root, "simulator")
+        lease = self.read_lease(next(name[:-5] for name in os.listdir(self.root / "simulator") if name.endswith(".json")))
+        before = self.lease_file(lease["lease_id"]).read_bytes()
+        self.assertFalse(store.create({**lease, "purpose": "overwrite attempt"}))
+        self.assertEqual(self.lease_file(lease["lease_id"]).read_bytes(), before)
+
+    def test_concurrent_acquire_two_processes(self):
+        """V-L02-1: two real kos_lease.py processes started together against one temporary --lease-root (real read-only
+        identity probes) -> exactly one exit 0 and one exit 1 lease_conflict."""
+        env = dict(os.environ, PYTHONDONTWRITEBYTECODE="1")
+        procs = []
+        for index in range(2):
+            argv = [sys.executable, "-B", str(ROOT / "scripts" / "kos_lease.py"), "acquire", "--lease-root", str(self.root), "--kind",
+                    "simulator", "--lease-id", f"P{index}", "--resource-id", "sim-1", "--purpose", "race", "--task", "KOS-TEST-001",
+                    "--lane", f"lane{index}", "--runtime-instance", f"proc{index}"]
+            procs.append(subprocess.Popen(argv, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True, env=env))
+        outputs = [(proc.wait(timeout=60), proc.stdout.read(), proc.stderr.read()) for proc in procs]
+        for proc in procs:
+            proc.stdout.close()
+            proc.stderr.close()
+        self.assertEqual(sorted(code for code, _, _ in outputs), [0, 1], outputs)
+        loser = next(json.loads(out) for code, out, _ in outputs if code == 1)
+        self.assertEqual([item["token"] for item in loser["tool_result"]["diagnostics"]], ["lease_conflict"])
+
+    def test_mode_compatibility(self):
+        """V-L02-6: several shared-read leases coexist; exclusive after shared-read, shared-read after exclusive and exclusive
+        after exclusive are refused (lease_conflict); another resource_id is independent."""
+        self.assertEqual(self.acquire("a", "S1", mode="shared-read")[0], 0)
+        self.assertEqual(self.acquire("b", "S2", mode="shared-read")[0], 0)
+        code, out = self.acquire("c", "X1", mode="exclusive")
+        self.assertEqual((code, sorted(self.tokens(out))), (1, ["lease_conflict", "lease_conflict"]))
+        self.assertFalse(self.lease_file("X1").exists())
+        self.assertEqual(self.acquire("c", "X2", resource="sim-2")[0], 0)
+        code, out = self.acquire("a", "S3", resource="sim-2", mode="shared-read")
+        self.assertEqual((code, self.tokens(out)), (1, ["lease_conflict"]))
+        code, out = self.acquire("b", "X3", resource="sim-2")
+        self.assertEqual((code, self.tokens(out)), (1, ["lease_conflict"]))
+        code, out = self.acquire("b", "S1", resource="sim-3", mode="shared-read")
+        self.assertEqual((code, self.tokens(out)), (1, ["lease_conflict"]))
+
+    def test_acquire_without_observable_identity_writes_nothing(self):
+        """V-L02-13: when pid_start_time or boot_id of the owner pid cannot be observed, acquire refuses with
+        lease_owner_identity_unavailable (exit 2) and writes no file."""
+        for probes in (FakeProbes(procs={}), FakeProbes(boot=None)):
+            code, out = self.acquire(probes=probes)
+            self.assertEqual((code, self.tokens(out)), (2, ["lease_owner_identity_unavailable"]))
+            self.assertFalse(self.root.exists())
+
+
+class RenewTests(LeaseCase):
+    def test_non_owner_renew_is_rejected(self):
+        """V-L02-7: renew or release by anyone whose owner tuple differs in any single field (task, lane, runtime_instance,
+        pid, pid_start_time, host, boot_id) is refused with lease_not_owner (KOS3205, exit 1) and the file is unchanged."""
+        self.assertEqual(self.acquire()[0], 0)
+        before = self.lease_file().read_bytes()
+        self.probes.clock = NOW + timedelta(seconds=60)
+        for field, value in CASES["owner_field_changes"].items():
+            owner = dict(OWNERS["a"], **{field: value})
+            procs = {**self.probes.procs, owner["pid"]: owner["pid_start_time"]}
+            probes = FakeProbes(now=self.probes.clock, procs=procs)
+            argv = ["--kind", "simulator", "--lease-id", "L1", "--task", owner["task"], "--lane", owner["lane"],
+                    "--runtime-instance", owner["runtime_instance"], "--owner-pid", str(owner["pid"])]
+            for command in ("renew", "release"):
+                with self.subTest(field=field, command=command):
+                    code, out = self.run_tool(command, *argv, probes=probes)
+                    self.assertEqual((code, self.codes(out)), (1, ["KOS3205"]))
+        for field, probes in (("host", FakeProbes(now=self.probes.clock, host="other-host")),
+                              ("boot_id", FakeProbes(now=self.probes.clock, boot="other-boot"))):
+            with self.subTest(field=field):
+                code, out = self.run_tool("renew", "--kind", "simulator", "--lease-id", "L1", *owner_args("a"), probes=probes)
+                self.assertEqual((code, self.tokens(out)), (1, ["lease_not_owner"]))
+        self.assertEqual(self.lease_file().read_bytes(), before)
+        code, out = self.run_tool("renew", "--kind", "simulator", "--lease-id", "L1", *owner_args("a"))
+        self.assertEqual(code, 0, out)
+        self.assertEqual(out["lease"]["heartbeat_at"], kl.iso(self.probes.clock))
+
+    def test_ttl_and_heartbeat_boundaries(self):
+        """V-L02-10: --ttl-seconds accepts exactly [60, 3600] (59, 3601, 0, -1, non-integers -> usage 64); renew one second
+        before expires_at extends expires_at to heartbeat_at + ttl_seconds; renew at expires_at is refused (lease_expired);
+        a lease file outside the TTL range is lease_file_invalid."""
+        for ttl in CASES["ttl_cli"]["accepted"]:
+            with self.subTest(ttl=ttl):
+                code, out = self.acquire(lease_id=f"T{ttl}", resource=f"sim-{ttl}", ttl=ttl)
+                self.assertEqual(code, 0, out)
+                self.assertEqual(out["lease"]["ttl_seconds"], ttl)
+        for ttl in CASES["ttl_cli"]["usage"]:
+            with self.subTest(ttl=ttl):
+                code, out = self.acquire(lease_id="U1", resource="sim-u", ttl=ttl)
+                self.assertEqual((code, out), (64, None))
+        self.assertFalse(self.lease_file("U1").exists())
+        self.probes.clock = NOW + timedelta(seconds=59)
+        code, out = self.run_tool("renew", "--kind", "simulator", "--lease-id", "T60", *owner_args("a"))
+        self.assertEqual(code, 0, out)
+        self.assertEqual(out["lease"]["expires_at"], kl.iso(NOW + timedelta(seconds=119)))
+        self.assertEqual([event["event"] for event in out["events"]], ["renew"])
+        self.probes.clock = NOW + timedelta(seconds=119)
+        code, out = self.run_tool("renew", "--kind", "simulator", "--lease-id", "T60", *owner_args("a"))
+        self.assertEqual((code, self.codes(out)), (1, ["KOS3210"]))
+        self.probes.clock = NOW + timedelta(seconds=60)
+        code, out = self.run_tool("renew", "--kind", "simulator", "--lease-id", "T61", *owner_args("a"))
+        self.assertEqual(code, 0, out)
+
+    def test_hold_heartbeat_interval_bound(self):
+        """V-L02-10, V-L02-12: hold renews every --heartbeat-interval seconds, which must be within [1, ttl_seconds / 3]
+        (default ttl // 3), and reports acquire, the last renew and release; the lease is gone afterwards."""
+        for case in CASES["heartbeat_cli"]:
+            with self.subTest(case=case):
+                probes = FakeProbes(procs={os.getpid(): "2026-10-02T12:00:00.000Z"})
+                code, out = self.run_tool("hold", "--kind", "port", "--lease-id", f"H{case['ttl']}-{case['interval']}", "--resource-id",
+                                          "8080", "--purpose", "dev server", "--task", "KOS-TEST-001", "--lane", "executor",
+                                          "--runtime-instance", "agent-a", "--ttl-seconds", str(case["ttl"]),
+                                          "--heartbeat-interval", str(case["interval"]), "--beats", "2", probes=probes)
+                self.assertEqual(code, case["exit"], out)
+                if code == 0:
+                    self.assertEqual(probes.slept, [case["interval"]] * 2)
+                    self.assertEqual([event["event"] for event in out["events"]], ["acquire", "renew", "release"])
+                    renew = out["events"][1]
+                    self.assertEqual(renew["at"], kl.iso(NOW + timedelta(seconds=2 * case["interval"])))
+                    self.assertEqual(renew["expires_at"], kl.iso(NOW + timedelta(seconds=2 * case["interval"] + case["ttl"])))
+                    self.assertEqual(out["renewals"], 2)
+        probes = FakeProbes(procs={os.getpid(): "2026-10-02T12:00:00.000Z"})
+        code, out = self.run_tool("hold", "--kind", "port", "--lease-id", "HD", "--resource-id", "8081", "--purpose", "dev",
+                                  "--task", "T", "--lane", "executor", "--runtime-instance", "r", "--beats", "1", probes=probes)
+        self.assertEqual((code, probes.slept), (0, [300]))
+        self.assertEqual(sorted(os.listdir(self.root / "port")), [".lock"])
+        code, out = self.run_tool("hold", "--kind", "port", "--resource-id", "8082", "--purpose", "dev", "--task", "T", "--lane",
+                                  "executor", "--runtime-instance", "r", "--owner-pid", "4101", "--beats", "1", probes=probes)
+        self.assertEqual(code, 64)
+
+    def test_hold_stops_when_the_lease_is_lost_and_releases_on_interrupt(self):
+        """V-L02-10, V-L02-12: a hold whose lease disappears stops renewing (lease_absent, exit 1); an interrupted hold releases
+        its lease and reports acquire and release."""
+        pid = os.getpid()
+
+        def lose(probes):
+            os.unlink(self.root / "port" / "HL.json")
+
+        probes = FakeProbes(procs={pid: "2026-10-02T12:00:00.000Z"}, on_sleep=lose)
+        code, out = self.run_tool("hold", "--kind", "port", "--lease-id", "HL", "--resource-id", "9000", "--purpose", "dev", "--task", "T",
+                                  "--lane", "executor", "--runtime-instance", "r", "--beats", "3", probes=probes)
+        self.assertEqual((code, self.tokens(out), out["stopped"]), (1, ["lease_absent"], "environment_lease_lost_or_expired"))
+        self.assertEqual(probes.slept, [300])
+
+        def interrupt(probes):
+            raise KeyboardInterrupt
+
+        probes = FakeProbes(procs={pid: "2026-10-02T12:00:00.000Z"}, on_sleep=interrupt)
+        code, out = self.run_tool("hold", "--kind", "port", "--lease-id", "HI", "--resource-id", "9001", "--purpose", "dev", "--task", "T",
+                                  "--lane", "executor", "--runtime-instance", "r", probes=probes)
+        self.assertEqual((code, out["stopped"]), (0, "interrupted"))
+        self.assertEqual([event["event"] for event in out["events"]], ["acquire", "release"])
+        self.assertFalse((self.root / "port" / "HI.json").exists())
+
+
+class ReclaimTests(LeaseCase):
+    def reclaim(self, name="c", lease_id="L1", probes=None):
+        return self.run_tool("reclaim", "--kind", "simulator", "--lease-id", lease_id, *owner_args(name), probes=probes)
+
+    def test_no_reclaim_when_expired_but_alive_or_unexpired_but_gone(self):
+        """V-L02-2: an expired lease whose owner still exists and an unexpired lease whose owner is gone are both refused with
+        lease_not_reclaimable (KOS3208, exit 1); the lease file stays byte-identical and no reclaim record is written."""
+        self.assertEqual(self.acquire(ttl=60)[0], 0)
+        before = self.lease_file().read_bytes()
+        alive = FakeProbes(now=NOW + timedelta(seconds=600))
+        code, out = self.reclaim(probes=alive)
+        self.assertEqual((code, self.codes(out), out["owner_state"]), (1, ["KOS3208"], "present"))
+        gone = FakeProbes(now=NOW + timedelta(seconds=59), procs={OWNERS["c"]["pid"]: OWNERS["c"]["pid_start_time"]})
+        code, out = self.reclaim(probes=gone)
+        self.assertEqual((code, self.tokens(out)), (1, ["lease_not_reclaimable"]))
+        self.assertEqual(self.lease_file().read_bytes(), before)
+        self.assertFalse((self.root / "simulator" / "_reclaimed").exists())
+
+    def test_reclaim_writes_a_record(self):
+        """V-L02-3, V-L02-12: expired and owner gone -> the reclaim record <kind>/_reclaimed/<lease_id>.<UTC>.json is written
+        (schema reclaim_record: original owner, reason, reclaimer, time), the lease file is removed and a reclaim event is
+        emitted; the resource can then be acquired again."""
+        self.assertEqual(self.acquire(ttl=60)[0], 0)
+        lease = self.read_lease()
+        at = NOW + timedelta(seconds=61)
+        gone = FakeProbes(now=at, procs={OWNERS["c"]["pid"]: OWNERS["c"]["pid_start_time"]})
+        code, out = self.reclaim(probes=gone)
+        self.assertEqual(code, 0, out)
+        records = sorted((self.root / "simulator" / "_reclaimed").iterdir())
+        self.assertEqual([path.name for path in records], ["L1.20261002T140101Z.json"])
+        record = json.loads(records[0].read_text(encoding="utf-8"))
+        self.assertEqual(kw.schema_errors(LEASE_SCHEMA, record, "reclaim_record"), [])
+        self.assertEqual(kw.evaluate_reclaim_record(record), [])
+        self.assertEqual(record["original_owner"], lease["owner"])
+        self.assertEqual(record["reclaimed_by"], full_owner("c"))
+        self.assertEqual((record["reason"], record["reclaimed_at"]), ("expired_and_owner_absent", kl.iso(at)))
+        self.assertEqual(out["reclaim_record"], record)
+        self.assertFalse(self.lease_file().exists())
+        self.assertEqual([event["event"] for event in out["events"]], ["reclaim"])
+        self.assertEqual(out["events"][0]["owner"], lease["owner"])
+        self.assertEqual(out["events"][0]["detail"]["reclaim_record"], str(records[0]))
+        self.assertEqual(self.acquire("c", "L2", probes=gone)[0], 0)
+
+    def test_pid_reuse_counts_as_owner_gone(self):
+        """V-L02-8: expired lease whose pid is alive but with a different pid_start_time, or whose boot_id differs -> the
+        owner is treated as gone and the lease is reclaimed; same pid, start time and boot -> not reclaimed; a second reclaim
+        record for the same lease and second is never overwritten (lease_conflict, the lease stays)."""
+        later = NOW + timedelta(seconds=61)
+        for label, probes in (("start_time", FakeProbes(now=later, procs={4101: "2026-10-02T13:59:00.000Z", 4103: OWNERS["c"]["pid_start_time"]})),
+                              ("boot_id", FakeProbes(now=later + timedelta(seconds=1), boot="boot-after-reboot", procs={4101: OWNERS["a"]["pid_start_time"],
+                                                                                                4103: OWNERS["c"]["pid_start_time"]}))):
+            with self.subTest(label=label):
+                self.assertEqual(self.acquire(ttl=60)[0], 0)
+                code, out = self.reclaim(probes=probes)
+                self.assertEqual((code, out["owner_state"]), (0, "absent"), out)
+                self.assertFalse(self.lease_file().exists())
+        self.assertEqual(sorted(path.name for path in (self.root / "simulator" / "_reclaimed").iterdir()),
+                         ["L1.20261002T140101Z.json", "L1.20261002T140102Z.json"])
+        self.assertEqual(self.acquire(ttl=60)[0], 0)
+        code, out = self.reclaim(probes=FakeProbes(now=later + timedelta(seconds=1)))
+        self.assertEqual((code, self.tokens(out)), (1, ["lease_not_reclaimable"]))
+        self.assertEqual(self.acquire(ttl=60, lease_id="L4", resource="sim-4")[0], 0)
+        os.unlink(self.lease_file("L1"))
+        self.assertEqual(self.acquire(ttl=60)[0], 0)
+        gone = FakeProbes(now=later, procs={4103: OWNERS["c"]["pid_start_time"]})
+        code, out = self.reclaim(probes=gone)
+        self.assertEqual((code, self.tokens(out)), (1, ["lease_conflict"]))
+        self.assertTrue(self.lease_file().exists())
+        code, out = self.reclaim(probes=FakeProbes(now=later))
+        self.assertEqual((code, self.tokens(out)), (1, ["lease_not_reclaimable"]))
+
+    def test_identity_unavailable_never_reclaims(self):
+        """V-L02-13: owner on another host, pid liveness unknown, start time unobservable for a live pid, or boot_id missing ->
+        lease_owner_identity_unavailable (KOS3206, exit 2) and the expired lease is not reclaimed."""
+        self.assertEqual(self.acquire(ttl=60)[0], 0)
+        before = self.lease_file().read_bytes()
+        later = NOW + timedelta(seconds=3600)
+        reclaimer = {4103: OWNERS["c"]["pid_start_time"]}
+        other_host = FakeProbes(now=later, host="other-host", procs=reclaimer)
+        code, out = self.reclaim(probes=other_host)
+        self.assertEqual((code, self.codes(out), out["owner_state"]), (2, ["KOS3206"], "unknown"))
+
+        class StartUnknown(FakeProbes):
+            def pid_alive(self, pid):
+                return True
+
+        for label, probes in (("liveness", FakeProbes(now=later, procs=reclaimer, liveness_unknown=True)),
+                              ("start_time", StartUnknown(now=later, procs=reclaimer))):
+            with self.subTest(label=label):
+                code, out = self.reclaim(probes=probes)
+                self.assertEqual((code, self.tokens(out)), (2, ["lease_owner_identity_unavailable"]))
+        code, out = self.reclaim(probes=FakeProbes(now=later, boot=None))
+        self.assertEqual((code, self.tokens(out)), (2, ["lease_owner_identity_unavailable"]))
+        self.assertEqual(self.lease_file().read_bytes(), before)
+        self.assertFalse((self.root / "simulator" / "_reclaimed").exists())
+
+
+class TransferTests(LeaseCase):
+    def test_transfer_requires_receiver_confirmation(self):
+        """V-L02-11: the owner offers a transfer to {task, lane}; only that receiver confirms and takes over atomically,
+        before expiry and without waiting for the TTL; the new lease carries only the new owner (no transfer_offer, the same
+        purpose / mode / resource, no other field); the previous owner can no longer renew; a missing offer, another receiver,
+        a stale offer or an offer by a non-owner is refused."""
+        self.assertEqual(self.acquire()[0], 0)
+        base = ["--kind", "simulator", "--lease-id", "L1"]
+        code, out = self.run_tool("accept-transfer", *base, *owner_args("b"))
+        self.assertEqual((code, self.codes(out)), (1, ["KOS3209"]))
+        code, out = self.run_tool("offer-transfer", *base, *owner_args("c"), "--to-task", "KOS-TEST-001", "--to-lane", "quality")
+        self.assertEqual((code, self.tokens(out)), (1, ["lease_not_owner"]))
+        self.probes.clock = NOW + timedelta(seconds=10)
+        code, out = self.run_tool("offer-transfer", *base, *owner_args("a"), "--to-task", "KOS-TEST-001", "--to-lane", "quality")
+        self.assertEqual(code, 0, out)
+        offered = self.read_lease()
+        self.assertEqual(kw.schema_errors(LEASE_SCHEMA, offered), [])
+        self.assertEqual(offered["transfer_offer"]["receiver"], {"task": "KOS-TEST-001", "lane": "quality"})
+        code, out = self.run_tool("accept-transfer", *base, *owner_args("c"))
+        self.assertEqual((code, self.tokens(out)), (1, ["lease_transfer_unconfirmed"]))
+        self.probes.clock = NOW + timedelta(seconds=20)
+        code, out = self.run_tool("accept-transfer", *base, *owner_args("b"))
+        self.assertEqual(code, 0, out)
+        taken = self.read_lease()
+        self.assertEqual(sorted(taken), sorted(kw.LEASE_KEYS))
+        self.assertEqual(taken["owner"], full_owner("b"))
+        for key in ("lease_id", "kind", "resource_id", "mode", "acquired_at", "ttl_seconds", "purpose"):
+            self.assertEqual(taken[key], offered[key])
+        self.assertEqual(taken["heartbeat_at"], kl.iso(NOW + timedelta(seconds=20)))
+        self.assertEqual(out["events"][0]["detail"]["inherits_authorization"], False)
+        self.assertEqual(out["events"][0]["detail"]["from_runtime_instance"], "agent-a")
+        code, out = self.run_tool("renew", *base, *owner_args("a"))
+        self.assertEqual((code, self.tokens(out)), (1, ["lease_not_owner"]))
+        stale = dict(taken, transfer_offer={"offered_by": full_owner("a"), "offered_at": kl.iso(NOW), "receiver": {"task": "KOS-TEST-002", "lane": "executor"}})
+        self.write_lease(stale)
+        code, out = self.run_tool("accept-transfer", *base, *owner_args("c"))
+        self.assertEqual((code, self.tokens(out)), (1, ["lease_transfer_unconfirmed"]))
+        self.assertEqual(self.read_lease(), stale)
+
+    def test_expired_lease_is_not_transferred(self):
+        """V-L02-11, V-L02-10: an expired lease cannot be offered or accepted (lease_expired); it follows the reclaim rule."""
+        self.assertEqual(self.acquire(ttl=60)[0], 0)
+        self.probes.clock = NOW + timedelta(seconds=30)
+        self.assertEqual(self.run_tool("offer-transfer", "--kind", "simulator", "--lease-id", "L1", *owner_args("a"), "--to-task",
+                                       "KOS-TEST-001", "--to-lane", "quality")[0], 0)
+        self.probes.clock = NOW + timedelta(seconds=60)
+        code, out = self.run_tool("accept-transfer", "--kind", "simulator", "--lease-id", "L1", *owner_args("b"))
+        self.assertEqual((code, self.tokens(out)), (1, ["lease_expired"]))
+        code, out = self.run_tool("offer-transfer", "--kind", "simulator", "--lease-id", "L1", *owner_args("a"), "--to-task", "X",
+                                  "--to-lane", "Y")
+        self.assertEqual((code, self.tokens(out)), (1, ["lease_expired"]))
+
+
+class InvalidFileTests(LeaseCase):
+    def test_invalid_or_unknown_version_lease_files_are_refused(self):
+        """V-L02-9: a lease file that does not match kos-lease-file-v1 (unknown or proposed version, missing / extra field,
+        TTL out of range, unknown mode, expires_at != heartbeat_at + ttl, owner defects, kind / lease_id not matching its
+        location, not JSON, non-finite numbers, symlink) -> lease_file_invalid (KOS3204, exit 2) for renew, release,
+        reclaim, transfer, op, status and acquire on that kind, and the file is never rewritten."""
+        self.assertEqual(self.acquire(ttl=900)[0], 0)
+        good = self.read_lease()
+        for case in CASES["invalid_lease_files"]:
+            with self.subTest(case=case["name"]):
+                if "raw" in case:
+                    path = self.lease_file()
+                    path.write_text(case["raw"], encoding="utf-8")
+                else:
+                    value = copy.deepcopy(good)
+                    value.update(case.get("set", {}))
+                    value["owner"].update(case.get("set_owner", {}))
+                    for key in case.get("delete", []):
+                        del value[key]
+                    for key in case.get("delete_owner", []):
+                        del value["owner"][key]
+                    path = self.write_lease(value)
+                before = path.read_bytes()
+                for argv in (["renew", "--kind", "simulator", "--lease-id", "L1", *owner_args("a")],
+                             ["release", "--kind", "simulator", "--lease-id", "L1", *owner_args("a")],
+                             ["reclaim", "--kind", "simulator", "--lease-id", "L1", *owner_args("c")],
+                             ["accept-transfer", "--kind", "simulator", "--lease-id", "L1", *owner_args("b")],
+                             ["op", "--kind", "simulator", "--lease-id", "L1", "--resource-id", "sim-1", "--op", "boot", *owner_args("a")],
+                             ["status", "--kind", "simulator"],
+                             ["acquire", "--kind", "simulator", "--lease-id", "L9", "--resource-id", "sim-9", "--purpose", "p", *owner_args("b")]):
+                    code, out = self.run_tool(*argv, probes=FakeProbes(now=NOW + timedelta(seconds=7200)))
+                    self.assertEqual((code, self.codes(out)), (2, ["KOS3204"]), (argv[0], out))
+                    self.assertEqual(path.read_bytes(), before)
+                self.assertFalse(self.lease_file("L9").exists())
+        self.write_lease(good)
+        target = self.lease_file("L1")
+        link = self.lease_file("LS")
+        os.symlink(target, link)
+        code, out = self.run_tool("renew", "--kind", "simulator", "--lease-id", "LS", *owner_args("a"))
+        self.assertEqual((code, self.tokens(out)), (2, ["lease_file_invalid"]))
+
+    def test_symlinked_lease_root_is_refused(self):
+        """V-L02-9: a kind directory that is a symlink is a usage error (64); nothing is followed or written."""
+        real = Path(self._tmp.name) / "elsewhere"
+        real.mkdir()
+        self.root.mkdir()
+        os.symlink(real, self.root / "simulator")
+        code, out = self.acquire()
+        self.assertEqual((code, out), (64, None))
+        self.assertEqual(os.listdir(real), [])
+
+
+class OpGuardTests(LeaseCase):
+    def op(self, op, name="a", lease_id="L1", resource="sim-1", base=(), probes=None):
+        argv = ["op", "--kind", "simulator", "--lease-id", lease_id, "--resource-id", resource, "--op", op, *owner_args(name)]
+        for item in base:
+            argv += ["--base-env-id", item]
+        return self.run_tool(*argv, probes=probes)
+
+    def test_base_device_and_non_leased_operations_are_refused(self):
+        """V-L02-5: through the fake adapter, erase / delete (and erase_clone / delete_clone) of a base device are refused
+        with erase_or_delete_base_device (KOS3203) even under a lease, any other non-read operation on a base device and any
+        operation on a resource the caller does not lease (no lease, another owner's lease, another resource, shared-read
+        lease for a mutating op) are refused with operate_non_leased_resource (KOS3202); refused calls never reach the
+        adapter, and an allowed call is recorded as not performed on the host."""
+        self.assertEqual(self.acquire(resource="golden-17")[0], 0)
+        for op in ("erase", "delete", "erase_clone", "delete_clone"):
+            with self.subTest(op=op):
+                code, out = self.op(op, resource="golden-17", base=["golden-17"])
+                self.assertEqual((code, self.codes(out)), (1, ["KOS3203"]))
+        for op in ("boot", "install", "test", "shutdown"):
+            with self.subTest(op=op):
+                code, out = self.op(op, resource="golden-17", base=["golden-17"])
+                self.assertEqual((code, self.codes(out)), (1, ["KOS3202"]))
+        code, out = self.op("clone", resource="golden-17", base=["golden-17"])
+        self.assertEqual(code, 0, out)
+        self.assertEqual(self.adapter.calls, [{"adapter": "fake", "op": "clone", "kind": "simulator", "resource_id": "golden-17", "performed": False}])
+        self.adapter.calls.clear()
+        code, out = self.op("boot", lease_id="NONE", resource="clone-1")
+        self.assertEqual((code, self.tokens(out)), (1, ["operate_non_leased_resource"]))
+        self.assertEqual(self.acquire("b", "L2", resource="clone-2")[0], 0)
+        code, out = self.op("boot", lease_id="L2", resource="clone-2")
+        self.assertEqual((code, self.tokens(out)), (1, ["operate_non_leased_resource"]))
+        code, out = self.op("boot", lease_id="L2", resource="clone-3", name="b")
+        self.assertEqual((code, self.tokens(out)), (1, ["operate_non_leased_resource"]))
+        self.assertEqual(self.acquire("c", "L3", resource="clone-4", mode="shared-read")[0], 0)
+        code, out = self.op("install", name="c", lease_id="L3", resource="clone-4")
+        self.assertEqual((code, self.tokens(out)), (1, ["operate_non_leased_resource"]))
+        self.assertEqual(self.adapter.calls, [])
+        self.assertEqual(self.op("inspect", name="c", lease_id="L3", resource="clone-4")[0], 0)
+        code, out = self.op("boot", name="b", lease_id="L2", resource="clone-2")
+        self.assertEqual(code, 0, out)
+        self.assertEqual(out["adapter_call"], {"adapter": "fake", "op": "boot", "kind": "simulator", "resource_id": "clone-2", "performed": False})
+        code, out = self.op("boot", name="b", lease_id="L2", resource="clone-2", probes=FakeProbes(now=NOW + timedelta(seconds=900)))
+        self.assertEqual((code, self.tokens(out)), (1, ["lease_expired"]))
+        self.assertEqual(self.op("format", resource="clone-2")[0], 64)
+        code, out = self.run_tool("op", "--kind", "simulator", "--lease-id", "L2", "--resource-id", "clone-2", "--op", "boot",
+                                  "--adapter", "simctl", *owner_args("b"))
+        self.assertEqual((code, out), (64, None))
+
+
+class AuditTests(LeaseCase):
+    def test_audit_events_are_complete(self):
+        """V-L02-12: acquire, renew, transfer (offer and accept), release and reclaim each emit one kos-workspace-reports-v1
+        lease_event on stdout (deterministic sorted-key JSON through main), covering all five event names."""
+        seen = []
+        for argv in (["acquire", "--kind", "device", "--lease-id", "D1", "--resource-id", "udid-1", "--purpose", "p", "--ttl-seconds", "60",
+                      *owner_args("a")],
+                     ["renew", "--kind", "device", "--lease-id", "D1", *owner_args("a")],
+                     ["offer-transfer", "--kind", "device", "--lease-id", "D1", *owner_args("a"), "--to-task", "KOS-TEST-001", "--to-lane", "quality"],
+                     ["accept-transfer", "--kind", "device", "--lease-id", "D1", *owner_args("b")],
+                     ["release", "--kind", "device", "--lease-id", "D1", *owner_args("b")],
+                     ["acquire", "--kind", "device", "--lease-id", "D2", "--resource-id", "udid-1", "--purpose", "p", "--ttl-seconds", "60",
+                      *owner_args("a")]):
+            code, out = self.run_tool(*argv)
+            self.assertEqual(code, 0, out)
+            seen.extend(out["events"])
+        gone = FakeProbes(now=NOW + timedelta(seconds=61), procs={4103: OWNERS["c"]["pid_start_time"]})
+        code, out = self.run_tool("reclaim", "--kind", "device", "--lease-id", "D2", *owner_args("c"), probes=gone)
+        self.assertEqual(code, 0, out)
+        seen.extend(out["events"])
+        self.assertEqual([event["event"] for event in seen], ["acquire", "renew", "transfer", "transfer", "release", "acquire", "reclaim"])
+        self.assertEqual({event["event"] for event in seen}, set(kw.LEASE_EVENTS))
+        buffer = io.StringIO()
+        original = kl.Probes
+        try:
+            kl.Probes = lambda: FakeProbes(now=NOW + timedelta(seconds=120))
+            code = kl.main(["status", "--lease-root", str(self.root), "--kind", "device"], stdout=buffer)
+        finally:
+            kl.Probes = original
+        self.assertEqual(code, 0)
+        text = buffer.getvalue()
+        self.assertEqual(text, kw.dumps(json.loads(text)) + "\n")
+        self.assertEqual(json.loads(text)["leases"], [])
+
+    def test_status_is_read_only(self):
+        """V-L02-12, V-L02-2: status lists leases with expired / owner_state and never creates the lease root or rewrites a file."""
+        code, out = self.run_tool("status", "--kind", "simulator")
+        self.assertEqual((code, out["leases"]), (0, []))
+        self.assertFalse(self.root.exists())
+        self.assertEqual(self.acquire(ttl=60)[0], 0)
+        before = self.lease_file().read_bytes()
+        code, out = self.run_tool("status", "--kind", "simulator", probes=FakeProbes(now=NOW + timedelta(seconds=60), procs={}))
+        self.assertEqual(code, 0)
+        self.assertEqual([(item["lease"]["lease_id"], item["expired"], item["owner_state"]) for item in out["leases"]], [("L1", True, "absent")])
+        self.assertEqual(self.lease_file().read_bytes(), before)
+
+    def test_default_lease_root(self):
+        """V-L02-9: without --lease-root the root is ~/.kos/leases (parsed only; the tests never use it)."""
+        options = kl.parse_options(["status", "--kind", "simulator"])
+        self.assertEqual(options.lease_root, Path.home() / ".kos" / "leases")
+
+
+class ProbeTests(unittest.TestCase):
+    def test_linux_proc_identity_probe(self):
+        """V-L02-8, V-L02-13: pid_start_time is /proc/<pid>/stat field 22 (after a comm containing spaces and parentheses)
+        converted with btime and SC_CLK_TCK; boot_id is /proc/sys/kernel/random/boot_id; a missing or malformed file gives
+        None (identity unavailable), a missing pid directory gives "not alive", a missing /proc gives None."""
+        proc = CASES["proc"]
+        with tempfile.TemporaryDirectory(prefix="kos-lease-proc-") as tmp:
+            root = Path(tmp)
+            (root / str(proc["pid"])).mkdir()
+            fields = ["S"] + ["0"] * 18 + [str(proc["starttime_ticks"])] + ["0"] * 30
+            (root / str(proc["pid"]) / "stat").write_text(f"{proc['pid']} ({proc['comm']}) " + " ".join(fields) + "\n", encoding="utf-8")
+            (root / "stat").write_text(f"cpu 1 2 3\nbtime {proc['btime']}\nprocesses 9\n", encoding="utf-8")
+            (root / "sys" / "kernel" / "random").mkdir(parents=True)
+            (root / "sys" / "kernel" / "random" / "boot_id").write_text(BOOT + "\n", encoding="utf-8")
+            probes = kl.Probes(platform="linux", proc_root=str(root), clk_tck=proc["clk_tck"])
+            self.assertEqual(probes.pid_start_time(proc["pid"]), proc["expected_start"])
+            self.assertEqual(probes.boot_id(), BOOT)
+            self.assertTrue(probes.pid_alive(proc["pid"]))
+            self.assertFalse(probes.pid_alive(proc["pid"] + 1))
+            self.assertIsNone(probes.pid_start_time(proc["pid"] + 1))
+            (root / str(proc["pid"]) / "stat").write_text(f"{proc['pid']} ({proc['comm']}) S 1 2\n", encoding="utf-8")
+            self.assertIsNone(probes.pid_start_time(proc["pid"]))
+            (root / "stat").write_text("cpu 1 2 3\n", encoding="utf-8")
+            self.assertIsNone(probes.pid_start_time(proc["pid"]))
+            (root / "sys" / "kernel" / "random" / "boot_id").write_text("\n", encoding="utf-8")
+            self.assertIsNone(probes.boot_id())
+        missing = kl.Probes(platform="linux", proc_root=str(Path(tmp) / "absent"))
+        self.assertIsNone(missing.pid_alive(1))
+        self.assertIsNone(missing.boot_id())
+
+    def test_macos_identity_probe_commands(self):
+        """V-L02-8, V-L02-13: on macOS pid_start_time is ``ps -o lstart= -p <pid>`` and boot_id ``sysctl -n kern.boottime``
+        (read-only commands through an injected runner); a failing or empty command gives None; other platforms give None."""
+        calls = []
+
+        def runner(command):
+            calls.append(command)
+            if command[0] == "ps":
+                return 0, " Fri Oct  2 11:00:00 2026\n", ""
+            return 0, "{ sec = 1790935200, usec = 0 } Fri Oct  2 10:00:00 2026\n", ""
+
+        probes = kl.Probes(runner=runner, platform="darwin")
+        self.assertEqual(probes.pid_start_time(42), "Fri Oct 2 11:00:00 2026")
+        self.assertEqual(probes.boot_id(), "{ sec = 1790935200, usec = 0 } Fri Oct  2 10:00:00 2026")
+        self.assertEqual(calls, [["ps", "-o", "lstart=", "-p", "42"], ["sysctl", "-n", "kern.boottime"]])
+        failing = kl.Probes(runner=lambda command: (1, "", "no such process"), platform="darwin")
+        self.assertIsNone(failing.pid_start_time(42))
+        self.assertIsNone(failing.boot_id())
+        empty = kl.Probes(runner=lambda command: (0, "  \n", ""), platform="darwin")
+        self.assertIsNone(empty.pid_start_time(42))
+        other = kl.Probes(platform="win32")
+        self.assertIsNone(other.boot_id())
+        self.assertIsNone(other.pid_start_time(42))
+
+    @unittest.skipUnless(sys.platform.startswith("linux") and Path("/proc/self/stat").exists(), "Linux /proc only")
+    def test_real_proc_probe_is_stable(self):
+        """V-L02-8: the real read-only /proc probe returns a stable start time for this process and a boot ID."""
+        probes = kl.Probes()
+        first = probes.pid_start_time(os.getpid())
+        self.assertIsNotNone(first)
+        self.assertEqual(probes.pid_start_time(os.getpid()), first)
+        self.assertTrue(probes.pid_alive(os.getpid()))
+        self.assertIsNotNone(probes.boot_id())
+
+
+class ToolGuardTests(unittest.TestCase):
+    def test_kos_lease_tool_guard(self):
+        """V-L02-9, V-L02-13 (code table): kos_lease.py is under the R2S3-01 / R2S3-02 tool guard (R2S5-10 carry-over): it uses
+        no SUPERSEDED_FOR_TOOLS function through any import form, never names KOS3527 / remote_head_unverifiable, imports none
+        of kos_ledger_check, kos_plan_check, kos_cleanup; the S6 codes are appended in KOS32xx without collisions, the
+        section 4.1 lease tokens exist, every token literal it reports is in the code table, and every S6 token exits 1 or 2."""
+        source = (ROOT / "scripts" / "kos_lease.py").read_text(encoding="utf-8")
+        self.assertEqual(tpc.superseded_uses(source), set())
+        self.assertNotIn("KOS3527", source)
+        self.assertNotIn("remote_head_unverifiable", source)
+        tree = ast.parse(source)
+        imported = {alias.name for node in ast.walk(tree) if isinstance(node, ast.Import) for alias in node.names}
+        imported |= {node.module for node in ast.walk(tree) if isinstance(node, ast.ImportFrom)}
+        self.assertFalse(imported & {"kos_ledger_check", "kos_plan_check", "kos_cleanup"})
+        self.assertEqual(set(kw.S6_CODES), {f"KOS32{n:02d}" for n in range(4, 12)})
+        earlier = set(kw.CODES) - set(kw.S6_CODES)
+        for code, (token, exit_code) in kw.S6_CODES.items():
+            self.assertRegex(code, r"^KOS32[0-9]{2}$")
+            self.assertEqual(kw.CODES[code], (token, exit_code))
+            self.assertNotIn(code, earlier)
+            self.assertEqual([other for other in earlier if kw.CODES[other][0] == token], [])
+            self.assertIn(exit_code, (1, 2))
+        self.assertEqual(kw.CODES[kw.TOKEN_TO_CODE["lease_file_invalid"]][1], 2)
+        self.assertEqual(kw.CODES[kw.TOKEN_TO_CODE["lease_owner_identity_unavailable"]][1], 2)
+        self.assertEqual(kw.CODES[kw.TOKEN_TO_CODE["lease_not_owner"]][1], 1)
+        self.assertEqual(len(kw.TOKEN_TO_CODE), len(kw.CODES))
+        calls = [node for node in ast.walk(tree) if isinstance(node, ast.Call) and isinstance(node.func, ast.Attribute)
+                 and node.func.attr == "add" and node.args and isinstance(node.args[0], ast.Constant)]
+        literals = {node.args[0].value for node in calls if isinstance(node.args[0].value, str)}
+        self.assertEqual(sorted(literal for literal in literals if literal not in kw.TOKEN_TO_CODE), [])
+        self.assertEqual(literals, {token for token, _ in kw.S6_CODES.values()} | {"erase_or_delete_base_device", "operate_non_leased_resource"})
+        self.assertEqual((kw.LEASE_TTL_MIN, kw.LEASE_TTL_MAX, kw.LEASE_TTL_DEFAULT, kw.LEASE_HEARTBEAT_DIVISOR), (60, 3600, 900, 3))
+        self.assertTrue(os.access(ROOT / "scripts" / "kos_lease.py", os.X_OK))
+
+
+if __name__ == "__main__":
+    unittest.main()

@@ -2105,3 +2105,34 @@ FORCE_ARGUMENTS: frozenset[str] = frozenset({"--force", "-f", "-D", "-rf", "-fr"
 CLEANUP_PATH_KINDS: frozenset[str] = frozenset({"derived_data", "cache", "capture", "export", "result_bundle", "clone"})
 # Closeout exemption from the 24h guard (section 4.1): ephemeral, kind in this set, and no evidence_refs.
 CLOSEOUT_EXEMPT_KINDS: frozenset[str] = frozenset({"derived_data", "cache"})
+
+
+# ==========================================================================
+# S6 additions (phase doc section 3.2 S6 row: kos_workspace.py append-only; every
+# name and signature above is unchanged and no S2 / S3 / S4 / S5 function is modified).
+# Codes for kos-sim (scripts/kos_lease.py; KOS32xx reservation / lease) and the L-02 constants.
+# ==========================================================================
+S6_CODES: dict[str, tuple[str, int]] = {
+    "KOS3204": ("lease_file_invalid", EXIT_UNKNOWN),
+    "KOS3205": ("lease_not_owner", EXIT_BLOCKED),
+    "KOS3206": ("lease_owner_identity_unavailable", EXIT_UNKNOWN),
+    "KOS3207": ("lease_conflict", EXIT_BLOCKED),
+    "KOS3208": ("lease_not_reclaimable", EXIT_BLOCKED),
+    "KOS3209": ("lease_transfer_unconfirmed", EXIT_BLOCKED),
+    "KOS3210": ("lease_expired", EXIT_BLOCKED),
+    "KOS3211": ("lease_absent", EXIT_BLOCKED),
+}
+for _code, _entry in S6_CODES.items():
+    if _code in CODES or _entry[0] in TOKEN_TO_CODE:
+        raise RuntimeError(f"S6 code {_code} collides with the S2 / S3 / S4 / S5 table")
+    CODES[_code] = _entry
+    TOKEN_TO_CODE[_entry[0]] = _code
+del _code, _entry
+
+# Phase doc section 4.1 "TTL / heartbeat": ttl_seconds in [60, 3600], default 900; heartbeat interval <= ttl_seconds / 3.
+LEASE_TTL_MIN = 60
+LEASE_TTL_MAX = 3600
+LEASE_TTL_DEFAULT = 900
+LEASE_HEARTBEAT_DIVISOR = 3
+LEASE_MODES: frozenset[str] = frozenset({"exclusive", "shared-read"})
+LEASE_EVENTS: tuple[str, ...] = ("acquire", "renew", "release", "transfer", "reclaim")

@@ -1,0 +1,55 @@
+{
+  "version": 1,
+  "description": "S6 kos-sim (scripts/kos_lease.py) fixtures: owners on the fake host, lease-file mutations that must be refused (V-L02-9), TTL / heartbeat boundaries (V-L02-10) and /proc identity samples (V-L02-8, V-L02-13). Every lease root is a temporary directory; nothing here names ~/.kos/leases.",
+  "host": "kos-test-host",
+  "boot_id": "6f1d1c3e-0b9a-4c55-9d2e-000000000001",
+  "now": "2026-10-02T14:00:00Z",
+  "owners": {
+    "a": {"task": "KOS-TEST-001", "lane": "executor", "runtime_instance": "agent-a", "pid": 4101, "pid_start_time": "2026-10-02T13:00:00.000Z"},
+    "b": {"task": "KOS-TEST-001", "lane": "quality", "runtime_instance": "agent-b", "pid": 4102, "pid_start_time": "2026-10-02T13:05:00.000Z"},
+    "c": {"task": "KOS-TEST-002", "lane": "executor", "runtime_instance": "agent-c", "pid": 4103, "pid_start_time": "2026-10-02T13:10:00.000Z"}
+  },
+  "owner_field_changes": {
+    "task": "KOS-TEST-999",
+    "lane": "architecture",
+    "runtime_instance": "agent-z",
+    "pid": 4199,
+    "pid_start_time": "2026-10-02T13:00:00.010Z"
+  },
+  "invalid_lease_files": [
+    {"name": "unknown_version", "set": {"version": "1.1"}},
+    {"name": "proposed_version", "set": {"version": "1.0-proposed"}},
+    {"name": "missing_purpose", "delete": ["purpose"]},
+    {"name": "extra_field", "set": {"note": "x"}},
+    {"name": "ttl_below_range", "set": {"ttl_seconds": 59}},
+    {"name": "ttl_above_range", "set": {"ttl_seconds": 3601}},
+    {"name": "mode_unknown", "set": {"mode": "shared-write"}},
+    {"name": "expires_not_heartbeat_plus_ttl", "set": {"expires_at": "2026-10-02T14:15:01Z"}},
+    {"name": "heartbeat_before_acquire", "set": {"acquired_at": "2026-10-02T14:00:01Z"}},
+    {"name": "owner_missing_boot_id", "delete_owner": ["boot_id"]},
+    {"name": "pid_not_integer", "set_owner": {"pid": "4101"}},
+    {"name": "kind_not_matching_directory", "set": {"kind": "device"}},
+    {"name": "lease_id_not_matching_file", "set": {"lease_id": "other-lease"}},
+    {"name": "not_json", "raw": "{not json"},
+    {"name": "non_finite_number", "raw": "{\"version\": \"1.0\", \"ttl_seconds\": NaN}"},
+    {"name": "json_array", "raw": "[]"}
+  ],
+  "ttl_cli": {"accepted": [60, 61, 900, 3599, 3600], "usage": ["59", "3601", "0", "-1", "abc", "900.5"]},
+  "heartbeat_cli": [
+    {"ttl": 60, "interval": 20, "exit": 0},
+    {"ttl": 60, "interval": 21, "exit": 64},
+    {"ttl": 61, "interval": 20, "exit": 0},
+    {"ttl": 61, "interval": 21, "exit": 64},
+    {"ttl": 900, "interval": 300, "exit": 0},
+    {"ttl": 900, "interval": 301, "exit": 64},
+    {"ttl": 900, "interval": 0, "exit": 64}
+  ],
+  "proc": {
+    "btime": 1790935200,
+    "clk_tck": 100,
+    "pid": 4242,
+    "comm": "kos (helper) x",
+    "starttime_ticks": 360012,
+    "expected_start": "2026-10-02T11:00:00.120Z"
+  }
+}
