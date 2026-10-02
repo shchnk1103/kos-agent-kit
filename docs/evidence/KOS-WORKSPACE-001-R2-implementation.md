@@ -1010,3 +1010,27 @@ KOS3207 `lease_conflict`（1）、KOS3208 `lease_not_reclaimable`（1）、KOS32
 - **mtime：** 两份 S5 核验报告与 [H7] 源文件的 mtime 为重启恢复后的值（2026-10-01 18:19:23），review 索引如实记载。
 - **S5 证据的变异标签更正（[H7] 第 2 节 Info；追加，原行不改）：** 上文 S5 第 2 小节所述 17 个变异中，变异脚本与日志（box `/workspace/kw001/s5-work/mutate.py`、`mutation.log`）里 M15 的标签“S5 code collides”不准确——该变异实际把 KOS3532 的退出码由 `EXIT_BLOCKED` 改为
   `EXIT_PASS`（没有制造码冲突）。
+
+### 6. 推送后（第一个推送提交 `fbd84e0533e6b6cbe60f9c0a9011ce4b8f04ca33`；PR [#25](https://github.com/shchnk1103/kos-agent-kit/pull/25)）
+
+| 项 | 结果 |
+|---|---|
+| check | GitGuardian `110891055174` success；`tests` run `37023161856`：`tests (3.10)` `110891063359`、`tests (3.12)` `110891063821`，各 `Ran 224 tests`，`OK` |
+| RES-16 T0 与 `pr_ref` | activity `branch_creation` `45263106911`（22:54:05 +08:00）；台账行改为 `platform_event` 22:54:05；`pr_ref` `{25, null, null, #M-S1..S9}`（S5-Q-03） |
+| `--assignment-diff --step S6 --supplement SUPP-1`（`a2b5a18..fbd84e0`；不带 S4 supplement；S6-C-6） | exit 0；只有 3 条 info `KOS3418`。人工核对得到同一路径集合（S6 文件列 5 + W 2 + SUPP-1 第 6 项 5）；S4-Q-04 两个盲点逐项人工核对无例外——**一致** |
+| `--registration --branch kos-workspace-001/r2-s6-lease-helper`（本地分支名；`--git-dir` = clone 顶层；S6-C-9） | exit 1；`registered_in_first_commit: true`；`rows_on_default` 15（非空）；唯一非 info token RES-2 @ `d68d1d6` `registration_rewritten`（按 token 判读：符合） |
+| scratch-root validator（`--as-of 2026-10-02T22:54:00+08:00`） | `kos_validate` exit 0，仅 `KOS2006`；`validate-kos.sh` exit 1，仅模板固有 H-01 与 `KOS2006` |
+
+### 7. §7.4 第 8 项：RES-14、RES-15 删除（经 `AUTH-KOS-WORKSPACE-001-R2-BRANCH-DELETE`；写回提交追加；S6-C-3、S6-C-4）
+
+- **时点：** `fbd84e0` 全部 check success 之后；§7.4 open 0（180 个 ID）；本 PR 合并之前；先 RES-14（会话 22:56:12–22:56:23）、后 RES-15（会话 22:56:56–22:57:09）。
+- **谓词 1–6：** 两行全部成立（逐项观察值见 Assignment History 22:56:16 receipt）；辅助 `--branch-delete-check`（22:56:01 / 22:56:04）各 exit 0，与人工核对一致。
+- **删除：** 只用 `git push origin --delete refs/heads/<分支>`，各退出码 0；未用 REST，无 force 类参数。
+
+| 行 | 分支 | 删除命令时段 | activity `branch_deletion` | `before`（核对值） | 删除后 |
+|---|---|---|---|---|---|
+| RES-14 | `kos-workspace-001/r2-s5-cleanup` | 22:56:15–22:56:16 | `45263300015`（22:56:16 +08:00） | `3db47c2e320119e6a0402f22244d2fc93f61941b` = PR #23 head = [H7] 要求的 `3db47c2` | 分支 GET 404（22:56:16）、`ls-remote` 空、PR #23 `head_ref_deleted` `32343153859`（22:56:16） |
+| RES-15 | `kos-workspace-001/r2-rec-1-t3-s5-overdue` | 22:57:00–22:57:02 | `45263365945`（22:57:01 +08:00） | `467f2143d8d86507d5ead8ae76c73474b90adcd4` = PR #24 head = [H6] F-3 最终 head | 分支 GET 404（22:57:02）、`ls-remote` 空、PR #24 `head_ref_deleted` `32343206574`（22:57:02） |
+
+- **写回：** RES-14、RES-15 `released`（`method: receipt`）；写回后 T3 reconcile（23:02:22–23:02:33 +08:00）RES-1..RES-16 `drift: none`，无未登记资源。T2 期限 2026-10-03 22:56:16 / 22:57:01 +08:00、
+  T3 期限 2026-10-03 22:26:24 +08:00，均随本 PR 合并满足。AUTH 保持 `unconsumed`。
