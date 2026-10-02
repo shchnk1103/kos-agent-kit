@@ -610,3 +610,310 @@ S4 findings 处置原文 [H5]（`human-seen/2026-10-01-1442-S4-findings-disposit
 - **删除后：** 分支 GET 404（15:33:36）、`git ls-remote` 空、PR #22 `head_ref_deleted` `32231164367`（15:33:36）；activity `branch_deletion` `45118833144`（15:33:35 +08:00），`before`
   `5a74d669821ba3941a251d73c4a8ba9721cde0f5` = PR #22 head = Human 要求的 `5a74d66`（N-2）。辅助 `--activity --deleted-at`：`activity_check` `verified`。
 - **写回：** RES-13 `released`（`method: receipt`）；写回后 T3 reconcile（15:35:25）RES-1..RES-14 `drift: none`，无未登记资源。T2 期限 2026-10-02 15:33:35 +08:00；T3 期限 2026-10-02 14:16:43 +08:00，均随本 PR 合并满足。AUTH 保持 `unconsumed`。
+
+## REC-1：PR #23 合并后 T3 逾期的 T5 处置（record-only；2026-10-02；分支 `kos-workspace-001/r2-rec-1-t3-s5-overdue`，基准 `bc429c4e668ccf0caa24157044635e1ab63f7338`）
+
+`Executor-recorded`。授权：`AUTH-KOS-WORKSPACE-001-R2` scope 的 W（record-only 写回 PR 只改 W；phase doc §3.1、§4.3 T2 / T3 / T5）；Human 2026-10-02 22:02 +08:00 逐字确认的 T5 破限处置 [H6]；
+merge 由 [H6] F-4 为本 PR 一次性恢复的 M-REC 授权。本 PR 不新增文件，[H6] 全文与 Human 回复原话按 F-3 逐字写入本节。本步未安装任何工具或运行时，未建 worktree，未用 `git add -A`。
+
+### 1. [H6] 处置原文（逐字）
+
+源文件 box `/workspace/kw001/human-seen/2026-10-02-2205-T5-S5-reconcile-overdue.md`，3869 字节，sha256 `aa48030ddab652a32d08c60b26d3c6a00a3af29106c42ffa7db66ce5c397d366`。下方围栏内（不含两条围栏行）的字节与源文件逐字节相同（提取后重算 sha256 一致）。
+
+````text
+# KOS-WORKSPACE-001 R2：S5 合并后 T3 reconcile 逾期的 T5 破限处置（供 Human 逐字确认）
+
+**确认方式：** 回复中逐字写出“确认 T5 破限处置 `2026-10-02-2205-T5-S5-reconcile-overdue.md`，sha256 `<本文件完整 sha256>`”。确认时间以聊天时间戳为准，记为 +08:00。任一项要改，直接写出修改后的原文，另出新版本重算 sha256。
+
+---
+
+## 1. 事实
+- S5 的 PR #23 于 2026-10-01 15:39:30 +08:00 squash-merge 进 main（`bc429c4e668ccf0caa24157044635e1ab63f7338`）。
+- phase doc §4.3 T3：每次任务相关 PR 合并后 24 小时内执行 reconcile。PR #23 的 T3 期限是 **2026-10-02 15:39:30 +08:00**。
+- 最近一次 reconcile 在 2026-10-01 15:35:25 +08:00，发生在 PR #23 合并**之前**，随 PR #23 落库，不能算合并后的 reconcile。合并后再没有执行过 reconcile。
+- 2026-10-02 约 21:55 +08:00，Orchestrator 在开始 S6 前核对时限时发现逾期，逾期约 6 小时 16 分。
+- 当前状态：main 仍为 `bc429c4`；远端 `kos-workspace-001/*` 下只有 RES-14（`kos-workspace-001/r2-s5-cleanup` @ `3db47c2`）；没有打开的 PR。
+- T2 没有违反：RES-13 于 2026-10-01 15:33:35 删除，写回随 PR #23 在 15:39:30 合并，未超过 24 小时；RES-14 尚未删除，T2 未起算。
+- **原因：** S5 处置在 2026-10-01 16:15 发给 Human，Human 于 2026-10-02 21:54 确认。等待期间，Orchestrator 没有主动开 record-only PR 来保住 T3。这是 Orchestrator 的疏漏，不是 Executor 或 reviewer 的问题。
+
+## 2. 按 T5 已经发生的后果
+- D-2 的全部 merge 条款（M-S0b、M-S1..S9、M-REC）自 2026-10-02 15:39:30 +08:00 起暂停，交 Human 处置。
+- 在恢复之前，Executor 不合并任何 PR，也不删除任何分支（RES-14 删除绑定在 merge 条款上）。
+
+## 3. 拟请你确认的处置
+- **F-1（登记违反）：** Executor 在 Assignment History 追加一条“24h 规则违反”记录，内容是：行（T3 / PR #23 / `bc429c4`）、应完成时刻 2026-10-02 15:39:30 +08:00、实际 reconcile 时刻（以第 F-2 项执行时刻为准）、原因（第 1 节）。按 M-03 把残余项登记为 open，在 F-3 的 record-only PR 合并时处置为 resolved。
+- **F-2（补做 reconcile）：** Executor 立即对 main `bc429c4` 做只读 reconcile，覆盖 RES-1..14，结果写入 R2 evidence record。发现漂移或台账外资源就停下报 Human。
+- **F-3（record-only 写回 PR）：**
+  - 开分支 `kos-workspace-001/r2-rec-1-t3-s5-overdue`，登记为 RES-15。
+  - PR 内容只限 R2 AUTH scope 中 W 允许的部分：F-1 的违反记录、F-2 的 reconcile 报告，以及本文件全文和 Human 对本文件的原话。后两项逐字写入 append-only 的 R2 evidence record。本 PR 不新增其他文件，因为新增文件不在 W 内，需要另立 Decision 和 AUTH。
+  - S5 处置 1615、Human 2026-10-02 21:54 的原话和两份 S5 报告仍随 S6 PR 落库，不放进本 PR。
+- **F-4（一次性恢复 M-REC）：** 仅为 F-3 这一个 PR 恢复 M-REC 条款：CI 全绿且 §7.4 第 9 项 open 计数为 0 后 squash-merge，**合并时保留 RES-15**，由 S6 PR 按 T1 删除。
+- **F-5（恢复 S1..S9 条款）：** F-3 合并后，M-S1..S9 条款随即恢复，S6 按 1615 处置与 Human 2026-10-02 21:54 的确认开始。S6 PR 按 T1 先后删除：
+  - RES-14：核对 activity `before=3db47c2e320119e6a0402f22244d2fc93f61941b`；
+  - RES-15：核对 `before` 等于 F-3 PR 的最终 head。
+  - 两项都在 24 小时内写回。
+  - F-3 PR 合并后的 T3 期限照常起算（合并后 24 小时）。
+- **F-6（防止再次逾期）：** 今后只要合并后的 T3，或删除后的 T2 写回，在 Human 确认前可能超时，Orchestrator 就在期限前至少 4 小时主动开 record-only PR 保住期限，不再等下一步。
+````
+
+### 2. Human 回复原话（逐字；2026-10-02 22:02 +08:00，聊天时间戳；经编排方转给 Executor）
+
+````text
+确认 T5 破限处置 `2026-10-02-2205-T5-S5-reconcile-overdue.md`，sha256 `aa48030ddab652a32d08c60b26d3c6a00a3af29106c42ffa7db66ce5c397d366`。按 F-1 至 F-6 执行；分支处理：record-only PR 合并时保留 RES-15，S6 PR 按 T1 用 git push origin --delete 依次删除 RES-14（核对 before=3db47c2）和 RES-15（核对 before=F-3 最终 head）。
+````
+
+### 3. F-2 reconcile 报告（只读；`main` `bc429c4…`）
+
+- **命令：** `PATH=/tmp/py3.12:$PATH python3 -B scripts/kos_ledger_check.py --reconcile --accept-proposed --records-root docs/assignments --git-dir . --discover-remote origin --discover-prefix kos-workspace-001/ KOS-WORKSPACE-001`
+  （clone 在 `main` `bc429c4e668ccf0caa24157044635e1ab63f7338`，工作树干净；日志首行 `Python 3.12.14`）。
+- **时刻：** 2026-10-02 22:04:45–22:04:55 +08:00（`as_of` 原值 14:04:45Z，`observed_at` 原值 14:04:55Z）；exit 0。
+- **结果：** RES-1..RES-14 均 `drift: none`，无 `unregistered` 行；诊断只有 3 条 info `proposed_version_non_authoritative`。`git ls-remote origin 'refs/heads/*'`：`main` @ `bc429c4…`、
+  `kos-workspace-001/r2-s5-cleanup`（RES-14）@ `3db47c2e320119e6a0402f22244d2fc93f61941b`；无打开的 PR。无漂移、无台账外资源。
+
+| RES | recorded_state | observed | drift | locator |
+|---|---|---|---|---|
+| RES-1 | live | present | none | `/workspace/kw001/kos-agent-kit` |
+| RES-2 | released | absent | none | `origin:docs/kos-workspace-001-design` |
+| RES-3 | released | absent | none | `origin:docs/kos-workspace-001-reviewers` |
+| RES-4 | released | absent | none | `origin:docs/kos-workspace-001-r1-reviews` |
+| RES-5 | released | absent | none | `origin:docs/kos-workspace-001-r1-revision` |
+| RES-6 | released | absent | none | `origin:docs/kos-workspace-001-r1-record-correction` |
+| RES-7 | released | absent | none | `origin:docs/kos-workspace-001-r1-closeout` |
+| RES-8 | released | absent | none | `origin:docs/kos-workspace-001-r1-writeback` |
+| RES-9 | released | absent | none | `origin:kos-workspace-001/r2-s0b-approval` |
+| RES-10 | released | absent | none | `origin:kos-workspace-001/r2-s1-ci-pins` |
+| RES-11 | released | absent | none | `origin:kos-workspace-001/r2-s2-schemas-lib` |
+| RES-12 | released | absent | none | `origin:kos-workspace-001/r2-s3-ledger-check` |
+| RES-13 | released | absent | none | `origin:kos-workspace-001/r2-s4-plan-check` |
+| RES-14 | live | present | none | `origin:kos-workspace-001/r2-s5-cleanup` |
+
+工具原始输出（stdout，6780 字节，sha256 `acdce75a9828c89b7232213aaf3be05987e89f2ab63ea8c7360eb87d29cfea05`；box `/workspace/kw001/rec1-work/reconcile.json`），逐字：
+
+````json
+{
+  "as_of": "2026-10-02T14:04:45.941405+00:00",
+  "assignment_id": "KOS-WORKSPACE-001",
+  "reconcile_report": {
+    "assignment_id": "KOS-WORKSPACE-001",
+    "non_authoritative": true,
+    "observed_at": "2026-10-02T14:04:55.028292+00:00",
+    "report_type": "reconcile_report",
+    "rows": [
+      {
+        "drift": "none",
+        "locator": "/workspace/kw001/kos-agent-kit",
+        "method": "git ls-remote / os.lstat (read-only)",
+        "observed": "present",
+        "observed_at": "2026-10-02T14:04:55.028292+00:00",
+        "observer": "kos-ledger-check @ grok-bot-vm-405893368",
+        "recorded_state": "live",
+        "res_id": "RES-1",
+        "tokens": []
+      },
+      {
+        "drift": "none",
+        "locator": "origin:docs/kos-workspace-001-design",
+        "method": "git ls-remote / os.lstat (read-only)",
+        "observed": "absent",
+        "observed_at": "2026-10-02T14:04:55.028292+00:00",
+        "observer": "kos-ledger-check @ grok-bot-vm-405893368",
+        "recorded_state": "released",
+        "res_id": "RES-2",
+        "tokens": []
+      },
+      {
+        "drift": "none",
+        "locator": "origin:docs/kos-workspace-001-reviewers",
+        "method": "git ls-remote / os.lstat (read-only)",
+        "observed": "absent",
+        "observed_at": "2026-10-02T14:04:55.028292+00:00",
+        "observer": "kos-ledger-check @ grok-bot-vm-405893368",
+        "recorded_state": "released",
+        "res_id": "RES-3",
+        "tokens": []
+      },
+      {
+        "drift": "none",
+        "locator": "origin:docs/kos-workspace-001-r1-reviews",
+        "method": "git ls-remote / os.lstat (read-only)",
+        "observed": "absent",
+        "observed_at": "2026-10-02T14:04:55.028292+00:00",
+        "observer": "kos-ledger-check @ grok-bot-vm-405893368",
+        "recorded_state": "released",
+        "res_id": "RES-4",
+        "tokens": []
+      },
+      {
+        "drift": "none",
+        "locator": "origin:docs/kos-workspace-001-r1-revision",
+        "method": "git ls-remote / os.lstat (read-only)",
+        "observed": "absent",
+        "observed_at": "2026-10-02T14:04:55.028292+00:00",
+        "observer": "kos-ledger-check @ grok-bot-vm-405893368",
+        "recorded_state": "released",
+        "res_id": "RES-5",
+        "tokens": []
+      },
+      {
+        "drift": "none",
+        "locator": "origin:docs/kos-workspace-001-r1-record-correction",
+        "method": "git ls-remote / os.lstat (read-only)",
+        "observed": "absent",
+        "observed_at": "2026-10-02T14:04:55.028292+00:00",
+        "observer": "kos-ledger-check @ grok-bot-vm-405893368",
+        "recorded_state": "released",
+        "res_id": "RES-6",
+        "tokens": []
+      },
+      {
+        "drift": "none",
+        "locator": "origin:docs/kos-workspace-001-r1-closeout",
+        "method": "git ls-remote / os.lstat (read-only)",
+        "observed": "absent",
+        "observed_at": "2026-10-02T14:04:55.028292+00:00",
+        "observer": "kos-ledger-check @ grok-bot-vm-405893368",
+        "recorded_state": "released",
+        "res_id": "RES-7",
+        "tokens": []
+      },
+      {
+        "drift": "none",
+        "locator": "origin:docs/kos-workspace-001-r1-writeback",
+        "method": "git ls-remote / os.lstat (read-only)",
+        "observed": "absent",
+        "observed_at": "2026-10-02T14:04:55.028292+00:00",
+        "observer": "kos-ledger-check @ grok-bot-vm-405893368",
+        "recorded_state": "released",
+        "res_id": "RES-8",
+        "tokens": []
+      },
+      {
+        "drift": "none",
+        "locator": "origin:kos-workspace-001/r2-s0b-approval",
+        "method": "git ls-remote / os.lstat (read-only)",
+        "observed": "absent",
+        "observed_at": "2026-10-02T14:04:55.028292+00:00",
+        "observer": "kos-ledger-check @ grok-bot-vm-405893368",
+        "recorded_state": "released",
+        "res_id": "RES-9",
+        "tokens": []
+      },
+      {
+        "drift": "none",
+        "locator": "origin:kos-workspace-001/r2-s1-ci-pins",
+        "method": "git ls-remote / os.lstat (read-only)",
+        "observed": "absent",
+        "observed_at": "2026-10-02T14:04:55.028292+00:00",
+        "observer": "kos-ledger-check @ grok-bot-vm-405893368",
+        "recorded_state": "released",
+        "res_id": "RES-10",
+        "tokens": []
+      },
+      {
+        "drift": "none",
+        "locator": "origin:kos-workspace-001/r2-s2-schemas-lib",
+        "method": "git ls-remote / os.lstat (read-only)",
+        "observed": "absent",
+        "observed_at": "2026-10-02T14:04:55.028292+00:00",
+        "observer": "kos-ledger-check @ grok-bot-vm-405893368",
+        "recorded_state": "released",
+        "res_id": "RES-11",
+        "tokens": []
+      },
+      {
+        "drift": "none",
+        "locator": "origin:kos-workspace-001/r2-s3-ledger-check",
+        "method": "git ls-remote / os.lstat (read-only)",
+        "observed": "absent",
+        "observed_at": "2026-10-02T14:04:55.028292+00:00",
+        "observer": "kos-ledger-check @ grok-bot-vm-405893368",
+        "recorded_state": "released",
+        "res_id": "RES-12",
+        "tokens": []
+      },
+      {
+        "drift": "none",
+        "locator": "origin:kos-workspace-001/r2-s4-plan-check",
+        "method": "git ls-remote / os.lstat (read-only)",
+        "observed": "absent",
+        "observed_at": "2026-10-02T14:04:55.028292+00:00",
+        "observer": "kos-ledger-check @ grok-bot-vm-405893368",
+        "recorded_state": "released",
+        "res_id": "RES-13",
+        "tokens": []
+      },
+      {
+        "drift": "none",
+        "locator": "origin:kos-workspace-001/r2-s5-cleanup",
+        "method": "git ls-remote / os.lstat (read-only)",
+        "observed": "present",
+        "observed_at": "2026-10-02T14:04:55.028292+00:00",
+        "observer": "kos-ledger-check @ grok-bot-vm-405893368",
+        "recorded_state": "live",
+        "res_id": "RES-14",
+        "tokens": []
+      }
+    ]
+  },
+  "tool_result": {
+    "diagnostics": [
+      {
+        "code": "KOS3418",
+        "message": "",
+        "path": "$assignment.extensions['kos.environment-reservation'].version",
+        "res_id": null,
+        "token": "proposed_version_non_authoritative"
+      },
+      {
+        "code": "KOS3418",
+        "message": "",
+        "path": "$assignment.extensions['kos.planning'].version",
+        "res_id": null,
+        "token": "proposed_version_non_authoritative"
+      },
+      {
+        "code": "KOS3418",
+        "message": "",
+        "path": "$assignment.extensions['kos.resource-ledger'].version",
+        "res_id": null,
+        "token": "proposed_version_non_authoritative"
+      }
+    ],
+    "exit_code": 0,
+    "mode": "reconcile",
+    "non_authoritative": true,
+    "report_type": "tool_result",
+    "tool": "kos-ledger-check"
+  }
+}
+````
+
+- **辅助（非证据）：** `kos-ledger-check --timeliness --events <PR #23 合并 15:39:30、RES-13 删除 15:33:35、RES-13 写回合并 15:39:30、本次 reconcile 22:04:45>`（22:06:46）exit 1：T3（PR 23）
+  `reconcile_overdue`（`deadline` 2026-10-02T15:39:30+08:00，`done` 2026-10-02T22:04:45+08:00）；T2（RES-13）未逾期（`deadline` 2026-10-02T15:33:35+08:00，`done` 2026-10-01T15:39:30+08:00）。与 [H6] 第 1 节一致。
+
+### 4. F-1 违反记录与残余项
+
+- Assignment History 22:04:45 条目：行 T3 / PR #23 / `bc429c4…`；应完成 2026-10-02 15:39:30 +08:00；实际 2026-10-02 22:04:45 +08:00（逾期约 6 小时 25 分）；原因见 [H6] 第 1 节（Orchestrator 疏漏）。
+- 残余项 `T5-REC-1` 按 M-03 登记为 open，本 PR 合并时 resolved（非 finding，不计入 §7.4 第 9 项）。
+
+### 5. 环境检查（D-B (iii)；1615 处置第 4 节）
+
+- 单一 worktree（clone 本身），无 `/workspace/kw001/wt-*`。
+- `pip list --user`：3.10、3.12 为空；3.13 为 `mss==10.2.0`、`websockets==17.1`（与 S5 相同）。`/usr/local/lib` 无 dist-info；`uv` / `uvx` 在 `/usr/local/bin`；无 pipx。
+- 其他包管理器：`~/.local/lib/node_modules/ws`（8.22.0）由 `npm install --global ws` 于 2026-10-02 09:41:07 +08:00 写入，不是 Executor 所为（Executor 在 2026-10-01 15:40 至 2026-10-02 22:03 之间没有会话）。
+- box 于 2026-10-01 18:18:39 重启并恢复文件（mtime 变为 18:18–18:19），`/tmp/py*` 解释器选择链接丢失，本次重建为指向既有解释器的符号链接。
+- 本次副作用：`npm config get prefix`（22:04:32）写的 debug 日志已删除（副本在 box `/workspace/kw001/rec1-work/`），`~/.npm/_update-notifier-last-checked` 的 mtime 变为 22:04:32（无法还原）；Python 一律 `-B`。
+
+### 6. 推送前本地检查（§3.1 / §6.2；box `/workspace/kw001/rec1-work/`）
+
+| 项 | 结果 |
+|---|---|
+| 改动路径（`git diff --name-status bc429c4`） | 只有 `docs/assignments/KOS-WORKSPACE-001.md`、`docs/evidence/KOS-WORKSPACE-001-R2-implementation.md`（均 M）；无新增或未跟踪文件；W 以外路径零差异（exit 0） |
+| Assignment 限于 W | 改动的节：`## Current Status`（只有 Next handoff、Residuals 两行）、`## Resource Ledger`（RES-15 行）、`## History`（前缀扩展，只追加）；envelope 只改 `extensions.kos.resource-ledger` 与 `updated_at`（`current_phase` 不变） |
+| 证据只追加 | `bc429c4` 版本是本文件的字节前缀（74112 B） |
+| §6.2-5 冻结路径（对 `d68d1d6`） | exit 0 |
+| `git diff --check bc429c4`；相对链接 | 无输出；`broken= 0` |
+| 辅助 `kos-ledger-check --consistency` / `--digest` / `--size` | 均 exit 0，只有 info `proposed_version_non_authoritative` |
+| scratch-root validator（`--as-of 2026-10-02T22:20:00+08:00`） | `kos_validate` exit 0，仅 `KOS2006`；`validate-kos.sh` exit 1，仅模板固有 H-01 与 `KOS2006`（同 S0b–S5） |
+| `bash tests/run.sh`（默认 `TMPDIR`，即 box 的 overlayfs `/tmp`） | 3.10.21 / 3.12.14 / 3.13.5：`Ran 199 tests`，`FAILED (failures=20)`，全部在 `test_kos_cleanup`（11 个测试方法及其子测试），原因均为 `virtual_or_foreign_mount`（“… is on another device”）。**与本 PR 无关：** 在 `git archive bc429c4` 的 scratch 副本上（3.12.14）结果相同（20 个失败）。box 于 2026-10-01 18:18:39 重启后，overlayfs 对普通文件与目录报告不同的 `st_dev`（实测目录 39、文件 40），`kos-cleanup` 的 st_dev 守卫按设计 fail-closed，而这些测试依赖真实 `lstat`。S5 合并前（2026-10-01 15:37）同样的测试在旧环境中通过 |
+| `TMPDIR=/dev/shm/…`（tmpfs）下 `bash tests/run.sh`（日志首行 `python3 --version`） | 3.10.21 / 3.12.14 / 3.13.5 均 `Ran 199 tests`，`OK`，exit 0 |
