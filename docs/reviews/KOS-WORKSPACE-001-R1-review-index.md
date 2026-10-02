@@ -308,3 +308,29 @@ disposition），以及 Human 2026-10-01 14:54 Asia/Shanghai 逐字确认的 S4 
 ### R2 S4 核验记录非声明
 
 - 落库不接受、不修改、不取代任何 Decision，不签发或消费任何 AUTH，不授权任何 merge 或分支删除。
+
+## R2 S5 合并后核验记录（2026-10-02 追加；S6）
+
+两条 lane 对 S5（PR #23，`main` `bc429c4e668ccf0caa24157044635e1ab63f7338`）的只读核验，按接收字节原样落库，未做任何编辑；下表 SHA-256 即接收源文件与仓库文件的
+共同 digest（`cmp` 逐字节一致）。落库依据：`PD-KOS-WORKSPACE-001-PHASE-R2` 的 SUPP-1（[H] 第 6 项：在 `docs/reviews/` 原字节落库核验报告、只追加 review index 与
+disposition），以及 Human 2026-10-02 21:54 Asia/Shanghai 逐字确认的 S5 findings 处置原文（sha256 `afbf6b2dc563fc7bfc202fe73e5571cabf71050d6ad870cc62e8dcc50aca4318`；
+“两份只读复核……S6 记录 PR 中逐字节落库”）。reviewer_ref 同上节。上文各节不变。源文件 mtime 为 box 2026-10-01 18:18:39 重启恢复文件后的值，不代表报告写作时间（两份报告
+自述的核验时间分别截至 2026-10-01 15:52:02 与约 16:00 +08:00）。
+
+| Lane | 仓库文件 | 接收源文件（box） | 字节 | SHA-256（源 = 仓库文件） | git blob | 源文件 mtime | 核验对象 | 结论 | finding / 条件 |
+|---|---|---|---|---|---|---|---|---|---|
+| Architecture | [`KOS-WORKSPACE-001-R2-S5-verification-architecture.md`](KOS-WORKSPACE-001-R2-S5-verification-architecture.md) | `/workspace/kos-ws-001-review/R2-S5-verification-architecture.md` | 28494 | `a0078715b8654dd162f98c5a1e53372725625aaa50a17c2c9818bba41a0c4f1c` | `1a4804490a95dc44693dc9e2aab920dc9b53a786` | 2026-10-01 18:19:23 Asia/Shanghai（恢复后） | PR #23 / `main` `bc429c4`（S5） | Pass with conditions | R2S5-01..R2S5-10；S4 条件 C-1..C-5 状态；第 11 节 S6 承接 1–8 |
+| Quality | [`KOS-WORKSPACE-001-R2-S5-verification-quality.md`](KOS-WORKSPACE-001-R2-S5-verification-quality.md) | `/workspace/kos-ws-001-review/R2-S5-verification-quality.md` | 33823 | `6a386c9f56ad039fc89fd2d53851ade841b0fbd94bb2433b8f1678384d5f16a4` | `355fc87d556122325b01c5b48c51bc4d69e84d6e` | 2026-10-01 18:19:23 Asia/Shanghai（恢复后） | `1b8aa1c -> bc429c4`（PR #23，head `3db47c2`） | Bounded Pass with conditions | S5-Q-01..S5-Q-09；条件 S6-C-1..S6-C-10 |
+
+### R2 S5 核验记录阅读说明
+
+- **处置：** 全部 finding 的 M-03 处置见[处置记录](KOS-WORKSPACE-001-R1-disposition.md)“§6 追加 10”；条件的满足情况见 Assignment History（S6 条目）与
+  R2 实施证据 S6 节。处置原文另按原字节落库于
+  [`human-seen/2026-10-01-1615-S5-findings-disposition.md`](../product-decisions/human-seen/2026-10-01-1615-S5-findings-disposition.md)。
+- **独立性：** 两份均为记录类核验；是否满足 required-independent 由 Human 判定（两份报告自述），本索引不作认定。上节 S4 Architecture 报告第 6 行的审阅者身份
+  措辞按 1615 处置 E-4 在 Assignment History 更正（字节不改）。
+- 仍不写 `kos-record` review envelope，理由同上文。
+
+### R2 S5 核验记录非声明
+
+- 落库不接受、不修改、不取代任何 Decision，不签发或消费任何 AUTH，不授权任何 merge 或分支删除。

@@ -738,3 +738,62 @@ phase doc 字节不改（批准确认原文第 11 项）；以下各项均由批
   R2S4-05、R2S4-06、R2S4-07、R2S4-08、R2S4-09、S4-Q-02、S4-Q-04、S4-Q-07）；`accept` 8 项（R2S4-02、R2S4-04、S4-Q-01、S4-Q-03、S4-Q-08、S4-Q-09、S4-Q-10、S4-Q-11；其中 R2S4-02、
   R2S4-04、S4-Q-01、S4-Q-03、S4-Q-09 为 Human 在 [H5] D-A..D-C 的裁定，R2S4-04、S4-Q-03 另有 carried（S7）部分）；无 `tech_debt`。
 - 两条 lane 全部 finding（140 + 21 = **161** 个 ID）中未按 M-03 处置完毕的数目为 **0**，phase doc §7.4 第 9 项满足（核对见 Assignment History S5 条目与 R2 实施证据 S5 节）。
+
+## §6 追加 10：R2 S5 合并后核验 finding 的处置（2026-10-02 追加；S6）
+
+> 本节在记录末尾**追加**（上文含“§6 追加 9”均未改，行号不变）。依据：R2 S5 合并后核验记录
+> [Architecture](KOS-WORKSPACE-001-R2-S5-verification-architecture.md)（R2S5-01..10，sha256 `a0078715b8654dd162f98c5a1e53372725625aaa50a17c2c9818bba41a0c4f1c`）与
+> [Quality](KOS-WORKSPACE-001-R2-S5-verification-quality.md)（S5-Q-01..09，sha256 `6a386c9f56ad039fc89fd2d53851ade841b0fbd94bb2433b8f1678384d5f16a4`）；
+> Human 2026-10-02 21:54 Asia/Shanghai（聊天时间戳，+08:00）逐字确认（「确认 S5 findings 处置 `2026-10-01-1615-S5-findings-disposition.md`，sha256 `afbf6b2dc563fc7bfc202fe73e5571cabf71050d6ad870cc62e8dcc50aca4318`。按第 1 节默认建议处置 E-1 至 E-4。开始 S6；分支处理：合并时保留 S6 分支；RES-14 按 T1 用 git push origin --delete 删除，并核对 before=3db47c2。」）
+> 的原文 [`human-seen/2026-10-01-1615-S5-findings-disposition.md`](../product-decisions/human-seen/2026-10-01-1615-S5-findings-disposition.md)（下称 [H7]；第 0 节对 1442 的更正，
+> 第 1 节 E-1..E-4 取默认建议，第 2 节直接处置，第 4 节 S6 合并前事项）。严重度按报告原文。“fix now”指改动在本 S6 PR 内；“carried（E-1 修复批）”指由 [H7] E-1 (iii)
+> 在 S7 开始前起草、经 Human 逐字确认的合并修复 Decision + AUTH 承接（执行载体与时机写在那份 AUTH 里；S6 不改 S3 / S4 / S5 交付文件）；“carried（S7）”指由 S7 在其文件列
+> （`ops/*`、`docs/project-adaptation.md`、`tests/test_kos_contract_registry.py`、vrows）内承接。
+
+### Architecture（R2S5-01..R2S5-10）
+
+| ID | 严重度 | 摘要 | 处置 | 落点 |
+|---|---|---|---|---|
+| R2S5-01 | Minor | `clone` 行只过路径守卫即整树删除，不查 git 状态（含未提交文件的 clone 被删；RES-1 属此类） | fix（carried） | carried（E-1 修复批）：[H7] E-1 默认。(ii) **立即生效的禁令**：修复合并且 Human 另行授权之前，不对任何真实路径（含 RES-1）运行 `kos_cleanup --apply`，closeout 不依赖它（本 S6 PR 遵守：未以任何模式对真实路径运行 `kos_cleanup`） |
+| R2S5-02 | Minor | `--task-root` / `--trigger` / `--closeout` / `--host` 由操作者传入，不绑定 AUTH，receipt 不记录 | fix（carried） | carried（E-1 修复批）：同 R2S5-01（[H7] E-1 默认；禁令同上）；receipt schema 字段扩充属 schema 变更，随该 AUTH 裁定 |
+| R2S5-03 | Minor | RES-14 无 `pr_ref` | fix | fix now：本 S6 PR 第一个推送提交补齐 RES-14 `pr_ref` `{23, 3db47c2e…, bc429c4e…, PD-KOS-WORKSPACE-001-PHASE-R2#M-S1..S9}`（来源 pulls/23、activity `45118657625` / `45119192327`、branches GET；Assignment History S6 条目），之后才按 T1 删除；`--consistency` 未报出该项列入 E-1 修复批（[H7] 第 2 节） |
+| R2S5-04 | Note | `--fstype-deny` 代替读 Profile，Profile 收窄被静默忽略 | fix（carried） | carried（E-1 修复批）（[H7] 第 2 节） |
+| R2S5-05 | Note | KOS3528–3532 未入登记表 | fix（carried） | carried（S7）：`ops/contract-registry.md` 收录并经 V-REG-1 双向核对（[H7] 第 2 节）；S6 新增 KOS3204–3211 同样由 S7 收录 |
+| R2S5-06 | Note | 非 root Linux 上 `--apply` 对路径行必然 `tool_unavailable`，本 box 无法在 closeout 时用该工具删除路径行 | fix（carried） | carried（S7）：closeout 执行方式写入 ops 合同；具体方式由 Human 在 closeout 前另定（[H7] 第 2 节） |
+| R2S5-07 | Note | 环境披露漏记 15:06 的 4 个 stdlib `.pyc` | accept | [H7] 第 2 节 Info：完整清单——2026-10-01 15:06 写入 4 个（uv 3.10 / 3.12 各 2 个，`uuid`、`platform`，来自本地测试 import），15:18 `pip list` 写入 409 个（3.10 204 个、3.12 205 个）；均为字节码缓存，无安装。S6 起环境检查一律 `-B`，并按时间段列出 `.pyc` 与非 `.pyc` 写入（R2 实施证据 S6 节） |
+| R2S5-08 | Note | AUTH 生命周期迁移无机器可核对规则 | fix（carried） | carried（S7）：写入 ops 合同（[H7] 第 2 节） |
+| R2S5-09 | Note | 删除前身份比对后 `rmtree` 按路径打开，残余竞态窗口 | fix（carried） | carried（E-1 修复批）（[H7] 第 2 节） |
+| R2S5-10 | Note | S6 承接清单（第 11 节 1–8） | fix | fix now：本 S6 PR——S5 checks / runs 补记、RES-14 `pr_ref`、RES-14 按 T1 删除（`before` = `3db47c2…`）与写回、`current_phase` 同步、`kos_lease.py` 纳入 tool guard（`tests/test_kos_lease.py::ToolGuardTests`）、open 计数、环境清单写全。第 3 项“T3 在 2026-10-02 15:39:30 前”未满足，已由 REC-1（PR #24，T5 处置 [H6]）记录与补做 |
+
+### Quality（S5-Q-01..S5-Q-09）
+
+| ID | 严重度 | 摘要 | 处置 | 落点 |
+|---|---|---|---|---|
+| S5-Q-01 | Medium | 删除路径守卫测试缺口（19 个有意义的存活变异） | fix（carried） | carried（E-1 修复批）：[H7] E-1 默认（(i) S6 照常进行；(ii) `--apply` 禁令立即生效；(iii) 补测试随合并修复 AUTH）。按 D-13 (a)，本处置记录落库后 R2 AUTH 对 S6 merge 不再为 `UNKNOWN` |
+| S5-Q-02 | Low | worktree 只做 fake git 测试；分支删除前不重核检出状态 | fix（carried） | carried（E-1 修复批）：删除前复核与真实检出状态测试；[H7] E-3（Human 确认）：“不建 worktree”包括 fixture 与临时目录，worktree 场景继续只用 fake git runner，测试缺口按此接受 |
+| S5-Q-03 | Low | RES-14 登记时无 `pr_ref`，未披露 | fix | fix now：同 R2S5-03；`--consistency` 检查 `pr_merge` 行带 `pr_ref` 列入 E-1 修复批。S6 的 RES-16 在 PR 内写入 `pr_ref.number`（Assignment History S6 条目） |
+| S5-Q-04 | Info | 环境检查时 `pip list` 写入字节码缓存（409 + 4） | accept | [H7] 第 2 节 Info：不是安装，无需清理；同 R2S5-07 |
+| S5-Q-05 | Info | fetch / 快照失败时 receipt 为 null（fail-closed，但不合设计字面） | fix（carried） | carried（E-1 修复批）（[H7] 第 2 节） |
+| S5-Q-06 | Info | `kos_cleanup.py` mode 100644 | fix（carried） | carried（E-1 修复批）：改为 755（[H7] 第 2 节）；S6 新增的 `scripts/kos_lease.py` 以 100755 提交 |
+| S5-Q-07 | Info | 把“3.13 由 D-A 追认”扩大到 S5 | accept（Human） | [H7] E-2（Human 追认）：S5 到 S9 每一步接受“托管 3.10 / 3.12 + 本地 3.13 验证”，每步在记录中标明偏差，不再逐步追认。措辞按建议更正为“phase doc 不要求托管 3.13，由本地 3.13 覆盖”（Assignment History S6 条目） |
+| S5-Q-08 | Info | `--registration --branch origin/<b>` 不带 `--branch-ref` 误报 `registered_late` | fix（carried） | carried（E-1 修复批）（[H7] 第 2 节）；S6 的 `--registration` 用本地分支名 |
+| S5-Q-09 | Info | `kos_workspace.py` S5 段在 import 时改写码表 | fix（carried） | carried（S7）：与 S3-Q-05 / R2S4-09 一起由 V-REG-1 处理（[H7] 第 2 节）；S6 段同样只追加并带碰撞检查 |
+
+### 对上文条目的补注（不改原行）
+
+- **[H7] 第 0 节（对 1442 处置的更正）：** “§6 追加 9”中按 [H5] D-E、D-F 标为 carried（S7）的**代码修复**部分改记为 **carried，待 E-1 的合并修复 AUTH**：R2S4-01、S4-Q-02、
+  S3-Q-02 剩余盲点（`--registration` 少报的根因处理：`--full-tree` 与全程缺路径）、S3-Q-04 代码部分（`prior_token` 保留）、S3-Q-06（`scripts/kos_ledger_check.py` docstring）。
+  其中的文档、登记表部分仍由 S7 承接。
+- **提请注意（不改去向）：** “§6 追加 9”中按 [H5] 第 2 节归 S7 的 R2S4-05、R2S4-06、R2S4-09、S4-Q-04、S4-Q-07 同样涉及 S7 文件列以外的代码或测试
+  （`scripts/kos_plan_check.py`、`scripts/kos_ledger_check.py`、`scripts/kos_workspace.py` 及其测试）；[H7] 第 0 节只点名 D-E / D-F，本补注不改这些项的去向，提请在 E-1 合并修复
+  Decision + AUTH 起草时一并裁定。
+- **E-1 修复批追加一项（Executor 观察，非新 finding）：** box 于 2026-10-01 18:18:39 重启后 `/tmp`（overlayfs）对普通文件与目录报告不同的 `st_dev`，`tests/test_kos_cleanup.py` 在默认
+  `TMPDIR` 下有 20 个失败（全部 `virtual_or_foreign_mount`，pristine `main` 上相同）；测试依赖真实 `lstat`，对宿主文件系统不封闭。S6 不改 S5 测试，本地以 `TMPDIR=/dev/shm/…` 运行并记为偏差；
+  测试封闭性（例如注入 `st_dev` 或在 fixture 中固定设备）列入 E-1 修复批。
+
+### 计数
+
+- 本节共 19 项（Architecture 10：Minor 3、Note 7；Quality 9：Medium 1、Low 2、Info 6）。处置：`fix` 16——fix now 3 项（R2S5-03、R2S5-10、S5-Q-03），carried（E-1 修复批）9 项
+  （R2S5-01、R2S5-02、R2S5-04、R2S5-09、S5-Q-01、S5-Q-02、S5-Q-05、S5-Q-06、S5-Q-08），carried（S7）4 项（R2S5-05、R2S5-06、R2S5-08、S5-Q-09）；`accept` 3 项（R2S5-07、S5-Q-04、
+  S5-Q-07；S5-Q-07 为 Human 在 [H7] E-2 的裁定）；无 `tech_debt`。
+- 两条 lane 全部 finding（161 + 19 = **180** 个 ID）中未按 M-03 处置完毕的数目为 **0**，phase doc §7.4 第 9 项满足（核对见 Assignment History S6 条目与 R2 实施证据 S6 节）。
