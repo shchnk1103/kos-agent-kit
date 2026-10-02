@@ -9,7 +9,7 @@
   "lifecycle": "active",
   "current_phase": "R2 active: phase doc Rev 4 docs/design/kos-workspace-001-phase-R2.md (sha256 7e46d4411e407a3ef381417129dc21daf7f91cd11fc837152df44c78cc395b55, git blob 622aaf020763313bc68dc533be49d86a54561693) approved by PD-KOS-WORKSPACE-001-PHASE-R2 (scope of AUTH-KOS-WORKSPACE-001-R2 supplemented by its SUPP-1); AUTH-KOS-WORKSPACE-001-R2 (phase_execution) and AUTH-KOS-WORKSPACE-001-R2-BRANCH-DELETE active; AUTH-KOS-WORKSPACE-001-PLAN-2 consumed; S0b merged (PR #18, 0a81df671dd94bedfac5177b7f831484b1a19635); S1 merged (PR #19, 820ae420cacf6281c2af7c6dd51c95aab68fd418); S2 merged (PR #20, f503b67e6bda5fbf733cd01888b38a4c47aa43ce); S3 merged (PR #21, a10cad9a3dfc94bbd5363a55a27178c6ffb575a9); S4 merged (PR #22, 1b8aa1ce7e90777efed789f5c0f0a4aa01474161; AUTH-KOS-WORKSPACE-001-R2-S4-LEDGER-FIX consumed); R2 sub-step S5 (kos-cleanup, PR branch kos-workspace-001/r2-s5-cleanup) in progress",
   "authorization_action": "phase_execution",
-  "updated_at": "2026-10-02T22:20:00+08:00",
+  "updated_at": "2026-10-02T22:25:00+08:00",
   "revalidation_triggers": ["scope_changed", "baseline_changed", "authority_revoked", "resource_ledger_changed", "independent_review_findings"],
   "parent_refs": [],
   "authorization_refs": ["AUTH-KOS-WORKSPACE-001-R2"],
@@ -319,8 +319,8 @@
           "locator": "origin:kos-workspace-001/r2-rec-1-t3-s5-overdue",
           "owner_lane": "KOS-WORKSPACE-001/executor",
           "owner": "KOS-WORKSPACE-001/executor",
-          "created_at": "2026-10-02T22:05:32+08:00",
-          "created_at_source": "executor_clock",
+          "created_at": "2026-10-02T22:20:30+08:00",
+          "created_at_source": "platform_event",
           "baseline": "bc429c4e668ccf0caa24157044635e1ab63f7338",
           "retention": {"class": "ephemeral"},
           "release_trigger": "pr_merge",
@@ -519,7 +519,7 @@ L-01 尚未采用；下表仅为自用示例，不触发 closeout hard gate，�
 | RES-12 | branch | github.com | `origin:kos-workspace-001/r2-s3-ledger-check` | KOS-WORKSPACE-001/executor | KOS-WORKSPACE-001/executor | 2026-10-01T11:15:53+08:00 | `f503b67e6bda5fbf733cd01888b38a4c47aa43ce` | ephemeral | pr_merge | released |
 | RES-13 | branch | github.com | `origin:kos-workspace-001/r2-s4-plan-check` | KOS-WORKSPACE-001/executor | KOS-WORKSPACE-001/executor | 2026-10-01T12:43:05+08:00 | `a10cad9a3dfc94bbd5363a55a27178c6ffb575a9` | ephemeral | pr_merge | released |
 | RES-14 | branch | github.com | `origin:kos-workspace-001/r2-s5-cleanup` | KOS-WORKSPACE-001/executor | KOS-WORKSPACE-001/executor | 2026-10-01T15:31:20+08:00 | `1b8aa1ce7e90777efed789f5c0f0a4aa01474161` | ephemeral | pr_merge | live |
-| RES-15 | branch | github.com | `origin:kos-workspace-001/r2-rec-1-t3-s5-overdue` | KOS-WORKSPACE-001/executor | KOS-WORKSPACE-001/executor | 2026-10-02T22:05:32+08:00 | `bc429c4e668ccf0caa24157044635e1ab63f7338` | ephemeral | pr_merge | live |
+| RES-15 | branch | github.com | `origin:kos-workspace-001/r2-rec-1-t3-s5-overdue` | KOS-WORKSPACE-001/executor | KOS-WORKSPACE-001/executor | 2026-10-02T22:20:30+08:00 | `bc429c4e668ccf0caa24157044635e1ab63f7338` | ephemeral | pr_merge | live |
 
 ## Gates
 
@@ -1713,6 +1713,16 @@ L-01 尚未采用；下表仅为自用示例，不触发 closeout hard gate，�
     Human 2026-10-02 21:54 的原话与两份 S5 核验报告随 S6 PR 落库，不在本 PR。
   - **§7.4 第 9 项（本 PR merge 前）：** 已落库的 161 个 ID open 0（处置记录“§6 追加 9”）；S5 合并后核验的 19 个 ID（R2S5-01..10、S5-Q-01..09）已由 Human 2026-10-02 21:54 确认的 S5 处置 1615
     （box `/workspace/kw001/human-seen/2026-10-01-1615-S5-findings-disposition.md`，sha256 `afbf6b2dc563fc7bfc202fe73e5571cabf71050d6ad870cc62e8dcc50aca4318`；第 3 节）逐项处置，随 S6 落库；合计 180 个 ID，open 0。
+- `2026-10-02 22:20 Asia/Shanghai`（**REC-1 推送后、merge 前条件**；PR [#24](https://github.com/shchnk1103/kos-agent-kit/pull/24)；第一个推送提交 `5a8ccc752f3b555818e9814c3a53adf7be80681e`，提交时刻 22:20:28，`updated_at` 22:20:00）：
+  - **RES-15 平台创建时刻（T0）：** `git push -u origin kos-workspace-001/r2-rec-1-t3-s5-overdue`（22:20:30）；repo activity `branch_creation` `45260117778`（2026-10-02 22:20:30 +08:00，原值 14:20:30Z，`after` `5a8ccc7…`，
+    actor `shchnk1103`）。台账行 `created_at` 由 executor_clock 22:05:32（本地 reflog 创建时刻）更正为 `2026-10-02T22:20:30+08:00`，`created_at_source: platform_event`；派生表同步。
+  - **check（`5a8ccc7`）：** GitGuardian `110877635599` success；workflow `tests` run `37019216172`（pull_request）：`tests (3.10)` `110877647814`（22:20:51–22:21:42，Python 3.10.21，`Ran 199 tests`，`OK`）、
+    `tests (3.12)` `110877647701`（22:20:51–22:21:33，Python 3.12.14，`Ran 199 tests`，`OK`）——全部 success。
+  - **§3.1 merge 前条件（M-REC，[H6] F-4）：** `git diff --name-only bc429c4..5a8ccc7` = `docs/assignments/KOS-WORKSPACE-001.md`、`docs/evidence/KOS-WORKSPACE-001-R2-implementation.md`（W）；Assignment 改动限于 W
+    （envelope `extensions.kos.resource-ledger`、`updated_at`；Current Status 两行、Resource Ledger、History 追加）；辅助 `kos-plan-check --assignment-diff --step S-REC`（无 supplement）exit 0，只有 3 条 info，与人工核对一致；
+    §6.2 第 5 行冻结路径零差异；本 PR 无 V 行；§7.4 第 9 项 open 0（180 个 ID，见 22:05:32 条目）；`--registration --branch kos-workspace-001/r2-rec-1-t3-s5-overdue`：`registered_in_first_commit: true`、
+    `rows_on_default` 14、唯一非 info token RES-2 @ `d68d1d6` `registration_rewritten`（符合）。分支处理：合并时保留 RES-15（`live`），RES-14 不动；两者由 S6 PR 按 T1 删除。
+    本提交（RES-15 T0 更正与本条）的 check 全绿后 squash-merge。
 
 
 ## Related records

@@ -917,3 +917,14 @@ merge 由 [H6] F-4 为本 PR 一次性恢复的 M-REC 授权。本 PR 不新增�
 | scratch-root validator（`--as-of 2026-10-02T22:20:00+08:00`） | `kos_validate` exit 0，仅 `KOS2006`；`validate-kos.sh` exit 1，仅模板固有 H-01 与 `KOS2006`（同 S0b–S5） |
 | `bash tests/run.sh`（默认 `TMPDIR`，即 box 的 overlayfs `/tmp`） | 3.10.21 / 3.12.14 / 3.13.5：`Ran 199 tests`，`FAILED (failures=20)`，全部在 `test_kos_cleanup`（11 个测试方法及其子测试），原因均为 `virtual_or_foreign_mount`（“… is on another device”）。**与本 PR 无关：** 在 `git archive bc429c4` 的 scratch 副本上（3.12.14）结果相同（20 个失败）。box 于 2026-10-01 18:18:39 重启后，overlayfs 对普通文件与目录报告不同的 `st_dev`（实测目录 39、文件 40），`kos-cleanup` 的 st_dev 守卫按设计 fail-closed，而这些测试依赖真实 `lstat`。S5 合并前（2026-10-01 15:37）同样的测试在旧环境中通过 |
 | `TMPDIR=/dev/shm/…`（tmpfs）下 `bash tests/run.sh`（日志首行 `python3 --version`） | 3.10.21 / 3.12.14 / 3.13.5 均 `Ran 199 tests`，`OK`，exit 0 |
+
+### 7. 推送后（第一个推送提交 `5a8ccc752f3b555818e9814c3a53adf7be80681e`；PR [#24](https://github.com/shchnk1103/kos-agent-kit/pull/24)）
+
+| 项 | 结果 |
+|---|---|
+| check | GitGuardian `110877635599` success；`tests` run `37019216172`：`tests (3.10)` `110877647814`、`tests (3.12)` `110877647701`，各 `Ran 199 tests`，`OK`（托管 runner 上 st_dev 守卫不受 box overlayfs 影响） |
+| RES-15 T0 | activity `branch_creation` `45260117778`（22:20:30 +08:00）；台账行改为 `platform_event` 22:20:30 |
+| `--assignment-diff --step S-REC`（`bc429c4..5a8ccc7`；无 supplement） | exit 0，只有 3 条 info；路径为 `W.assignment`、`W.evidence`；envelope `extensions.kos.resource-ledger`、`updated_at`；节 Current Status、History、Resource Ledger——与人工核对一致 |
+| `--registration --branch kos-workspace-001/r2-rec-1-t3-s5-overdue` | exit 1；`registered_in_first_commit: true`；`rows_on_default` 14（非空）；唯一非 info token RES-2 @ `d68d1d6` `registration_rewritten`（按 token 判读：符合） |
+| §7.4 第 9 项 | open 0（已落库 161 个 ID + S5 处置 1615 的 19 个 ID，共 180 个） |
+| 分支处理 | 合并时保留 RES-15；RES-14 不动；均由 S6 PR 按 T1 删除 |
