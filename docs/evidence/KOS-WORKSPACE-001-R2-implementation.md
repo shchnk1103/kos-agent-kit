@@ -1167,3 +1167,40 @@ Human 回复原话见 Assignment History 2026-10-03 14:43 条目。
 - 本地 clone 快进到 `origin/main` `6878b9a…`，工作树干净，只有一个 worktree；远端 `kos-workspace-001/*` 只有 RES-17 @ `9f9f56e…`。
 - 分支 `kos-workspace-001/r2-s7-ops-registry` 自 `origin/main` `6878b9a…` 创建（14:49:50），登记为 RES-18。
 - FIX-1 check 补记的 GET 原文（runs、jobs、check-runs、pulls/26、commits/6878b9a、activity、RES-17 branches GET）在 box `/workspace/kw001/s7-work/get/`，摘要见 Assignment History 2026-10-03 12:55:49 补记条目。
+
+### 2. 第一个推送提交的 check 与 RES-17 删除（14:57–15:02）
+
+- `8f76e9b…`：GitGuardian `111150985082`；run `37104755013`（3.10 `111150988071`、3.12 `111150988198`），全绿。RES-17 删除的谓词、命令、404、`head_ref_deleted` `32385714606` 与 activity `45323110312`（`before` `9f9f56e…`）
+  见 Assignment History 2026-10-03 14:59 条目（receipt）。
+- `6b07b34…`：GitGuardian `111151584287`；run `37104967844`（3.10 `111151570330`、3.12 `111151570190`），全绿。
+
+### 3. 合同与登记表（15:05–15:20）
+
+| 文件 | 行 | sha256 | blob |
+|---|---|---|---|
+| `ops/workspace-resources.md` | 337 | `a5e95b98f68659bf6e2e9303e249c755852336e16265dea17e73f2e5fa89dc50` | `fe3e1b78b6ca109fc84a4a83dfc1290bae7fee17` |
+| `ops/planning-lifecycle.md` | 148 | `18c2a8317c2f3b2417033109046fb7db7abfa4a77b419327bc17abe98365a029` | `ad00d683747857c0928245a3564c7ddfbc31d97f` |
+| `ops/contract-registry.md` | 287 | `0760eda9d87e58116b795effd9b633a6dec14e77346ae59a6c881bac634cf1e5` | `a14469da2fc92132b3d165586cb64c179e69fbc1` |
+| `tests/test_kos_contract_registry.py` | 256 | `1bfcb6f55412943a3fc8ea4b86dead63209df51e5c920e0d2d5701d4162abc4a` | `1cd7755c18ff28e5f7e3ecadb2911d197e6d4632` |
+| `tests/fixtures/kos_workspace_vrows.json` | 12 | `293c713f80c512ba9f5c9622aa2aeeb5d9a8c8bec888e448e3f2c4252e1bdd4e` | `e6b1e7d0d1d4a1353e08036887dae9ac993ff923` |
+
+- V-REG-1：登记表 92 个码与 `kos_workspace.py` 的 `CODES` / `TOKEN_TO_CODE` 双向相等（码、token、退出码），任一方向差集非空即失败。V-REG-2：action、exclusion（两类固定下限 18 / 11 与阶段 AUTH 13 个）、兼用集合、trigger（phase doc §6.3 全部）与台账 / reservation 词汇与共享库常量双向相等。
+- 中性词汇与 adopter 数据：`rg -n -i 'universe|keyboard|[0-9] ?GB\b|GiB|udid|xcodebuild|simctl|deriveddata|xcode|github|/private/tmp|lsof|/proc|simulator' ops/workspace-resources.md ops/planning-lifecycle.md ops/contract-registry.md` 只命中
+  `workspace-resources.md` 附录 A（第 320 行起）的 6 行。
+
+### 4. 测试
+
+- `bash tests/run.sh`，代码树为 clone（`/workspace`，可执行），`TMPDIR=/dev/shm/kw-s7/t<v>`（tmpfs），`PYTHONDONTWRITEBYTECODE=1`：3.10.21 `Ran 292 tests` OK；3.12.14 `Ran 292 tests` OK；3.13.5 `Ran 292 tests` OK（box `/workspace/kw001/s7-work/tests-c3pre-<v>.log`）。
+- registry 测试变异：未变异对照先行 OK，6 个有效变异全部 killed，1 个未生效已剔除（box `/workspace/kw001/s7-work/mutation.log`；副本在 `/workspace/kw001/s7-work/mut`，不在 `noexec` 挂载）。
+
+### 5. 范围、T3 reconcile 与环境清单
+
+- 范围核对：box `/workspace/kw001/s7-work/checks.sh`（输出 `checks-pre3.log`），结果见 Assignment History 2026-10-03 15:23 条目。
+- T3 reconcile（15:20:44–15:20:55）：RES-1..18 `drift: none`，exit 0；`--consistency` exit 0；`--registration` `registered_in_first_commit: true`，exit 1 只来自已知的 RES-2 `registration_rewritten`（box `/workspace/kw001/s7-work/t3/`）。
+- 环境清单（窗口 12:57:19 起，检查于 15:21:33，不截断）：root 5 个、box 用户 51 个，全部为平台基础设施；apt / dpkg 日志 mtime 2026-10-01 17:58:16；无安装、无 venv、无 `.pyc`、无 worktree、无 `~/.kos`（box `/workspace/kw001/s7-work/env/`）。
+
+### 6. 偏差与未完成项
+
+- `AUTH-KOS-WORKSPACE-001-R2-E1-FIX` 的消费修改不在 allowlist 的 S7 路径内，`--assignment-diff` 预期报 `path_outside_allowlist`（R2S5-08，已知）；以 §7.4 人工核对为准。
+- `docs/project-adaptation.md` 未改（D-7 待确认）。KOS3527、谓词 3 响应体格式、`--registration` 根因三项与 D-7 一并待 Human 裁定，裁定前不 merge。
+- 合同中的规则以 phase doc 与设计为来源；被绑定的 plan / 设计正文未改（第 22、23 项的正文改写延后）。
