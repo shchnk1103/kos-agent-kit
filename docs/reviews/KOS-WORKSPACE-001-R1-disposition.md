@@ -907,3 +907,45 @@ FIX-1 不新增 finding ID；199 个 ID 中 open 仍为 **0**。上表中仍 car
   fix（S7 的记录与流程）3 项（R2F1-09、FIX1-Q-05、FIX1-Q-06）；`accept`（只记录）1 项（FIX1-Q-08）；无 `tech_debt`。
 - 两条 lane 全部 finding（199 + 17 = **216** 个 ID）中未按 M-03 处置完毕的数目为 **0**，phase doc §7.4 第 9 项满足（核对见 Assignment History S7 条目与 R2 实施证据 S7 节）。按 D-13 (a)，
   FIX1-Q-01、02、06、07 与 R2F1-01、02、07、08 已处置，R2 AUTH 对下一次 merge 不再为 `UNKNOWN`。
+
+## §6 追加 13：R2 S7 合并后核验 finding 的处置（2026-10-03 追加；S8）
+
+> 本节在记录末尾**追加**（上文含“§6 追加 12”均未改，行号不变）。依据：R2 S7 合并后核验记录
+> [Architecture](KOS-WORKSPACE-001-R2-S7-verification-architecture.md)（R2S7-01..07，sha256 `716c48feaf23aae58c83ef215e573e163b18a40160ebe20a8a5a6e3a4e5fd501`）与
+> [Quality](KOS-WORKSPACE-001-R2-S7-verification-quality.md)（S7-Q-01..06，sha256 `748325f052836cf05e8c2cd62a884fb2bd1b479cb7ac93221fe50da230079124`）；
+> Human 2026-10-03 22:24 Asia/Shanghai（聊天时间戳，+08:00）逐字确认（「确认 S7 findings 处置 `2026-10-03-1618-S7-findings-disposition.md`，sha256 `46c047e0048217cb0d1642a416709fb01053d6a92aff893e153957d21a6b8b19`，按各节默认（G-1 载体为 FIX-2；G-2 FIX-2 单列 schema 项；G-3 FIX-2 单列 D-7 项；G-4 追认为偏差）。开始 S8；分支处理：S8 PR 首推全绿且 open 为 0 后，按 T1 用 git push origin --delete 删除 RES-18（核对 before=7e48532），合并时保留 S8 分支（RES-19）。」）
+> 的原文 [`human-seen/2026-10-03-1618-S7-findings-disposition.md`](../product-decisions/human-seen/2026-10-03-1618-S7-findings-disposition.md)（下称 [S7D]；G-1..G-4 取默认，第 2 节直接处置，
+> 第 4 节下一步事项，第 5 节 S8 Entry，第 6 节分支处理）。严重度按报告原文。“FIX-2”指 [F1D] G-3 点名、经 [S7D] G-1..G-3 再扩大范围的后续 Decision + AUTH（尚未起草、未签发；[S7D] 只点名载体，不授权任何改动）；
+> WR / PL / CR / TR = `ops/workspace-resources.md` / `ops/planning-lifecycle.md` / `ops/contract-registry.md` / `tests/test_kos_contract_registry.py`。
+
+### Architecture（R2S7-01..R2S7-07）
+
+| ID | 严重度 | 摘要 | 处置 | 落点 |
+|---|---|---|---|---|
+| R2S7-01 | Minor | WR 规范正文缺 FIX-1 的 clone 行 git 状态守卫与 lease base 集合解析；已知限制表引用正文未定义的守卫 | 载体裁定（FIX-2；D-13 (a)） | [S7D] G-1：FIX-2 scope 加 WR（第 3.2 节补 clone 行守卫、第 6.3 节补 base 集合解析与失败语义）；S8 不改 `ops/`；FIX-2 合并前以实现为准（代码比合同严格），两项禁令兜底 |
+| R2S7-02 | Note | PL 第九节把 D-9 (a) 命名规则放宽为“呈现或起草写入时刻”，未注明来源 | accept（追认，偏差） | [S7D] G-4：追认为按 [S6D] R2S6-10 / S6-Q-07 的推广，按 D-13 (a) 记为偏差；S8 History 补来源引用；PL 来源注明随 FIX-2 的 `ops/` 更正（若 FIX-2 不含 PL，只记 History）；今后此类推广先列入 Decision |
+| R2S7-03 | Note | R2S6-01 Profile 部分去向不一致（AUTH E1-fix 追加段写 FIX-2，WR:301 写已知限制） | 载体裁定（FIX-2 单列 schema 项） | [S7D] G-2：FIX-2 草案单列“是否给 Profile 加 base 设备字段”，由 Human 决定，不加则保持已知限制；S8 History 追加更正；WR:301 更正在 FIX-2；AUTH 文件不改 |
+| R2S7-04 | Note | D-7 `docs/project-adaptation.md` 最小澄清无载体；AS:461 过时 | 载体裁定（FIX-2 单列 D-7 项） | [S7D] G-3：FIX-2 草案单列 D-7 最小澄清（L40 `kos.release-evidence` namespace 示例），须 Human 逐字明示 D-7 确认；owner：Orchestrator 起草、Human 确认；目标步骤 S10 前；S8 同步 AS:461（只追加）并在 Residuals 记为待处理项、列入 R-b 核对清单；S9 `README.md` 的 D-7 另行确认 |
+| R2S7-05 | Note | 任务内 finding ID 写进 ops 规范正文 | record | [S7D] 第 2 节：合同离开 proposed（R5）前把 WR 第七节与 PL 第十一节改为 non-normative“参考实现状态”附录；FIX-2（若顺带）或 R5 承接 |
+| R2S7-06 | Note | WR / CR 最终 sha 未记录；TR sha 缩写错；`updated_at` 晚于提交时刻 | fix（S8 只追加更正） | Assignment History S8 条目：`b0b560c` 上 WR `bed68790…06ee8559`（339 行）、CR `28bcd5af…015cd0f1`（287 行）、TR `1bfcb6f5…162abc4a`；`8f76e9b` 的 15:00:00 为执行方预填、未校验；今后 `updated_at` 不晚于提交时刻 |
+| R2S7-07 | Note | S8 承接清单 | fix | 并入 [S7D] 第 4、5、6 节（本 PR 执行） |
+
+### Quality（S7-Q-01..S7-Q-06）
+
+| ID | 严重度 | 摘要 | 处置 | 落点 |
+|---|---|---|---|---|
+| S7-Q-01 | Low | WR:306 把 FIX1-Q-01 前置条件弱化为“G-3”，优先项描述不准 | 载体裁定（FIX-2；D-13 (a)） | [S7D] G-1：FIX-2 更正 WR:306；S8 History 写明以 [F1D] 第 3 节表为准：解除 `--apply` 禁令前，FIX1-Q-01 中清理工具相关的 9 个存活变异（含 QB4c、QH6）须已杀死；lease 相关项（含 QL14、QL15）为解除真实 adapter 禁令的前置条件 |
+| S7-Q-02 | Info | CR 称 kos-sim 转发 KOS3418，`kos_lease.py:572` 已过滤 | 载体裁定（FIX-2） | [S7D] G-1：CR 转发说明改为 4 个 token（KOS3419、3401、3402、3403）并调整 TR，与 R2F1-06 守卫改写同批 |
+| S7-Q-03 | Info | TR 不断言登记表“合同 / 步骤”列 | 载体裁定（FIX-2，可选） | [S7D] G-1：TR 补列断言与退出码严格匹配 |
+| S7-Q-04 | Info | 本地测试 / 变异不在最终 head；环境窗口早于合并 | accept（流程说明） | [S7D] 第 2 节：Quality 已在 `b0b560c` 复现；S8 起测试与变异在最终 head 上跑并记 head 与 `dirty=0`，环境清单覆盖到 merge |
+| S7-Q-05 | Info | RES-18 `created_at` PR 内更正，`--registration` 看不到 | accept（已知限制，D-13 (a)） | [F1D] G-5 再现；S8 删除 RES-18 时在写回中注明 T0 更正（`executor_clock` 14:49:50 → `platform_event` 14:57:26，activity `45322993634`）；工具侧 FIX-2 |
+| S7-Q-06 | Info | 合并后状态文本过时；WR:305 `op` 行承接方写“R5” | fix（记录部分，S8）+ 载体裁定（`ops/` 部分，FIX-2） | 记录部分：Assignment 状态同步与 RES-18 `pr_ref`（本 PR）；WR:305 改为“已知限制（承接：R5）”归 FIX-2（G-1） |
+
+### 计数
+
+- 本节共 13 项（Architecture 7：Minor 1、Note 6；Quality 6：Low 1、Info 5）。处置（[S7D] 第 3 节）：载体裁定（FIX-2，`ops/` 与 TR 更正）5 项（R2S7-01、S7-Q-01、S7-Q-02、S7-Q-03、R2S7-03）；
+  载体裁定（D-7 单列项）1 项（R2S7-04）；追认为偏差 1 项（R2S7-02）；已知限制 1 项（S7-Q-05）；record 1 项（R2S7-05）；fix（S8 的记录与流程）3 项（R2S7-06、S7-Q-06、R2S7-07）；accept（流程说明）1 项（S7-Q-04）；无 `tech_debt`。
+- 两条 lane 全部 finding（216 + 13 = **229** 个 ID）中未按 M-03 处置完毕的数目为 **0**，phase doc §7.4 第 9 项满足（核对见 Assignment History S8 条目与 R2 实施证据 S8 节）。按 D-13 (a)，
+  R2S7-01、S7-Q-01、S7-Q-05 已处置，R2 AUTH 对下一次 merge 不再为 `UNKNOWN`。
+- S8 开工后 Human 2026-10-03 22:30 +08:00 的 V-COV-1 裁定（[`human-seen/2026-10-03-2230-S8-VCOV1-ruling.md`](../product-decisions/human-seen/2026-10-03-2230-S8-VCOV1-ruling.md)，选 A）是对 [S7D] 第 4 节第 6 项 / 第 5 节“`test_kos_vrow_coverage.py` 只加全量相等断言”的范围裁定，
+  按 D-13 (a) 记为偏差（见 Assignment History S8 条目）；不新增 finding ID。
