@@ -800,5 +800,472 @@ class ToolGuardTests(unittest.TestCase):
         self.assertTrue(set(kw.CLEANUP_FLOOR) - {"merge", "release", "path_not_in_ledger", "erase_or_delete_base_device"} <= literals | {"force_flags"})
 
 
+# --- FIX-1 (AUTH-KOS-WORKSPACE-001-R2-E1-FIX): appended tests -------------------------------------------------------------
+# S6-Q-04 / R2S6-08: host-file-system independence. On overlay file systems (the R2 box /tmp and /workspace) a file and its
+# directory can report different st_dev, which the real-tree device guard reads as a foreign mount (20 failures under
+# TMPDIR on overlay). The injected probe reports one fixed st_dev for every path that a test does not map explicitly in
+# ``devices``; the fd-based delete compares the same injected value. Real directory st_dev values are still used for the
+# descendant walk inside the delete (directories share one device on overlay as well).
+FIX1_FAKE_DEV = 0x7F1C
+_FIX1_REAL_LSTAT = FakeProbes.lstat
+
+
+def _fix1_hermetic_lstat(self, path):
+    info = _FIX1_REAL_LSTAT(self, path)
+    if path in self._devices:
+        return info
+    values = list(info[:10])
+    values[2] = FIX1_FAKE_DEV
+    return os.stat_result(values)
+
+
+FakeProbes.lstat = _fix1_hermetic_lstat
+FakeProbes.identity_dev = lambda self, info: FIX1_FAKE_DEV
+
+
+def fix1_rows(w):
+    return w["assignment"]["extensions"]["kos.resource-ledger"]["rows"]
+
+
+def fix1_ext(w):
+    return w["authorizations"][1]["extensions"]["kos.resource-ledger"]
+
+
+class SequencedGit(FakeGit):
+    """FakeGit whose answer for a needle can change with the number of times the needle was seen."""
+
+    def __init__(self, answers=None, sequences=None):
+        super().__init__(answers)
+        self.sequences = sequences or {}
+        self.seen = {}
+
+    def __call__(self, command):
+        joined = " ".join(command)
+        for needle, answers in self.sequences.items():
+            if needle in joined:
+                index = self.seen.get(needle, 0)
+                self.seen[needle] = index + 1
+                if index < len(answers) and answers[index] is not None:
+                    self.commands.append(list(command))
+                    return answers[index]
+        return super().__call__(command)
+
+
+class CleanupFix1Tests(unittest.TestCase):
+    def apply(self, env, probes=None, runner=None, before_delete=None, extra=()):
+        return execute(env.argv(*extra), probes=probes, runner=runner, before_delete=before_delete)
+
+    # S6-Q-04 / R2S6-08 ---------------------------------------------------------------------------------------------------
+    def test_fix1_hermetic_device_numbers(self):
+        """S6-Q-04, R2S6-08: FakeProbes reports one fixed st_dev unless a test maps the path, so the default apply result
+        does not depend on the host file system (overlay / tmpfs / ext4)."""
+        with tempfile.TemporaryDirectory() as tmp:
+            env = Env(tmp)
+            probes = FakeProbes(devices={str(env.task / "cache" / "c.bin"): 4242})
+            self.assertEqual(probes.lstat(str(env.task / "derived" / "a.txt")).st_dev, FIX1_FAKE_DEV)
+            self.assertEqual(probes.lstat(str(env.task)).st_dev, FIX1_FAKE_DEV)
+            self.assertEqual(probes.lstat(str(env.task / "cache" / "c.bin")).st_dev, 4242)
+            code, out = execute(env.argv())
+            self.assertEqual(results(out), EXPECTED_DEFAULT)
+
+    # S5-Q-06 -------------------------------------------------------------------------------------------------------------
+    def test_fix1_cleanup_script_is_executable(self):
+        """S5-Q-06: scripts/kos_cleanup.py is executable (git mode 100755) like the other entry points."""
+        self.assertTrue(os.access(ROOT / "scripts" / "kos_cleanup.py", os.X_OK))
+
+    # R2S5-01 -------------------------------------------------------------------------------------------------------------
+    def clone_env(self, tmp):
+        def mutate(w):
+            rows = fix1_rows(w)
+            rows.append(dict(copy.deepcopy(rows[0]), res_id="RES-C", kind="clone", locator=str(Path(tmp).resolve() / "task" / "clone")))
+
+        def auth(w):
+            fix1_ext(w)["res_ids"].append("RES-C")
+        env = Env(tmp, mutate=mutate, auth_mutate=auth)
+        clone = env.task / "clone"
+        clone.mkdir()
+        (clone / "f.txt").write_text("clone\n", encoding="utf-8")
+        return env, str(clone)
+
+    def clone_answers(self, clone):
+        return {f"-C {clone} rev-parse --show-toplevel": (0, clone + "\n", ""),
+                f"-C {clone} status --porcelain --untracked-files=all": (0, "", ""),
+                f"-C {clone} status --porcelain --ignored": (0, "", ""),
+                f"-C {clone} rev-list --branches HEAD --not --remotes": (0, "", ""),
+                f"-C {clone} stash list": (0, "", "")}
+
+    def test_fix1_clone_rows_require_clean_git_state(self):
+        """R2S5-01: a clone row is deleted only when git proves it clean; uncommitted / untracked changes, unpushed commits
+        and stash entries are dirty_worktree, ignored files are ignored_files_in_worktree, and a failed probe or a target
+        that is not its own work-tree top level is tool_unavailable (fake git runner only)."""
+        with tempfile.TemporaryDirectory() as tmp:
+            env, clone = self.clone_env(tmp)
+            clean = self.clone_answers(clone)
+            status, ignored = f"-C {clone} status --porcelain --untracked-files=all", f"-C {clone} status --porcelain --ignored"
+            unpushed, stash, top = f"-C {clone} rev-list --branches HEAD --not --remotes", f"-C {clone} stash list", f"-C {clone} rev-parse --show-toplevel"
+            cases = [
+                ({status: (0, " M f.txt\n", "")}, "dirty_worktree"),
+                ({status: (0, "?? new\n", "")}, "dirty_worktree"),
+                ({ignored: (0, "!! build/\n", "")}, "ignored_files_in_worktree"),
+                ({unpushed: (0, "1" * 40 + "\n", "")}, "dirty_worktree"),
+                ({stash: (0, "stash@{0}: WIP on main\n", "")}, "dirty_worktree"),
+                ({status: (128, "", "fatal")}, "tool_unavailable"),
+                ({ignored: (128, "", "fatal")}, "tool_unavailable"),
+                ({unpushed: (128, "", "fatal")}, "tool_unavailable"),
+                ({stash: (128, "", "fatal")}, "tool_unavailable"),
+                ({top: (128, "", "fatal: not a git repository")}, "tool_unavailable"),
+                ({top: (0, str(env.task) + "\n", "")}, "tool_unavailable"),
+            ]
+            for change, token in cases:
+                with self.subTest(change=change):
+                    code, out = self.apply(env, runner=FakeGit({**clean, **change}))
+                    self.assertEqual(results(out)["RES-C"], ("release-failed", token))
+                    self.assertTrue(os.path.exists(os.path.join(clone, "f.txt")))
+            code, out = self.apply(env, runner=FakeGit(clean))
+            self.assertEqual(results(out)["RES-C"], ("released", None))
+            self.assertFalse(os.path.exists(clone))
+
+    def test_fix1_clone_without_git_answers_is_not_clean(self):
+        """R2S5-01: a clone directory that is not a git work tree is never treated as clean (real git, no fake answers)."""
+        with tempfile.TemporaryDirectory() as tmp:
+            env, clone = self.clone_env(tmp)
+            code, out = execute(env.argv(apply=False), probes=FakeProbes())
+            self.assertEqual(results(out)["RES-C"], ("release-failed", "tool_unavailable"))
+
+    # R2S5-02 -------------------------------------------------------------------------------------------------------------
+    def test_fix1_host_and_task_root_bound_to_the_auth(self):
+        """R2S5-02: with an AUTH, --host must be one of its hosts and --task-root must equal its future_rows.task_root_prefix;
+        a mismatch is authorization_target_mismatch (exit 2), an AUTH without a task root is record_unreadable, and nothing
+        is deleted; the operator parameters are echoed in bound_parameters (--trigger / --closeout are not bound)."""
+        with tempfile.TemporaryDirectory() as tmp:
+            env = Env(tmp, auth_mutate=lambda w: fix1_ext(w).update(hosts=["elsewhere", "github.com"]))
+            code, out = self.apply(env)
+            self.assertEqual(code, 2)
+            self.assertIn("authorization_target_mismatch", tokens(out))
+            self.assertTrue((env.task / "derived").exists() and (env.task / "cache").exists())
+            self.assertIn("kos-t-1/merged", tlc.git(env.repo, "branch", "--list"))
+            self.assertIs(out["bound_parameters"]["bound"]["host"], False)
+        with tempfile.TemporaryDirectory() as tmp:
+            env = Env(tmp, auth_mutate=lambda w: fix1_ext(w)["future_rows"].update(task_root_prefix=str(Path(tmp).resolve() / "other")))
+            code, out = self.apply(env)
+            self.assertEqual(code, 2)
+            self.assertIn("authorization_target_mismatch", tokens(out))
+            self.assertEqual({value for value in results(out).values() if value[0] == "released"}, set())
+            self.assertTrue((env.task / "derived").exists() and (env.task / "cache").exists())
+            self.assertIn("kos-t-1/merged", tlc.git(env.repo, "branch", "--list"))
+            code, out = execute(env.argv("--auth", "AUTH-T-CLEAN", apply=False), probes=FakeProbes())
+            self.assertEqual(code, 2)
+            self.assertNotIn("would_release", {value[0] for value in results(out).values()})
+        with tempfile.TemporaryDirectory() as tmp:
+            env = Env(tmp, auth_mutate=lambda w: fix1_ext(w).pop("future_rows"))
+            code, out = self.apply(env)
+            self.assertEqual(code, 2)
+            self.assertIn("record_unreadable", tokens(out))
+            self.assertTrue((env.task / "derived").exists())
+        with tempfile.TemporaryDirectory() as tmp:
+            env = Env(tmp)
+            code, out = self.apply(env)
+            bound = out["bound_parameters"]
+            self.assertEqual((bound["host"], bound["task_root"], bound["triggers"]), (HOST, str(env.task), ["assignment_close", "pr_merge"]))
+            self.assertEqual(bound["bound"], {"host": True, "task_root": True, "triggers": "not_bound", "closeout": "not_bound"})
+            self.assertEqual(results(out), EXPECTED_DEFAULT)
+
+    # R2S5-09 -------------------------------------------------------------------------------------------------------------
+    def test_fix1_replacement_after_last_check_is_inventory_changed(self):
+        """R2S5-09: a directory replaced after the last lstat check (right before the descriptor-based delete) is detected on
+        the opened descriptor: inventory_changed, and neither the original content nor the replacement is removed."""
+        class SwapAtDelete(FakeProbes):
+            def __init__(self, env, **kwargs):
+                super().__init__(**kwargs)
+                self.env = env
+
+            def rmtree_safe(self):
+                derived = self.env.task / "derived"
+                if derived.exists() and not (self.env.base / "moved").exists():
+                    derived.rename(self.env.base / "moved")
+                    derived.mkdir()
+                    (derived / "new.txt").write_text("new\n", encoding="utf-8")
+                return True
+        with tempfile.TemporaryDirectory() as tmp:
+            env = Env(tmp)
+            code, out = self.apply(env, probes=SwapAtDelete(env))
+            self.assertEqual(results(out)["RES-1"], ("release-failed", "inventory_changed"))
+            self.assertTrue((env.base / "moved" / "sub" / "b.txt").exists())
+            self.assertTrue((env.task / "derived" / "new.txt").exists())
+
+    def test_fix1_descriptor_delete_does_not_follow_inner_symlinks(self):
+        """R2S5-09: the descriptor-based walk unlinks a symlink inside the target and never removes what it points to; a file
+        whose identity differs is not unlinked."""
+        with tempfile.TemporaryDirectory() as tmp:
+            env = Env(tmp)
+            outside = env.base / "outside"
+            outside.mkdir()
+            (outside / "keep.txt").write_text("keep\n", encoding="utf-8")
+            os.symlink(outside, env.task / "derived" / "sub" / "link")
+            code, out = self.apply(env)
+            self.assertEqual(results(out)["RES-1"], ("released", None))
+            self.assertFalse((env.task / "derived").exists())
+            self.assertTrue((outside / "keep.txt").exists())
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "f.txt"
+            path.write_text("x\n", encoding="utf-8")
+            info = os.lstat(path)
+            with self.assertRaises(kc.ChangedError):
+                kc.Probes().remove_checked(str(path), (info.st_dev, info.st_ino + 1), False)
+            self.assertTrue(path.exists())
+            kc.Probes().remove_checked(str(path), (info.st_dev, info.st_ino), False)
+            self.assertFalse(path.exists())
+
+    def test_fix1_descriptor_walk_refuses_another_device(self):
+        """R2S5-09: the descriptor walk never enters a directory on another device (a mount point reports the mounted root,
+        so only the st_dev comparison sees it). The other device is simulated by patching os.open / os.lstat / os.fstat
+        for one directory; nothing below it is removed."""
+        import unittest.mock
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp) / "target"
+            (root / "sub").mkdir(parents=True)
+            (root / "sub" / "f.txt").write_text("x\n", encoding="utf-8")
+            info = os.lstat(root)
+            real_open, real_lstat, real_fstat = os.open, os.lstat, os.fstat
+            names = {}
+
+            def fake_open(path, flags, mode=0o777, *, dir_fd=None):
+                fd = real_open(path, flags, mode, dir_fd=dir_fd)
+                names[fd] = path
+                return fd
+
+            def shifted(result):
+                values = list(result[:10])
+                values[2] += 1
+                return os.stat_result(values)
+
+            def fake_lstat(path, *, dir_fd=None):
+                result = real_lstat(path, dir_fd=dir_fd)
+                return shifted(result) if path == "sub" and dir_fd is not None else result
+
+            def fake_fstat(fd):
+                result = real_fstat(fd)
+                return shifted(result) if names.get(fd) == "sub" else result
+            with unittest.mock.patch.object(kc.os, "open", fake_open), unittest.mock.patch.object(kc.os, "lstat", fake_lstat), \
+                    unittest.mock.patch.object(kc.os, "fstat", fake_fstat):
+                with self.assertRaises(kc.ChangedError):
+                    kc.Probes().remove_checked(str(root), (info.st_dev, info.st_ino), True)
+            self.assertTrue((root / "sub" / "f.txt").exists())
+
+    # S5-Q-02 -------------------------------------------------------------------------------------------------------------
+    def test_fix1_branch_rechecked_right_before_update_ref(self):
+        """S5-Q-02: a branch that becomes checked out (worktree list or HEAD) between the guards and update-ref -d is
+        branch_checked_out, and a failed re-check is tool_unavailable; the branch is not deleted."""
+        with tempfile.TemporaryDirectory() as tmp:
+            env = Env(tmp)
+            later = (0, f"worktree {env.repo}\nHEAD {'1' * 40}\nbranch refs/heads/main\n\nworktree /x/wt\nHEAD {'2' * 40}\nbranch refs/heads/kos-t-1/merged\n", "")
+            for sequences, token in (({f"-C {env.repo} worktree list": [None, later]}, "branch_checked_out"),
+                                     ({f"-C {env.repo} symbolic-ref -q HEAD": [None, (0, "refs/heads/kos-t-1/merged\n", "")]}, "branch_checked_out"),
+                                     ({f"-C {env.repo} worktree list": [None, (128, "", "fatal")]}, "tool_unavailable"),
+                                     ({f"-C {env.repo} symbolic-ref -q HEAD": [None, (128, "", "fatal")]}, "tool_unavailable")):
+                with self.subTest(token=token, sequences=sequences):
+                    runner = SequencedGit(sequences=sequences)
+                    code, out = self.apply(env, runner=runner)
+                    self.assertEqual(results(out)["RES-6"], ("release-failed", token))
+                    self.assertIn("kos-t-1/merged", tlc.git(env.repo, "branch", "--list"))
+                    self.assertFalse([command for command in runner.commands if "update-ref" in command])
+
+    # S5-Q-05 -------------------------------------------------------------------------------------------------------------
+    def test_fix1_missing_receipt_is_reported(self):
+        """S5-Q-05: an --apply run that produces no cleanup_receipt says so (receipt_status) and exits 2; a run with a receipt
+        reports produced = true."""
+        with tempfile.TemporaryDirectory() as tmp:
+            env = Env(tmp)
+            code, out = execute(env.argv())
+            self.assertEqual(out["receipt_status"], {"produced": True, "missing": [], "reason": ""})
+            tlc.git(env.repo, "remote", "set-url", "origin", str(env.base / "missing.git"))
+            code, out = execute(env.argv())
+            self.assertEqual(code, 2)
+            self.assertIsNone(out["receipt"])
+            self.assertIs(out["receipt_status"]["produced"], False)
+            self.assertIn("default_branch_commit", out["receipt_status"]["missing"])
+            self.assertTrue(out["receipt_status"]["reason"])
+
+    # S5-Q-01 surviving mutants -------------------------------------------------------------------------------------------
+    def test_fix1_g3_apply_without_trigger_is_usage(self):
+        """S5-Q-01 G3: --apply without any --trigger is a usage error (64) and deletes nothing."""
+        with tempfile.TemporaryDirectory() as tmp:
+            env = Env(tmp)
+            with contextlib.redirect_stderr(io.StringIO()):
+                self.assertEqual(kc.main(env.argv(triggers=()), stdout=io.StringIO()), 64)
+            self.assertTrue((env.task / "derived").exists())
+
+    def test_fix1_g14_row_on_another_host(self):
+        """S5-Q-01 G14: a snapshot row whose host is another AUTH host (not --host) is row_outside_snapshot_or_bounds."""
+        with tempfile.TemporaryDirectory() as tmp:
+            env = Env(tmp, mutate=lambda w: fix1_rows(w)[0].update(host="other-host"),
+                      auth_mutate=lambda w: fix1_ext(w)["hosts"].append("other-host"))
+            code, out = self.apply(env)
+            self.assertEqual(results(out)["RES-1"], ("skipped", "row_outside_snapshot_or_bounds"))
+            self.assertTrue((env.task / "derived").exists())
+            self.assertEqual(results(out)["RES-2"], ("released", None))
+
+    def test_fix1_g16_future_rows_max_bytes(self):
+        """S5-Q-01 G16: future rows within max_rows but over max_bytes are future_rows_bound_exceeded."""
+        def future(w):
+            rows = fix1_rows(w)
+            rows.append(dict(copy.deepcopy(rows[1]), res_id="RES-F0", locator=f"{rows[1]['locator']}-0"))
+        with tempfile.TemporaryDirectory() as tmp:
+            env = Env(tmp, mutate=future, auth_mutate=lambda w: fix1_ext(w)["future_rows"].update(max_bytes=4))
+            (env.task / "cache-0").mkdir()
+            (env.task / "cache-0" / "big.bin").write_text("x" * 64, encoding="utf-8")
+            code, out = self.apply(env)
+            self.assertEqual(results(out)["RES-F0"], ("release-failed", "future_rows_bound_exceeded"))
+            self.assertTrue((env.task / "cache-0" / "big.bin").exists())
+
+    def test_fix1_g17_future_row_equal_to_prefix(self):
+        """S5-Q-01 G17: a future row whose locator is the task_root_prefix itself is not in the bounded class."""
+        def future(w):
+            rows = fix1_rows(w)
+            rows.append(dict(copy.deepcopy(rows[1]), res_id="RES-F0", locator=os.path.dirname(rows[1]["locator"])))
+        with tempfile.TemporaryDirectory() as tmp:
+            env = Env(tmp, mutate=future)
+            code, out = self.apply(env)
+            self.assertEqual(results(out)["RES-F0"], ("skipped", "row_outside_snapshot_or_bounds"))
+            self.assertTrue((env.task / "keep" / "k.txt").exists())
+
+    def test_fix1_w3_w5_w6_w9_worktree_probes(self):
+        """S5-Q-01 W3, W5, W6, W9: `locked <reason>` is main_or_locked_worktree; a failed git status / status --ignored and a
+        target that the worktree list does not show are tool_unavailable (fake git runner)."""
+        with tempfile.TemporaryDirectory() as tmp:
+            env = Env(tmp)
+            wt = str(env.task / "wt")
+
+            def listing(target, extra=""):
+                return (0, f"worktree /main/repo\nHEAD {'1' * 40}\nbranch refs/heads/main\n\nworktree {target}\nHEAD {'2' * 40}\n{extra}detached\n", "")
+            clean = {"--untracked-files=all": (0, "", ""), "--ignored": (0, "", ""), f"-C {wt} worktree list": listing(wt)}
+            cases = [
+                ({f"-C {wt} worktree list": listing(wt, "locked kept for a reason\n")}, "main_or_locked_worktree"),
+                ({"--untracked-files=all": (128, "", "fatal")}, "tool_unavailable"),
+                ({"--ignored": (128, "", "fatal")}, "tool_unavailable"),
+                ({f"-C {wt} worktree list": listing("/somewhere/else")}, "tool_unavailable"),
+            ]
+            for change, token in cases:
+                with self.subTest(token=token, change=change):
+                    code, out = execute(env.argv(apply=False), runner=FakeGit({**clean, **change}))
+                    self.assertEqual(results(out)["RES-7"], ("release-failed", token))
+            code, out = execute(env.argv(apply=False), runner=FakeGit(clean))
+            self.assertEqual(results(out)["RES-7"], ("would_release", None))
+
+    def test_fix1_b3_b4_b6_branch_probe_failures(self):
+        """S5-Q-01 B3, B4, B6: a failed symbolic-ref, a failed worktree list in the branch guards and a merge-base error (rc
+        128) are tool_unavailable; the branch is kept."""
+        with tempfile.TemporaryDirectory() as tmp:
+            env = Env(tmp)
+            for needle in (f"-C {env.repo} symbolic-ref -q HEAD", f"-C {env.repo} worktree list", "merge-base --is-ancestor"):
+                with self.subTest(needle=needle):
+                    runner = FakeGit({needle: (128, "", "fatal")})
+                    code, out = self.apply(env, runner=runner)
+                    self.assertEqual(results(out)["RES-6"], ("release-failed", "tool_unavailable"))
+                    self.assertIn("kos-t-1/merged", tlc.git(env.repo, "branch", "--list"))
+                    # the dry run has no delete-time re-check (S5-Q-02), so the inventory guard itself must refuse
+                    code, out = execute(env.argv(apply=False), probes=FakeProbes(), runner=FakeGit({needle: (128, "", "fatal")}))
+                    self.assertEqual(results(out)["RES-6"], ("release-failed", "tool_unavailable"))
+
+    def test_fix1_b9_only_archive_tags_count(self):
+        """S5-Q-01 B9: a pushed tag outside refs/tags/archive/ at the branch head does not make a squash-merged branch
+        deletable; the probe asks for archive tags only."""
+        squashed = lambda w: fix1_rows(w)[5].update(locator="refs/heads/kos-t-1/squashed")
+        with tempfile.TemporaryDirectory() as tmp:
+            env = Env(tmp, mutate=squashed)
+            tlc.git(env.repo, "tag", "release/kos-t-1/squashed", env.squashed)
+            tlc.git(env.repo, "push", "-q", "origin", "refs/tags/release/kos-t-1/squashed")
+            runner = FakeGit({"ls-remote": (0, f"{env.squashed}\trefs/tags/release/kos-t-1/squashed\n", "")})
+            code, out = self.apply(env, runner=runner)
+            self.assertEqual(results(out)["RES-6"], ("release-failed", "unmerged_or_unarchived_branch"))
+            self.assertIn("kos-t-1/squashed", tlc.git(env.repo, "branch", "--list"))
+            code, out = self.apply(env)
+            self.assertEqual(results(out)["RES-6"], ("release-failed", "unmerged_or_unarchived_branch"))
+            probes = [" ".join(command) for command in runner.commands if "ls-remote" in command]
+            self.assertTrue(probes and all("refs/tags/archive/" in command for command in probes))
+
+    def test_fix1_b10_dry_run_uses_the_remote_default_branch(self):
+        """S5-Q-01 B10: the dry run judges ancestry against refs/remotes/origin/main, not the local main: a branch merged only
+        into an unpushed local main is unmerged_or_unarchived_branch."""
+        with tempfile.TemporaryDirectory() as tmp:
+            env = Env(tmp)
+            (env.repo / "local-only").write_text("x\n", encoding="utf-8")
+            tlc.git(env.repo, "add", "local-only")
+            tlc.git(env.repo, "commit", "-q", "-m", "local only")
+            tlc.git(env.repo, "update-ref", "refs/heads/kos-t-1/merged", tlc.git(env.repo, "rev-parse", "HEAD").strip())
+            code, out = execute(env.argv(apply=False), probes=FakeProbes())
+            self.assertEqual(results(out)["RES-6"], ("release-failed", "unmerged_or_unarchived_branch"))
+
+    def test_fix1_d1_ctime_counts_as_a_write(self):
+        """S5-Q-01 D1: a write is judged by max(mtime, ctime): back-dating mtime does not bypass recent_write_24h."""
+        with tempfile.TemporaryDirectory() as tmp:
+            env = Env(tmp)
+            old = (datetime.now(timezone.utc) - timedelta(days=3)).timestamp()
+            for current, dirnames, filenames in os.walk(env.task / "derived"):
+                for name in dirnames + filenames:
+                    os.utime(os.path.join(current, name), (old, old))
+            os.utime(env.task / "derived", (old, old))
+            code, out = self.apply(env, probes=FakeProbes(now=datetime.now(timezone.utc) + timedelta(hours=1)))
+            self.assertEqual(results(out)["RES-1"], ("release-failed", "recent_write_24h"))
+            self.assertTrue((env.task / "derived").exists())
+
+    def test_fix1_d4_closeout_exemption_is_kind_limited(self):
+        """S5-Q-01 D4: --closeout exempts only derived_data / cache; another ephemeral path kind written recently stays
+        recent_write_24h."""
+        with tempfile.TemporaryDirectory() as tmp:
+            env = Env(tmp, mutate=lambda w: fix1_rows(w)[0].update(kind="export"))
+            now = datetime.now(timezone.utc) + timedelta(seconds=30)
+            code, out = self.apply(env, probes=FakeProbes(now=now), extra=("--closeout",))
+            self.assertEqual(results(out)["RES-1"], ("release-failed", "recent_write_24h"))
+            self.assertEqual(results(out)["RES-2"], ("released", None))
+            self.assertTrue((env.task / "derived").exists())
+
+    def test_fix1_d13_one_bad_mountinfo_line_voids_the_table(self):
+        """S5-Q-01 D13: a mountinfo table with one malformed line among good ones is unparsable (None), not partially used."""
+        with tempfile.TemporaryDirectory() as tmp:
+            (Path(tmp) / "self").mkdir()
+            (Path(tmp) / "self" / "mountinfo").write_text("22 1 8:1 / / rw - ext4 /dev/sda1 rw\ngarbage line\n", encoding="utf-8")
+            self.assertIsNone(kc.Probes(proc_root=tmp, platform="linux").fstype("/home/x"))
+
+    def test_fix1_d14_symlink_into_the_root_is_refused(self):
+        """S5-Q-01 D14: a target that is a symlink is refused even when it points inside the task root; the destination
+        survives."""
+        with tempfile.TemporaryDirectory() as tmp:
+            env = Env(tmp)
+            inner = env.task / "inner"
+            (env.task / "derived").rename(inner)
+            os.symlink(inner, env.task / "derived")
+            code, out = self.apply(env)
+            self.assertEqual(results(out)["RES-1"], ("release-failed", "symlink_or_root_escape"))
+            self.assertTrue((inner / "sub" / "b.txt").exists())
+
+    def test_fix1_d16_deep_mount_point(self):
+        """S5-Q-01 D16: a mount point three levels below the target is virtual_or_foreign_mount (the whole tree is checked)."""
+        with tempfile.TemporaryDirectory() as tmp:
+            env = Env(tmp)
+            deep = env.task / "derived" / "sub" / "deeper" / "deepest"
+            deep.mkdir(parents=True)
+            code, out = self.apply(env, probes=FakeProbes(mounts={str(deep)}))
+            self.assertEqual(results(out)["RES-1"], ("release-failed", "virtual_or_foreign_mount"))
+            self.assertTrue(deep.exists())
+
+    def test_fix1_d19_orphan_scan_failure(self):
+        """S5-Q-01 D19: a failed task-root scan for orphans is tool_unavailable, never an empty orphan list."""
+        class Unscannable(FakeProbes):
+            def __init__(self, root, **kwargs):
+                super().__init__(**kwargs)
+                self.root = root
+
+            def scandir(self, path):
+                if os.path.realpath(path) == self.root:
+                    raise PermissionError("denied")
+                return super().scandir(path)
+        with tempfile.TemporaryDirectory() as tmp:
+            env = Env(tmp)
+            code, out = execute(env.argv(apply=False), probes=Unscannable(str(env.task)))
+            self.assertIn("tool_unavailable", [item["token"] for item in out["tool_result"]["diagnostics"] if item["path"] == str(env.task)])
+            self.assertNotEqual(code, 0)
+
+
 if __name__ == "__main__":
     unittest.main()

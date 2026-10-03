@@ -19,7 +19,9 @@ Modes (exactly one per run):
 Exit codes (section 3.3): 0 pass (info tokens allowed), 1 at least one blocking token, 2 UNKNOWN (authorization or
 input cannot be resolved; fail-closed), 64 usage. Output is deterministic JSON (sorted keys) holding a
 ``tool_result`` (schema ``kos-workspace-reports-v1``) and, per mode, a schema-valid report or the computed values.
-``"1.0-proposed"`` extensions are read only with ``--accept-proposed`` and the output is ``non_authoritative``.
+``"1.0-proposed"`` extensions are read only with ``--accept-proposed`` and the output is ``non_authoritative``;
+``--size`` measures envelope bytes and has no version gate, ``--digest`` refuses a ``"1.0-proposed"`` ledger without
+``--accept-proposed`` (FIX-1, S3-Q-06).
 The tool reads records and observes; it never writes records, deletes resources or contacts a service with a
 write method. Standard library only; Python >= 3.10.
 """
@@ -472,6 +474,14 @@ def mode_consistency(ctx: Context, as_of: datetime) -> dict[str, Any]:
             if cell_value(cells.get(column, "")) != envelope_display(row.get(column), column):
                 ctx.diagnostics.append(kw.diag("ledger_table_mismatch", f"## Resource Ledger[{res_id}].{column}", res_id,
                                                f"table {cells.get(column)!r} != envelope {envelope_display(row.get(column), column)!r}"))
+    for row in ctx.rows:
+        # FIX-1 (R2S5-03 / S5-Q-03 / R2S6-07): a non-terminal pr_merge branch row must carry pr_ref (at least the PR
+        # number, written inside the PR). Terminal released / transferred rows are not re-checked: RES-3..RES-7 were
+        # released in R1, before the R2 "T0 registration incl. pr_ref" rule (known limitation, FIX-1 evidence).
+        if row.get("kind") == "branch" and row.get("release_trigger") == "pr_merge" and row.get("state") not in ("released", "transferred") \
+                and not (isinstance(row.get("pr_ref"), Mapping) and isinstance(row["pr_ref"].get("number"), int)):
+            ctx.diagnostics.append(kw.diag("row_unresolved_field", f"$.rows[{row.get('res_id')}].pr_ref", row.get("res_id"),
+                                           "pr_merge branch row without pr_ref.number"))
     used = sorted({key for row in ctx.rows for key, value in row.items() if value is not None})
     for key in used:
         if key not in header and key not in omitted:
@@ -595,21 +605,67 @@ def mode_timeliness(ctx: Context, as_of: datetime) -> dict[str, Any]:
 # --------------------------------------------------------------------------
 # --registration (T0, local git only)
 # --------------------------------------------------------------------------
+def envelope_from_text(text: str, label: str) -> tuple[dict[str, Any] | None, list[str]]:
+    """The kos-record envelope of a Markdown blob, extracted by ``kos_validate.py``'s line-by-line extraction (imported
+    through ``kos_workspace``'s loader; ``kos_validate.py`` itself is not changed). Returns ``(envelope, codes)``:
+    ``envelope`` is ``None`` when the fence is unclosed, repeated, missing or not a JSON object; ``codes`` lists the
+    validator codes (e.g. KOS2111 / KOS2112). FIX-1 R2S4-05 (klc part)."""
+    module = kw._validator_module()
+    with tempfile.TemporaryDirectory(prefix="klc-blob-") as tmp:
+        path = Path(tmp) / "record.md"
+        path.write_text(text, encoding="utf-8")
+        validator = module.Validator(Path(tmp), datetime.now(timezone.utc))
+        validator.profile = {"record_envelopes": {"limits": dict(kw.DEFAULT_LIMITS)}}
+        envelope, _mirrors = validator._extract_record(path, label)
+        return (envelope if isinstance(envelope, dict) else None), [item.code for item in validator.diagnostics]
+
+
+def path_in_tree(git_dir: Path, rev: str, path: str) -> bool | None:
+    """``True`` / ``False`` when ``git ls-tree --full-tree`` (root-relative, independent of ``--git-dir``) proves the path is
+    present / absent in ``rev``; ``None`` when git fails (FIX-1 R2S4-01)."""
+    code, out = run(["git", "-C", str(git_dir), "ls-tree", "--full-tree", "--name-only", rev, "--", path])
+    if code != 0:
+        return None
+    return bool(out.strip())
+
+
 def ledger_rows_at(git_dir: Path, rev: str, path: str) -> dict[str, dict[str, Any]] | None:
     text = git_show(git_dir, rev, path)
     if text is None:
         # fail closed (S3-Q-02 / R2S3-06; AUTH-KOS-WORKSPACE-001-R2-S4-LEDGER-FIX): no rows only when git ls-tree proves the
-        # path is absent from that commit's tree; any other failure is unreadable (None)
-        code, out = run(["git", "-C", str(git_dir), "ls-tree", "--name-only", rev, "--", path])
-        return {} if code == 0 and not out.strip() else None
-    match = re.search(r"^```kos-record\n(.*?)\n```", text, re.S | re.M)
-    try:
-        envelope = json.loads(match.group(1)) if match else {}
-    except ValueError:
+        # path is absent from that commit's tree; any other failure is unreadable (None). FIX-1 R2S4-01: --full-tree.
+        return {} if path_in_tree(git_dir, rev, path) is False else None
+    # FIX-1 R2S4-05: the file exists, so an unclosed, repeated or missing envelope is unreadable (never "no rows")
+    envelope, _codes = envelope_from_text(text, f"{rev}:{path}")
+    if envelope is None:
         return None
-    ledger = (envelope.get("extensions") or {}).get(LEDGER) if isinstance(envelope, dict) and isinstance(envelope.get("extensions"), Mapping) else None
+    ledger = (envelope.get("extensions") or {}).get(LEDGER) if isinstance(envelope.get("extensions"), Mapping) else None
     rows = ledger.get("rows") if isinstance(ledger, Mapping) else []
-    return {row["res_id"]: row for row in rows or [] if isinstance(row, Mapping) and isinstance(row.get("res_id"), str)}
+    if not isinstance(rows, list):
+        return None
+    return {row["res_id"]: row for row in rows if isinstance(row, Mapping) and isinstance(row.get("res_id"), str)}
+
+
+def resolve_ref(git_dir: Path, ref: str) -> str | None:
+    code, out = run(["git", "-C", str(git_dir), "rev-parse", "--verify", "--quiet", f"{ref}^{{commit}}"])
+    return out.strip() if code == 0 and kw.SHA40.match(out.strip()) else None
+
+
+def default_branch(ctx: Context, git_dir: Path) -> str:
+    """FIX-1 S6-Q-05: without ``--default-branch`` the remote-tracking ``<remote>/main`` is used (falling back to the local
+    ``main`` only when no remote-tracking ref exists, e.g. a repository without a remote). A local default branch that
+    differs from its remote-tracking ref is a usage error (64), so a stale local branch never silently passes."""
+    remote = ctx.args.remote
+    given = ctx.args.default_branch
+    if given is None:
+        if resolve_ref(git_dir, f"refs/remotes/{remote}/main") is not None:
+            return f"{remote}/main"
+        given = "main"
+    if not given.startswith(f"{remote}/") and resolve_ref(git_dir, f"refs/heads/{given}") is not None:
+        tracking = resolve_ref(git_dir, f"refs/remotes/{remote}/{given}")
+        if tracking is not None and tracking != resolve_ref(git_dir, f"refs/heads/{given}"):
+            raise UsageError(f"local {given} differs from {remote}/{given}; pass --default-branch {remote}/{given} or update {given}")
+    return given
 
 
 def mode_registration(ctx: Context, as_of: datetime) -> dict[str, Any]:
@@ -618,19 +674,25 @@ def mode_registration(ctx: Context, as_of: datetime) -> dict[str, Any]:
         ctx.diagnostics.append(kw.diag("record_unreadable", f"$.{ctx.args.assignment_id}", message="assignment file not found"))
         return {}
     path = ctx.args.assignment_path or ctx.path.relative_to(ctx.project_root).as_posix()
-    default = ctx.args.default_branch
+    default = default_branch(ctx, git_dir)
     result: dict[str, Any] = {"default_branch": default}
     code, history = run(["git", "-C", str(git_dir), "rev-list", "--first-parent", "--reverse", default])
     if code != 0:
         ctx.diagnostics.append(kw.diag("tool_unavailable", "$git", message=f"git rev-list {default} failed"))
+        # FIX-1 R2S4-06 (klc part): no git / rev-list failure must not end as exit 1; the history is unreadable
+        ctx.diagnostics.append(kw.diag("record_unreadable", f"{default}:{path}", message="default-branch history not readable"))
         return result
     introduced: dict[str, tuple[str, Any, Any]] = {}
     rewrites: list[dict[str, Any]] = []
+    present_somewhere = False
     for commit in history.split():
         rows = ledger_rows_at(git_dir, commit, path)
         if rows is None:
             ctx.diagnostics.append(kw.diag("record_unreadable", f"{commit}:{path}", message="envelope not readable"))
+            present_somewhere = True
             continue
+        if rows or path_in_tree(git_dir, commit, path):
+            present_somewhere = True
         for res_id, row in rows.items():
             if res_id not in introduced:
                 introduced[res_id] = (commit, row.get("created_at"), row.get("created_at_source"))
@@ -640,23 +702,41 @@ def mode_registration(ctx: Context, as_of: datetime) -> dict[str, Any]:
                                                f"created_at / created_at_source changed after {introduced[res_id][0]}"))
                 rewrites.append({"res_id": res_id, "commit": commit, "from": introduced[res_id][1], "to": row.get("created_at")})
                 introduced[res_id] = (commit, row.get("created_at"), row.get("created_at_source"))
+    if not present_somewhere:
+        # FIX-1 R2S4-01: the Assignment path is absent from every default-branch commit (wrong --assignment-path or
+        # --git-dir): unreadable, never "0 rows, pass"
+        ctx.diagnostics.append(kw.diag("record_unreadable", f"{default}:{path}", message="path absent from the whole default-branch history"))
     result["rows_on_default"] = len(introduced)
     result["rewrites"] = rewrites
     if ctx.args.branch:
         branch = ctx.args.branch
+        branch_ref = ctx.args.branch_ref
+        if branch_ref is None and branch.startswith(f"{ctx.args.remote}/"):
+            # FIX-1 S5-Q-08: a remote-tracking name derives the locator ref; anything else ambiguous is a usage error
+            if resolve_ref(git_dir, f"refs/remotes/{branch}") is None:
+                raise UsageError(f"--branch {branch} looks remote-tracking but refs/remotes/{branch} does not resolve; pass --branch-ref")
+            branch_ref = branch[len(ctx.args.remote) + 1:]
         code, base = run(["git", "-C", str(git_dir), "merge-base", default, branch])
         code2, commits = run(["git", "-C", str(git_dir), "rev-list", "--first-parent", "--reverse", f"{base.strip()}..{branch}"])
         if code != 0 or code2 != 0:
             ctx.diagnostics.append(kw.diag("tool_unavailable", "$git", message=f"merge-base / rev-list for {branch} failed"))
+            ctx.diagnostics.append(kw.diag("record_unreadable", f"{branch}:{path}", message="branch history not readable"))  # FIX-1 R2S4-06
             return result
         first = commits.split()[0] if commits.split() else None
-        locator = f"{ctx.args.remote}:{ctx.args.branch_ref or branch}"
+        locator = f"{ctx.args.remote}:{branch_ref or branch}"
         if first is None:  # nothing committed after the merge-base yet: T0 is not yet due
             result.update({"branch": branch, "merge_base": base.strip(), "first_commit": None, "locator": locator, "registered_in_first_commit": None})
             return result
-        head_rows = ledger_rows_at(git_dir, branch, path) or {}
+        head_rows = ledger_rows_at(git_dir, branch, path)
+        first_rows = ledger_rows_at(git_dir, first, path)
+        if head_rows is None or first_rows is None:
+            # FIX-1 R2S4-01: None is unreadable, never "no rows"
+            for rev, rows in ((branch, head_rows), (first, first_rows)):
+                if rows is None:
+                    ctx.diagnostics.append(kw.diag("record_unreadable", f"{rev}:{path}", message="envelope not readable"))
+            result.update({"branch": branch, "merge_base": base.strip(), "first_commit": first, "locator": locator, "registered_in_first_commit": None})
+            return result
         res_id = next((rid for rid, row in head_rows.items() if row.get("locator") == locator), None)
-        first_rows = (ledger_rows_at(git_dir, first, path) or {}) if first else {}
         registered = any(row.get("locator") == locator for row in first_rows.values())
         result.update({"branch": branch, "merge_base": base.strip(), "first_commit": first, "locator": locator, "registered_in_first_commit": registered})
         if not registered:
@@ -746,6 +826,25 @@ class LiveObserver(kw.Observer):
         return parts[0] if parts and kw.SHA40.match(parts[0]) else ""
 
 
+def predicate3_prior_token(observed: Mapping[str, Any]) -> str | None:
+    """FIX-1 S3-Q-04: the predicate-3 token as decided before the N-1 item 3 override, recomputed at the call site from the
+    values predicate 3 itself recorded (repository / branch status, default branch, protected). The override only fires
+    on the exact plan-unavailable 403, so the rules GET contributes no token here. Same precedence as the evaluator:
+    the highest exit code wins, the first one on ties. ``kos_workspace.py`` is not changed."""
+    found: list[kw.Diagnostic] = []
+    branch = observed.get("branch")
+    if observed.get("repository_status") != 200:
+        found.append(kw.diag("hosting_observation_unavailable", "$.predicates[3]"))
+    elif observed.get("default_branch") == branch:
+        found.append(kw.diag("default_or_protected_branch", "$.predicates[3]"))
+    if observed.get("branch_status") != 200:
+        found.append(kw.diag("hosting_observation_unavailable", "$.predicates[3]"))
+    elif observed.get("protected") is not False:
+        found.append(kw.diag("default_or_protected_branch", "$.predicates[3]"))
+    blocking = [item for item in found if item.exit_code != kw.EXIT_PASS]
+    return max(blocking, key=lambda item: item.exit_code).token if blocking else None
+
+
 def mode_branch_delete_check(ctx: Context, as_of: datetime) -> dict[str, Any]:
     res_id = ctx.args.branch_delete_check
     ledger = ctx.values.get(LEDGER) or {}
@@ -770,6 +869,14 @@ def mode_branch_delete_check(ctx: Context, as_of: datetime) -> dict[str, Any]:
         observer = LiveObserver(ctx.project_root)
     receipt = kw.evaluate_branch_delete_checked(ctx.records, ctx.assignment, auth_id, res_id, observer, as_of=as_of,
                                                 accept_proposed=ctx.args.accept_proposed, ref=ctx.args.ref)
+    predicate3 = receipt["predicates"][2] if len(receipt.get("predicates", [])) > 2 else {}
+    observed3 = predicate3.get("observed") if isinstance(predicate3.get("observed"), dict) else None
+    if observed3 is not None and str(observed3.get("n1_item3", "")).startswith("failed"):
+        # FIX-1 S3-Q-04: N-1 item 3 replaced the predicate-3 token; keep the original one (e.g. default_or_protected_branch)
+        prior_token = predicate3_prior_token(observed3)
+        if prior_token is not None and prior_token != predicate3.get("token"):
+            observed3["prior_token"] = prior_token
+            ctx.diagnostics.append(kw.diag(prior_token, "$.predicates[3]", res_id, "predicate-3 token before the N-1 item 3 override"))
     ctx.non_authoritative |= receipt["non_authoritative"]
     ctx.diagnostics.extend(kw.receipt_diagnostics(receipt))
     if ctx.args.activity is not None or ctx.args.deleted_at is not None:
@@ -825,7 +932,7 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--events")
     parser.add_argument("--at-commit")
     parser.add_argument("--git-dir")
-    parser.add_argument("--default-branch", default="main")
+    parser.add_argument("--default-branch")
     parser.add_argument("--branch")
     parser.add_argument("--branch-ref")
     parser.add_argument("--remote", default="origin")

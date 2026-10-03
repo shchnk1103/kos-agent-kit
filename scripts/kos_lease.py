@@ -26,7 +26,11 @@ adopter's Playbook, design L-02). Subcommands:
 * ``op``               environment operation through the adapter: refused on a base device for erase / delete
                        (``erase_or_delete_base_device``) and for every non-read operation, and refused unless the caller
                        owns a live lease on the resource (``operate_non_leased_resource``; ``shared-read`` allows only
-                       read operations).
+                       read operations). FIX-1 (R2S6-01): the base set is resolved from the records (every
+                       ``base_env_id`` of the Assignment's ``kos.environment-reservation``; ``--assignment-id`` with
+                       ``--records-root`` or the Profile ``record_envelopes.record_roots``); ``--base-env-id`` only adds to
+                       it. A destructive operation whose base set cannot be resolved is refused (``record_unreadable``,
+                       exit 2). The Profile defines no base-device field (project-profile-v2), so it only locates records.
 * ``hold``             resident helper: acquires with its own pid, renews every ``--heartbeat-interval`` seconds
                        (``<= ttl_seconds / 3``) and releases on exit. Clock and sleep are injectable.
 
@@ -39,7 +43,11 @@ Every acquire / renew / release / transfer / reclaim emits a ``lease_event`` (``
 for the record writer to append to the Assignment History or an ``evidence`` record; ``hold`` reports the acquire, the
 last renew and the release. Exit codes (section 3.3): 0 pass, 1 blocking token, 2 UNKNOWN, 64 usage (including a TTL
 outside [60, 3600] or a heartbeat interval above ttl / 3). Output is deterministic JSON (sorted keys) with a
-``tool_result``. Standard library only; Python >= 3.10; POSIX (``fcntl``).
+``tool_result``. FIX-1 (R2S6-02 / S6-Q-03): a clock earlier than a lease's ``acquired_at`` / ``heartbeat_at`` (or a
+transfer offer's ``offered_at``) is reported as ``lease_file_invalid`` (exit 2, "clock rollback") and nothing is
+written; any other internal error is caught and reported as ``lease_file_invalid`` (exit 2) with a ``tool_result``;
+``hold`` releases its lease when a renewal fails because of a clock rollback. Standard library only; Python >= 3.10;
+POSIX (``fcntl``).
 """
 
 from __future__ import annotations
@@ -73,6 +81,10 @@ OWNER_KEYS = ("task", "lane", "host", "runtime_instance", "pid", "pid_start_time
 READ_OPS = frozenset({"inspect", "clone"})
 DESTRUCTIVE_OPS = frozenset({"erase", "delete", "erase_clone", "delete_clone"})
 ADAPTER_OPS = READ_OPS | DESTRUCTIVE_OPS | frozenset({"boot", "shutdown", "install", "test"})
+RESERVATION = "kos.environment-reservation"
+# FIX-1 R2S6-01: the one token kos-sim reports outside the S6 set; emitted through kw.diag (existing code KOS3419,
+# exit 2) so the S6 tool-guard literal set of Lease.add stays unchanged; the FIX-1 guard test pins the full set.
+BASE_SET_UNRESOLVED_TOKEN = "record_unreadable"
 
 
 class UsageError(Exception):
@@ -423,7 +435,13 @@ def build_parser() -> argparse.ArgumentParser:
     common(op)
     op.add_argument("--resource-id", required=True, type=_text)
     op.add_argument("--op", required=True, choices=sorted(ADAPTER_OPS))
-    op.add_argument("--base-env-id", action="append", default=[], type=_text, help="base / golden device (read-only template)")
+    op.add_argument("--base-env-id", action="append", default=[], type=_text,
+                    help="additional base / golden device (read-only template); adds to the base set from the records")
+    op.add_argument("--assignment-id", type=_text, help="Assignment whose kos.environment-reservation names the base devices")
+    op.add_argument("--project-root", default=".")
+    op.add_argument("--records-root", action="append", default=[])
+    op.add_argument("--profile")
+    op.add_argument("--accept-proposed", action="store_true")
     op.add_argument("--adapter", choices=["fake"], default="fake")
     return parser
 
@@ -501,6 +519,68 @@ class Lease:
             raise RuntimeError(f"kos-sim built an invalid lease file: {errors}")
         return dict(lease)
 
+    def clock_rolled_back(self, lease: Mapping[str, Any], now: datetime, path: str) -> bool:
+        """FIX-1 R2S6-02 / S6-Q-03: ``now`` earlier than ``acquired_at`` / ``heartbeat_at`` (or a transfer offer's
+        ``offered_at``) is a clock rollback: lease_file_invalid (exit 2), nothing is written."""
+        moments = [("acquired_at", lease.get("acquired_at")), ("heartbeat_at", lease.get("heartbeat_at"))]
+        offer = lease.get("transfer_offer")
+        if isinstance(offer, Mapping):
+            moments.append(("transfer_offer.offered_at", offer.get("offered_at")))
+        for name, value in moments:
+            if isinstance(value, str) and now < kw.parse_datetime(value):
+                self.add("lease_file_invalid", path, f"clock rollback: now {iso(now)} is earlier than {name} {value}; nothing written",
+                         lease.get("lease_id"))
+                return True
+        return False
+
+    def base_set(self) -> set[str] | None:
+        """FIX-1 R2S6-01: base devices from the records plus ``--base-env-id``; ``None`` (with diagnostics) when the records
+        cannot be resolved."""
+        o = self.o
+        base = set(o.base_env_id)
+        unresolved = lambda message: self.diags.append(kw.diag(BASE_SET_UNRESOLVED_TOKEN, "$.base_env_id", o.resource_id, message))  # noqa: E731
+        if not o.assignment_id:
+            unresolved("base set not resolvable: no --assignment-id (the records name the base devices)")
+            return None
+        project_root = Path(o.project_root).resolve()
+        roots = list(o.records_root)
+        if not roots:
+            profile_path = Path(o.profile) if o.profile else project_root / ".kos" / "project.json"
+            try:
+                profile = json.loads(profile_path.read_text(encoding="utf-8"))
+            except (OSError, ValueError) as error:
+                unresolved(f"base set not resolvable: no --records-root and the Profile is not readable ({error})")
+                return None
+            envelopes = profile.get("record_envelopes") if isinstance(profile, Mapping) else None
+            roots = envelopes.get("record_roots") if isinstance(envelopes, Mapping) else None
+            if not (isinstance(roots, list) and roots and all(isinstance(item, str) for item in roots)):
+                unresolved("base set not resolvable: the Profile has no record_envelopes.record_roots")
+                return None
+        records, found = kw.load_records_checked(project_root, roots)
+        if found:
+            self.diags.extend(found)
+            return None
+        assignment = next((item for item in records if item.get("record_id") == o.assignment_id and item.get("record_type") == "assignment"), None)
+        if assignment is None:
+            unresolved(f"base set not resolvable: Assignment {o.assignment_id} not found under {roots}")
+            return None
+        extensions = assignment.get("extensions") if isinstance(assignment.get("extensions"), Mapping) else {}
+        if RESERVATION not in extensions:
+            unresolved(f"base set not resolvable: {o.assignment_id} has no {RESERVATION} extension")
+            return None
+        view = kw.interpret_extensions(assignment, "$assignment", accept_proposed=o.accept_proposed, record_type="assignment")
+        blocking = [item for item in view.diagnostics if item.exit_code != kw.EXIT_PASS and item.token != "proposed_version_non_authoritative"]
+        reservation = view.values.get(RESERVATION)
+        if blocking or not isinstance(reservation, Mapping) or not isinstance(reservation.get("reservations"), list):
+            self.diags.extend(blocking)
+            unresolved(f"base set not resolvable: {RESERVATION} of {o.assignment_id} is not interpretable")
+            return None
+        for item in reservation["reservations"]:
+            if isinstance(item, Mapping) and isinstance(item.get("base_env_id"), str):
+                base.add(item["base_env_id"])
+        self.out["base_set"] = sorted(base)
+        return base
+
     # ------------------------------------------------------------------ commands
     def acquire(self, pid: int | None = None) -> dict[str, Any] | None:
         owner = self.caller(pid)
@@ -546,6 +626,9 @@ class Lease:
             if not same_owner(owner, lease["owner"]):
                 self.add("lease_not_owner", path, "only the owner (full owner tuple) renews", lease_id)
                 return None
+            if self.clock_rolled_back(lease, now, path):
+                self.out["clock_rollback"] = True
+                return None
             if lease_expired(lease, now):
                 self.add("lease_expired", path, f"lease expired at {lease['expires_at']}; acquire again", lease_id)
                 return None
@@ -590,6 +673,8 @@ class Lease:
             if not same_owner(owner, lease["owner"]):
                 self.add("lease_not_owner", path, "only the owner offers a transfer", self.o.lease_id)
                 return
+            if self.clock_rolled_back(lease, now, path):
+                return
             if lease_expired(lease, now):
                 self.add("lease_expired", path, "an expired lease is reclaimed, not transferred", self.o.lease_id)
                 return
@@ -621,6 +706,8 @@ class Lease:
                 return
             if not same_owner(offer["offered_by"], lease["owner"]):
                 self.add("lease_transfer_unconfirmed", path, "the offer was not made by the current owner", self.o.lease_id)
+                return
+            if self.clock_rolled_back(lease, now, path):
                 return
             if lease_expired(lease, now):
                 self.add("lease_expired", path, "an expired lease is reclaimed, not transferred", self.o.lease_id)
@@ -686,7 +773,13 @@ class Lease:
 
     def op(self) -> None:
         o = self.o
-        if o.resource_id in o.base_env_id:
+        base = set(o.base_env_id)
+        if o.resource_id not in base and (o.op in DESTRUCTIVE_OPS or o.assignment_id):
+            resolved = self.base_set()
+            if resolved is None:
+                return  # FIX-1 R2S6-01: no destructive operation without a resolvable base set
+            base = resolved
+        if o.resource_id in base:
             if o.op in DESTRUCTIVE_OPS:
                 self.add("erase_or_delete_base_device", "$.op", f"{o.op} on base device {o.resource_id}", o.resource_id)
                 return
@@ -705,7 +798,10 @@ class Lease:
         if lease is None or lease["resource_id"] != o.resource_id or not same_owner(caller, lease["owner"]):
             self.add("operate_non_leased_resource", path, f"the caller holds no lease {o.lease_id} on {o.resource_id}", o.resource_id)
             return
-        if lease_expired(lease, self.now()):
+        now = self.now()
+        if self.clock_rolled_back(lease, now, path):
+            return
+        if lease_expired(lease, now):
             self.add("lease_expired", path, f"lease expired at {lease['expires_at']}", o.lease_id)
             return
         if lease["mode"] != "exclusive" and o.op not in READ_OPS:
@@ -726,7 +822,8 @@ class Lease:
                 self.probes.sleep(self.o.heartbeat_interval)
                 self.events = []
                 if self.renew(pid, lease["lease_id"]) is None:
-                    self.out["stopped"] = "environment_lease_lost_or_expired"
+                    # FIX-1 R2S6-02: a clock rollback stops the helper explicitly and the lease is released below
+                    self.out["stopped"] = "clock_rollback" if self.out.pop("clock_rollback", False) else "environment_lease_lost_or_expired"
                     break
                 last_renew = self.events[0]
                 beats += 1
@@ -735,12 +832,17 @@ class Lease:
         finally:
             self.events = events + ([last_renew] if last_renew else [])
         self.out["renewals"] = beats
-        if "stopped" not in self.out or self.out["stopped"] == "interrupted":
+        if "stopped" not in self.out or self.out["stopped"] in ("interrupted", "clock_rollback"):
             self.release(pid, lease["lease_id"])
 
     def execute(self) -> dict[str, Any]:
         command = self.o.command.replace("-", "_")
-        getattr(self, command)()
+        try:
+            getattr(self, command)()
+        except UsageError:
+            raise
+        except Exception as error:  # noqa: BLE001  FIX-1 R2S6-02 / S6-Q-03: never exit 1 without JSON
+            self.add("lease_file_invalid", "$", f"internal error {type(error).__name__}: {error}; the command did not complete")
         output = {"tool_result": kw.tool_result(TOOL, self.o.command, self.diags, non_authoritative=False), "events": self.events}
         output.update(self.out)
         return output

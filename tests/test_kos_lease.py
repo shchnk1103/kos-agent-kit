@@ -760,5 +760,310 @@ class ToolGuardTests(unittest.TestCase):
         self.assertTrue(os.access(ROOT / "scripts" / "kos_lease.py", os.X_OK))
 
 
+# --------------------------------------------------------------------------
+# Inserted in FIX-1 under AUTH-KOS-WORKSPACE-001-R2-E1-FIX ([E1] section 2.3, option L). Nothing above is changed.
+# Records for the base-set tests are rendered into the test's temporary directory; no real lease root is used.
+# --------------------------------------------------------------------------
+RESERVATION_CLONE = {"version": "1.0", "needs": ["simulator"], "env_policy": "clone-per-task",
+                     "reservations": [{"kind": "simulator", "base_env_id": "iPhone-15-base", "allowed_ops": ["boot", "install"],
+                                       "release_trigger": "assignment_close"}]}
+
+
+class LeaseFix1Case(LeaseCase):
+    def project(self, extensions=None, record_id="KOS-TEST-001"):
+        base = Path(self._tmp.name) / "project"
+        (base / "docs" / "assignments").mkdir(parents=True, exist_ok=True)
+        envelope = {"record_id": record_id, "record_type": "assignment", "status": "active"}
+        if extensions is not None:
+            envelope["extensions"] = extensions
+        (base / "docs" / "assignments" / f"{record_id}.md").write_text(
+            f"# {record_id}\n\n```kos-record\n{json.dumps(envelope, indent=2)}\n```\n", encoding="utf-8")
+        return base
+
+    def op(self, op, resource, *extra, name="a", lease_id="L1", probes=None):
+        return self.run_tool("op", "--kind", "simulator", "--lease-id", lease_id, "--resource-id", resource, "--op", op,
+                             *owner_args(name), *extra, probes=probes)
+
+
+class BaseSetFix1Tests(LeaseFix1Case):
+    def test_base_set_is_resolved_from_the_records(self):
+        """V-L02-5 / R2S6-01: the base set comes from the Assignment's kos.environment-reservation base_env_id: erase / delete of
+        that device is refused (erase_or_delete_base_device) without any --base-env-id, other non-read operations on it are
+        refused, --base-env-id only adds devices, and a non-base clone under a lease is still operated through the fake adapter."""
+        base = self.project({"kos.environment-reservation": RESERVATION_CLONE})
+        records = ("--assignment-id", "KOS-TEST-001", "--project-root", str(base), "--records-root", "docs/assignments")
+        self.assertEqual(self.acquire(resource="iPhone-15-base")[0], 0)
+        for op in ("erase", "delete", "erase_clone", "delete_clone"):
+            with self.subTest(op=op):
+                code, out = self.op(op, "iPhone-15-base", *records)
+                self.assertEqual((code, self.tokens(out)), (1, ["erase_or_delete_base_device"]))
+                self.assertEqual(out["base_set"], ["iPhone-15-base"])
+        code, out = self.op("boot", "iPhone-15-base", *records)
+        self.assertEqual((code, self.tokens(out)), (1, ["operate_non_leased_resource"]))
+        self.assertEqual(self.acquire("a", "L2", resource="extra-base")[0], 0)
+        code, out = self.op("erase", "extra-base", *records, "--base-env-id", "other", lease_id="L2")
+        self.assertEqual(code, 0, out)  # "other" adds to the set; extra-base is not a base device
+        self.assertEqual(out["base_set"], ["iPhone-15-base", "other"])
+        self.assertEqual(self.adapter.calls, [{"adapter": "fake", "op": "erase", "kind": "simulator", "resource_id": "extra-base", "performed": False}])
+        code, out = self.op("erase", "extra-base", *records, "--base-env-id", "extra-base", lease_id="L2")
+        self.assertEqual((code, self.tokens(out)), (1, ["erase_or_delete_base_device"]))
+        profile = Path(self._tmp.name) / "profile.json"
+        profile.write_text(json.dumps({"record_envelopes": {"record_roots": ["docs/assignments"]}}), encoding="utf-8")
+        code, out = self.op("delete", "iPhone-15-base", "--assignment-id", "KOS-TEST-001", "--project-root", str(base), "--profile", str(profile))
+        self.assertEqual((code, self.tokens(out)), (1, ["erase_or_delete_base_device"]))
+
+    def test_destructive_op_without_a_resolvable_base_set_is_refused(self):
+        """V-L02-5 / R2S6-01: a destructive operation is refused with record_unreadable (exit 2) and never reaches the adapter when
+        no --assignment-id is given, the Assignment is missing, it has no kos.environment-reservation, the reservation is not
+        interpretable, or no records root / Profile is available; read operations under a lease are unaffected."""
+        self.assertEqual(self.acquire(resource="clone-1")[0], 0)
+        missing_ext = self.project({}, record_id="KOS-TEST-001")
+        cases = {
+            "no_assignment_id": (),
+            "assignment_missing": ("--assignment-id", "KOS-NOPE-1", "--project-root", str(missing_ext), "--records-root", "docs/assignments"),
+            "no_reservation": ("--assignment-id", "KOS-TEST-001", "--project-root", str(missing_ext), "--records-root", "docs/assignments"),
+            "no_roots_no_profile": ("--assignment-id", "KOS-TEST-001", "--project-root", str(missing_ext)),
+        }
+        for name, extra in cases.items():
+            with self.subTest(case=name):
+                code, out = self.op("erase", "clone-1", *extra)
+                self.assertEqual(code, 2, out)
+                self.assertIn("record_unreadable", self.tokens(out))
+        bad = self.project({"kos.environment-reservation": dict(RESERVATION_CLONE, reservations="x")}, record_id="KOS-TEST-002")
+        code, out = self.op("delete", "clone-1", "--assignment-id", "KOS-TEST-002", "--project-root", str(bad), "--records-root", "docs/assignments")
+        self.assertEqual(code, 2, out)
+        self.assertIn("record_unreadable", self.tokens(out))
+        self.assertEqual(self.adapter.calls, [])
+        self.assertEqual(self.op("inspect", "clone-1")[0], 0)
+        self.assertEqual(self.kw_code("record_unreadable"), "KOS3419")
+
+    def kw_code(self, token):
+        return kw.TOKEN_TO_CODE[token]
+
+    def test_read_op_on_a_base_device_needs_a_lease(self):
+        """V-L02-5 / S6-Q-02 O9: a read operation on a base device is allowed only under the caller's lease; without one it is
+        operate_non_leased_resource (exit 1) and never reaches the adapter."""
+        code, out = self.op("inspect", "golden-17", "--base-env-id", "golden-17", lease_id="NONE")
+        self.assertEqual((code, self.tokens(out)), (1, ["operate_non_leased_resource"]))
+        self.assertEqual(self.adapter.calls, [])
+
+
+class ClockRollbackFix1Tests(LeaseFix1Case):
+    def test_rollback_in_renew_transfer_and_op(self):
+        """V-L02-10 / R2S6-02 / S6-Q-03: a clock earlier than heartbeat_at / acquired_at (or offered_at) gives a deterministic
+        lease_file_invalid (exit 2, "clock rollback") with a tool_result for renew, offer-transfer, accept-transfer and op, and
+        the lease file is unchanged."""
+        self.assertEqual(self.acquire()[0], 0)
+        before = self.lease_file().read_bytes()
+        back = FakeProbes(now=NOW - timedelta(seconds=30))
+        for argv in (["renew", "--kind", "simulator", "--lease-id", "L1", *owner_args("a")],
+                     ["offer-transfer", "--kind", "simulator", "--lease-id", "L1", *owner_args("a"), "--to-task", "KOS-TEST-001", "--to-lane", "quality"],
+                     ["op", "--kind", "simulator", "--lease-id", "L1", "--resource-id", "sim-1", "--op", "boot", *owner_args("a")]):
+            with self.subTest(command=argv[0]):
+                code, out = self.run_tool(*argv, probes=back)
+                self.assertEqual((code, self.tokens(out)), (2, ["lease_file_invalid"]), out)
+                self.assertIn("clock rollback", out["tool_result"]["diagnostics"][0]["message"])
+                self.assertEqual(self.lease_file().read_bytes(), before)
+        later = FakeProbes(now=NOW + timedelta(seconds=60))
+        self.assertEqual(self.run_tool("offer-transfer", "--kind", "simulator", "--lease-id", "L1", *owner_args("a"), "--to-task", "KOS-TEST-001",
+                                       "--to-lane", "quality", probes=later)[0], 0)
+        offered = self.lease_file().read_bytes()
+        code, out = self.run_tool("accept-transfer", "--kind", "simulator", "--lease-id", "L1", *owner_args("b"),
+                                  probes=FakeProbes(now=NOW + timedelta(seconds=30)))
+        self.assertEqual((code, self.tokens(out)), (2, ["lease_file_invalid"]), out)
+        self.assertEqual(self.lease_file().read_bytes(), offered)
+
+    def test_internal_errors_end_with_a_tool_result(self):
+        """V-L02-10 / R2S6-02 / S6-Q-03: an internal error inside a command (here an OSError from the store) is caught by
+        execute and reported as lease_file_invalid (exit 2) with a tool_result instead of a traceback and exit 1."""
+        self.assertEqual(self.acquire()[0], 0)
+        original = kl.Store.replace
+
+        def broken(store, value):
+            raise OSError("disk full (injected)")
+
+        kl.Store.replace = broken
+        try:
+            code, out = self.run_tool("renew", "--kind", "simulator", "--lease-id", "L1", *owner_args("a"),
+                                      probes=FakeProbes(now=NOW + timedelta(seconds=60)))
+        finally:
+            kl.Store.replace = original
+        self.assertEqual((code, self.tokens(out)), (2, ["lease_file_invalid"]), out)
+        self.assertIn("internal error OSError", out["tool_result"]["diagnostics"][0]["message"])
+
+    def test_hold_releases_on_clock_rollback(self):
+        """V-L02-10, V-L02-12 / R2S6-02: when the clock moves back during hold the renewal is refused (lease_file_invalid, exit
+        2), the helper stops with stopped = clock_rollback and releases its lease (acquire and release events)."""
+        pid = os.getpid()
+
+        def rollback(probes):
+            probes.clock -= timedelta(seconds=600)
+
+        probes = FakeProbes(procs={pid: "2026-10-02T12:00:00.000Z"}, on_sleep=rollback)
+        code, out = self.run_tool("hold", "--kind", "port", "--lease-id", "HR", "--resource-id", "9002", "--purpose", "dev", "--task", "T",
+                                  "--lane", "executor", "--runtime-instance", "r", "--beats", "3", probes=probes)
+        self.assertEqual((code, self.tokens(out), out["stopped"]), (2, ["lease_file_invalid"], "clock_rollback"))
+        self.assertEqual([event["event"] for event in out["events"]], ["acquire", "release"])
+        self.assertFalse((self.root / "port" / "HR.json").exists())
+
+
+class StoreHardeningFix1Tests(LeaseFix1Case):
+    def test_symlinked_root_and_reclaimed_dir_are_refused(self):
+        """V-L02-9 / S6-Q-02 A4, A5: a lease root that is itself a symlink, or a _reclaimed directory that is a symlink, is a usage
+        error (64); nothing is written through the link."""
+        real = Path(self._tmp.name) / "elsewhere"
+        real.mkdir()
+        os.symlink(real, self.root)
+        self.assertEqual(self.acquire(), (64, None))
+        self.assertEqual(self.run_tool("status", "--kind", "simulator"), (64, None))
+        self.assertEqual(os.listdir(real), [])
+        os.unlink(self.root)
+        (self.root / "simulator").mkdir(parents=True)
+        os.symlink(real, self.root / "simulator" / "_reclaimed")
+        self.assertEqual(self.acquire(), (64, None))
+        self.assertEqual(os.listdir(real), [])
+
+    def test_lock_file_symlink_is_not_followed(self):
+        """V-L02-9 / S6-Q-02 A6: a .lock that is a symlink is not followed (O_NOFOLLOW): acquire fails closed (exit 2, a
+        tool_result) and the link target is neither created nor written."""
+        (self.root / "simulator").mkdir(parents=True)
+        target = Path(self._tmp.name) / "victim"
+        os.symlink(target, self.root / "simulator" / ".lock")
+        code, out = self.acquire()
+        self.assertEqual((code, self.tokens(out)), (2, ["lease_file_invalid"]), out)
+        self.assertFalse(target.exists())
+        self.assertFalse(self.lease_file().exists())
+
+    def test_renew_and_transfer_replace_the_file_atomically(self):
+        """V-L02-10 / S6-Q-02 A7: renew and offer-transfer write a new file and rename it over the lease (a new inode; the
+        old content is never truncated in place) and leave no temporary file."""
+        self.assertEqual(self.acquire()[0], 0)
+        first = self.lease_file().stat().st_ino
+        held = os.open(self.lease_file(), os.O_RDONLY)
+        try:
+            old = os.read(held, 65536)
+            self.assertEqual(self.run_tool("renew", "--kind", "simulator", "--lease-id", "L1", *owner_args("a"),
+                                           probes=FakeProbes(now=NOW + timedelta(seconds=60)))[0], 0)
+            os.lseek(held, 0, os.SEEK_SET)
+            self.assertEqual(os.read(held, 65536), old)  # the old inode still holds the complete old lease
+        finally:
+            os.close(held)
+        second = self.lease_file().stat().st_ino
+        self.assertNotEqual(first, second)
+        self.assertEqual(self.run_tool("offer-transfer", "--kind", "simulator", "--lease-id", "L1", *owner_args("a"), "--to-task",
+                                       "KOS-TEST-001", "--to-lane", "quality", probes=FakeProbes(now=NOW + timedelta(seconds=90)))[0], 0)
+        self.assertNotEqual(self.lease_file().stat().st_ino, second)
+        self.assertEqual(sorted(os.listdir(self.root / "simulator")), [".lock", "L1.json"])
+
+    def test_oversized_lease_file_is_invalid(self):
+        """V-L02-2 / S6-Q-02 A10: a lease file above 64 KiB is lease_file_invalid (exit 2) even when it is otherwise valid JSON."""
+        self.assertEqual(self.acquire()[0], 0)
+        lease = self.read_lease()
+        self.lease_file().write_text(json.dumps(lease) + " " * 70000 + "\n", encoding="utf-8")
+        code, out = self.run_tool("renew", "--kind", "simulator", "--lease-id", "L1", *owner_args("a"))
+        self.assertEqual((code, self.tokens(out)), (2, ["lease_file_invalid"]))
+        self.assertIn("64 KiB", out["tool_result"]["diagnostics"][0]["message"])
+
+    def test_default_lease_ids_are_unique(self):
+        """V-L02-1 / S6-Q-02 A11: acquire without --lease-id generates a fresh lease_id each time, so two leases on different
+        resources coexist."""
+        ids = []
+        for resource in ("sim-1", "sim-2"):
+            code, out = self.run_tool("acquire", "--kind", "simulator", "--resource-id", resource, "--purpose", "p", *owner_args("a"))
+            self.assertEqual(code, 0, out)
+            ids.append(out["lease"]["lease_id"])
+        self.assertNotEqual(ids[0], ids[1])
+        self.assertTrue(all(lease_id.startswith("lease-") for lease_id in ids))
+
+    def test_release_without_kind_directory_reports_lease_absent(self):
+        """V-L02-7 / S6-Q-02 R4: release when the kind directory does not exist reports lease_absent (exit 1), never a silent
+        exit 0, and creates nothing."""
+        code, out = self.run_tool("release", "--kind", "simulator", "--lease-id", "L1", *owner_args("a"))
+        self.assertEqual((code, self.tokens(out)), (1, ["lease_absent"]))
+        self.assertFalse(self.root.exists())
+
+    def test_symlinked_lease_file_is_refused(self):
+        """V-L02-2 / S6-Q-01 M26: a lease file that is a symlink to a valid lease elsewhere (same lease_id and kind) is not
+        followed: renew, release and status report lease_file_invalid (exit 2) and the target is unchanged."""
+        self.assertEqual(self.acquire()[0], 0)
+        lease = self.read_lease()
+        elsewhere = Path(self._tmp.name) / "elsewhere.json"
+        elsewhere.write_text(json.dumps(lease) + "\n", encoding="utf-8")
+        os.unlink(self.lease_file())
+        os.symlink(elsewhere, self.lease_file())
+        before = elsewhere.read_bytes()
+        for argv in (["renew", "--kind", "simulator", "--lease-id", "L1", *owner_args("a")],
+                     ["release", "--kind", "simulator", "--lease-id", "L1", *owner_args("a")],
+                     ["status", "--kind", "simulator"]):
+            with self.subTest(command=argv[0]):
+                code, out = self.run_tool(*argv)
+                self.assertEqual((code, self.tokens(out)), (2, ["lease_file_invalid"]), out)
+        self.assertEqual(elsewhere.read_bytes(), before)
+        self.assertTrue(self.lease_file().is_symlink())
+
+
+class CliAndTransferFix1Tests(LeaseFix1Case):
+    def test_lease_id_and_kind_are_validated(self):
+        """V-L02-9 / S6-Q-02 P1, P2, P4: a --lease-id with "/" or a leading "." and a --kind that is not a known or adopter kind
+        (e.g. "../x") are usage errors (64) and nothing is created."""
+        for lease_id in ("a/b", ".hidden", "../L1"):
+            with self.subTest(lease_id=lease_id):
+                self.assertEqual(self.acquire(lease_id=lease_id), (64, None))
+        for kind in ("../x", "x/y", "kos.sim", ""):
+            with self.subTest(kind=kind):
+                self.assertEqual(self.acquire(kind=kind), (64, None))
+        self.assertFalse(self.root.exists())
+
+    def test_only_the_named_receiver_lane_accepts(self):
+        """V-L02-11 / S6-Q-02 O5: an offer names {task, lane}; the same task in another lane cannot accept it
+        (lease_transfer_unconfirmed, exit 1), the named receiver can."""
+        self.assertEqual(self.acquire()[0], 0)
+        self.assertEqual(self.run_tool("offer-transfer", "--kind", "simulator", "--lease-id", "L1", *owner_args("a"), "--to-task", "KOS-TEST-001",
+                                       "--to-lane", "quality")[0], 0)
+        other_lane = ["--task", "KOS-TEST-001", "--lane", "architecture", "--runtime-instance", "agent-x", "--owner-pid", str(OWNERS["c"]["pid"])]
+        code, out = self.run_tool("accept-transfer", "--kind", "simulator", "--lease-id", "L1", *other_lane)
+        self.assertEqual((code, self.tokens(out)), (1, ["lease_transfer_unconfirmed"]))
+        self.assertEqual(self.read_lease()["owner"], full_owner("a"))
+        self.assertEqual(self.run_tool("accept-transfer", "--kind", "simulator", "--lease-id", "L1", *owner_args("b"))[0], 0)
+
+    def test_main_registers_sigterm_so_hold_releases(self):
+        """V-L02-10 / S6-Q-02 X4: main installs the SIGTERM handler that turns termination into KeyboardInterrupt, so a
+        terminated hold takes the interrupted path and releases its lease."""
+        import signal
+        previous = signal.getsignal(signal.SIGTERM)
+        try:
+            signal.signal(signal.SIGTERM, signal.SIG_DFL)
+            original = kl.Probes
+            kl.Probes = lambda: FakeProbes()
+            try:
+                self.assertEqual(kl.main(["status", "--lease-root", str(self.root), "--kind", "simulator"], stdout=io.StringIO()), 0)
+            finally:
+                kl.Probes = original
+            self.assertIs(signal.getsignal(signal.SIGTERM), kl._interrupt)
+            with self.assertRaises(KeyboardInterrupt):
+                kl._interrupt(signal.SIGTERM, None)
+        finally:
+            signal.signal(signal.SIGTERM, previous)
+
+
+class ToolGuardFix1Tests(unittest.TestCase):
+    def test_fix1_token_set(self):
+        """V-L02-9, V-L02-13 (code table) / R2S6-01: every token kos-sim reports (Lease.add literals plus the FIX-1 base-set token
+        emitted through kw.diag) is in the code table; the full set is the S6 set, the two op guard tokens and record_unreadable
+        (KOS3419, exit 2); kos_lease.py stays executable (S5-Q-06 pattern)."""
+        source = (ROOT / "scripts" / "kos_lease.py").read_text(encoding="utf-8")
+        tree = ast.parse(source)
+        literals = {node.args[0].value for node in ast.walk(tree) if isinstance(node, ast.Call) and isinstance(node.func, ast.Attribute)
+                    and node.func.attr in ("add", "diag") and node.args and isinstance(node.args[0], ast.Constant)
+                    and isinstance(node.args[0].value, str)}
+        literals.add(kl.BASE_SET_UNRESOLVED_TOKEN)
+        expected = {token for token, _ in kw.S6_CODES.values()} | {"erase_or_delete_base_device", "operate_non_leased_resource", "record_unreadable"}
+        self.assertEqual(literals, expected)
+        self.assertEqual(sorted(token for token in literals if token not in kw.TOKEN_TO_CODE), [])
+        self.assertEqual(kw.CODES[kw.TOKEN_TO_CODE[kl.BASE_SET_UNRESOLVED_TOKEN]], ("record_unreadable", 2))
+        self.assertIn("kw.diag(BASE_SET_UNRESOLVED_TOKEN", source)
+        self.assertTrue(os.access(ROOT / "scripts" / "kos_lease.py", os.X_OK))
+
+
 if __name__ == "__main__":
     unittest.main()

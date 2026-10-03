@@ -151,6 +151,46 @@
         "scripts/kos_workspace.py"
       ]
     },
+    "FIX-1": {
+      "source": "FIX-1 sub-step inserted between S6 and S7 by PD-KOS-WORKSPACE-001-R2-E1-FIX (Human confirmation 2026-10-03 11:53 +08:00 of text sha256 71c9f486341d481666af677d40ce630c5303033fe08e3d0e3792724bf560b82c, option A); mirrors the scope of AUTH-KOS-WORKSPACE-001-R2-E1-FIX; tests are insert-only (no existing line removed or changed, new tests before the existing main guard; tests/test_kos_ledger_check.py only moves its main guard to the end), checked by the section 7.4 manual review; the whole row is annotated with authorization_ref (paths listed under 'paths', not 'authorized_paths', which stays reserved for paths added to a phase-doc step)",
+      "authorization_ref": "AUTH-KOS-WORKSPACE-001-R2-E1-FIX",
+      "paths": [
+        "scripts/kos_cleanup.py",
+        "tests/test_kos_cleanup.py",
+        "tests/fixtures/kos_cleanup_*.json",
+        "scripts/kos_ledger_check.py",
+        "tests/test_kos_ledger_check.py",
+        "tests/fixtures/kos_ledger_*.json",
+        "scripts/kos_lease.py",
+        "tests/test_kos_lease.py",
+        "tests/fixtures/kos_lease_*.json",
+        "tests/test_kos_plan_check.py",
+        "tests/fixtures/kos_plan_r2_allowlist.json",
+        "docs/product-decisions/KOS-WORKSPACE-001-R2-E1-fix.md",
+        "docs/authorizations/KOS-WORKSPACE-001-R2-E1-fix.md"
+      ],
+      "path_notes": {
+        "scripts/kos_cleanup.py": "AUTH scope (1): R2S5-01, R2S5-02, R2S5-04, R2S5-09, S5-Q-02, S5-Q-05, mode 100755 (S5-Q-06)",
+        "tests/test_kos_cleanup.py": "AUTH scope (2): appended tests only",
+        "tests/fixtures/kos_cleanup_*.json": "AUTH scope (2): appended fixture entries only",
+        "scripts/kos_ledger_check.py": "AUTH scope (3): R2S4-01 / S4-Q-02 / S3-Q-02, S3-Q-04 call site, S3-Q-06 docstring, S5-Q-08, S6-Q-05, --consistency pr_ref, R2S4-05 and R2S4-06 (this file only)",
+        "tests/test_kos_ledger_check.py": "AUTH scope (4): appended tests and moving the existing main guard to the end (R2S4-09, S4-Q-07)",
+        "tests/fixtures/kos_ledger_*.json": "AUTH scope (4): appended fixture entries only",
+        "scripts/kos_lease.py": "AUTH scope (5): R2S6-01 and R2S6-02 / S6-Q-03",
+        "tests/test_kos_lease.py": "AUTH scope (5): appended tests only",
+        "tests/fixtures/kos_lease_*.json": "AUTH scope (5): appended fixture entries only",
+        "tests/test_kos_plan_check.py": "AUTH scope (6): appended tests for S4-Q-04 P4 and P5 only; scripts/kos_plan_check.py unchanged",
+        "tests/fixtures/kos_plan_r2_allowlist.json": "AUTH scope (7): this FIX-1 row only",
+        "docs/product-decisions/KOS-WORKSPACE-001-R2-E1-fix.md": "AUTH scope (8): the new Decision record of this change",
+        "docs/authorizations/KOS-WORKSPACE-001-R2-E1-fix.md": "AUTH scope (8): the new AUTH record of this change"
+      },
+      "envelope_fields": [
+        "current_phase"
+      ],
+      "sections": [
+        "## Stage dependencies"
+      ]
+    },
     "S7": {
       "source": "section 3.2 S7 row (docs/project-adaptation.md additionally needs D-7)",
       "paths": [

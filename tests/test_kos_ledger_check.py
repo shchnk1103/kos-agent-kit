@@ -783,10 +783,6 @@ class CodeTableTests(unittest.TestCase):
                         self.assertTrue(any(name.startswith("assert") for name in calls), calls)
 
 
-if __name__ == "__main__":
-    unittest.main()
-
-
 # --------------------------------------------------------------------------
 # Appended in S4 under AUTH-KOS-WORKSPACE-001-R2-S4-LEDGER-FIX (tests for the two scoped fixes only; nothing above is
 # changed). Placed after the main guard because the file is append-only here; tests/run.sh uses unittest discovery.
@@ -847,3 +843,246 @@ class LedgerFixS4Tests(unittest.TestCase):
                 observer.branch("acme", "widget", name)
                 observer.branch_rules("acme", "widget", name)
                 self.assertEqual(calls, [f"repos/acme/widget/branches/{encoded}", f"repos/acme/widget/rules/branches/{encoded}"])
+
+
+# --------------------------------------------------------------------------
+# Inserted in FIX-1 under AUTH-KOS-WORKSPACE-001-R2-E1-FIX ([E1] section 2.2). Nothing above is changed; the S4 tests
+# after this block are unchanged and the main guard moves to the end of the file (R2S4-09 / S4-Q-07).
+# --------------------------------------------------------------------------
+class LedgerFixFix1Tests(unittest.TestCase):
+    PATH = "docs/assignments/KOS-T-1.md"
+
+    def repo(self, tmp):
+        base = Path(tmp)
+        git(base, "init", "-q", "-b", "main")
+        git(base, "config", "gc.auto", "0")
+        (base / "README").write_text("before the record\n", encoding="utf-8")
+        git(base, "add", "README")
+        git(base, "commit", "-q", "-m", "no record yet")
+        return base, git(base, "rev-parse", "HEAD").strip()
+
+    def commit(self, base, w, message):
+        write_project(base, w)
+        git(base, "add", "docs")
+        git(base, "commit", "-q", "-m", message)
+        return git(base, "rev-parse", "HEAD").strip()
+
+    def commit_text(self, base, text, message):
+        (base / self.PATH).parent.mkdir(parents=True, exist_ok=True)
+        (base / self.PATH).write_text(text, encoding="utf-8")
+        git(base, "add", "docs")
+        git(base, "commit", "-q", "-m", message)
+        return git(base, "rev-parse", "HEAD").strip()
+
+    def small_world(self):
+        w = world()
+        rows_of(w)[:] = rows_of(w)[:2]
+        return w
+
+    def test_full_tree_absence_proof_from_a_subdirectory(self):
+        """V-L01-26 / R2S4-01 / S4-Q-02: the absence proof uses git ls-tree --full-tree, so --git-dir pointing at a subdirectory
+        gives the same answers as the top level: a commit before the file existed has no rows, a commit whose blob cannot be
+        read is unreadable (it was "absent, 0 rows" with a cwd-relative ls-tree), and --registration from the subdirectory
+        exits 2 instead of passing."""
+        with tempfile.TemporaryDirectory() as tmp:
+            base, before = self.repo(tmp)
+            first = self.commit(base, self.small_world(), "record 1")
+            sub = base / "docs"
+            self.assertEqual(klc.ledger_rows_at(sub, before, self.PATH), {})
+            self.assertEqual(sorted(klc.ledger_rows_at(sub, first, self.PATH)), ["RES-1", "RES-2"])
+            self.assertIs(klc.path_in_tree(sub, first, self.PATH), True)
+            self.assertIs(klc.path_in_tree(sub, before, self.PATH), False)
+            code, data = run_cli(base, "--registration", "--git-dir", str(sub))
+            self.assertEqual((code, tokens_of(data), data["rows_on_default"]), (0, [], 2))
+            blob = git(base, "rev-parse", f"{first}:{self.PATH}").strip()
+            os.remove(base / ".git" / "objects" / blob[:2] / blob[2:])
+            self.assertIsNone(klc.ledger_rows_at(sub, first, self.PATH))
+            code, data = run_cli(base, "--registration", "--git-dir", str(sub))
+            self.assertEqual((code, tokens_of(data)), (2, ["record_unreadable"]))
+
+    def test_path_absent_from_the_whole_history_is_unreadable(self):
+        """V-L01-26 / R2S4-01: an --assignment-path that no default-branch commit contains is record_unreadable (exit 2), never
+        "0 rows, exit 0"; the correct path still passes."""
+        with tempfile.TemporaryDirectory() as tmp:
+            base, _before = self.repo(tmp)
+            self.commit(base, self.small_world(), "record 1")
+            code, data = run_cli(base, "--registration", "--git-dir", str(base), "--assignment-path", "docs/assignments/NOPE.md")
+            self.assertEqual((code, tokens_of(data)), (2, ["record_unreadable"]))
+            self.assertEqual(data["rows_on_default"], 0)
+            code, data = run_cli(base, "--registration", "--git-dir", str(base), "--assignment-path", self.PATH)
+            self.assertEqual((code, tokens_of(data)), (0, []))
+
+    def test_unclosed_repeated_missing_and_nested_envelopes_are_unreadable(self):
+        """V-L01-26 / R2S4-05 (klc part): ledger_rows_at extracts the envelope with kos_validate.py's line-by-line extraction; a
+        file that exists but whose kos-record fence is unclosed (truncated), repeated, missing, or only present inside another
+        code block (nested) is unreadable (None, exit 2), never "no rows"; a well-formed blob still yields its rows."""
+        good = render_assignment(self.small_world()["assignment"])
+        fence = good.index("```kos-record")
+        envelope_block = good[fence:good.index("\n```\n", fence) + 5]
+        cases = {
+            "truncated": good[:good.index("\n```\n", fence)] + "\n",
+            "repeated": good + "\n" + envelope_block,
+            "missing": good.replace(envelope_block, ""),
+        }
+        cases["nested"] = good[:fence] + "```text\n" + envelope_block.replace("\n```\n", "\n") + "```\n" + good[fence + len(envelope_block):]
+        with tempfile.TemporaryDirectory() as tmp:
+            base, _before = self.repo(tmp)
+            ok = self.commit_text(base, good, "good")
+            self.assertEqual(sorted(klc.ledger_rows_at(base, ok, self.PATH)), ["RES-1", "RES-2"])
+            for name, text in cases.items():
+                with self.subTest(case=name):
+                    rev = self.commit_text(base, text, name)
+                    self.assertIsNone(klc.ledger_rows_at(base, rev, self.PATH))
+                    envelope, _codes = klc.envelope_from_text(text, name)
+                    self.assertIsNone(envelope)
+            write_project(base, self.small_world())  # readable working tree; the history keeps the four bad blobs
+            code, data = run_cli(base, "--registration", "--git-dir", str(base))
+            self.assertEqual(code, 2, data)
+            self.assertEqual(set(tokens_of(data)), {"record_unreadable"})
+            self.assertEqual(len(tokens_of(data)), len(cases))
+
+    def test_branch_submode_treats_unreadable_as_unreadable(self):
+        """V-L01-26 / R2S4-01: in the --branch sub-mode an unreadable envelope at the branch head or at its first commit is
+        record_unreadable (exit 2), not "no rows" (which used to report registered_late, exit 1)."""
+        with tempfile.TemporaryDirectory() as tmp:
+            base, _before = self.repo(tmp)
+            w = self.small_world()
+            self.commit(base, w, "record 1")
+            git(base, "checkout", "-q", "-b", "kos-t-1/s2")
+            good = render_assignment(w["assignment"])
+            self.commit_text(base, good[:good.index("\n```\n", good.index("```kos-record"))] + "\n", "truncated on the branch")
+            git(base, "checkout", "-q", "main")
+            code, data = run_cli(base, "--registration", "--git-dir", str(base), "--branch", "kos-t-1/s2")
+            self.assertEqual(code, 2, data)
+            self.assertEqual(tokens_of(data), ["record_unreadable", "record_unreadable"])
+            self.assertIsNone(data["registered_in_first_commit"])
+            self.assertNotIn("registered_late", tokens_of(data))
+
+    def test_registration_without_git_is_unreadable(self):
+        """V-L01-26 / R2S4-06 (klc part): with no git on PATH --registration reports tool_unavailable and record_unreadable and
+        exits 2 (it used to exit 1); the KOS3517 exit mapping itself is unchanged (carried to FIX-2)."""
+        with tempfile.TemporaryDirectory() as tmp, tempfile.TemporaryDirectory() as empty:
+            base, _before = self.repo(tmp)
+            self.commit(base, self.small_world(), "record 1")
+            saved = os.environ.get("PATH")
+            os.environ["PATH"] = empty
+            try:
+                code, data = run_cli(base, "--registration", "--git-dir", str(base))
+            finally:
+                os.environ["PATH"] = saved
+            self.assertEqual(code, 2, data)
+            self.assertEqual(sorted(tokens_of(data)), ["record_unreadable", "tool_unavailable"])
+            self.assertEqual(kw.CODES[kw.TOKEN_TO_CODE["tool_unavailable"]][1], 1)
+            # a branch whose merge-base / rev-list fails is unreadable as well (exit 2, not 1)
+            code, data = run_cli(base, "--registration", "--git-dir", str(base), "--branch", "kos-t-1/none", "--branch-ref", "kos-t-1/none")
+            self.assertEqual((code, sorted(tokens_of(data))), (2, ["record_unreadable", "tool_unavailable"]), data)
+
+    def test_remote_tracking_branch_names_and_default_branch(self):
+        """V-L01-26 / S5-Q-08 / S6-Q-05: --branch origin/<b> without --branch-ref derives the locator ref <b> (no false
+        registered_late); a remote-tracking-looking name that does not resolve is a usage error (64). Without --default-branch
+        the remote-tracking origin/main is used, so a local main that lags behind does not hide a later rewrite; an explicit
+        local --default-branch main that differs from origin/main is a usage error (64)."""
+        with tempfile.TemporaryDirectory() as tmp:
+            base, _before = self.repo(tmp)
+            w = self.small_world()
+            self.commit(base, w, "record 1")
+            git(base, "checkout", "-q", "-b", "kos-t-1/s2")
+            on_time = copy.deepcopy(w)
+            rows_of(on_time).append(row(world(), "RES-3"))
+            branch_head = self.commit(base, on_time, "register first")
+            git(base, "update-ref", "refs/remotes/origin/kos-t-1/s2", branch_head)
+            git(base, "checkout", "-q", "main")
+            args = ("--registration", "--git-dir", str(base), "--remote", "origin")
+            code, data = run_cli(base, *args, "--branch", "origin/kos-t-1/s2")
+            self.assertEqual((code, tokens_of(data)), (0, []), data)
+            self.assertEqual((data["locator"], data["registered_in_first_commit"]), ("origin:kos-t-1/s2", True))
+            with contextlib.redirect_stderr(io.StringIO()):
+                self.assertEqual(klc.main(["--project-root", str(base), *ROOTS, *args, "--branch", "origin/kos-t-1/none", "KOS-T-1"],
+                                          stdout=io.StringIO()), 64)
+            local_main = git(base, "rev-parse", "HEAD").strip()
+            rewritten = copy.deepcopy(w)
+            row(rewritten, "RES-2")["created_at"] = "2026-10-01T08:11:00+08:00"
+            remote_main = self.commit(base, rewritten, "rewrite on the remote")
+            git(base, "update-ref", "refs/remotes/origin/main", remote_main)
+            git(base, "reset", "-q", "--hard", local_main)
+            code, data = run_cli(base, *args)
+            self.assertEqual((code, tokens_of(data), data["default_branch"]), (1, ["registration_rewritten"], "origin/main"))
+            with contextlib.redirect_stderr(io.StringIO()):
+                self.assertEqual(klc.main(["--project-root", str(base), *ROOTS, *args, "--default-branch", "main", "KOS-T-1"],
+                                          stdout=io.StringIO()), 64)
+            code, data = run_cli(base, *args, "--default-branch", "origin/main")
+            self.assertEqual((code, tokens_of(data)), (1, ["registration_rewritten"]))
+            git(base, "update-ref", "refs/remotes/origin/main", local_main)
+            code, data = run_cli(base, *args, "--default-branch", "main")
+            self.assertEqual((code, tokens_of(data), data["default_branch"]), (0, [], "main"))
+
+    def test_consistency_requires_pr_ref_on_live_pr_merge_branch_rows(self):
+        """V-L01-18 / R2S5-03 / S5-Q-03 / R2S6-07 (tool part): --consistency reports row_unresolved_field (exit 1) for a
+        non-terminal pr_merge branch row without pr_ref; a row with pr_ref.number passes; a released
+        row is not re-checked."""
+        with tempfile.TemporaryDirectory() as tmp:
+            code, data = run_cli(write_project(tmp), "--consistency")
+            self.assertEqual((code, tokens_of(data)), (0, []))
+        for name, mutate in (("missing", lambda r: r.pop("pr_ref")),):  # null / non-integer values are already schema-invalid (exit 2)
+            with self.subTest(case=name), tempfile.TemporaryDirectory() as tmp:
+                w = world()
+                mutate(row(w, "RES-3"))
+                code, data = run_cli(write_project(tmp, w), "--consistency")
+                self.assertEqual((code, tokens_of(data)), (1, ["row_unresolved_field"]), data)
+                self.assertEqual(data["tool_result"]["diagnostics"][0]["res_id"], "RES-3")
+        with tempfile.TemporaryDirectory() as tmp:
+            w = world()
+            row(w, "RES-2").pop("pr_ref")
+            code, data = run_cli(write_project(tmp, w), "--consistency")
+            self.assertEqual((code, tokens_of(data)), (0, []))
+
+    def test_prior_predicate3_token_is_kept_at_the_call_site(self):
+        """V-L01-25 (CLI) / S3-Q-04: a protected branch on a public repository with the exact plan-unavailable 403: predicate 3
+        becomes branch_rules_unverifiable (exit 2) through N-1 item 3, and the call site keeps the original token in
+        observed.prior_token (default_or_protected_branch) and as a diagnostic; the positive case has no prior_token."""
+        cases = BranchDeleteCheckCliTests()
+        repo = dict(OBS["positive"]["repository"][1], private=False, visibility="public")
+        branch = dict(OBS["positive"]["branch"][1], protected=True)
+        code, data = cases.run_check(dict(OBS["positive"], repository=[200, repo], branch=[200, branch]))
+        predicate = data["branch_delete_receipt"]["predicates"][2]
+        self.assertEqual((code, predicate["result"], predicate["token"]), (2, "unknown", "branch_rules_unverifiable"))
+        self.assertEqual(predicate["observed"]["prior_token"], "default_or_protected_branch")
+        self.assertEqual(sorted(tokens_of(data)), ["branch_rules_unverifiable", "default_or_protected_branch"])
+        code, data = cases.run_check(dict(OBS["positive"], repository=[200, dict(repo, default_branch="kos-t-1/s2")]))
+        self.assertEqual(data["branch_delete_receipt"]["predicates"][2]["observed"]["prior_token"], "default_or_protected_branch")
+        code, data = cases.run_check(dict(OBS["positive"], repository=[200, repo]))
+        self.assertNotIn("prior_token", data["branch_delete_receipt"]["predicates"][2]["observed"])
+        self.assertEqual(tokens_of(data), ["branch_rules_unverifiable"])
+        code, data = cases.run_check()
+        self.assertEqual(code, 0, data)
+        self.assertNotIn("prior_token", data["branch_delete_receipt"]["predicates"][2]["observed"])
+
+    def test_live_observer_pull_path(self):
+        """V-L01-25 (CLI) / S4-Q-04 U8: LiveObserver.pull requests repos/<owner>/<repo>/pulls/<number> through gh api --include
+        with the GitHub JSON Accept header and parses the status and body."""
+        calls = []
+
+        def runner(command, cwd):
+            calls.append(command)
+            return 0, 'HTTP/2.0 200 OK\ncontent-type: application/json\n\n{"number": 7, "merged": true}'
+
+        status, body = klc.LiveObserver(Path("."), runner).pull("acme", "widget", 7)
+        self.assertEqual((status, body), (200, {"number": 7, "merged": True}))
+        self.assertEqual(calls, [["gh", "api", "--include", "-H", "Accept: application/vnd.github+json", "repos/acme/widget/pulls/7"]])
+
+    def test_main_guard_is_the_last_statement(self):
+        """V-COV-1 / R2S4-09 / S4-Q-07: the main guard is the last top-level statement, so running the file directly runs every
+        test class (the same set as unittest discovery)."""
+        tree = ast.parse(Path(__file__).read_text(encoding="utf-8"))
+        last = tree.body[-1]
+        self.assertIsInstance(last, ast.If)
+        self.assertEqual(ast.unparse(last.test), "__name__ == '__main__'")
+        guards = [node for node in tree.body if isinstance(node, ast.If) and "__main__" in ast.unparse(node.test)]
+        self.assertEqual(len(guards), 1)
+        classes = [node.name for node in tree.body if isinstance(node, ast.ClassDef)]
+        self.assertIn("LedgerFixS4Tests", classes)
+        self.assertIn("LedgerFixFix1Tests", classes)
+
+
+if __name__ == "__main__":
+    unittest.main()
