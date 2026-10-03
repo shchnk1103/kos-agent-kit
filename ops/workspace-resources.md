@@ -194,7 +194,9 @@ PR 合并时触发（分支类资源的推荐值）；`handoff` / `phase_exit` �
    **规则集功能不可用的判定：** 只有当托管平台对规则集端点给出**明确表示该功能对此仓库不可用**的响应时，才视为“不可能有规则集
    生效”；判定须同时满足：响应码与消息与平台常量表中的值整串相等（不接受子串或前缀）、同一会话另行核对仓库的可见性与所有者类型
    符合该常量的适用条件、分支保护状态另行核对，并把状态码与完整响应体写入 receipt；其他任何非成功响应 → `UNKNOWN`（退出 2）。
-   平台常量表是共享库中的常量（参考实现 `scripts/kos_workspace.py`），措辞变化只能经修订与 Human 采纳后更新；具体平台示例见附录 A；
+   平台常量表是共享库中的常量（参考实现 `scripts/kos_workspace.py`），措辞变化只能经修订与 Human 采纳后更新；具体平台示例见附录 A。
+   参考实现的辅助输出在 `observed` 中把响应体保存为规范化 JSON 文本（键排序），不是原始字节；这是当前的存储格式（R2S3-03，Human 裁定 (b)），
+   原始响应体的 SHA-256 由 FIX-2 在 schema 允许时另加；
 4. 行 `pr_ref` 与托管 API 一致：PR 已合并、head SHA 与 merge commit 相等（`pr_not_merged`；退出 1）；`merge_authorization_ref`
    属于 AUTH 所列 merge 授权且解析为 accepted（否则 `merge_authorization_unresolved`；退出 2）；
 5. 删除前一刻 `git ls-remote <remote> refs/heads/<b>` 等于 `head_sha`（`remote_head_mismatch`；退出 1）；
@@ -308,8 +310,8 @@ Decision。FIX-2 未获确认时，承接方为 FIX-2 的各项保持已知限�
 | `--consistency` 与早期行 | `--consistency` 不复查合同发布前已释放、无 `pr_ref` 的早期行 | 已知限制 | 无 |
 | R2S4-05 共享库部分 | `kos_workspace.py` 的记录 fence 提取用正则，与 `kos_validate` 对未闭合、多个或嵌套 fence 的处理不一致 | FIX-2 | G-3 |
 | R2F1-08 | `kos_ledger_check.py` 调用了冻结模块 `kos_validate` 的私有函数 `_extract_record` | FIX-2（逐行抽取提为共享库公开函数，加签名 guard 测试） | G-3 |
-| R2S3-03 | 谓词 3 的响应体在辅助输出的 `observed` 中以规范化 JSON 文本（键排序）保存，不是平台返回的原始字节；最终存储格式待 Human 裁定 | 待 Human 裁定（默认：合同按现状写明，FIX-2 在 schema 允许时另加原始响应体的 SHA-256） | 无 |
-| KOS3517 / KOS3527 | 见登记表第 2 节附注 | FIX-2 / 待 Human 裁定 | 无 |
+| R2S3-03 | 谓词 3 的响应体在辅助输出的 `observed` 中以规范化 JSON 文本（键排序）保存，不是平台返回的原始字节。按 Human 裁定 (b)（Human 2026-10-03 15:48 +08:00 裁定，[`human-seen/2026-10-03-1528-S7-premerge-rulings.md`](../docs/product-decisions/human-seen/2026-10-03-1528-S7-premerge-rulings.md)），合同以此现状为准 | FIX-2（在 schema 允许时另加原始响应体的 SHA-256） | 无 |
+| KOS3517 / KOS3527 | 见登记表第 2 节附注（KOS3527 按 Human 裁定 (a) 登记为死表项） | FIX-2 | 无 |
 
 ## 八、人工核对
 

@@ -9,7 +9,7 @@
   "lifecycle": "active",
   "current_phase": "R2 active: phase doc Rev 4 docs/design/kos-workspace-001-phase-R2.md (sha256 7e46d4411e407a3ef381417129dc21daf7f91cd11fc837152df44c78cc395b55, git blob 622aaf020763313bc68dc533be49d86a54561693) approved by PD-KOS-WORKSPACE-001-PHASE-R2 (scope of AUTH-KOS-WORKSPACE-001-R2 supplemented by its SUPP-1); AUTH-KOS-WORKSPACE-001-R2 (phase_execution) and AUTH-KOS-WORKSPACE-001-R2-BRANCH-DELETE active; AUTH-KOS-WORKSPACE-001-PLAN-2 consumed; S0b merged (PR #18, 0a81df671dd94bedfac5177b7f831484b1a19635); S1 merged (PR #19, 820ae420cacf6281c2af7c6dd51c95aab68fd418); S2 merged (PR #20, f503b67e6bda5fbf733cd01888b38a4c47aa43ce); S3 merged (PR #21, a10cad9a3dfc94bbd5363a55a27178c6ffb575a9); S4 merged (PR #22, 1b8aa1ce7e90777efed789f5c0f0a4aa01474161; AUTH-KOS-WORKSPACE-001-R2-S4-LEDGER-FIX consumed); S5 merged (PR #23, bc429c4e668ccf0caa24157044635e1ab63f7338); REC-1 record-only merged (PR #24, a2b5a18f54ba358b2dcb55ad2083a3b1bda7a258); S6 merged (PR #25, c2280de3ba399865e09aacfef35717f8d099ec26); PD-KOS-WORKSPACE-001-R2-E1-FIX accepted; FIX-1 merged (PR #26, 6878b9a13c1f84e9904044d059cd9473878ae7ef; AUTH-KOS-WORKSPACE-001-R2-E1-FIX consumed); S7 (ops contracts and contract registry, branch kos-workspace-001/r2-s7-ops-registry) in progress",
   "authorization_action": "phase_execution",
-  "updated_at": "2026-10-03T15:25:00+08:00",
+  "updated_at": "2026-10-03T15:51:00+08:00",
   "revalidation_triggers": ["scope_changed", "baseline_changed", "authority_revoked", "resource_ledger_changed", "independent_review_findings"],
   "parent_refs": [],
   "authorization_refs": ["AUTH-KOS-WORKSPACE-001-R2"],
@@ -2105,6 +2105,22 @@ L-01 尚未采用；下表仅为自用示例，不触发 closeout hard gate，�
   - **待 Human 裁定（merge 前；[H4] / S3 处置“在 S7 一并处置时再请你裁定”）：** (a) KOS3527 `remote_head_unverifiable` 死表项（默认：按现值登记为死表项，FIX-2 改为 exit 2 或删除）；(b) 谓词 3 响应体的最终存储格式（默认：合同写明现状为规范化 JSON 文本，
     FIX-2 在 schema 允许时另加原始响应体 sha256）；(c) `--registration` 少报的根因（FIX-1 `--full-tree` 已修，请确认关闭）；(d) `docs/project-adaptation.md` 的 D-7 最小澄清（`kos.release-evidence` 应为合同标识而非命名空间示例）是否在本 PR 进行。
     裁定前不 merge；本 PR 不改 `docs/project-adaptation.md`。
+- `2026-10-03 15:48 Asia/Shanghai`（**Human 对 S7 合并前四项的裁定**；聊天时间戳，+08:00）：
+  - **呈现原文：** [`human-seen/2026-10-03-1528-S7-premerge-rulings.md`](../product-decisions/human-seen/2026-10-03-1528-S7-premerge-rulings.md)（sha256 `d8d948232023ddf8ac213b73fdd0045a1dea15beaf5951de038e19c4c77b7e1c`，1975 字节，
+    起草写入时刻 15:27:18，mtime 另记；本提交按原字节落库，`cmp` 一致；落库前复算 sha256 一致）。
+  - **Human 原话：** 「确认 S7 合并前裁定 `2026-10-03-1528-S7-premerge-rulings.md`，sha256 `d8d948232023ddf8ac213b73fdd0045a1dea15beaf5951de038e19c4c77b7e1c`，四项均按默认（(a) 死表项登记、FIX-2 处理；(b) 合同写明规范化 JSON 现状、FIX-2 另加原始 sha256；(c) 关闭；(d) S7 内不改、另行处理）。分支处理：记入 History、全绿后 squash-merge #27（--match-head-commit，不带 --delete-branch），保留 S7 分支（RES-18），停在 S8 之前。」
+  - **执行：** (a) `ops/contract-registry.md` KOS3527 行附注改为“按 Human 裁定 (a) 按现值登记为死表项（退出 0，不被任何工具发出）”，改为退出 2 或删除由 FIX-2 处理（R2S3-02）；(b) `ops/workspace-resources.md` 第四节谓词 3 与第七节 R2S3-03 行写明现状：
+    辅助输出 `observed` 中的响应体为规范化 JSON 文本（键排序），不是原始字节，原始响应体 SHA-256 由 FIX-2 在 schema 允许时另加；(c) `--registration` 少报根因（FIX-1 `--full-tree` 已修）关闭；
+    (d) `docs/project-adaptation.md` 的 D-7 最小澄清（L40 把合同标识 `kos.release-evidence` 当作 namespace 示例）**不在 S7 内改，记为待处理项**，另行处理（需要时另请 Human 确认载体）。FIX-2 承接项因此新增 (a)、(b) 两项（仍未签发，不授权任何代码改动）。
+  - **`--assignment-diff` 人工核对结果（辅助；base `6878b9a…`，head `4cac176871402f1e4bc0aa389bce91362cbc0773`，`--step S7 --supplement SUPP-1`）：** exit 1；诊断只有 3 条 `proposed_version_non_authoritative`（info）与 1 条
+    `path_outside_allowlist`（`docs/authorizations/KOS-WORKSPACE-001-R2-E1-fix.md`）。其余路径均有规则（`S7.paths` 5 个、`SUPP-1 item 6` 5 个、`W.assignment`、`W.evidence`）；envelope 字段只有 `current_phase`（SUPP-1 第 5 项）、
+    `extensions.kos.resource-ledger` 与 `updated_at`（W）；节只有 Current Status、History、Resource Ledger（W）与 Stage dependencies（SUPP-1 第 5 项）。§7.4 人工核对：AUTH 文件相对 `6878b9a` 只改 `status`（active → consumed）、
+    `updated_at`（11:53 → 15:00）、`consumption_state`（unconsumed → consumed）、镜像行 `| Status | consumed |` 与追加的“消费”段落，其余字节不变，符合 `planning-lifecycle.md` 第五节；工具侧的字段级核对归 FIX-2（R2S5-08）。结论一致，不停止。
+  - **偏差与如实说明（本 PR 合计）：** ① AUTH 消费修改不在 allowlist 的 S7 路径内（上条，R2S5-08 已知）；② `docs/project-adaptation.md` 未改（(d)，待处理）；③ vrows fixture 的 diff 显示 1 行“删除”，只是 S6 行因 JSON 语法加了逗号，内容不变；
+    ④ FIX-1 的 merge 命令输出当时未保存，只有平台证据（pulls/26、timeline）佐证；本 PR 的 merge 命令输出将保存在 box `/workspace/kw001/s7-work/merge.log`，并由 S8 记入 History；⑤ 本 PR 没有更新 PR 描述正文；
+    ⑥ 合同规则以 phase doc 与设计为来源，被绑定的 plan / 设计正文未改（第 22、23 项正文改写延后）；⑦ registry 测试变异中 1 个变异的模式不存在、未生效，已剔除，另有一次对照因副本缺 `docs/design` 报错，补齐后重跑通过。
+  - **§7.4 第 9 项：** 216 个 ID，open 0；四项裁定不是 finding，不改变计数。合并依据 `PD-KOS-WORKSPACE-001-PHASE-R2#M-S1..S9`；合并时不带 `--delete-branch`，保留 RES-18，由 S8 按 T1 删除并写回。两项禁令持续有效。
+  - **期限：** 合并前仍以 T3 2026-10-04 12:55:49 +08:00 为准（F-6 兜底 08:55:49）；RES-17 写回须在 2026-10-04 14:59:59 +08:00 前进入 `main`（T2），随本 PR 合并满足。合并后新的 T3 期限为合并时刻 + 24 小时，由 S8 记录。
 
 ## Related records
 

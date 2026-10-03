@@ -1204,3 +1204,8 @@ Human 回复原话见 Assignment History 2026-10-03 14:43 条目。
 - `AUTH-KOS-WORKSPACE-001-R2-E1-FIX` 的消费修改不在 allowlist 的 S7 路径内，`--assignment-diff` 预期报 `path_outside_allowlist`（R2S5-08，已知）；以 §7.4 人工核对为准。
 - `docs/project-adaptation.md` 未改（D-7 待确认）。KOS3527、谓词 3 响应体格式、`--registration` 根因三项与 D-7 一并待 Human 裁定，裁定前不 merge。
 - 合同中的规则以 phase doc 与设计为来源；被绑定的 plan / 设计正文未改（第 22、23 项的正文改写延后）。
+
+### 7. 合并前 Human 裁定与最终核对（15:48 起）
+
+- 裁定原文 `human-seen/2026-10-03-1528-S7-premerge-rulings.md`（sha256 `d8d948232023ddf8ac213b73fdd0045a1dea15beaf5951de038e19c4c77b7e1c`）按原字节落库；四项均按默认，执行与 `--assignment-diff` 人工核对见 Assignment History 2026-10-03 15:48 条目。
+- 最终 head 的测试、范围核对与 CI run 记录在 box `/workspace/kw001/s7-work/`（`tests-final-<v>.log`、`checks-final.log`），merge 命令输出在 `merge.log`；合并后的记录由 S8 补记。

@@ -154,7 +154,7 @@ revalidation trigger 与台账词汇。它只登记名字与现值，不授权�
 | KOS3524 | `branch_rules_present` | 1 | L-01 cleanup 与分支删除守卫 | S2 |  |
 | KOS3525 | `branch_rules_unverifiable` | 2 | L-01 cleanup 与分支删除守卫 | S2 | 谓词 3 无法核实时 fail-closed（N-1 / N-5） |
 | KOS3526 | `hosting_observation_unavailable` | 2 | L-01 cleanup 与分支删除守卫 | S2 | 托管平台观测不可用时 fail-closed |
-| KOS3527 | `remote_head_unverifiable` | 0 | L-01 cleanup 与分支删除守卫 | S2 | **死表项**：按现值登记（退出 0），任何工具都不发出（测试断言）；“改为退出 2 或删除”留待 Human 裁定（R2S3-02，[H4]“留给 S7 的 Human 决策”），代码载体 FIX-2 |
+| KOS3527 | `remote_head_unverifiable` | 0 | L-01 cleanup 与分支删除守卫 | S2 | **死表项**：按现值登记（退出 0），任何工具都不发出（测试断言）；按 Human 裁定 (a) 在本表按现值登记为死表项（Human 2026-10-03 15:48 +08:00 裁定，[`human-seen/2026-10-03-1528-S7-premerge-rulings.md`](../docs/product-decisions/human-seen/2026-10-03-1528-S7-premerge-rulings.md)）；“改为退出 2 或删除”由 FIX-2 处理（R2S3-02） |
 | KOS3528 | `snapshot_digest_mismatch` | 2 | L-01 cleanup 与分支删除守卫 | S5 |  |
 | KOS3529 | `snapshot_row_changed` | 2 | L-01 cleanup 与分支删除守卫 | S5 |  |
 | KOS3530 | `main_or_locked_worktree` | 1 | L-01 cleanup 与分支删除守卫 | S5 |  |
