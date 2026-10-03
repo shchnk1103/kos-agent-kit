@@ -30,6 +30,16 @@ not checked out anywhere and not HEAD; remote locators (``<remote>:<ref>``) are 
 (``remote_branch_delete``); evidence-hold / keep rows are never touched. Before each deletion the target is re-checked
 (``inventory_changed``). Command builders never carry force-type arguments (``force_flags``).
 
+FIX-1 (AUTH-KOS-WORKSPACE-001-R2-E1-FIX): ``clone`` rows also pass a git-state guard (uncommitted, untracked, ignored,
+unpushed commits, stash: ``dirty_worktree`` / ``ignored_files_in_worktree``; a failed probe is ``tool_unavailable``,
+never "clean"); with an AUTH, ``--host`` must be one of the AUTH ``hosts`` and ``--task-root`` must equal the AUTH
+``future_rows.task_root_prefix`` (``authorization_target_mismatch`` / ``record_unreadable``, exit 2, nothing deleted);
+the operator parameters are echoed in ``bound_parameters`` (``--trigger`` / ``--closeout`` are not bound to records:
+known limitation, carried); a branch is re-checked with ``git worktree list`` and ``symbolic-ref`` right before
+``update-ref -d``; directories are removed through an fd-based walk that re-checks the target identity on the opened
+descriptor and never crosses a device; an ``--apply`` run without a receipt reports why in ``receipt_status`` with an
+exit-2 ``tool_result``.
+
 Exit codes (section 3.3): 0 pass (info tokens such as ``orphan_reported`` allowed), 1 at least one blocking token,
 2 UNKNOWN, 64 usage. Output is deterministic JSON (sorted keys) with a ``tool_result``. Standard library only;
 Python >= 3.10.
@@ -139,9 +149,19 @@ def cmd_branch_delete(repo: str, branch: str, expected: str) -> list[str]:
     return git_cmd(repo, "update-ref", "-d", f"refs/heads/{branch}", expected)
 
 
+def cmd_unpushed(repo: str) -> list[str]:
+    """FIX-1 R2S5-01: commits on any local branch or HEAD that no remote-tracking ref contains."""
+    return git_cmd(repo, "rev-list", "--branches", "HEAD", "--not", "--remotes")
+
+
+def cmd_stash_list(repo: str) -> list[str]:
+    return git_cmd(repo, "stash", "list")
+
+
 BUILDERS: tuple[Callable[..., list[str]], ...] = (
     cmd_status, cmd_status_ignored, cmd_worktree_list, cmd_worktree_remove, cmd_toplevel, cmd_rev_parse,
     cmd_symbolic_head, cmd_is_ancestor, cmd_archive_tags, cmd_fetch, cmd_ls_tree, cmd_show, cmd_branch_delete,
+    cmd_unpushed, cmd_stash_list,
 )
 
 
@@ -297,6 +317,64 @@ class Probes:
     def remove_file(self, path: str) -> None:
         os.unlink(path)
 
+    def fstat(self, fd: int) -> os.stat_result:
+        return os.fstat(fd)
+
+    def remove_checked(self, path: str, identity: tuple[int, int], is_dir: bool) -> None:
+        """FIX-1 R2S5-09: delete ``path`` only if the object opened *now* (``O_NOFOLLOW``, relative to its parent's
+        descriptor) still has ``identity``; directories are emptied through descriptors (``os.scandir(fd)``, ``dir_fd``),
+        never by path, and no directory on another device is entered. Raises ``ChangedError`` when the identity differs
+        or a descendant is on another device. Residual window (documented in the FIX-1 evidence): the final ``rmdir`` /
+        ``unlink`` of the top entry is by name relative to the parent descriptor; ``rmdir`` only removes an empty
+        directory, so a swap in that window can at most remove an empty directory."""
+        parent, name = os.path.split(path.rstrip(os.sep))
+        parent_fd = os.open(parent or os.sep, os.O_RDONLY | os.O_DIRECTORY)
+        try:
+            if not is_dir:
+                info = os.lstat(name, dir_fd=parent_fd)
+                if stat.S_ISLNK(info.st_mode) or (self.identity_dev(info), info.st_ino) != identity:
+                    raise ChangedError("target was replaced right before unlink")
+                os.unlink(name, dir_fd=parent_fd)
+                return
+            fd = os.open(name, os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW, dir_fd=parent_fd)
+            try:
+                info = self.fstat(fd)
+                if (self.identity_dev(info), info.st_ino) != identity:
+                    raise ChangedError("target was replaced right before delete (identity of the opened directory differs)")
+                self._empty_dir(fd, os.fstat(fd).st_dev)
+            finally:
+                os.close(fd)
+            os.rmdir(name, dir_fd=parent_fd)
+        finally:
+            os.close(parent_fd)
+
+    def identity_dev(self, info: os.stat_result) -> int:
+        return info.st_dev
+
+    def _empty_dir(self, fd: int, device: int) -> None:
+        with os.scandir(fd) as entries:
+            items = sorted(entries, key=lambda entry: entry.name)
+        for entry in items:
+            info = os.lstat(entry.name, dir_fd=fd)
+            if stat.S_ISDIR(info.st_mode):
+                if info.st_dev != device:
+                    raise ChangedError(f"{entry.name} is on another device")
+                child = os.open(entry.name, os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW, dir_fd=fd)
+                try:
+                    opened = os.fstat(child)
+                    if (opened.st_dev, opened.st_ino) != (info.st_dev, info.st_ino):
+                        raise ChangedError(f"{entry.name} changed while walking")
+                    self._empty_dir(child, device)
+                finally:
+                    os.close(child)
+                os.rmdir(entry.name, dir_fd=fd)
+            else:
+                os.unlink(entry.name, dir_fd=fd)
+
+
+class ChangedError(OSError):
+    """The delete target (or a descendant) is not the object the guards inspected."""
+
 
 def tree_entries(probes: Probes, target: str) -> list[tuple[str, os.stat_result]]:
     """``target`` and every descendant (``scandir`` without following symlinks), each with its ``lstat``."""
@@ -398,6 +476,7 @@ class Cleanup:
         self.items: list[Item] = []
         self.task_root = os.path.realpath(options.task_root)
         self.provider_roots: list[str] = []
+        self.binding_failed = False
 
     # helpers ------------------------------------------------------------
     def add(self, token: str, path: str, message: str = "", res_id: str | None = None) -> None:
@@ -583,6 +662,9 @@ class Cleanup:
             elif kind == "worktree":
                 if self.path_guards(item, as_of):
                     self.worktree_guards(item)
+            elif kind == "clone":
+                if self.path_guards(item, as_of):
+                    self.clone_guards(item)
             elif kind in kw.CLEANUP_PATH_KINDS:
                 self.path_guards(item, as_of)
             else:
@@ -705,6 +787,73 @@ class Cleanup:
             return
         item.detail["main"] = main
 
+    def clone_guards(self, item: Item) -> None:
+        """FIX-1 R2S5-01: a clone is deleted only when git proves it clean: the target is its own work-tree top level, and
+        there is nothing uncommitted / untracked (``dirty_worktree``), no ignored file (``ignored_files_in_worktree``), no
+        unpushed commit and no stash (``dirty_worktree``). Any failed probe is ``tool_unavailable``, never clean."""
+        target = str(item.target)
+        real = os.path.realpath(target)
+        code, out, _err = self.git(cmd_toplevel(target))
+        if code != 0 or os.path.realpath(out.strip()) != real:
+            item.stop("tool_unavailable", "clone is not a git work tree of its own (rev-parse --show-toplevel)")
+            return
+        code, out, _err = self.git(cmd_status(target))
+        if code != 0:
+            item.stop("tool_unavailable", "git status failed")
+            return
+        if out.strip():
+            item.stop("dirty_worktree", "uncommitted or untracked changes")
+            return
+        code, out, _err = self.git(cmd_status_ignored(target))
+        if code != 0:
+            item.stop("tool_unavailable", "git status --ignored failed")
+            return
+        if any(line.startswith("!! ") for line in out.splitlines()):
+            item.stop("ignored_files_in_worktree")
+            return
+        code, out, _err = self.git(cmd_unpushed(target))
+        if code != 0:
+            item.stop("tool_unavailable", "git rev-list (unpushed commits) failed")
+            return
+        if out.strip():
+            item.stop("dirty_worktree", "commits not contained in any remote-tracking ref")
+            return
+        code, out, _err = self.git(cmd_stash_list(target))
+        if code != 0:
+            item.stop("tool_unavailable", "git stash list failed")
+            return
+        if out.strip():
+            item.stop("dirty_worktree", "stash entries present")
+            return
+
+    def bind_parameters(self) -> None:
+        """FIX-1 R2S5-02: with a resolved cleanup AUTH, ``--host`` must be one of its ``hosts`` and ``--task-root`` must equal
+        its ``future_rows.task_root_prefix``; otherwise exit 2 and nothing is deleted. ``--trigger`` / ``--closeout`` are
+        echoed only (the records do not state which triggers fired: known limitation, carried)."""
+        bound: dict[str, Any] = {"host": self.o.host, "task_root": self.task_root, "triggers": list(self.o.triggers),
+                                 "closeout": self.o.closeout, "triggered_by": self.o.triggered_by,
+                                 "bound": {"host": None, "task_root": None, "triggers": "not_bound", "closeout": "not_bound"}}
+        self.output["bound_parameters"] = bound
+        if self.ext is None:
+            return
+        hosts = self.ext.get("hosts") or []
+        bound["bound"]["host"] = self.o.host in hosts
+        if self.o.host not in hosts:
+            self.binding_failed = True
+            self.add("authorization_target_mismatch", "$.host", f"--host {self.o.host!r} is not one of the AUTH hosts {list(hosts)}")
+        future = self.ext.get("future_rows")
+        prefix = future.get("task_root_prefix") if isinstance(future, Mapping) else None
+        if not isinstance(prefix, str):
+            bound["bound"]["task_root"] = False
+            self.binding_failed = True
+            self.add("record_unreadable", "$.task_root", "the AUTH names no task root (future_rows.task_root_prefix); --task-root cannot be bound")
+        else:
+            matches = os.path.realpath(os.path.expanduser(prefix)) == self.task_root
+            bound["bound"]["task_root"] = matches
+            if not matches:
+                self.binding_failed = True
+                self.add("authorization_target_mismatch", "$.task_root", f"--task-root {self.task_root!r} != AUTH task_root_prefix {prefix!r}")
+
     def branch_guards(self, item: Item) -> None:
         locator = item.row.get("locator")
         if kw._split_locator(locator) is not None:
@@ -747,7 +896,8 @@ class Cleanup:
             if code not in (0, 2):
                 item.stop("tool_unavailable", "git ls-remote --tags failed")
                 return
-            if not any(line.split("\t")[0] == sha for line in out.splitlines() if "\t" in line):
+            archive = [line.split("\t") for line in out.splitlines() if "\t" in line]
+            if not any(parts[0] == sha and parts[1].strip().startswith("refs/tags/archive/") for parts in archive):
                 item.stop("unmerged_or_unarchived_branch", "not an ancestor of the default branch and no pushed archive tag points at its head")
                 return
             item.detail["deletable_because"] = "archive_tag"
@@ -789,6 +939,15 @@ class Cleanup:
             kind = item.row.get("kind")
             if kind == "branch":
                 assert isinstance(item.identity, str) and self.repo is not None
+                # FIX-1 S5-Q-02: re-check right before update-ref -d (git does not refuse a branch checked out elsewhere)
+                code, head, _err = self.git(cmd_symbolic_head(self.repo))
+                code2, listed, _err2 = self.git(cmd_worktree_list(self.repo))
+                if code not in (0, 1) or code2 != 0:
+                    item.stop("tool_unavailable", "symbolic-ref / worktree list failed right before update-ref -d")
+                    continue
+                if head.strip() == f"refs/heads/{item.target}" or f"branch refs/heads/{item.target}" in listed.splitlines():
+                    item.stop("branch_checked_out", "branch became checked out between inventory and delete")
+                    continue
                 code, _out, err = self.git(cmd_branch_delete(self.repo, str(item.target), item.identity))
                 if code != 0:
                     item.stop("inventory_changed", f"update-ref -d with the expected SHA failed: {err.strip()[:200]}")
@@ -808,13 +967,13 @@ class Cleanup:
                     item.stop("tool_unavailable", f"git worktree remove failed: {err.strip()[:200]}")
                 continue
             try:
-                if item.is_dir:
-                    if not self.probes.rmtree_safe():
-                        item.stop("tool_unavailable", "shutil.rmtree.avoids_symlink_attacks is not True")
-                        continue
-                    self.probes.remove_tree(target)
-                else:
-                    self.probes.remove_file(target)
+                if item.is_dir and not self.probes.rmtree_safe():
+                    item.stop("tool_unavailable", "shutil.rmtree.avoids_symlink_attacks is not True")
+                    continue
+                assert isinstance(item.identity, tuple)
+                self.probes.remove_checked(target, item.identity, item.is_dir)
+            except ChangedError as error:
+                item.stop("inventory_changed", str(error))
             except OSError as error:
                 item.stop("tool_unavailable", f"delete failed: {error}")
         for item in pending:
@@ -886,9 +1045,15 @@ class Cleanup:
         if self.fatal:
             return self.finish(as_of)
         self.set_provider_roots(rows)
+        self.bind_parameters()
         self.evaluate(rows, as_of)
         self.output["orphans"] = self.orphans(rows)
-        if o.apply:
+        if self.binding_failed:
+            for item in self.items:
+                if item.result == "would_release":
+                    item.action, item.result = "skip", "skipped"
+                    item.token, item.message = None, "not deleted: operator parameters do not match the AUTH"
+        if o.apply and not self.binding_failed:
             self.delete()
         for item in self.items:
             if item.token is not None:
@@ -912,6 +1077,16 @@ class Cleanup:
                 if errors:
                     raise RuntimeError(f"internal error: cleanup_receipt does not match its schema: {errors}")
             self.output["receipt"] = receipt
+            if receipt is None:
+                # FIX-1 S5-Q-05: say deterministically that no receipt was produced and why; never exit 0 / 1 without one
+                missing = [name for name, value in (("default_branch_commit", self.default_commit), ("snapshot_sha256", self.snapshot_digest),
+                                                    ("a01_chain", self.chain)) if not value]
+                self.output["receipt_status"] = {"produced": False, "missing": missing,
+                                                 "reason": "no cleanup_receipt: " + ", ".join(missing) + " not established"}
+                if kw.exit_code_for(self.diagnostics) != kw.EXIT_UNKNOWN:
+                    self.add("record_unreadable", "$receipt", "no cleanup_receipt produced: " + ", ".join(missing) + " not established")
+            else:
+                self.output["receipt_status"] = {"produced": True, "missing": [], "reason": ""}
             self.output["executed_rows"] = rows
         else:
             self.output["plan"] = {"rows": rows, "default_branch_commit": self.default_commit, "auth_id": self.o.auth,
