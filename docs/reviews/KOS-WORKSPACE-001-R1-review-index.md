@@ -334,3 +334,28 @@ disposition），以及 Human 2026-10-02 21:54 Asia/Shanghai 逐字确认的 S5 
 ### R2 S5 核验记录非声明
 
 - 落库不接受、不修改、不取代任何 Decision，不签发或消费任何 AUTH，不授权任何 merge 或分支删除。
+
+## R2 S6 合并后核验记录（2026-10-03 追加；FIX-1）
+
+两条 lane 对 S6（PR #25，`main` `c2280de3ba399865e09aacfef35717f8d099ec26`；含 record-only PR #24）的只读核验，按接收字节原样落库，未做任何编辑；下表 SHA-256 即接收源文件与仓库文件的
+共同 digest（`cmp` 逐字节一致）。落库依据：`PD-KOS-WORKSPACE-001-PHASE-R2` 的 SUPP-1（[H] 第 6 项），以及 Human 2026-10-03 11:53 Asia/Shanghai 逐字确认的 S6 findings 处置原文
+（sha256 `1345291cdbe97005f55dd358295aee0c5edb193cb64a44a423c3a90a6a5d13c5`；第 4 节第 12 项“两份 S6 报告与本文件按原字节落库”）。reviewer_ref 见各报告首表。上文各节不变。
+
+| Lane | 仓库文件 | 接收源文件（box） | 字节 | SHA-256（源 = 仓库文件） | git blob | 源文件 mtime | 核验对象 | 结论 | finding / 条件 |
+|---|---|---|---|---|---|---|---|---|---|
+| Architecture | [`KOS-WORKSPACE-001-R2-S6-verification-architecture.md`](KOS-WORKSPACE-001-R2-S6-verification-architecture.md) | `/workspace/kos-ws-001-review/R2-S6-verification-architecture.md` | 30959 | `663c26df82eb20c2d88f66a56faa67aca7a958fda0c91e6148d2df408b4956c6` | `ee6375c5f230fb76164a559d56626fec81c17a36` | 2026-10-02 23:23:57 Asia/Shanghai | PR #24 / PR #25，`main` `c2280de`（S6） | Pass with conditions | R2S6-01..R2S6-11；第 12 节承接 1–8 |
+| Quality | [`KOS-WORKSPACE-001-R2-S6-verification-quality.md`](KOS-WORKSPACE-001-R2-S6-verification-quality.md) | `/workspace/kos-ws-001-review/R2-S6-verification-quality.md` | 39568 | `1a9f8c6e9411fbbb32110006c4242992db04f0e06fd59a6fbd5ad6392b6d934e` | `6a7b3c73ea4060c3240841e7f4cacbfffb977a98` | 2026-10-02 23:32:28 Asia/Shanghai | `bc429c4 -> a2b5a18 -> c2280de`（PR #24 head `467f214`，PR #25 head `bc4481d`） | Bounded Pass with conditions | S6-Q-01..S6-Q-08；条件 S7-C-1..S7-C-11 |
+
+### R2 S6 核验记录阅读说明
+
+- **处置：** 全部 finding 的 M-03 处置见[处置记录](KOS-WORKSPACE-001-R1-disposition.md)“§6 追加 11”；条件的满足情况见 Assignment History（FIX-1 条目）与
+  R2 实施证据 FIX-1 节。处置原文另按原字节落库于
+  [`human-seen/2026-10-02-2348-S6-findings-disposition.md`](../product-decisions/human-seen/2026-10-02-2348-S6-findings-disposition.md)；E-1 合并修复 Decision + AUTH 原文落库于
+  [`human-seen/2026-10-02-2348-E1-fix-Decision-AUTH.md`](../product-decisions/human-seen/2026-10-02-2348-E1-fix-Decision-AUTH.md)。
+- **报告中的“S7”：** 两份报告写作时尚无 FIX-1，凡写“S7 PR”承接的记录类条件，按处置原文第 4 节由“下一个子步骤 PR”（即 FIX-1 PR）承接；只属 S7 的项另行标明。
+- **独立性：** 两份均为记录类核验；是否满足 required-independent 由 Human 判定（两份报告自述），本索引不作认定。
+- 仍不写 `kos-record` review envelope，理由同上文。
+
+### R2 S6 核验记录非声明
+
+- 落库不接受、不修改、不取代任何 Decision，不签发或消费任何 AUTH，不授权任何 merge 或分支删除。

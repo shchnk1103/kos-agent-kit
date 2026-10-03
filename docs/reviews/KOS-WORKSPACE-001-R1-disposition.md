@@ -797,3 +797,50 @@ phase doc 字节不改（批准确认原文第 11 项）；以下各项均由批
   （R2S5-01、R2S5-02、R2S5-04、R2S5-09、S5-Q-01、S5-Q-02、S5-Q-05、S5-Q-06、S5-Q-08），carried（S7）4 项（R2S5-05、R2S5-06、R2S5-08、S5-Q-09）；`accept` 3 项（R2S5-07、S5-Q-04、
   S5-Q-07；S5-Q-07 为 Human 在 [H7] E-2 的裁定）；无 `tech_debt`。
 - 两条 lane 全部 finding（161 + 19 = **180** 个 ID）中未按 M-03 处置完毕的数目为 **0**，phase doc §7.4 第 9 项满足（核对见 Assignment History S6 条目与 R2 实施证据 S6 节）。
+
+## §6 追加 11：R2 S6 合并后核验 finding 的处置（2026-10-03 追加；FIX-1）
+
+> 本节在记录末尾**追加**（上文含“§6 追加 10”均未改，行号不变）。依据：R2 S6 合并后核验记录
+> [Architecture](KOS-WORKSPACE-001-R2-S6-verification-architecture.md)（R2S6-01..11，sha256 `663c26df82eb20c2d88f66a56faa67aca7a958fda0c91e6148d2df408b4956c6`）与
+> [Quality](KOS-WORKSPACE-001-R2-S6-verification-quality.md)（S6-Q-01..08，sha256 `1a9f8c6e9411fbbb32110006c4242992db04f0e06fd59a6fbd5ad6392b6d934e`）；
+> Human 2026-10-03 11:53 Asia/Shanghai（聊天时间戳，+08:00）逐字确认（「确认 S6 findings 处置 `2026-10-02-2348-S6-findings-disposition.md`，sha256 `1345291cdbe97005f55dd358295aee0c5edb193cb64a44a423c3a90a6a5d13c5`，按默认处置 G-1 至 G-6。确认 E-1 合并修复 Decision 与 AUTH 原文 `2026-10-02-2348-E1-fix-Decision-AUTH.md`，sha256 `71c9f486341d481666af677d40ce630c5303033fe08e3d0e3792724bf560b82c`，按各节默认（放置 (a)；选项 L、P、A 纳入；第 3 节按默认）。开始 FIX-1；分支处理：FIX-1 PR 按 T1 用 git push origin --delete 删除 RES-16（核对 before=bc4481d），合并时保留 FIX-1 分支。」）
+> 的原文 [`human-seen/2026-10-02-2348-S6-findings-disposition.md`](../product-decisions/human-seen/2026-10-02-2348-S6-findings-disposition.md)（下称 [S6D]；G-1..G-6 取默认，第 2 节直接处置，
+> 第 4 节下一步事项）与 [`human-seen/2026-10-02-2348-E1-fix-Decision-AUTH.md`](../product-decisions/human-seen/2026-10-02-2348-E1-fix-Decision-AUTH.md)（下称 [E1]；放置 (a)，选项 L、P、A 纳入，第 3 节默认）。
+> 严重度按报告原文。“carried（E-1 修复批）”的执行载体为 [E1] 签发的 `AUTH-KOS-WORKSPACE-001-R2-E1-FIX` 与子步骤 FIX-1（本 PR）；“carried（S7）”指由 S7 在其文件列内承接；“fix（下一个 PR）”即本 FIX-1 PR。
+> 各 carried 项在本 PR 中的实际完成情况，在本 PR 末尾另行追加补注（本节各行不改）。
+
+### Architecture（R2S6-01..R2S6-11）
+
+| ID | 严重度 | 摘要 | 处置 | 落点 |
+|---|---|---|---|---|
+| R2S6-01 | Minor | base 设备保护只看操作者传入的 `--base-env-id`，不从记录解析 | fix（carried） | carried（E-1 修复批）：[S6D] G-2 默认；[E1] 选项 L 纳入（第 2.3 节）。修复合并之前禁止接入任何真实 adapter |
+| R2S6-02 | Minor | 时钟回拨时 `renew` / `accept-transfer` 抛出未捕获的 `RuntimeError`（exit 1、无 JSON） | fix（carried） | carried（E-1 修复批）：同 R2S6-01（[E1] 第 2.3 节，既有 exit-2 token `lease_file_invalid`） |
+| R2S6-03 | Note | 未来时间的 lease 结构有效，永不过期、不可回收 | fix（carried） | carried（S7）：[S6D] G-6 默认，`ops/workspace-resources.md` lease 章节写为已知限制，代码不改 |
+| R2S6-04 | Note | owner 元组由调用方自报，不是认证 | fix（carried） | carried（S7）：[S6D] G-6 默认，lease 章节写明威胁模型 |
+| R2S6-05 | Note | 上级路径 symlink 不查；`op` 读 lease 不加 `flock`；无目录 `fsync` | fix（carried） | carried（S7）：[S6D] G-6 默认，写为已知限制，代码不改 |
+| R2S6-06 | Minor | R2S4-05 / 06 / 09、S4-Q-04 / 07 记为“归 S7”却要改 S7 文件列以外的代码或测试 | fix（carried） | 按 [E1] 第 3 节裁定：R2S4-05、R2S4-06 的 `kos_ledger_check.py` 部分与 R2S4-09、S4-Q-07、S4-Q-04 U8 并入 FIX-1；S4-Q-04 P4 / P5 经选项 P 只追加测试并入 FIX-1；R2S4-05 的 `kos_workspace.py` 部分与 R2S4-06 的码表映射 carried（FIX-2） |
+| R2S6-07 | Note | RES-15 在 PR #24 内没有写 `pr_ref.number` | accept | [S6D] 第 2 节：只记录（S6 删除前已补齐）；流程规则：record-only PR 同样在 PR 内写 `pr_ref.number`；`--consistency` 检查 `pr_merge` 行带 `pr_ref` 在 E-1 修复批（[E1] 第 2.2 节） |
+| R2S6-08 | Note | `test_kos_cleanup` 对宿主文件系统不封闭（overlay `/tmp` 下 20 个失败） | fix（carried） | carried（E-1 修复批）：[S6D] G-3 默认，[E1] 第 2.1 节（fixture 注入 `st_dev`，工具判定不放宽）；修复合并前本地测试以可执行目录 + tmpfs `TMPDIR` 运行 |
+| R2S6-09 | Note | 环境清单未覆盖其他会话的写入（`/tmp/cdpvenv`、`~/.cache/pip`） | fix | fix（本 PR 起）：[S6D] 第 2 节口径，自 2026-10-02 22:28 起算，区分 root 与 box 用户写入（R2 实施证据 FIX-1 节） |
+| R2S6-10 | Note | History 中 [H7]（21:54）条目排在 22:20 条目之后 | fix | fix（本 PR）：Assignment History 追加时序说明，原条目不改（[S6D] 第 2 节） |
+| R2S6-11 | Note | S7 承接清单 | fix | fix：并入 [S6D] 第 4 节（本 PR 执行其中非“只属 S7”的各项） |
+
+### Quality（S6-Q-01..S6-Q-08）
+
+| ID | 严重度 | 摘要 | 处置 | 落点 |
+|---|---|---|---|---|
+| S6-Q-01 | Medium | 执行方 S6 变异证据失效（副本在 noexec `/dev/shm`，未跑对照，未披露） | accept | [S6D] G-1 默认：认定为 Executor 的披露失误（证据流程问题），登记为 Executor 未披露偏差，不升级为安全违规；本 PR 按只追加方式更正证据并重跑 38 个变异（未变异对照先行，结果见 R2 实施证据 FIX-1 节）；M26 的补测试归 E-1 修复批（[E1] 第 2.3 节）；今后所有变异运行先跑未变异对照 |
+| S6-Q-02 | Low | lease 守卫 13 个有意义的存活变异（另加 M26） | fix（carried） | carried（E-1 修复批）：[S6D] G-2 默认；[E1] 选项 L 纳入（第 2.3 节） |
+| S6-Q-03 | Low | 时钟回拨异常未处理；`hold` 中不 release | fix（carried） | carried（E-1 修复批）：同 R2S6-02 |
+| S6-Q-04 | Low | overlay 主机上 `test_kos_cleanup` 不封闭，`kos_cleanup` fail-closed 误报 | fix（carried） | carried（E-1 修复批）：同 R2S6-08（[S6D] G-3）；S7 ops 合同写明 overlay / xino 的已知误报。按 D-13 (a)，本处置记录落库后 R2 AUTH 对下一次 merge 不再为 `UNKNOWN` |
+| S6-Q-05 | Info | `--registration` 依赖本地 `main` | fix（carried） | carried（E-1 修复批）：[S6D] G-4 默认，[E1] 第 2.2 节；修复合并前判读一律显式传 `--default-branch origin/main`。D-13 (a) 同上 |
+| S6-Q-06 | Info | lease owner 身份由调用方自报 | fix（carried） | carried（S7）：同 R2S6-04（[S6D] G-6） |
+| S6-Q-07 | Info | 记录时序与文件命名 | fix | fix（本 PR）：同 R2S6-10；human-seen 文件以起草（写入）时刻命名，`2026-10-02-2205-T5-…md` 的名称与其 mtime（21:56）、确认时刻（22:02）不一致，如实注明，不改文件名与字节 |
+| S6-Q-08 | Info | 2026-10-01 15:39 之后 box 上的非执行方写入 | fix | fix（本 PR 起）：同 R2S6-09；归属由 Orchestrator 或 Human 认定，清单本身不归责 |
+
+### 计数
+
+- 本节共 19 项（Architecture 11：Minor 3、Note 8；Quality 8：Medium 1、Low 3、Info 4）。处置（[S6D] 第 3 节）：carried（E-1 修复批）7 项（R2S6-01、R2S6-02、R2S6-08、S6-Q-02、S6-Q-03、S6-Q-04、
+  S6-Q-05）；按 [E1] 第 3 节裁定 1 项（R2S6-06）；carried（S7）4 项（R2S6-03、R2S6-04、R2S6-05、S6-Q-06）；fix（本 PR 的记录与流程）5 项（R2S6-09、R2S6-10、R2S6-11、S6-Q-07、S6-Q-08）；
+  `accept` 2 项（R2S6-07；S6-Q-01，附只追加更正与 M26 carried）；无 `tech_debt`。
+- 两条 lane 全部 finding（180 + 19 = **199** 个 ID）中未按 M-03 处置完毕的数目为 **0**，phase doc §7.4 第 9 项满足（核对见 Assignment History FIX-1 条目与 R2 实施证据 FIX-1 节）。

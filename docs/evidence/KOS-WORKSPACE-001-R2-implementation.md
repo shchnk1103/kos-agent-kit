@@ -1034,3 +1034,34 @@ KOS3207 `lease_conflict`（1）、KOS3208 `lease_not_reclaimable`（1）、KOS32
 
 - **写回：** RES-14、RES-15 `released`（`method: receipt`）；写回后 T3 reconcile（23:02:22–23:02:33 +08:00）RES-1..RES-16 `drift: none`，无未登记资源。T2 期限 2026-10-03 22:56:16 / 22:57:01 +08:00、
   T3 期限 2026-10-03 22:26:24 +08:00，均随本 PR 合并满足。AUTH 保持 `unconsumed`。
+
+## FIX-1：E-1 合并修复批（2026-10-03；分支 `kos-workspace-001/r2-fix-1-e1-batch`，基准 `c2280de3ba399865e09aacfef35717f8d099ec26`）
+
+`Executor-recorded`。授权：[`AUTH-KOS-WORKSPACE-001-R2-E1-FIX`](../authorizations/KOS-WORKSPACE-001-R2-E1-fix.md)（`phase_execution`，scope：Human 2026-10-03 11:53 +08:00 逐字确认的原文
+[E1] [`human-seen/2026-10-02-2348-E1-fix-Decision-AUTH.md`](../product-decisions/human-seen/2026-10-02-2348-E1-fix-Decision-AUTH.md)（sha256 `71c9f486341d481666af677d40ce630c5303033fe08e3d0e3792724bf560b82c`）
+第 2、5 节，放置 (a)，选项 L、P、A 纳入，第 3 节默认）→ Decision [`PD-KOS-WORKSPACE-001-R2-E1-FIX`](../product-decisions/KOS-WORKSPACE-001-R2-E1-fix.md)；W 与 SUPP-1 第 6 项；S6 findings 处置原文
+[S6D] [`human-seen/2026-10-02-2348-S6-findings-disposition.md`](../product-decisions/human-seen/2026-10-02-2348-S6-findings-disposition.md)（sha256 `1345291cdbe97005f55dd358295aee0c5edb193cb64a44a423c3a90a6a5d13c5`；
+G-1..G-6 默认，第 4 节）；merge 条款 `#M-S1..S9`（经该 Decision 声明）；RES-16 删除经 `AUTH-KOS-WORKSPACE-001-R2-BRANCH-DELETE`。Human 回复原话见 Assignment History 2026-10-03 11:53 条目。
+
+### 1. 开始时的核对（11:54–11:57）
+
+- [S6D]、[E1] 与两份 S6 核验报告的 sha256 复算一致（`1345291c…`、`71c9f486…`、`663c26df…`、`1a9f8c6e…`）；四份文件按原字节落库，`cmp` 一致。
+- AUTH `artifact_bindings` 的 14 个文件在 `c2280de…` 上逐项复算：全部一致（phase doc、`kos_cleanup.py`、`test_kos_cleanup.py`、`kos_cleanup_world.json`、`kos_ledger_check.py`、`test_kos_ledger_check.py`、
+  `kos_ledger_events.json`、`kos_ledger_observations.json`、`kos_ledger_world.json`、`kos_lease.py`、`test_kos_lease.py`、`kos_lease_cases.json`、`test_kos_plan_check.py`、`kos_plan_r2_allowlist.json`）。
+- 分支 `kos-workspace-001/r2-fix-1-e1-batch` 自 `origin/main` `c2280de…` 创建（11:56:38），登记为 RES-17。
+
+### 2. S6-Q-01 更正：38 个 S6 变异的重跑（[S6D] G-1 (ii)；只追加，S6 节 L968 原行不改）
+
+S6 节第 2 小节“变异（S6-C-7）”行的“38 / 38 杀死，存活 0”**无效**（原因：变异副本在 `noexec` 的 `/dev/shm` 下，`tests/test_kos_lease.py:760` 的可执行检查对每个副本都失败；Executor 当时未跑未变异对照，也未披露。
+认定见 Assignment History 2026-10-03 11:53 条目）。重跑方法：脚本 box `/workspace/kw001/fix1-work/mutate_s6_rerun.py`（变异表逐字取自 `/workspace/kw001/s6-work/mutate.py`，未改），每个变异一个 `git archive c2280de…`
+副本，副本放在可执行目录 `/workspace/kw001/fix1-work/mut/`，`TMPDIR=/dev/shm/kw-fix1/mut-tmp` 只给测试用；**第一项为未变异对照（M0），不通过即中止**；`python3 -B -m unittest tests.test_kos_lease`，`PYTHONDONTWRITEBYTECODE=1`。
+
+| 解释器 | 对照 M0 | 结果 | 存活 | 日志（box） |
+|---|---|---|---|---|
+| Python 3.12.14（11:59–12:00） | `Ran 25 tests`，`OK` | **36 / 38 杀死** | M26、M27 | `/workspace/kw001/fix1-work/s6-rerun-mutation.log` |
+| Python 3.13.5（12:00–12:01；与原 S6 运行同一解释器） | `Ran 25 tests`，`OK` | **36 / 38 杀死** | M26、M27 | `/workspace/kw001/fix1-work/s6-rerun-mutation-3.13.log` |
+
+- **M26**（读取 lease 文件时去掉 `O_NOFOLLOW`）：有意义的存活；补测试在本 PR（[E1] 第 2.3 节），结果见后文。
+- **M27**（去掉 `parse_constant` 的 NaN / Infinity 拒绝）：**等价**。lease 文件的每个字段在 `kw.evaluate_lease_file` 中都有类型约束（字符串字段要求 `str`，`ttl_seconds` 与 owner 的数值字段要求 `int` 且不是 `bool`，
+  对象 `additionalProperties` 为 false），NaN / Infinity 解析成 `float` 后在结构校验处同样被拒绝，结果同为 `lease_file_invalid`（exit 2），可观察行为不变。
+- 今后所有变异运行先跑未变异对照，副本不放在 `noexec` 挂载上（[S6D] G-1 (iv)）。
