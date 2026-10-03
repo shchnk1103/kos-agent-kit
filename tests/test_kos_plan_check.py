@@ -841,5 +841,44 @@ class PredicateThreeCaseTests(unittest.TestCase):
         self.assertIn("branch_rules_unverifiable", tlc.tokens_of(data))
 
 
+# --- FIX-1 (AUTH-KOS-WORKSPACE-001-R2-E1-FIX): appended tests for S4-Q-04 P4 and P5 ------------------------------------------
+class SupplementFix1Tests(unittest.TestCase):
+    """S4-Q-04 P4 / P5 (surviving mutants of kos_plan_check.collect_rules / mode_assignment_diff); kos_plan_check.py unchanged.
+    Reuses the AssignmentDiffTests world without re-running its tests."""
+
+    setUp = AssignmentDiffTests.setUp
+    tearDown = AssignmentDiffTests.tearDown
+    _write_allowlist = AssignmentDiffTests._write_allowlist
+    diff = AssignmentDiffTests.diff
+    change = AssignmentDiffTests.change
+
+    def test_fix1_p4_supplement_steps_filter(self):
+        """S4-Q-04 P4: a supplement item limited to some steps applies to those steps only: the S4-only LEDGER-FIX record
+        placement admits its new files under --step S4 and not under --step S5."""
+        name = "AUTH-KOS-WORKSPACE-001-R2-S4-LEDGER-FIX"
+        new = "docs/authorizations/KOS-WORKSPACE-001-R2-S4-ledger-fix.md"
+        self.change(files={new: "record\n"})
+        code, data = self.diff("S4", "--supplement", name)
+        self.assertEqual(code, 0, data)
+        self.assertEqual({item["path"]: item["rule"] for item in data["assignment_diff"]["paths"]}[new], f"{name} item 3")
+        code, data = self.diff("S5", "--supplement", name)
+        self.assertEqual((code, blocking(data)), (1, ["path_outside_allowlist"]), data)
+
+    def test_fix1_p5_new_file_prefixes_admit_new_files_only(self):
+        """S4-Q-04 P5: SUPP-1 item 6 new_file_prefixes admit new files only; modifying an existing verbatim human-seen text or
+        review report under those prefixes is path_outside_allowlist."""
+        for path in ("docs/product-decisions/human-seen/h.md", "docs/reviews/R-1.md"):
+            with self.subTest(path=path):
+                git(self.base, "reset", "-q", "--hard", self.base_sha)
+                (self.base / path).parent.mkdir(parents=True, exist_ok=True)
+                (self.base / path).write_text("verbatim\n", encoding="utf-8")
+                base = commit_all(self.base, "verbatim text")
+                self.change(files={path: "verbatim, edited\n"})
+                code, data = run_plan(self.base, "--assignment-diff", "--step", "S4", "--allowlist", self.allowlist, "--base", base,
+                                      "--head", "HEAD", "--git-dir", str(self.base), "--supplement", "SUPP-1")
+                self.assertEqual((code, blocking(data)), (1, ["path_outside_allowlist"]), data)
+                self.assertEqual([item["rule"] for item in data["assignment_diff"]["paths"] if item["path"] == path], [None])
+
+
 if __name__ == "__main__":
     unittest.main()
