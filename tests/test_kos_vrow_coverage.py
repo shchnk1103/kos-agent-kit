@@ -5,8 +5,8 @@ test module ``tests/test_*.py`` (parsed with ``ast``, never imported). S2 starts
 their IDs; S8 adds the full-equality assertion against the 60 V-IDs of phase doc section 6.1.
 
 S8 (Human ruling 2026-10-03 22:30 +08:00, option A, recorded as a D-13 (a) deviation): the module-level docstring of
-a test module that defines at least one ``test_*`` method also counts as a reference, so that S1's V-CI-1 (named only in
-the module docstring of ``tests/test_ci_workflow_pins.py``) is covered; the fixture backfills ``"S1": ["V-CI-1"]``.
+a test module that defines at least one ``test_*`` method also counts as a reference, so that S1's CI-pin row (named only in
+the module docstring of ``tests/test_ci_workflow_pins.py``) is covered; the fixture backfills an ``"S1"`` entry for it.
 """
 
 import ast
@@ -123,7 +123,11 @@ class VRowCoverageTests(unittest.TestCase):
             (folder / "test_without.py").write_text('"""V-X-8: module doc."""\n\ndef helper():\n    pass\n', encoding="utf-8")
             found = test_docstrings(folder)
         self.assertEqual(found, {"V-X-9": ["test_with.py::<module>"]})
-        self.assertIn("test_ci_workflow_pins.py::<module>", test_docstrings().get("V-CI-1", []))
+        found = test_docstrings()
+        self.assertIn("test_ci_workflow_pins.py::<module>", found.get("V-CI-1", []))
+        listed = listed_ids(json.loads(VROWS.read_text(encoding="utf-8")))
+        module_only = sorted(vid for vid in listed if all(ref.endswith("::<module>") for ref in found.get(vid, ["::<module>"])))
+        self.assertEqual(module_only, ["V-CI-1"], "only the S1 CI-pin row may rely on a module docstring alone")
 
     def test_reference_matching_is_whole_token(self):
         """V-COV-1: V-L01-2 does not count as a reference to V-L01-24 and vice versa."""

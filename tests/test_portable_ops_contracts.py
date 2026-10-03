@@ -92,6 +92,12 @@ class PortableOpsContractTests(unittest.TestCase):
             self.assertEqual(complete, case["expected"], case["name"])
 
 
+if __name__ == "__main__":
+    unittest.main()
+
+
+# S8 (phase doc section 3.2 S8 row, append-only): defined after the __main__ guard so the file stays a pure append;
+# tests/run.sh and CI collect it through unittest discovery.
 class WorkspaceTemplateTests(unittest.TestCase):
     """KOS-WORKSPACE-001 R2 S8: template fields for the optional L-01 / L-02 / F-01 contracts (phase doc section 3.2 S8 row)."""
 
@@ -203,7 +209,3 @@ class WorkspaceTemplateTests(unittest.TestCase):
         plan = self.read("templates/docs/plans/_plan_template.md")
         for field in ("Entry（可测）", "Exit（可测）", "Environment reservation（L-02）", "Expected resources（L-01 预登记）", "Reviewer", "verdict", "plan_only", "source_change"):
             self.assertIn(field, plan)
-
-
-if __name__ == "__main__":
-    unittest.main()
