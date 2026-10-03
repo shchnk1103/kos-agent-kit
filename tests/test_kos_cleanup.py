@@ -1016,6 +1016,42 @@ class CleanupFix1Tests(unittest.TestCase):
             kc.Probes().remove_checked(str(path), (info.st_dev, info.st_ino), False)
             self.assertFalse(path.exists())
 
+    def test_fix1_descriptor_walk_refuses_another_device(self):
+        """R2S5-09: the descriptor walk never enters a directory on another device (a mount point reports the mounted root,
+        so only the st_dev comparison sees it). The other device is simulated by patching os.open / os.lstat / os.fstat
+        for one directory; nothing below it is removed."""
+        import unittest.mock
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp) / "target"
+            (root / "sub").mkdir(parents=True)
+            (root / "sub" / "f.txt").write_text("x\n", encoding="utf-8")
+            info = os.lstat(root)
+            real_open, real_lstat, real_fstat = os.open, os.lstat, os.fstat
+            names = {}
+
+            def fake_open(path, flags, mode=0o777, *, dir_fd=None):
+                fd = real_open(path, flags, mode, dir_fd=dir_fd)
+                names[fd] = path
+                return fd
+
+            def shifted(result):
+                values = list(result[:10])
+                values[2] += 1
+                return os.stat_result(values)
+
+            def fake_lstat(path, *, dir_fd=None):
+                result = real_lstat(path, dir_fd=dir_fd)
+                return shifted(result) if path == "sub" and dir_fd is not None else result
+
+            def fake_fstat(fd):
+                result = real_fstat(fd)
+                return shifted(result) if names.get(fd) == "sub" else result
+            with unittest.mock.patch.object(kc.os, "open", fake_open), unittest.mock.patch.object(kc.os, "lstat", fake_lstat), \
+                    unittest.mock.patch.object(kc.os, "fstat", fake_fstat):
+                with self.assertRaises(kc.ChangedError):
+                    kc.Probes().remove_checked(str(root), (info.st_dev, info.st_ino), True)
+            self.assertTrue((root / "sub" / "f.txt").exists())
+
     # S5-Q-02 -------------------------------------------------------------------------------------------------------------
     def test_fix1_branch_rechecked_right_before_update_ref(self):
         """S5-Q-02: a branch that becomes checked out (worktree list or HEAD) between the guards and update-ref -d is
