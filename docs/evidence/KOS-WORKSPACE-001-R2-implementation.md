@@ -1230,3 +1230,18 @@ merge 条款 `#M-S1..S9`；RES-18 删除经 `AUTH-KOS-WORKSPACE-001-R2-BRANCH-DE
 
 - `e0a7dd8…`：GitGuardian `111223539044`；run `37130167026`（3.10 `111223530408`、3.12 `111223530291`），全绿。RES-19 平台创建时刻 22:35:32（activity `45346818854`），PR #28 创建 22:35:49。
 - RES-18 删除的谓词、命令、404、`head_ref_deleted` `32401015823` 与 activity `45347106287`（`before` `7e48532…`）见 Assignment History 2026-10-03 22:40 条目（receipt）；T2 期限 2026-10-04 22:40:19 +08:00。
+
+### 3. 模板、测试与变异（22:43–23:06）
+
+- 交付文件、blob 与行数，测试、变异、V-COV-1 选项 A 的实现与偏差见 Assignment History 2026-10-03 23:06 条目。本地测试 3.10.21 / 3.12.14 / 3.13.5 各 `Ran 304 tests`、`OK`；变异 (a)–(c) 与可选 (d)、(e) 全部按预期失败（box `/workspace/kw001/s8-work/mutation-c4.log`）。
+- CI：`0337977…` run `37130531374`、`5716c92…` run `37131680359`，全绿。
+
+### 4. 范围、T3 reconcile 与环境清单
+
+- 范围核对：box `/workspace/kw001/s8-work/checks.sh`（输出 `checks-c4.log`）；`--assignment-diff --step S8 --supplement SUPP-1` exit 0。
+- T3 reconcile（23:02:30–23:02:43）：RES-1..19 `drift: none`，exit 0；`--consistency` exit 0；`--registration` `registered_in_first_commit: true`，exit 1 只来自已知的 RES-2 `registration_rewritten`（box `/workspace/kw001/s8-work/t3/`）。
+- 环境清单（窗口 15:21:33 起，第一次检查于 23:03:03，不截断）：root 6 个、box 用户 149 个，全部为平台基础设施；apt / dpkg 日志 mtime 2026-10-01 17:58:16；无安装、无 venv、无 `.pyc`、无 worktree、无 `~/.kos`（box `/workspace/kw001/s8-work/env/`）。
+
+### 5. 偏差与未完成项
+
+- 偏差列表见 Assignment History 2026-10-03 23:06 条目（D-13 (a)）。最终 head 的测试、变异与 merge 输出记录在 box `/workspace/kw001/s8-work/`（`tests-final-<v>.log`、`mutation-final.log`、`merge.log`）；合并后的记录由 S9 补记。
