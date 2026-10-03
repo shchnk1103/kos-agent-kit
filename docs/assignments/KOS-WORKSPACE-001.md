@@ -2239,7 +2239,7 @@ L-01 尚未采用；下表仅为自用示例，不触发 closeout hard gate，�
   - **模板（S8 行；只增不删）：** `templates/docs/assignments/_template.md`（173 行，blob `428ead73…`）在 Handoff 前加可选的 Environment reservation（L-02）、Resource Ledger（L-01）与 Planning（F-01）三节，各带 ```json 骨架（schema 必填键、`version` `1.0`、无 `unknown` / TODO 字面值）；
     `templates/docs/authorizations/_template.md`（107 行，blob `da766f40…`）追加可选的非 phase AUTH 形式（cleanup 示例带 18 项排除下限与 tag，delete 示例带 11 项下限，lease 绑定）；`templates/docs/kos/HANDOFF_SNAPSHOT.md`（21 行，blob `ac4dda0d…`）加 Resource ledger
     指针与各状态计数、Environment leases、“Extension-referenced authorizations”行；新增 `templates/docs/plans/_plan_template.md`（57 行，blob `85466d9c…`）与 `_phase_template.md`（74 行，blob `67d56cb7…`），带 Revision log、不写可变状态头。
-  - **测试：** `tests/test_portable_ops_contracts.py`（211 行，blob `63e7bc59…`）**纯追加**类 `WorkspaceTemplateTests`（5 个测试，V-X-4），相对 `b0b560c` 前 4798 字节不变、删除行 0。`5716c92` 中该类插在 `if __name__` 块之前（删除行仍为 0，但不是字节前缀），
+  - **测试：** `tests/test_portable_ops_contracts.py`（211 行，blob `63e7bc59…`）**纯追加**类 `WorkspaceTemplateTests`（5 个测试，V-X-4），相对 `b0b560c` 的原文件 4818 字节（4798 个字符）为字节前缀、删除行 0。`5716c92` 中该类插在 `if __name__` 块之前（删除行仍为 0，但不是字节前缀），
     `--assignment-diff` 报 `append_only_violation`（KOS3310）；`40522994` 改为放在文件末尾，KOS3310 消除。代价：直接以脚本运行该文件时 `unittest.main()` 先于新类执行，新类只经 `tests/run.sh` / CI 的 discover 收集（文件内注释写明）。
     新增 `tests/test_kos_templates_scratch.py`（114 行，blob `80dea939…`，V-TPL-1）：在临时目录建 scratch 根（复制 `templates/`、本 Assignment、全部 `KOS-WORKSPACE-001-*` Decision 与 Authorization），以所复制记录的最大 `updated_at` 为 `--as-of` 运行
     `kos_validate.py`，断言 `structural_result: pass` 且诊断恰为 `KOS2006`（`.kos/project.json`）；对照：R2 AUTH `issuer_role` 改为 `Product Lead` 时报 KOS2437；仓库树不变。
