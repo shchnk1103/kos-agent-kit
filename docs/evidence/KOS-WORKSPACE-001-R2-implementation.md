@@ -1145,3 +1145,11 @@ exit 0；activity `branch_deletion` `45315443038` 的 `before` = `bc4481d4e892ac
 - **测试辅助：** S6-Q-04 的 `st_dev` 注入以追加区中包装 `FakeProbes.lstat` 的方式实现（不改既有类的行）。
 - **已知限制 / carried：** R2S5-02 的 `--trigger` / `--closeout` 绑定与 receipt 记录；R2S5-04；R2S6-01 的 Profile 部分；`--consistency` 不复查 R1 已 released 的行；R2S5-09 的残余窗口（第 4 小节）；不带 `--assignment-id` 的非破坏性 `op` 不解析 base 集合。
 - **scratch：** `/workspace/kw001/fix1-work/oldcheck/`（`git archive c2280de` 副本，用于“新测试在原代码上失败”的核对）与 `/tmp/kw-fix1-ovl/` 在 PR 合并前删除（见第 9 小节）。
+
+### 9. 写回后的 reconcile 与合并前核对（2026-10-03 12:51–12:53）
+
+- T3 reconcile 12:51:53–12:52:04 +08:00，exit 0，RES-1..RES-17 `drift: none`，无未登记资源（输出 box `/workspace/kw001/fix1-work/reconcile-fix1.json`）；新的 T3 期限为本 PR 合并时刻 + 24 h。
+- `--consistency` exit 0；`--registration --default-branch origin/main --branch kos-workspace-001/r2-fix-1-e1-batch`：`registered_in_first_commit: true`、`rows_on_default` 16，仅既有 RES-2 `registration_rewritten`（exit 1）。
+- `--assignment-diff --step FIX-1 --supplement SUPP-1`（`c2280de..609164c`）exit 0，与 §7.4 人工核对一致；核对脚本输出 box `/workspace/kw001/fix1-work/checks-609164c.out`。
+- `scripts/validate-kos.sh` 对 scratch 记录根的 H-01 失败（`run table Run ID must be resolved non-empty text`，来自 templates）在基准 `c2280de` 上同样出现，非本 PR 引入；`kos_validate.py` 结构结果 `pass`。
+- scratch 已删除：`fix1-work/oldcheck/`、`/tmp/kw-fix1-ovl/`。
