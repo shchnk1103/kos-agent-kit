@@ -973,6 +973,9 @@ class LedgerFixFix1Tests(unittest.TestCase):
             self.assertEqual(code, 2, data)
             self.assertEqual(sorted(tokens_of(data)), ["record_unreadable", "tool_unavailable"])
             self.assertEqual(kw.CODES[kw.TOKEN_TO_CODE["tool_unavailable"]][1], 1)
+            # a branch whose merge-base / rev-list fails is unreadable as well (exit 2, not 1)
+            code, data = run_cli(base, "--registration", "--git-dir", str(base), "--branch", "kos-t-1/none", "--branch-ref", "kos-t-1/none")
+            self.assertEqual((code, sorted(tokens_of(data))), (2, ["record_unreadable", "tool_unavailable"]), data)
 
     def test_remote_tracking_branch_names_and_default_branch(self):
         """V-L01-26 / S5-Q-08 / S6-Q-05: --branch origin/<b> without --branch-ref derives the locator ref <b> (no false

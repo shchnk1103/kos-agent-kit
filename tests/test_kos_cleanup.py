@@ -1127,6 +1127,9 @@ class CleanupFix1Tests(unittest.TestCase):
                     code, out = self.apply(env, runner=runner)
                     self.assertEqual(results(out)["RES-6"], ("release-failed", "tool_unavailable"))
                     self.assertIn("kos-t-1/merged", tlc.git(env.repo, "branch", "--list"))
+                    # the dry run has no delete-time re-check (S5-Q-02), so the inventory guard itself must refuse
+                    code, out = execute(env.argv(apply=False), probes=FakeProbes(), runner=FakeGit({needle: (128, "", "fatal")}))
+                    self.assertEqual(results(out)["RES-6"], ("release-failed", "tool_unavailable"))
 
     def test_fix1_b9_only_archive_tags_count(self):
         """S5-Q-01 B9: a pushed tag outside refs/tags/archive/ at the branch head does not make a squash-merged branch
