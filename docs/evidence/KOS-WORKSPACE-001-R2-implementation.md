@@ -1065,3 +1065,83 @@ S6 节第 2 小节“变异（S6-C-7）”行的“38 / 38 杀死，存活 0”*
 - **M27**（去掉 `parse_constant` 的 NaN / Infinity 拒绝）：**等价**。lease 文件的每个字段在 `kw.evaluate_lease_file` 中都有类型约束（字符串字段要求 `str`，`ttl_seconds` 与 owner 的数值字段要求 `int` 且不是 `bool`，
   对象 `additionalProperties` 为 false），NaN / Infinity 解析成 `float` 后在结构校验处同样被拒绝，结果同为 `lease_file_invalid`（exit 2），可观察行为不变。
 - 今后所有变异运行先跑未变异对照，副本不放在 `noexec` 挂载上（[S6D] G-1 (iv)）。
+
+### 3. RES-16 删除（T1，2026-10-03 12:12:05–12:12:07）
+
+前提、谓词、命令与之后的观测见 Assignment History 2026-10-03 12:12 条目（receipt）；GET 原文与日志在 box `/workspace/kw001/fix1-work/res16/`（`pre.py`、`do.sh`、`do.log`、`pre-dry.log`、`bdc-pre.json`、`bdc-post.json`、
+`act.body.json`、`issue25_events.raw`、`after.txt`）。要点：第一个推送提交 `9050a99…` 全绿（run `37095599691`）且 open 0 之后执行；P5 `ls-remote` = `bc4481d…`；`git push origin --delete refs/heads/kos-workspace-001/r2-s6-lease-helper`
+exit 0；activity `branch_deletion` `45315443038` 的 `before` = `bc4481d4e892ac0e0aba55e3f2dcfd7d90c0415d`；branches GET 404；PR #25 `head_ref_deleted` `32381111841`。RES-16 写回为 `released`（`method: receipt`）。
+
+### 4. 代码修复（[E1] 第 2 节；只用既有码与 token，fail-closed）
+
+| 项 | 文件 | 改动 | 状态 |
+|---|---|---|---|
+| S3-Q-06 | `kos_ledger_check.py` | 模块 docstring：`--size` 无版本门槛；`--digest` 不带 `--accept-proposed` 时拒绝 proposed | done |
+| R2S5-03 / S5-Q-03 / R2S6-07（工具部分） | `kos_ledger_check.py` | `--consistency`：非终态（非 released / transferred）的 `pr_merge` 分支行缺 `pr_ref.number` 报 `row_unresolved_field`；R1 的 RES-3..7 在规则之前 released、无 `pr_ref`，不复查（已知限制） | done |
+| R2S4-05（klc 部分） | `kos_ledger_check.py` | `envelope_from_text()` 经 `kw._validator_module()` 复用 `kos_validate.Validator._extract_record`（只 import，冻结文件不改）；文件存在而 fence 未闭合、重复、缺失或嵌套时 `ledger_rows_at` 为 unreadable | done |
+| R2S4-01 / S4-Q-02 / S3-Q-02 | `kos_ledger_check.py` | `path_in_tree()` 用 `ls-tree --full-tree`；路径在整个默认分支历史中都不存在时 `record_unreadable`（exit 2）；`--branch` 子模式中 `None` 一律 `record_unreadable` | done |
+| R2S4-06（klc 部分） | `kos_ledger_check.py` | `rev-list` / `merge-base` 失败时在既有 `tool_unavailable` 之外再报 `record_unreadable`（exit 2）；KOS3517 映射未改（FIX-2） | done |
+| S6-Q-05 | `kos_ledger_check.py` | `--default-branch` 缺省为 `<remote>/main`（无 remote-tracking ref 时才用本地 `main`）；本地默认分支与其 remote-tracking 不一致时用法错误 64 | done |
+| S5-Q-08 | `kos_ledger_check.py` | `--branch <remote>/<b>` 不带 `--branch-ref` 时推出 locator ref `<b>`；remote-tracking ref 不存在时用法错误 64 | done |
+| S3-Q-04（代码部分） | `kos_ledger_check.py` | 调用点 `predicate3_prior_token()` 由谓词 3 自身的观测值重算覆盖前的 token，`n1_item3` 失败时写入 `observed.prior_token` 并加诊断；`kos_workspace.py` 不改（tool guard 禁止 klc 调用已被取代的 `evaluate_branch_delete`） | done |
+| R2S4-09 / S4-Q-07 | `tests/test_kos_ledger_check.py` | 只把 main guard 移到文件末尾；新测试断言直接执行文件的测试数等于 discovery | done |
+| S4-Q-04 U8 | `tests/test_kos_ledger_check.py` | `LiveObserver.pull` 路径补测试 | done |
+| R2S6-01 | `kos_lease.py` | `op` 新增 `--assignment-id`、`--project-root`、`--records-root`、`--profile`、`--accept-proposed`；base 集合 = `--base-env-id` ∪ Assignment `kos.environment-reservation` 各 `base_env_id`（`kw.load_records_checked` + `interpret_extensions`）；资源不在 CLI 集合内且为破坏性操作（或给了 `--assignment-id`）时解析，无法解析为 `record_unreadable` exit 2。Profile 无 base 设备字段，只用于定位记录根（已知限制）；不带 `--assignment-id` 的非破坏性操作行为不变（残余） | done（Profile 部分为已知限制） |
+| R2S6-02 / S6-Q-03 | `kos_lease.py` | `clock_rolled_back()`：now 早于 `acquired_at` / `heartbeat_at` / `transfer_offer.offered_at` 时 `lease_file_invalid` exit 2（消息注明 clock rollback），renew、offer-transfer、accept-transfer、op 均不写；`execute` 兜底捕获内部异常（`UsageError` 除外）为 `lease_file_invalid`；`hold` 中回拨时 `stopped: clock_rollback` 并 release | done |
+| R2S5-01 | `kos_cleanup.py` | `clone` 行：路径守卫之后 `clone_guards`：`rev-parse --show-toplevel` 须等于 realpath；未提交 / 未跟踪 → `dirty_worktree`；ignored → `ignored_files_in_worktree`；`rev-list --branches HEAD --not --remotes` 非空 → `dirty_worktree`；`stash list` 非空 → `dirty_worktree`；任一探针失败 → `tool_unavailable` | done |
+| R2S5-02 | `kos_cleanup.py` | 有 AUTH 时 `--host` 须在 AUTH `hosts` 内、`--task-root` 的 realpath 须等于 `future_rows.task_root_prefix`；不一致 `authorization_target_mismatch`，AUTH 无 task root `record_unreadable`，均 exit 2，would_release 行降为 skipped，不执行删除；输出 `bound_parameters` 回显参数 | 部分 done；`--trigger` / `--closeout` 绑定与 receipt 记录 carried（无记录字段 / 需 schema） |
+| R2S5-04 | — | Profile（`project-profile-v2`）没有 fstype 字段，“Profile 与命令行取并集”需 schema 变更 | **carried**（[E1] 第 2 节停止规则） |
+| R2S5-09 | `kos_cleanup.py` | `Probes.remove_checked()`：以父目录 fd 为基准 `O_NOFOLLOW` 打开目标，`fstat` 身份须等于 inventory 身份；目录经 `os.scandir(fd)` / `dir_fd` 逐项删除，子目录 `O_NOFOLLOW` 打开且须与根同 `st_dev`、打开后身份须与 `lstat` 一致；文件先 `lstat(dir_fd)` 核对身份再 `unlink(dir_fd)`；`rmtree_safe` 检查保留 | done |
+| S5-Q-02 | `kos_cleanup.py` | `update-ref -d` 之前再跑 `symbolic-ref -q HEAD` 与 `worktree list`；已检出 → `branch_checked_out`；探针失败 → `tool_unavailable` | done |
+| S5-Q-05 | `kos_cleanup.py` | `--apply` 未产生 receipt 时输出 `receipt_status`（`produced: false`、缺失项、原因），并保证有 exit-2 诊断（必要时加 `record_unreadable`）；有 receipt 时 `produced: true` | done |
+| S5-Q-06 | `kos_cleanup.py` | mode 100644 → 100755 | done |
+| B9（S5-Q-01 测试揭示） | `kos_cleanup.py` | 归档 tag 判定只认 `refs/tags/archive/` 下的 ref（此前任意同 SHA 的 tag 行都会被接受） | done（fail-closed 修复） |
+| S6-Q-04 / R2S6-08 | `tests/test_kos_cleanup.py` | 只改测试：追加区把 `FakeProbes.lstat` 包装为对未显式映射的路径注入固定 `st_dev`，删除时比较同一注入值；工具判定未放宽 | done |
+| S4-Q-04 P4 / P5 | `tests/test_kos_plan_check.py` | 追加 `SupplementFix1Tests`（复用 `AssignmentDiffTests` 的 fixture 方法，不重跑其测试）：只限 S4 的 supplement 项在 S5 不生效；SUPP-1 第 6 项的 `new_file_prefixes` 只放行新增文件；`kos_plan_check.py` 未改，未揭示缺陷 | done |
+
+**R2S5-09 残余窗口：** 顶层目标的最后一步按名字相对父目录 fd 执行（目录 `rmdir`，文件 `unlink`）。若在核对之后、这一步之前被替换：目录情形 `rmdir` 只能删除空目录；文件情形 `lstat(dir_fd)` 与 `unlink(dir_fd)` 之间仍有极短窗口（Python 3.10 标准库没有按 fd 删除文件的原语）。目录树内部的遍历全部基于 fd。
+
+### 5. 测试
+
+- 本地 `tests/run.sh`（代码树为可执行目录下的 clone，`TMPDIR=/dev/shm/kw-fix1/t<v>`，日志首行为 Python 版本与 `TMPDIR`）：`b31faec` 上 Python 3.10.21 / 3.12.14 / 3.13.5 各 `Ran 277 tests`、`OK`（12:45 起；日志 box `/workspace/kw001/fix1-work/tests-c2-<v>.log`）。
+- `tests.test_kos_cleanup` 在 overlay `TMPDIR=/tmp/kw-fix1-ovl/t<v>`（`stat -f` = overlayfs）下三个版本均 `Ran 51 tests`、`OK`（`overlay-cleanup-c2.log`）；S6 时同条件 20 个失败。
+- 测试数：`test_kos_cleanup` 27 → 51、`test_kos_ledger_check` 31 → 41、`test_kos_lease` 25 → 42、`test_kos_plan_check` 28 → 30。修复类新测试在 `c2280de` 代码（`git archive` 副本）上按预期失败（ledger_check 10 个、lease 18 个、cleanup 修复类全部）；S5-Q-01 / S6-Q-02 的锁定测试在原代码上通过（原行为正确，只是未被锁住），B9 除外（揭示缺陷）。
+- 托管 CI 为 3.10 / 3.12，本地另跑 3.13（E-2 偏差，如实标明）。
+
+### 6. 变异（[E1] 第 7 节；[S6D] G-1 (iv)）
+
+脚本 box `/workspace/kw001/fix1-work/mutate_fix1.py`：每个变异一个 `git archive b31faec…` 副本，副本在可执行目录 `/workspace/kw001/fix1-work/mut2/`，`TMPDIR=/dev/shm/kw-fix1/mut2-tmp`，`python3 -B`、`PYTHONDONTWRITEBYTECODE=1`；
+**每个测试模块先跑未变异对照（M0），任一不通过即中止**。
+
+| 解释器 | 对照 M0（cleanup / lease / ledger_check / plan_check） | 结果 | 存活 | 日志（box） |
+|---|---|---|---|---|
+| Python 3.12.14（12:42:09–12:43:48） | `Ran 51` / `42` / `41` / `30`，均 `OK` | **72 / 74 杀死** | H4、Q4 | `mut2-3.12.log` |
+| Python 3.13.5（12:43:48–12:45:19） | 同上，均 `OK` | **72 / 74 杀死** | H4、Q4 | `mut2-3.13.log` |
+
+- **S5-Q-01 的 19 项（20 个变异）**（G3、G14、G16、G17、W3、W5、W6、W9、B3、B4、B6、B9（a：任意 tag 计入；b：`ls-remote` 不限 `archive/*`）、B10、D1、D4、D13、D14、D16、D19）：全部被杀死。
+- **S6-Q-02 的 13 个与 M26**（A4、A5、A6、A7、A10、A11、R4、O5、O9、P1、P2、P4、X4、M26）：全部被杀死。
+- **修复类 40 个**（cleanup C1–C7、H1–H5、R1–R5、Q1–Q4、X1；lease L1–L6；ledger_check K1–K10；plan_check P4、P5）：除 H4、Q4 外全部被杀死。
+- **H4（绑定失败时仍调用 delete）：等价。** 绑定失败时所有 `would_release` 行先被降为 `skipped`（H5，已被杀死），`delete()` 只处理 `would_release` 行，可观察行为不变；H4 是纵深防御。
+- **Q4（无 receipt 时不补 exit-2 诊断）：等价（不可达）。** `--apply` 中 receipt 为空只发生在 fetch 失败（`record_unreadable`）、快照读取或 digest 不符（`snapshot_digest_mismatch`）、A-01 解析失败（`authorization_*` / `extension_schema_invalid`）之后，这些诊断都已是 exit 2；该分支为防御代码。
+- 中间运行（如实披露）：在 `fc218ef` 上的第一次运行存活 B3、B4、H4、R4、Q4、K6（68 / 74）：B3 / B4 被新增的提交前复核（S5-Q-02）遮蔽，故在 `fdc6c2c` 中给本 PR 新增的测试加了 dry-run 断言；K6 补了分支历史失败用例；`fdc6c2c` 上 71 / 74（R4 存活）后在 `b31faec`
+  补了模拟跨设备的测试（patch `os.open` / `os.lstat` / `os.fstat`）。修改的都是本 PR 新增的测试，既有测试未动。
+- S6-Q-01 的 38 个原变异重跑见第 2 小节。
+
+### 7. 环境清单（[S6D] 第 2 节口径；自上次检查结束 2026-10-03 11:57:23 起算，检查于 12:49:00；脚本 box `/workspace/kw001/fix1-work/envcheck.sh`）
+
+- **root（平台）写入：** 12:34:27–12:34:41 平台升级重装 `cursor-agent-store-fuse`、`fusermount3`、`libfuse3.so.3`、`/etc/fuse.conf` 及 `/tmp/agent-store-fuse.log`、`/tmp/exec-daemon.log`；`/tmp/sand-*.log` 持续写入。共 11 个文件。
+- **box 用户写入（`/workspace` 之外）：** 列出的均为平台 agent 基础设施（`/home/box/sand-data/…`（含 managed-skills / plugin-skills / agents store）、`/home/box/chrome-profile/…`、`/home/box/reference/…`、`/opt/sand-managed/assignment.json`、`/tmp/sand-*`；
+  12:34:33 `upgrade-c7a061b` 应答）。Executor 的写入只在 `/workspace/kw001/`（clone、`fix1-work/`）、`/dev/shm/kw-fix1/`（测试 `TMPDIR`）与 `/tmp/kw-fix1-ovl/`（overlay 对照用的空 `TMPDIR`）。
+- `/tmp/cdpvenv`（10-02 13:34）、`~/.cache/pip`（10-02 13:34:08）在窗口内无变化（0 个新条目）；窗口内无新的 `dist-info`、无新的 `.pyc`（`~/.local`、`/usr/lib/python3*`、`/usr/local/lib`）；`pip --user`：3.10 / 3.12 无，3.13 为既有的 `mss`、`websockets`；
+  `uv` / `uvx` 已存在（未使用）；无 npm 写入；`git worktree list` 只有主 clone；无 `~/.kos`。未安装任何工具或运行时，未建 worktree。
+- 归属由 Orchestrator 或 Human 认定，清单本身不归责。
+
+### 8. 偏差、中断与已知限制
+
+- **会话中断：** 2026-10-03 约 12:44，Executor 会话被平台中断（在等待后台变异运行时；非 Executor 主动停止，与 12:34 的平台升级是否相关未知）。恢复后核对：工作树干净，本地 6 个提交完整（远端 head 仍为 `9050a99`），后台 3.13 变异运行照常完成，
+  RES-16 已于 12:12 删除（12:44:46 复核 branches GET 404），无半途操作。
+- **allowlist FIX-1 行：** 路径列在 `paths` 而不是 `authorized_paths`（后者保留给向 phase doc 步骤追加路径的情形），整行以 `authorization_ref` 标注本 AUTH（`9050a99`）。
+- **`kos_lease.py` 的 `record_unreadable`：** 既有 S6 tool-guard 测试固定了 `Lease.add` 的字面量集合，故该 token 经模块常量 `BASE_SET_UNRESOLVED_TOKEN` 与 `kw.diag` 发出；追加的 `ToolGuardFix1Tests` 固定完整 token 集合。
+- **测试辅助：** S6-Q-04 的 `st_dev` 注入以追加区中包装 `FakeProbes.lstat` 的方式实现（不改既有类的行）。
+- **已知限制 / carried：** R2S5-02 的 `--trigger` / `--closeout` 绑定与 receipt 记录；R2S5-04；R2S6-01 的 Profile 部分；`--consistency` 不复查 R1 已 released 的行；R2S5-09 的残余窗口（第 4 小节）；不带 `--assignment-id` 的非破坏性 `op` 不解析 base 集合。
+- **scratch：** `/workspace/kw001/fix1-work/oldcheck/`（`git archive c2280de` 副本，用于“新测试在原代码上失败”的核对）与 `/tmp/kw-fix1-ovl/` 在 PR 合并前删除（见第 9 小节）。

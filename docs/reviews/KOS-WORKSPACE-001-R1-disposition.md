@@ -844,3 +844,21 @@ phase doc 字节不改（批准确认原文第 11 项）；以下各项均由批
   S6-Q-05）；按 [E1] 第 3 节裁定 1 项（R2S6-06）；carried（S7）4 项（R2S6-03、R2S6-04、R2S6-05、S6-Q-06）；fix（本 PR 的记录与流程）5 项（R2S6-09、R2S6-10、R2S6-11、S6-Q-07、S6-Q-08）；
   `accept` 2 项（R2S6-07；S6-Q-01，附只追加更正与 M26 carried）；无 `tech_debt`。
 - 两条 lane 全部 finding（180 + 19 = **199** 个 ID）中未按 M-03 处置完毕的数目为 **0**，phase doc §7.4 第 9 项满足（核对见 Assignment History FIX-1 条目与 R2 实施证据 FIX-1 节）。
+
+### FIX-1 补注（2026-10-03，PR #26；只追加）
+
+[E1] 第 2 节各项在 FIX-1 中的结果（详见 R2 实施证据 FIX-1 节第 4–6 小节）：
+
+| ID | FIX-1 结果 |
+|---|---|
+| R2S5-01、S5-Q-01、S5-Q-02、R2S5-09、S5-Q-05、S5-Q-06 | done（S5-Q-01 的 19 个变异全部被杀死；对照通过） |
+| R2S5-02 | 部分 done（`--host`、`--task-root` 绑定 AUTH）；`--trigger` / `--closeout` 绑定与 receipt 记录仍 carried（需记录字段或 schema 变更，后续 Decision） |
+| R2S5-04 | 仍 carried（Profile schema 无 fstype 字段，需 schema 变更；按 [E1] 第 2 节停止） |
+| S6-Q-04、R2S6-08 | done（测试注入 `st_dev`；overlay `/tmp` 与 tmpfs 下均通过） |
+| R2S4-01、S4-Q-02、S3-Q-02 剩余盲点、S3-Q-04（代码）、S3-Q-06、S5-Q-08、S6-Q-05、R2S4-05（klc）、R2S4-06（klc）、R2S4-09、S4-Q-07、S4-Q-04 U8 | done |
+| R2S5-03 / S5-Q-03 / R2S6-07 的工具部分 | done（`--consistency` 检查 `pr_ref`） |
+| R2S6-01 | done；Profile 部分为已知限制（Profile 无 base 设备字段） |
+| R2S6-02、S6-Q-03、S6-Q-02、S6-Q-01 M26 | done（13 个变异与 M26 全部被杀死） |
+| S4-Q-04 P4 / P5 | done（只追加测试，两个变异被杀死，未揭示缺陷） |
+
+FIX-1 不新增 finding ID；199 个 ID 中 open 仍为 **0**。上表中仍 carried 的部分由 FIX-1 合并后的两条 lane 复核与后续 Decision 承接。
