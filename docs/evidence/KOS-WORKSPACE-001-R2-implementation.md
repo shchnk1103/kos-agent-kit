@@ -1225,3 +1225,8 @@ merge 条款 `#M-S1..S9`；RES-18 删除经 `AUTH-KOS-WORKSPACE-001-R2-BRANCH-DE
 - 分支 `kos-workspace-001/r2-s8-templates` 自 `origin/main` `b0b560c…` 创建（22:31:05），登记为 RES-19。
 - S7 check 补记与 RES-18 `pr_ref` 来源的 GET 原文（pulls/27、commits/b0b560c、activity、RES-18 branches GET、5 个提交的 check-runs 与 runs、5 个 run 的 jobs、open PR 列表、issue timeline）在 box `/workspace/kw001/s8-work/get/`
   （22:26:18–22:26:31），摘要见 Assignment History 2026-10-03 15:53:13 补记条目。
+
+### 2. 第一个推送提交的 check 与 RES-18 删除（22:35–22:41）
+
+- `e0a7dd8…`：GitGuardian `111223539044`；run `37130167026`（3.10 `111223530408`、3.12 `111223530291`），全绿。RES-19 平台创建时刻 22:35:32（activity `45346818854`），PR #28 创建 22:35:49。
+- RES-18 删除的谓词、命令、404、`head_ref_deleted` `32401015823` 与 activity `45347106287`（`before` `7e48532…`）见 Assignment History 2026-10-03 22:40 条目（receipt）；T2 期限 2026-10-04 22:40:19 +08:00。
