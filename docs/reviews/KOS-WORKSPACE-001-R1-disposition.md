@@ -862,3 +862,48 @@ phase doc 字节不改（批准确认原文第 11 项）；以下各项均由批
 | S4-Q-04 P4 / P5 | done（只追加测试，两个变异被杀死，未揭示缺陷） |
 
 FIX-1 不新增 finding ID；199 个 ID 中 open 仍为 **0**。上表中仍 carried 的部分由 FIX-1 合并后的两条 lane 复核与后续 Decision 承接。
+
+## §6 追加 12：R2 FIX-1 合并后核验 finding 的处置（2026-10-03 追加；S7）
+
+> 本节在记录末尾**追加**（上文含“§6 追加 11”及其 FIX-1 补注均未改，行号不变）。依据：R2 FIX-1 合并后核验记录
+> [Architecture](KOS-WORKSPACE-001-R2-FIX-1-verification-architecture.md)（R2F1-01..09，sha256 `83753cf5c86d678ccd5e0f8170d6dbd813be1a16604e47bcbe6754f82807dde6`）与
+> [Quality](KOS-WORKSPACE-001-R2-FIX-1-verification-quality.md)（FIX1-Q-01..08，sha256 `4371f05fec905da275727c9f11d219fa1a4d712cdf15b506c9177dbc8866b61c`）；
+> Human 2026-10-03 14:43 Asia/Shanghai（聊天时间戳，+08:00）逐字确认（「确认 FIX-1 findings 处置 `2026-10-03-1329-FIX1-findings-disposition.md`，sha256 `a1f7499ffdec53dbb1d8056032e1c697e8c11d584526f0653470161bb4a50697`，按各节默认（G-1 (a)；G-2 已知限制；G-3 载体为 FIX-2；G-4 追认 B9；G-5 已知限制）。开始 S7；分支处理：S7 PR 首推全绿且 open 为 0 后，按 T1 用 git push origin --delete 删除 RES-17（核对 before=9f9f56e），合并时保留 S7 分支。」）
+> 的原文 [`human-seen/2026-10-03-1329-FIX1-findings-disposition.md`](../product-decisions/human-seen/2026-10-03-1329-FIX1-findings-disposition.md)（下称 [F1D]；G-1..G-5 取默认，第 2 节直接处置，
+> 第 4 节下一步事项，第 5 节 S7 Entry，第 6 节分支处理）。严重度按报告原文。“FIX-2”指 [E1] 第 3 节规划、经 [F1D] G-3 扩大载体范围的后续 Decision + AUTH（尚未起草、未签发；[F1D] 只点名载体，不授权任何代码改动）；
+> “S7 合同”指本 PR 新增的 `ops/workspace-resources.md`（L-01 / L-02）与 `ops/planning-lifecycle.md`（F-01）；“登记表”指 `ops/contract-registry.md`。
+
+### Architecture（R2F1-01..R2F1-09）
+
+| ID | 严重度 | 摘要 | 处置 | 落点 |
+|---|---|---|---|---|
+| R2F1-01 | Minor | R2S5-02 的 `--trigger` / `--closeout` 只回显，不 fail-closed；carry 超出 [E1] 字面 | accept（已知限制，偏差）+ carried（FIX-2） | [F1D] G-1 (a)：追认为已知限制，并作为对 [E1] 字面的偏差记录（D-13 (a)）；R2S5-02 保持“部分完成”；“`--trigger` / `--closeout` 由记录推出、无法推出时 exit 2”与 R2S5-04 为解除 `kos_cleanup --apply` 禁令的前置条件；S7 合同写明 |
+| R2F1-02 | Minor | clone 守卫三种绕过；`GIT_*` 环境继承 | accept（已知限制）+ carried（FIX-2） | [F1D] G-2：`--apply` 禁令解除前置条件；S7 合同写明三种绕过与 `GIT_*` 继承 |
+| R2F1-03 | Minor | lease base 集合残余：无 `--assignment-id` 的非破坏性操作；伪造 Assignment 可 erase base | accept（已知限制）+ carried（FIX-2） | [F1D] G-2：真实 adapter 禁令解除前置条件；S7 合同写明 |
+| R2F1-04 | Minor | carried 项没有载体与 owner | fix（载体裁定） | [F1D] G-3：载体 FIX-2（owner：Orchestrator 起草、Human 确认；目标步骤：S7 登记表完成后、S10 前；守卫：FIX-2 合并且两条 lane 复核完成前两项禁令不得解除，解除仍须 Human 另签授权） |
+| R2F1-05 | Note | 回拨与内部异常都映射为 `lease_file_invalid` | fix（record）+ carried（FIX-2） | [F1D] 第 2 节：S7 合同与登记表写明 KOS3204 的三种来源与 `message` 前缀约定；专用 exit-2 token 的评估归 FIX-2，经 V-REG-1 登记 |
+| R2F1-06 | Note | allowlist 行约束靠人工；新 guard “完整集合”不准确 | fix（record）+ carried（FIX-2） | [F1D] 第 2 节：S7 合同注明 FIX-1 行的 `authorization_ref` 只是注释、“测试只插入”“allowlist 只加一行”靠 §7.4 人工核对；guard 改写归 FIX-2 |
+| R2F1-07 | Note | B9 修复的范围解释未写入 History | accept（追认，偏差） | [F1D] G-4：追认为 [E1] §2.1 S5-Q-01 行授权范围内的 fail-closed 收窄，按 D-13 (a) 记为偏差；Assignment History S7 条目追加范围解释 |
+| R2F1-08 | Note | klc 依赖冻结文件私有方法 `_extract_record` | fix（record）+ carried（FIX-2） | [F1D] 第 2 节：提为共享库公开函数并加 guard 测试，与 R2S4-05 的 KW 部分同批 |
+| R2F1-09 | Note | S7 承接清单 | fix | 并入 [F1D] 第 4、5 节（本 PR 执行） |
+
+### Quality（FIX1-Q-01..FIX1-Q-08）
+
+| ID | 严重度 | 摘要 | 处置 | 落点 |
+|---|---|---|---|---|
+| FIX1-Q-01 | Low | 本 lane 独立变异 20 个有意义存活 | accept（已知限制）+ carried（FIX-2） | [F1D] G-3：FIX-2 优先 QL14、QL15、QB4c、QH6；清理工具相关项为 `--apply` 禁令解除前置条件 |
+| FIX1-Q-02 | Low | B9 代码修复不在 AUTH scope (1) 枚举中 | accept（追认，偏差） | [F1D] G-4（同 R2F1-07）；今后 AUTH 草案在 scope 字符串中显式写入“测试揭示缺陷时的 fail-closed 修复” |
+| FIX1-Q-03 | Info | lease token 守卫被绕开，新守卫覆盖不全 | fix（record）+ carried（FIX-2） | 登记表注明 kos-sim 转发记录加载类 token；守卫按实际发出的 token 枚举归 FIX-2 |
+| FIX1-Q-04 | Info | base 设备上的非破坏性非读操作 | accept（已知限制）+ carried（FIX-2） | 同 R2F1-03 |
+| FIX1-Q-05 | Info | 环境清单被截断 | fix（流程） | S7 起不截断，root 与 box 用户分列，apt / dpkg 日志 mtime 单列（R2 实施证据 S7 节） |
+| FIX1-Q-06 | Info | Next handoff 悬空引用；合并后过时文本 | fix | 本 PR 只追加更正（Assignment History S7 条目；Current Status 同步） |
+| FIX1-Q-07 | Info | RES-17 `created_at` PR 内改写，`--registration` 看不到 | accept（已知限制）+ carried（FIX-2） | [F1D] G-5：S7 合同写明 T0 时允许的 `created_at` 更正方式与工具不报告分支内改写；工具侧“只报不拦”归 FIX-2 |
+| FIX1-Q-08 | Info | 代码提交没有单独 CI | accept | [F1D] 第 2 节流程说明：今后每个代码提交都应落在跑过 CI 的推送 head 上，否则在披露中写明 |
+
+### 计数
+
+- 本节共 17 项（Architecture 9：Minor 4、Note 5；Quality 8：Low 2、Info 6）。处置（[F1D] 第 3 节）：已知限制 + carried（FIX-2）5 项（R2F1-01、R2F1-02、R2F1-03、FIX1-Q-01、FIX1-Q-04）；
+  载体裁定 1 项（R2F1-04）；追认为偏差 2 项（FIX1-Q-02、R2F1-07）；已知限制 + 工具侧 carried 1 项（FIX1-Q-07）；record（S7 落地，部分 carried FIX-2）4 项（R2F1-05、R2F1-06、R2F1-08、FIX1-Q-03）；
+  fix（S7 的记录与流程）3 项（R2F1-09、FIX1-Q-05、FIX1-Q-06）；`accept`（只记录）1 项（FIX1-Q-08）；无 `tech_debt`。
+- 两条 lane 全部 finding（199 + 17 = **216** 个 ID）中未按 M-03 处置完毕的数目为 **0**，phase doc §7.4 第 9 项满足（核对见 Assignment History S7 条目与 R2 实施证据 S7 节）。按 D-13 (a)，
+  FIX1-Q-01、02、06、07 与 R2F1-01、02、07、08 已处置，R2 AUTH 对下一次 merge 不再为 `UNKNOWN`。

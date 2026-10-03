@@ -7,9 +7,9 @@
   "record_type": "assignment",
   "title": "Resource ledger, environment lease and planning lifecycle optional ops proposal",
   "lifecycle": "active",
-  "current_phase": "R2 active: phase doc Rev 4 docs/design/kos-workspace-001-phase-R2.md (sha256 7e46d4411e407a3ef381417129dc21daf7f91cd11fc837152df44c78cc395b55, git blob 622aaf020763313bc68dc533be49d86a54561693) approved by PD-KOS-WORKSPACE-001-PHASE-R2 (scope of AUTH-KOS-WORKSPACE-001-R2 supplemented by its SUPP-1); AUTH-KOS-WORKSPACE-001-R2 (phase_execution) and AUTH-KOS-WORKSPACE-001-R2-BRANCH-DELETE active; AUTH-KOS-WORKSPACE-001-PLAN-2 consumed; S0b merged (PR #18, 0a81df671dd94bedfac5177b7f831484b1a19635); S1 merged (PR #19, 820ae420cacf6281c2af7c6dd51c95aab68fd418); S2 merged (PR #20, f503b67e6bda5fbf733cd01888b38a4c47aa43ce); S3 merged (PR #21, a10cad9a3dfc94bbd5363a55a27178c6ffb575a9); S4 merged (PR #22, 1b8aa1ce7e90777efed789f5c0f0a4aa01474161; AUTH-KOS-WORKSPACE-001-R2-S4-LEDGER-FIX consumed); S5 merged (PR #23, bc429c4e668ccf0caa24157044635e1ab63f7338); REC-1 record-only merged (PR #24, a2b5a18f54ba358b2dcb55ad2083a3b1bda7a258); S6 merged (PR #25, c2280de3ba399865e09aacfef35717f8d099ec26); PD-KOS-WORKSPACE-001-R2-E1-FIX accepted and AUTH-KOS-WORKSPACE-001-R2-E1-FIX (phase_execution) active; R2 sub-step FIX-1 (consolidated E-1 fix batch, PR #26, branch kos-workspace-001/r2-fix-1-e1-batch) in progress",
+  "current_phase": "R2 active: phase doc Rev 4 docs/design/kos-workspace-001-phase-R2.md (sha256 7e46d4411e407a3ef381417129dc21daf7f91cd11fc837152df44c78cc395b55, git blob 622aaf020763313bc68dc533be49d86a54561693) approved by PD-KOS-WORKSPACE-001-PHASE-R2 (scope of AUTH-KOS-WORKSPACE-001-R2 supplemented by its SUPP-1); AUTH-KOS-WORKSPACE-001-R2 (phase_execution) and AUTH-KOS-WORKSPACE-001-R2-BRANCH-DELETE active; AUTH-KOS-WORKSPACE-001-PLAN-2 consumed; S0b merged (PR #18, 0a81df671dd94bedfac5177b7f831484b1a19635); S1 merged (PR #19, 820ae420cacf6281c2af7c6dd51c95aab68fd418); S2 merged (PR #20, f503b67e6bda5fbf733cd01888b38a4c47aa43ce); S3 merged (PR #21, a10cad9a3dfc94bbd5363a55a27178c6ffb575a9); S4 merged (PR #22, 1b8aa1ce7e90777efed789f5c0f0a4aa01474161; AUTH-KOS-WORKSPACE-001-R2-S4-LEDGER-FIX consumed); S5 merged (PR #23, bc429c4e668ccf0caa24157044635e1ab63f7338); REC-1 record-only merged (PR #24, a2b5a18f54ba358b2dcb55ad2083a3b1bda7a258); S6 merged (PR #25, c2280de3ba399865e09aacfef35717f8d099ec26); PD-KOS-WORKSPACE-001-R2-E1-FIX accepted; FIX-1 merged (PR #26, 6878b9a13c1f84e9904044d059cd9473878ae7ef; AUTH-KOS-WORKSPACE-001-R2-E1-FIX consumed); S7 (ops contracts and contract registry, branch kos-workspace-001/r2-s7-ops-registry) in progress",
   "authorization_action": "phase_execution",
-  "updated_at": "2026-10-03T12:53:00+08:00",
+  "updated_at": "2026-10-03T15:51:00+08:00",
   "revalidation_triggers": ["scope_changed", "baseline_changed", "authority_revoked", "resource_ledger_changed", "independent_review_findings"],
   "parent_refs": [],
   "authorization_refs": ["AUTH-KOS-WORKSPACE-001-R2"],
@@ -379,8 +379,31 @@
           "baseline": "c2280de3ba399865e09aacfef35717f8d099ec26",
           "retention": {"class": "ephemeral"},
           "release_trigger": "pr_merge",
+          "state": "released",
+          "release_evidence": {
+            "released_by": "shchnk1103",
+            "observed_at": "2026-10-03T14:59:59+08:00",
+            "method": "receipt",
+            "summary": "Deleted 2026-10-03T14:59:59+08:00 by shchnk1103 (Executor session) with the delete command in executor_statement (exit 0, no force-type argument, no REST) under AUTH-KOS-WORKSPACE-001-R2-BRANCH-DELETE (bounded class kos-workspace-001/r2-, merge authorization PD-KOS-WORKSPACE-001-PHASE-R2#M-S1..S9) and the Human confirmation of 2026-10-03 14:43 +08:00 (FIX-1 findings disposition sha256 a1f7499ffdec53dbb1d8056032e1c697e8c11d584526f0653470161bb4a50697 section 6: the S7 PR deletes RES-17 per T1 with git push origin --delete, check before = 9f9f56e), after all checks of S7 PR #27 were green on head 8f76e9ba933e464827ba2d96a2fc6c69716a5dae and the section 7.4 open-finding count was 0 (216 IDs); section 4.2 predicates 1-6 passed with N-1/N-5 (repo private true, owner.type User, default_branch main; branch HTTP 200 protected false; rules/branches HTTP 403 with the exact message; PR #26 merged, head.sha 9f9f56e405875c7bb40729739594257fd4903796, merge_commit_sha 6878b9a13c1f84e9904044d059cd9473878ae7ef; head independently matched by branches GET and repo activity push id 45317361227); git ls-remote immediately before = 9f9f56e405875c7bb40729739594257fd4903796; after: branches API HTTP 404 at 2026-10-03T14:59:59+08:00, git ls-remote empty, PR #26 issue event head_ref_deleted 32385714606 2026-10-03T14:59:59+08:00; repo activity API branch_deletion id 45323110312: ref refs/heads/kos-workspace-001/r2-fix-1-e1-batch, before 9f9f56e405875c7bb40729739594257fd4903796 (= PR #26 head), after 0000000000000000000000000000000000000000, timestamp 2026-10-03T14:59:59+08:00 (06:59:59Z), actor shchnk1103 (live -> released); receipt in Assignment History",
+            "executor_statement": {"command": "git push origin --delete refs/heads/kos-workspace-001/r2-fix-1-e1-batch", "stated_by": "Grok Bot executor (KOS-WORKSPACE-001/executor)", "stated_at": "2026-10-03T14:59:58+08:00"},
+            "evidence_ref": "docs/assignments/KOS-WORKSPACE-001.md#history"
+          },
+          "pr_ref": {"number": 26, "head_sha": "9f9f56e405875c7bb40729739594257fd4903796", "merge_commit": "6878b9a13c1f84e9904044d059cd9473878ae7ef", "merge_authorization_ref": "PD-KOS-WORKSPACE-001-PHASE-R2#M-S1..S9"}
+        },
+        {
+          "res_id": "RES-18",
+          "kind": "branch",
+          "host": "github.com",
+          "locator": "origin:kos-workspace-001/r2-s7-ops-registry",
+          "owner_lane": "KOS-WORKSPACE-001/executor",
+          "owner": "KOS-WORKSPACE-001/executor",
+          "created_at": "2026-10-03T14:57:26+08:00",
+          "created_at_source": "platform_event",
+          "baseline": "6878b9a13c1f84e9904044d059cd9473878ae7ef",
+          "retention": {"class": "ephemeral"},
+          "release_trigger": "pr_merge",
           "state": "live",
-          "pr_ref": {"number": 26, "head_sha": null, "merge_commit": null, "merge_authorization_ref": "PD-KOS-WORKSPACE-001-PHASE-R2#M-S1..S9"}
+          "pr_ref": {"number": 27, "head_sha": null, "merge_commit": null, "merge_authorization_ref": "PD-KOS-WORKSPACE-001-PHASE-R2#M-S1..S9"}
         }
       ]
     },
@@ -434,10 +457,10 @@
 | Field | Value |
 |---|---|
 | Lifecycle | active |
-| Current Phase | R2 active: phase doc Rev 4 docs/design/kos-workspace-001-phase-R2.md (sha256 7e46d4411e407a3ef381417129dc21daf7f91cd11fc837152df44c78cc395b55, git blob 622aaf020763313bc68dc533be49d86a54561693) approved by PD-KOS-WORKSPACE-001-PHASE-R2 (scope of AUTH-KOS-WORKSPACE-001-R2 supplemented by its SUPP-1); AUTH-KOS-WORKSPACE-001-R2 (phase_execution) and AUTH-KOS-WORKSPACE-001-R2-BRANCH-DELETE active; AUTH-KOS-WORKSPACE-001-PLAN-2 consumed; S0b merged (PR #18, 0a81df671dd94bedfac5177b7f831484b1a19635); S1 merged (PR #19, 820ae420cacf6281c2af7c6dd51c95aab68fd418); S2 merged (PR #20, f503b67e6bda5fbf733cd01888b38a4c47aa43ce); S3 merged (PR #21, a10cad9a3dfc94bbd5363a55a27178c6ffb575a9); S4 merged (PR #22, 1b8aa1ce7e90777efed789f5c0f0a4aa01474161; AUTH-KOS-WORKSPACE-001-R2-S4-LEDGER-FIX consumed); S5 merged (PR #23, bc429c4e668ccf0caa24157044635e1ab63f7338); REC-1 record-only merged (PR #24, a2b5a18f54ba358b2dcb55ad2083a3b1bda7a258); S6 merged (PR #25, c2280de3ba399865e09aacfef35717f8d099ec26); PD-KOS-WORKSPACE-001-R2-E1-FIX accepted and AUTH-KOS-WORKSPACE-001-R2-E1-FIX (phase_execution) active; R2 sub-step FIX-1 (consolidated E-1 fix batch, PR #26, branch kos-workspace-001/r2-fix-1-e1-batch) in progress |
-| Material non-claims | R2 按 phase doc Rev 4 与 [`AUTH-KOS-WORKSPACE-001-R2`](../authorizations/KOS-WORKSPACE-001-R2.md)（`phase_execution`，`active`；scope 经 `PD-KOS-WORKSPACE-001-PHASE-R2` 的 SUPP-1 补充）逐子步骤执行，分支删除经 [`AUTH-KOS-WORKSPACE-001-R2-BRANCH-DELETE`](../authorizations/KOS-WORKSPACE-001-R2-branch-delete.md)（`active`）；`AUTH-KOS-WORKSPACE-001-PLAN-2` 已 `consumed`；S3 已合并（PR #21，`a10cad9`）；S4 已合并（PR #22，`1b8aa1c`）：除 S4 文件列（`scripts/kos_plan_check.py`、`scripts/kos_workspace.py` 只追加、`tests/test_kos_plan_check.py`、`tests/fixtures/kos_plan_*.json`、`tests/fixtures/kos_workspace_vrows.json`）与记录外，**S4 还改了 S3 交付文件** `scripts/kos_ledger_check.py`（两处限定修复）与 `tests/test_kos_ledger_check.py`（只追加测试），依据 [`AUTH-KOS-WORKSPACE-001-R2-S4-LEDGER-FIX`](../authorizations/KOS-WORKSPACE-001-R2-S4-ledger-fix.md)（选项 A，已于 S5 记录 PR 标 `consumed`；S4-Q-05 更正）；S5 只新增 `scripts/kos_cleanup.py`、`tests/test_kos_cleanup.py`、`tests/fixtures/kos_cleanup_world.json`，在 `scripts/kos_workspace.py` 末尾只追加，追加 `tests/fixtures/kos_workspace_vrows.json`（及记录），**未改** S3 / S4 交付文件（含 `kos_ledger_check.py` 与其测试）；`kos_cleanup.py --apply` 只在测试临时目录中执行过，且按 1615 处置 E-1 (ii) 在修复合并并另行授权之前不得用于任何真实路径（含 RES-1）；S6 只新增 `scripts/kos_lease.py`（`kos-sim`，100755）、`tests/test_kos_lease.py`、`tests/fixtures/kos_lease_cases.json`，在 `scripts/kos_workspace.py` 末尾只追加，追加 vrows（及记录），**未改** S3 / S4 / S5 交付文件；`kos_lease.py` 只经 fake adapter 与临时 `--lease-root` 测试，未写 `~/.kos/leases`，未对真实环境做任何 lease 或环境操作；未改 S2 的 6 个 schema；S6 已合并（PR #25，`c2280de`）；FIX-1（E-1 合并修复批，[`AUTH-KOS-WORKSPACE-001-R2-E1-FIX`](../authorizations/KOS-WORKSPACE-001-R2-E1-fix.md)，`active`；Decision [`PD-KOS-WORKSPACE-001-R2-E1-FIX`](../product-decisions/KOS-WORKSPACE-001-R2-E1-fix.md)）只改该 AUTH scope 所列文件（`scripts/kos_cleanup.py`、`scripts/kos_ledger_check.py`、`scripts/kos_lease.py` 的限定修复与其测试、fixture 的追加，`tests/test_kos_plan_check.py` 只追加测试，allowlist 只新增 FIX-1 行）及记录，**不改** `scripts/kos_workspace.py`、`scripts/kos_plan_check.py`、`schemas/`；FIX-1 合并后 `kos_cleanup --apply` 对真实路径的禁令（1615 E-1 (ii)）与真实 adapter 禁令仍然有效，直至 Human 另行授权；未改 `core/`、record / Profile schema、validator 与 validate 脚本、`tests/run.sh`、`VERSION`、CHANGELOG、README；不 tag、不 Release；不修改任何 adopter |
-| Next handoff / decision | **S6 已合并**（PR #25，squash `c2280de…`，2026-10-02 23:06:43 +08:00；最终 head `bc4481d…`）。Human 2026-10-03 11:53 +08:00 逐字确认 [S6D]（G-1..G-6 默认）与 [E1]（放置 (a)；选项 L、P、A；第 3 节默认）。**FIX-1 PR #26 待合并**（分支 `kos-workspace-001/r2-fix-1-e1-batch` = RES-17，`AUTH-KOS-WORKSPACE-001-R2-E1-FIX`，merge 依据 `PD-KOS-WORKSPACE-001-PHASE-R2#M-S1..S9`）：代码修复、追加测试与变异证据已完成（逐项 done / carried 见 History 2026-10-03 13:30 条目与 R2 实施证据 FIX-1 节）；RES-16 已于 2026-10-03 12:12:06 +08:00 按 T1 删除（activity `45315443038`，`before` = `bc4481d…`）并在本 PR 写回；写回后 T3 reconcile 在本 PR 内完成，PR #25 合并后的 T3 期限 2026-10-03 23:06:43 +08:00 随本 PR 合并满足，新的 T3 期限为 FIX-1 合并时刻 + 24 h。合并时保留 RES-17，由 S7 按 T1 删除；合并后停在 S7 之前，两条 lane 对 FIX-1 只读复核；S7 Entry 为“S6 与 FIX-1 已合并”。`AUTH-KOS-WORKSPACE-001-R2-E1-FIX` 合并后用尽，在下一个记录 PR 中标 `consumed`。`kos_cleanup --apply` 禁令与真实 lease / adapter 禁令照旧 |
-| Residuals | R1 各轮 finding 与条件、R1 收尾核对 O-1..O-5 / CO-Q-01..05、R2 phase doc R-a round 1–4 全部 finding（70 项）、R2 S0b 合并后核对 R2S0b-01..08 / S0B-Q-01..08（16 项）、R2 S1 合并后核验 R2S1-01..06 / S1-Q-01..06（12 项）、R2 S2 合并后核验 R2S2-01..07 / S2-Q-01..07（14 项）、R2 S3 合并后核验 R2S3-01..10 / S3-Q-01..08（18 项）、R2 S4 合并后核验 R2S4-01..10 / S4-Q-01..11（21 项）、R2 S5 合并后核验 R2S5-01..10 / S5-Q-01..09（19 项）、R2 S6 合并后核验 R2S6-01..11 / S6-Q-01..08（19 项）均已按 M-03 处置（[处置记录](../reviews/KOS-WORKSPACE-001-R1-disposition.md)“§6 追加”至“§6 追加 11”；S3-Q-03、S4 的 8 项与 S5 的 3 项为 `accept`，其中 S4 的 5 项与 S5-Q-07 为 Human 裁定）；199 个 ID 中 open 0；carried 项去向见处置记录与 phase doc §5（E-1 合并修复批，由 FIX-1 执行：R2S5-01/02/04/09、S5-Q-01/02/05/06/08、1442 D-E / D-F 的代码部分、R2S6-01/02/08、S6-Q-02..05 及 [E1] 第 3 节并入的项；FIX-2：[E1] 第 3 节所列 `kos_workspace.py` / `kos_plan_check.py` 部分；S7 承接：R2S5-05/06/08、S5-Q-09 及 D-E / D-F 的文档与登记表部分、R2S4-04..09 等）；无 `tech_debt`。T5 残余项 `T5-REC-1`（PR #23 合并后 T3 逾期，非 finding）已随 PR #24 合并（`a2b5a18…`，2026-10-02 22:26:24 +08:00）resolved |
+| Current Phase | R2 active: phase doc Rev 4 docs/design/kos-workspace-001-phase-R2.md (sha256 7e46d4411e407a3ef381417129dc21daf7f91cd11fc837152df44c78cc395b55, git blob 622aaf020763313bc68dc533be49d86a54561693) approved by PD-KOS-WORKSPACE-001-PHASE-R2 (scope of AUTH-KOS-WORKSPACE-001-R2 supplemented by its SUPP-1); AUTH-KOS-WORKSPACE-001-R2 (phase_execution) and AUTH-KOS-WORKSPACE-001-R2-BRANCH-DELETE active; AUTH-KOS-WORKSPACE-001-PLAN-2 consumed; S0b merged (PR #18, 0a81df671dd94bedfac5177b7f831484b1a19635); S1 merged (PR #19, 820ae420cacf6281c2af7c6dd51c95aab68fd418); S2 merged (PR #20, f503b67e6bda5fbf733cd01888b38a4c47aa43ce); S3 merged (PR #21, a10cad9a3dfc94bbd5363a55a27178c6ffb575a9); S4 merged (PR #22, 1b8aa1ce7e90777efed789f5c0f0a4aa01474161; AUTH-KOS-WORKSPACE-001-R2-S4-LEDGER-FIX consumed); S5 merged (PR #23, bc429c4e668ccf0caa24157044635e1ab63f7338); REC-1 record-only merged (PR #24, a2b5a18f54ba358b2dcb55ad2083a3b1bda7a258); S6 merged (PR #25, c2280de3ba399865e09aacfef35717f8d099ec26); PD-KOS-WORKSPACE-001-R2-E1-FIX accepted; FIX-1 merged (PR #26, 6878b9a13c1f84e9904044d059cd9473878ae7ef; AUTH-KOS-WORKSPACE-001-R2-E1-FIX consumed); S7 (ops contracts and contract registry, branch kos-workspace-001/r2-s7-ops-registry) in progress |
+| Material non-claims | R2 按 phase doc Rev 4 与 [`AUTH-KOS-WORKSPACE-001-R2`](../authorizations/KOS-WORKSPACE-001-R2.md)（`phase_execution`，`active`；scope 经 `PD-KOS-WORKSPACE-001-PHASE-R2` 的 SUPP-1 补充）逐子步骤执行，分支删除经 [`AUTH-KOS-WORKSPACE-001-R2-BRANCH-DELETE`](../authorizations/KOS-WORKSPACE-001-R2-branch-delete.md)（`active`）；`AUTH-KOS-WORKSPACE-001-PLAN-2` 已 `consumed`；S3 已合并（PR #21，`a10cad9`）；S4 已合并（PR #22，`1b8aa1c`）：除 S4 文件列（`scripts/kos_plan_check.py`、`scripts/kos_workspace.py` 只追加、`tests/test_kos_plan_check.py`、`tests/fixtures/kos_plan_*.json`、`tests/fixtures/kos_workspace_vrows.json`）与记录外，**S4 还改了 S3 交付文件** `scripts/kos_ledger_check.py`（两处限定修复）与 `tests/test_kos_ledger_check.py`（只追加测试），依据 [`AUTH-KOS-WORKSPACE-001-R2-S4-LEDGER-FIX`](../authorizations/KOS-WORKSPACE-001-R2-S4-ledger-fix.md)（选项 A，已于 S5 记录 PR 标 `consumed`；S4-Q-05 更正）；S5 只新增 `scripts/kos_cleanup.py`、`tests/test_kos_cleanup.py`、`tests/fixtures/kos_cleanup_world.json`，在 `scripts/kos_workspace.py` 末尾只追加，追加 `tests/fixtures/kos_workspace_vrows.json`（及记录），**未改** S3 / S4 交付文件（含 `kos_ledger_check.py` 与其测试）；`kos_cleanup.py --apply` 只在测试临时目录中执行过，且按 1615 处置 E-1 (ii) 在修复合并并另行授权之前不得用于任何真实路径（含 RES-1）；S6 只新增 `scripts/kos_lease.py`（`kos-sim`，100755）、`tests/test_kos_lease.py`、`tests/fixtures/kos_lease_cases.json`，在 `scripts/kos_workspace.py` 末尾只追加，追加 vrows（及记录），**未改** S3 / S4 / S5 交付文件；`kos_lease.py` 只经 fake adapter 与临时 `--lease-root` 测试，未写 `~/.kos/leases`，未对真实环境做任何 lease 或环境操作；未改 S2 的 6 个 schema；S6 已合并（PR #25，`c2280de`）；FIX-1（E-1 合并修复批，[`AUTH-KOS-WORKSPACE-001-R2-E1-FIX`](../authorizations/KOS-WORKSPACE-001-R2-E1-fix.md)，已于 S7 记录 PR 标 `consumed`；已合并，PR #26，`6878b9a`；Decision [`PD-KOS-WORKSPACE-001-R2-E1-FIX`](../product-decisions/KOS-WORKSPACE-001-R2-E1-fix.md)）只改该 AUTH scope 所列文件（`scripts/kos_cleanup.py`、`scripts/kos_ledger_check.py`、`scripts/kos_lease.py` 的限定修复与其测试、fixture 的追加，`tests/test_kos_plan_check.py` 只追加测试，allowlist 只新增 FIX-1 行）及记录，**不改** `scripts/kos_workspace.py`、`scripts/kos_plan_check.py`、`schemas/`；FIX-1 合并后 `kos_cleanup --apply` 对真实路径的禁令（1615 E-1 (ii)）与真实 adapter 禁令仍然有效，直至 Human 另行授权（解除前置条件见 2026-10-03 14:43 确认的 FIX-1 findings 处置 G-1..G-3）；S7 只新增 `ops/workspace-resources.md`、`ops/planning-lifecycle.md`、`ops/contract-registry.md`、`tests/test_kos_contract_registry.py`，追加 vrows（及记录），**不改**任何代码、其余测试、fixture 或 schema，未改 `docs/project-adaptation.md`（D-7 覆盖待 Human 确认）；未改 `core/`、record / Profile schema、validator 与 validate 脚本、`tests/run.sh`、`VERSION`、CHANGELOG、README；不 tag、不 Release；不修改任何 adopter |
+| Next handoff / decision | **FIX-1 已合并**（PR #26，squash `6878b9a…`，2026-10-03 12:55:49 +08:00；最终 head `9f9f56e…`；`AUTH-KOS-WORKSPACE-001-R2-E1-FIX` 已于本 S7 PR 标 `consumed`）。Human 2026-10-03 14:43 +08:00 逐字确认 FIX-1 findings 处置（G-1 (a)；G-2 已知限制；G-3 载体为 FIX-2；G-4 追认 B9；G-5 已知限制）。**S7 进行中**（分支 `kos-workspace-001/r2-s7-ops-registry` = RES-18，merge 依据 `PD-KOS-WORKSPACE-001-PHASE-R2#M-S1..S9`）：ops 合同（L-01 / L-02、F-01）、契约登记表与 V-REG-1 / V-REG-2；RES-17 由本 PR 按 T1 删除并写回；写回后 T3 reconcile 在本 PR 内完成，FIX-1 合并后的 T3 期限 2026-10-04 12:55:49 +08:00 随本 PR 合并满足（F-6 兜底 08:55:49）。合并时保留 S7 分支，由 S8 按 T1 删除；合并后停在 S8 之前。FIX-2 草案在 S7 登记表完成后起草，另交 Human 确认。`kos_cleanup --apply` 禁令与真实 lease / adapter 禁令照旧。（FIX1-Q-06 更正：上一版本格写的“History 2026-10-03 13:30 条目”实为 History `2026-10-03 12:50` 条目；见 History S7 条目。） |
+| Residuals | R1 各轮 finding 与条件、R1 收尾核对 O-1..O-5 / CO-Q-01..05、R2 phase doc R-a round 1–4 全部 finding（70 项）、R2 S0b 合并后核对 R2S0b-01..08 / S0B-Q-01..08（16 项）、R2 S1 合并后核验 R2S1-01..06 / S1-Q-01..06（12 项）、R2 S2 合并后核验 R2S2-01..07 / S2-Q-01..07（14 项）、R2 S3 合并后核验 R2S3-01..10 / S3-Q-01..08（18 项）、R2 S4 合并后核验 R2S4-01..10 / S4-Q-01..11（21 项）、R2 S5 合并后核验 R2S5-01..10 / S5-Q-01..09（19 项）、R2 S6 合并后核验 R2S6-01..11 / S6-Q-01..08（19 项）、R2 FIX-1 合并后核验 R2F1-01..09 / FIX1-Q-01..08（17 项）均已按 M-03 处置（[处置记录](../reviews/KOS-WORKSPACE-001-R1-disposition.md)“§6 追加”至“§6 追加 12”；S3-Q-03、S4 的 8 项与 S5 的 3 项为 `accept`，其中 S4 的 5 项与 S5-Q-07 为 Human 裁定）；216 个 ID 中 open 0；FIX-1 findings 中的已知限制与 carried 代码项载体为 FIX-2（处置原文 G-3，尚未签发），并作为两项禁令的解除前置条件；carried 项去向见处置记录与 phase doc §5（E-1 合并修复批，由 FIX-1 执行（已合并）：R2S5-01/02/04/09、S5-Q-01/02/05/06/08、1442 D-E / D-F 的代码部分、R2S6-01/02/08、S6-Q-02..05 及 [E1] 第 3 节并入的项；FIX-2：[E1] 第 3 节所列 `kos_workspace.py` / `kos_plan_check.py` 部分；S7 承接：R2S5-05/06/08、S5-Q-09 及 D-E / D-F 的文档与登记表部分、R2S4-04..09 等）；无 `tech_debt`。T5 残余项 `T5-REC-1`（PR #23 合并后 T3 逾期，非 finding）已随 PR #24 合并（`a2b5a18…`，2026-10-02 22:26:24 +08:00）resolved |
 
 ---
 
@@ -577,7 +600,8 @@ L-01 尚未采用；下表仅为自用示例，不触发 closeout hard gate，�
 | RES-14 | branch | github.com | `origin:kos-workspace-001/r2-s5-cleanup` | KOS-WORKSPACE-001/executor | KOS-WORKSPACE-001/executor | 2026-10-01T15:31:20+08:00 | `1b8aa1ce7e90777efed789f5c0f0a4aa01474161` | ephemeral | pr_merge | released |
 | RES-15 | branch | github.com | `origin:kos-workspace-001/r2-rec-1-t3-s5-overdue` | KOS-WORKSPACE-001/executor | KOS-WORKSPACE-001/executor | 2026-10-02T22:20:30+08:00 | `bc429c4e668ccf0caa24157044635e1ab63f7338` | ephemeral | pr_merge | released |
 | RES-16 | branch | github.com | `origin:kos-workspace-001/r2-s6-lease-helper` | KOS-WORKSPACE-001/executor | KOS-WORKSPACE-001/executor | 2026-10-02T22:54:05+08:00 | `a2b5a18f54ba358b2dcb55ad2083a3b1bda7a258` | ephemeral | pr_merge | released |
-| RES-17 | branch | github.com | `origin:kos-workspace-001/r2-fix-1-e1-batch` | KOS-WORKSPACE-001/executor | KOS-WORKSPACE-001/executor | 2026-10-03T12:09:12+08:00 | `c2280de3ba399865e09aacfef35717f8d099ec26` | ephemeral | pr_merge | live |
+| RES-17 | branch | github.com | `origin:kos-workspace-001/r2-fix-1-e1-batch` | KOS-WORKSPACE-001/executor | KOS-WORKSPACE-001/executor | 2026-10-03T12:09:12+08:00 | `c2280de3ba399865e09aacfef35717f8d099ec26` | ephemeral | pr_merge | released |
+| RES-18 | branch | github.com | `origin:kos-workspace-001/r2-s7-ops-registry` | KOS-WORKSPACE-001/executor | KOS-WORKSPACE-001/executor | 2026-10-03T14:57:26+08:00 | `6878b9a13c1f84e9904044d059cd9473878ae7ef` | ephemeral | pr_merge | live |
 
 ## Gates
 
@@ -637,7 +661,7 @@ L-01 尚未采用；下表仅为自用示例，不触发 closeout hard gate，�
 | Phase | State | Blocking item |
 |---|---|---|
 | R1 design | closed out（`PD-KOS-WORKSPACE-001-R1-CLOSEOUT`；Exit (1)–(5) 见 History；随 R1 收尾 PR 合并生效） | 无（合并后 RES-6 / RES-7 删除与写回、本 PR squash 补记为下一次记录事件） |
-| R2 Kit implementation | active（`PD-KOS-WORKSPACE-001-PHASE-R2`，phase doc Rev 4；S0b 已合并（PR #18）；S1 已合并（PR #19，`820ae42`），lifecycle `active`）；S2 已合并（PR #20，`f503b67`）；S3 已合并（PR #21，`a10cad9`）；S4 已合并（PR #22，`1b8aa1c`）；S5 已合并（PR #23，`bc429c4`）；REC-1 record-only 已合并（PR #24，`a2b5a18`）；S6 已合并（PR #25，`c2280de`）；FIX-1（`PD-KOS-WORKSPACE-001-R2-E1-FIX`，插在 S6 与 S7 之间）进行中 | S7 Entry：S6 与 FIX-1 已合并 |
+| R2 Kit implementation | active（`PD-KOS-WORKSPACE-001-PHASE-R2`，phase doc Rev 4；S0b 已合并（PR #18）；S1 已合并（PR #19，`820ae42`），lifecycle `active`）；S2 已合并（PR #20，`f503b67`）；S3 已合并（PR #21，`a10cad9`）；S4 已合并（PR #22，`1b8aa1c`）；S5 已合并（PR #23，`bc429c4`）；REC-1 record-only 已合并（PR #24，`a2b5a18`）；S6 已合并（PR #25，`c2280de`）；FIX-1（`PD-KOS-WORKSPACE-001-R2-E1-FIX`，插在 S6 与 S7 之间）已合并（PR #26，`6878b9a`）；S7 进行中 | S7 Entry（已满足）：S6 与 FIX-1 已合并，且 FIX-1 findings 处置已确认（2026-10-03 14:43） |
 | R3 / R4 | 移出本 Assignment（HD-5） | 由未来的 Universe Keyboard adopter Assignment 决定 |
 | R5 Kit-side tightening | not started | 依赖阶段 R2 closeout 与独立 Decision |
 
@@ -1983,6 +2007,120 @@ L-01 尚未采用；下表仅为自用示例，不触发 closeout hard gate，�
     4 份落库原文 `cmp` 一致、sha256 复算一致；`kos_cleanup.py` / `kos_lease.py` / `kos_ledger_check.py` 均为 100755。
   - **scratch 清理（12:52:59）：** 删除 `/workspace/kw001/fix1-work/oldcheck/`（3.7 MB，`git archive c2280de` 副本）与 `/tmp/kw-fix1-ovl/`；变异副本目录 `fix1-work/mut2/` 已为空；`/dev/shm/kw-fix1/` 只剩测试用的空 `TMPDIR`。
   - **§7.4 第 9 项：** 199 个 ID，open 0。
+- `2026-10-03 12:55:49 Asia/Shanghai`（补记：**FIX-1 合并；FIX-1 的 check 补记**；[F1D] 第 4 节第 2 项 / Quality §9 第 2 项 / Architecture 第 14 节承接项；本条在 S7 PR 中追加；GET 原文保存在 box `/workspace/kw001/s7-work/get/`，取数 2026-10-03 14:50:47–14:50:54）：
+  - **PR #26：** squash-merge 为 `6878b9a13c1f84e9904044d059cd9473878ae7ef`（2026-10-03 12:55:49 +08:00，单 parent `c2280de…`，subject `KOS-WORKSPACE-001 R2 FIX-1: E-1 consolidated fix batch (#26)`），最终 head
+    `9f9f56e405875c7bb40729739594257fd4903796`；Executor 所用方式（陈述）`gh pr merge 26 --squash --match-head-commit 9f9f56e405875c7bb40729739594257fd4903796`，未带 `--delete-branch`（平台佐证：pulls/26 `merged: true`、
+    `merge_commit_sha` = `6878b9a…`、`merged_at` 12:55:49、`merged_by` `shchnk1103`；commits/6878b9a 单 parent `c2280de…`；合并后分支 GET HTTP 200，`commit.sha` = `9f9f56e…`，`protected: false`）。merge 依据：`#M-S1..S9`。
+    合并命令行本身未存日志，只能由上述平台结果佐证（与 Quality 报告“没能核验”一栏一致）。
+  - **PR #26 合并后的 T3 期限：2026-10-04 12:55:49 +08:00**（覆盖 RES-1..RES-17 与新行）。按 [T5] F-6，S7 若可能赶不上，Orchestrator 至迟 2026-10-04 08:55:49 +08:00 开 record-only PR（`kos-workspace-001/r2-rec-2-<slug>`）。
+  - **check 补记（全部 success，均早于各自的合并）：**
+
+    | 提交 | 角色 | GitGuardian | workflow `tests` run | `tests (3.10)` | `tests (3.12)` |
+    |---|---|---|---|---|---|
+    | `9050a994c3cc87de1957ed9076c32f08a632164e` | PR #26 第一个推送提交 | `111124756645`（12:09:30–12:09:31） | `37095599691`（12:09:30–12:10:53） | `111124757664`（12:10:08–12:10:52） | `111124757858`（12:09:33–12:10:16） |
+    | `9f9f56e405875c7bb40729739594257fd4903796` | PR #26 最终 head | `111132056999`（12:54:45–12:54:46） | `37098098301`（12:54:42–12:55:33） | `111132050411`（12:54:44–12:55:31） | `111132050343`（12:54:44–12:55:32） |
+    | `6878b9a13c1f84e9904044d059cd9473878ae7ef` | `main` push（PR #26 squash） | — | `37098162479`（12:55:51–12:56:42） | `111132231015`（12:55:53–12:56:41） | `111132231146`（12:55:53–12:56:41） |
+
+    时间均为 +08:00（平台原值为 `Z`，已换算）。repo activity：`45315309959`（`branch_creation`，`after` `9050a99…`，12:09:12）、`45317361227`（`push`，`9050a99…` → `9f9f56e…`，12:54:36；中间的本地提交随这次推送一并到达，FIX1-Q-08）。
+- `2026-10-03 14:43 Asia/Shanghai`（**Human 确认 FIX-1 findings 处置；S7 开始**；Orchestrator 逐字转达）：
+  - **Human 回复原话：**「确认 FIX-1 findings 处置 `2026-10-03-1329-FIX1-findings-disposition.md`，sha256 `a1f7499ffdec53dbb1d8056032e1c697e8c11d584526f0653470161bb4a50697`，按各节默认（G-1 (a)；G-2 已知限制；G-3 载体为 FIX-2；G-4 追认 B9；G-5 已知限制）。开始 S7；分支处理：S7 PR 首推全绿且 open 为 0 后，按 T1 用 git push origin --delete 删除 RES-17（核对 before=9f9f56e），合并时保留 S7 分支。」
+  - **被确认原文（原字节落库，`cmp` 一致）：** [F1D] [`human-seen/2026-10-03-1329-FIX1-findings-disposition.md`](../product-decisions/human-seen/2026-10-03-1329-FIX1-findings-disposition.md)（21679 字节，sha256 `a1f7499f…4a50697`，
+    git blob `1a28e8b1dab925ff0d7076dfc65adb4244c2452b`）；源文件 box `/workspace/kw001/human-seen/`，mtime 2026-10-03 13:29:47（文件名按起草时刻命名）。Executor 于 14:44 复算 sha256，与回复一致。
+    两份 FIX-1 报告同时原字节落库（review 索引“R2 FIX-1 合并后核验记录”；Architecture `83753cf5…07dde6`，Quality `4371f05f…66b61c`）；处置见处置记录“§6 追加 12”。
+  - **S7 Entry（[F1D] 第 5 节）：** S6 与 FIX-1 已合并，且 [F1D] 已确认（FIX-1 的 17 个 finding 按 M-03 处置，open 0）——满足。S7 只做 phase doc §3.2 S7 行的合同与登记表工作外加 [F1D] 第 4 节各项；不改任何代码、
+    测试（`tests/test_kos_contract_registry.py` 与 vrows fixture 除外）或 schema；不开始 FIX-2。merge 依据 `PD-KOS-WORKSPACE-001-PHASE-R2#M-S1..S9`，§3.1 全部条件不变。
+  - **AUTH 消费（[F1D] 第 4 节第 3 项；[E1] 第 5 节）：** [`AUTH-KOS-WORKSPACE-001-R2-E1-FIX`](../authorizations/KOS-WORKSPACE-001-R2-E1-fix.md) 改为 `status: consumed`、`consumption_state: consumed`、`updated_at` 2026-10-03T15:00:00+08:00，
+    Current Status 镜像同步，末尾追加“消费”说明，其余字节不变（S5 对 S4-LEDGER-FIX 的先例）。该路径不在 S7 文件列内，依据为 [E1] 第 5 节与 [F1D] 第 4 节第 3 项；`--assignment-diff` 会把它报为
+    `path_outside_allowlist`（R2S5-08 的已知盲点，本 PR 的 `ops/planning-lifecycle.md` 写入 AUTH 生命周期迁移规则），以 §7.4 人工核对为准。
+  - **状态同步与 FIX1-Q-06 更正（只追加；原条目不改）：** envelope `current_phase`、Current Status、Next handoff、Residuals 与 Stage dependencies R2 行同步为“FIX-1 已合并（PR #26，`6878b9a…`）；S7 进行中”。
+    此前 Next handoff 所写“逐项 done / carried 见 History 2026-10-03 13:30 条目”是悬空引用，所指实为上文 `2026-10-03 12:50` 条目；“FIX-1 PR #26 待合并”与 AUTH `active` / `unconsumed` 文本已随本次同步过时并更新。
+  - **G-1 (a) 偏差记录（R2F1-01；D-13 (a)）：** FIX-1 把 R2S5-02 的 `--trigger` / `--closeout` 绑定 carry 为已知限制，范围超出 [E1] §2.1 的字面（该节只允许“需要扩充 receipt schema 的部分”改记已知限制）；
+    Human 追认为已知限制并记为对 [E1] 字面的偏差。R2S5-02 保持“部分完成”，不算 resolved；“`--trigger` / `--closeout` 由记录推出、无法推出时 exit 2”与 R2S5-04 是解除 `kos_cleanup --apply` 禁令的前置条件。
+  - **G-4 范围解释（R2F1-07 / FIX1-Q-02；D-13 (a) 偏差）：** FIX-1 中 `kos_cleanup.py:899–900` 的 B9 修复（archive tag 只认 `refs/tags/archive/`）不在 AUTH scope 字符串 (1) 的逐项枚举中，也不在 allowlist `path_notes` 中；
+    其依据是 [E1] §2.1 S5-Q-01 行“测试揭示缺陷时只做使其 fail-closed 的修复”与 scope 前言“limited to the items of section 2”。Human 追认为该行授权范围内的 fail-closed 收窄，记为偏差；今后 AUTH 草案在 scope 字符串中显式写入
+    “测试揭示缺陷时的 fail-closed 修复”。
+  - **G-3 载体（R2F1-04）：** carried 代码项（R2S5-02 剩余部分、R2S5-04、R2F1-01/02/03、FIX1-Q-01 存活变异、FIX1-Q-03、R2F1-05/06/08、FIX1-Q-07）的载体为 FIX-2；owner：Orchestrator 起草、Human 确认；目标步骤：S7 登记表完成后、S10 前；
+    FIX-2 合并且两条 lane 复核完成前两项禁令不得解除，解除仍须 Human 另签授权。[F1D] 只点名载体，不授权任何代码改动。
+  - **分支：** `kos-workspace-001/r2-s7-ops-registry`（起点 `origin/main` `6878b9a…`，本地 reflog 创建时刻 2026-10-03 14:49:50），在本 PR 第一个推送提交中登记为 **RES-18**（`created_at_source: executor_clock`，
+    `live`，`pr_merge`，`ephemeral`）；推送后在本 PR 内更正为平台 `branch_creation` 时刻（T0）并写入 `pr_ref.number`。有界类别 `kos-workspace-001/r2-` 现为 10 行（RES-9..18）≤ 15。合并时保留，由 S8 按 T1 删除并写回。
+  - **RES-17 `pr_ref`（[F1D] 第 6 节）：** `{number: 26, head_sha: 9f9f56e405875c7bb40729739594257fd4903796, merge_commit: 6878b9a13c1f84e9904044d059cd9473878ae7ef, merge_authorization_ref: PD-KOS-WORKSPACE-001-PHASE-R2#M-S1..S9}`。
+    来源（非循环，平台 GET 原文）：pulls/26（`head.ref` `kos-workspace-001/r2-fix-1-e1-batch`、`head.sha` `9f9f56e…`、`merged: true`、`merge_commit_sha` `6878b9a…`，PR 创建 12:09:26）；repo activity `45315309959`
+    （`branch_creation`，`after` `9050a99…`，12:09:12）与 `45317361227`（`push`，`9050a99…` → `9f9f56e…`，12:54:36）；branches GET（14:50，HTTP 200，`commit.sha` `9f9f56e…`，`protected: false`）。删除在本 PR 第一个推送提交全绿、
+    open 为 0 之后按 T1 执行（后续条目）。
+  - **§7.4 第 9 项：** 199 + 17 = 216 个 ID，open 0（处置记录“§6 追加 12”；[F1D] 第 3 节）。按 D-13 (a)，FIX1-Q-01、02、06、07 与 R2F1-01、02、07、08 已处置，R2 AUTH 对本 PR merge 不再为 `UNKNOWN`。
+  - **禁令（[F1D] 第 4 节第 12 项）：** 本 PR 不以任何模式对真实路径（含 RES-1）运行 `kos_cleanup`；不做任何真实 lease 或 adapter 操作。解除条件按 [F1D] G-1、G-2、G-3 的前置条件，外加 [E1] §6 原有各条。
+  - **执行规则（[F1D] 第 4 节第 9 项）：** 不安装任何工具或运行时；不建 worktree；所有 Python 用 `python3 -B` 且设 `PYTHONDONTWRITEBYTECODE=1`；不用 `git add -A`，只暂存点名路径；本地测试代码树在可执行目录、`TMPDIR` 指向 tmpfs，
+    日志首行打印 Python 版本与 `TMPDIR`；环境清单不截断，root 与 box 用户分列，apt / dpkg 日志 mtime 单列。
+  - **未纳入本 PR（如实列出）：** `docs/project-adaptation.md` 在 S7 文件列内但“另需 D-7 确认”（phase doc §3.2 S7 行、[F1D] 第 4 节第 8 项）；D-7 (a) 的“最小澄清”是否覆盖本步骤未经 Human 确认，本 PR 不改该文件。
+- `2026-10-03 14:57 Asia/Shanghai`（**RES-18 平台创建时刻（T0）与 `pr_ref`**；[F1D] 第 6 节）：第一个提交 `8f76e9ba933e464827ba2d96a2fc6c69716a5dae` 于 14:57:25 推送（`git push -u origin kos-workspace-001/r2-s7-ops-registry`）；
+  repo activity `branch_creation` `45322993634`（ref `refs/heads/kos-workspace-001/r2-s7-ops-registry`，`after` `8f76e9b…`，2026-10-03 14:57:26 +08:00，原值 06:57:26Z，actor `shchnk1103`）；PR #27 创建于 14:57:48。
+  RES-18 在本 PR 内更正为 `created_at` 2026-10-03T14:57:26+08:00、`created_at_source: platform_event`（原登记为本地 reflog 时刻 14:49:50、`executor_clock`；§4.3 T0 允许的同 PR 内一次更正，此后不再改；
+  `--registration` 不报告这种分支内改写，见 [F1D] G-5），并写入 `pr_ref` `{number: 27, head_sha: null, merge_commit: null, merge_authorization_ref: PD-KOS-WORKSPACE-001-PHASE-R2#M-S1..S9}`（合并前未知，按 schema 记 `null`，由 S8 删除前补齐）；派生表同步。
+- `2026-10-03 14:59 Asia/Shanghai`（**RES-17 按 T1 删除**；[F1D] 第 6 节；依据 `AUTH-KOS-WORKSPACE-001-R2-BRANCH-DELETE`，§7.4 人工核对为准）：
+  - **前提：** 本 PR 第一个推送提交 `8f76e9b…` 的全部 check 绿：GitGuardian `111150985082`（14:57:50）；workflow run `37104755013`：tests (3.10) job `111150988071`（14:57:53–14:58:48）、tests (3.12) job `111150988198`（14:57:53–14:58:28）；
+    §7.4 第 9 项 open 0（216 个 ID）。
+  - **删除前谓词**（box `/workspace/kw001/s7-work/res17/pre.py`，由 RES-16 的 `pre.py` 只改分支、行与提交常量；14:59:35 dry run，14:59:55–14:59:57 正式运行，全部 PASS）：P1 行（`branch`、`live`、`pr_merge`、owner `KOS-WORKSPACE-001/executor`，有界类别
+    `kos-workspace-001/r2-` 10 行 ≤ 15）；P2 仓库与 ref 一致；P3a repo HTTP 200（`private: true`，owner `shchnk1103` / `User`，`default_branch` `main`）；P3b branches GET HTTP 200（`commit.sha` `9f9f56e…`，`protected: false`）；
+    P3c rules/branches HTTP 403，原文完全一致（N-1），完整响应体 `{"message":"Upgrade to GitHub Pro or make this repository public to enable this feature.","documentation_url":"https://docs.github.com/rest/repos/rules#get-rules-for-a-branch","status":"403"}`；
+    P4a pulls/26（`merged: true`，`merged_at` 2026-10-03 12:55:49 +08:00，`head.sha` `9f9f56e…`，`merge_commit_sha` `6878b9a…`，与行一致）；P4b `#M-S1..S9` 在 AUTH `merge_authorizations` 内、Decision `accepted`；
+    P4c head 经 branches GET 与 activity `45317361227`（push `9050a99 → 9f9f56e`）独立一致；P6 AUTH A-01 全部通过（snapshot digest `16382c62f2f9446d1f35967969f351eeb56d79311d76c731613e6af023f6c40e`，`expires_at` 2026-12-31T23:59:59+08:00，`unconsumed`）。
+    辅助：`kos_ledger_check --branch-delete-check RES-17 --accept-proposed`（删除前，14:59:45）exit 0，6 个谓词通过。
+  - **删除：** P5 14:59:58 `git ls-remote origin refs/heads/kos-workspace-001/r2-fix-1-e1-batch` = `9f9f56e405875c7bb40729739594257fd4903796`；
+    `git push origin --delete refs/heads/kos-workspace-001/r2-fix-1-e1-batch`（14:59:58–14:59:59，exit 0，输出 `- [deleted]`，无 force 类参数，无 REST）。
+  - **之后：** branches GET HTTP 404 `Branch not found`（14:59:59）；`git ls-remote` 为空；PR #26 issue event `head_ref_deleted` `32385714606`（14:59:59，原值 06:59:59Z）；repo activity `branch_deletion` `45323110312`：ref
+    `refs/heads/kos-workspace-001/r2-fix-1-e1-batch`，**`before` `9f9f56e405875c7bb40729739594257fd4903796`**（= PR #26 head，与 Human 指示的 before=9f9f56e 一致），`after` `0000…0000`，2026-10-03 14:59:59 +08:00（原值 06:59:59Z），
+    actor `shchnk1103`（N-2，一次即查到）。删除后复跑 `--branch-delete-check RES-17 --activity <该响应> --deleted-at 2026-10-03T14:59:58+08:00`：`activity_check` `verified`（同一 id 与 `before`），exit 2（谓词 3 unknown、谓词 5 fail，
+    因分支已不存在，属预期）。`git ls-remote origin 'refs/heads/kos-workspace-001/*'` 只剩 RES-18。
+  - **写回（本提交；T2 期限 2026-10-04 14:59:59 +08:00（自 activity 删除时刻起算），随本 PR 合并进入 `main`）：** RES-17 `live → released`（`method: receipt`，`executor_statement` 为上述命令，`stated_at` 14:59:58），本条为 receipt；派生表同步。
+    GET 原文与日志在 box `/workspace/kw001/s7-work/res17/`（`pre.py`、`do.sh`、`do.log`、`pre-dry.log`、`bdc-pre.json`、`bdc-post.json`、`act.body.json`、`issue26_events.raw`、`after.txt`）。
+- `2026-10-03 15:23 Asia/Shanghai`（**S7 合同、登记表与核对**；phase doc §3.2 S7 行；[F1D] 第 4 节第 6–13 项）：
+  - **第二个提交的 CI：** `6b07b346d9299f81bda683dcda3467e870d854a3`（15:01:25 提交并推送）全绿：GitGuardian `111151584287`（15:01:36–37）；workflow run `37104967844`：tests (3.10) `111151570330`（15:01:33–15:02:14）、
+    tests (3.12) `111151570190`（15:01:34–15:02:30）。
+  - **交付（本提交）：** `ops/workspace-resources.md`（L-01 / L-02；337 行，sha256 `a5e95b98f68659bf6e2e9303e249c755852336e16265dea17e73f2e5fa89dc50`，blob `fe3e1b78b6ca109fc84a4a83dfc1290bae7fee17`）；
+    `ops/planning-lifecycle.md`（F-01；148 行，sha256 `18c2a8317c2f3b2417033109046fb7db7abfa4a77b419327bc17abe98365a029`，blob `ad00d683747857c0928245a3564c7ddfbc31d97f`）；
+    `ops/contract-registry.md`（287 行，sha256 `0760eda9d87e58116b795effd9b633a6dec14e77346ae59a6c881bac634cf1e5`，blob `a14469da2fc92132b3d165586cb64c179e69fbc1`；92 个 `KOS3xxx` 码，含 KOS3204–3211、KOS3528–3532、KOS3419 等 FIX-1 用到的既有码，
+    kos-sim 转发 token 的附注（FIX1-Q-03））；`tests/test_kos_contract_registry.py`（15 个测试，V-REG-1 / V-REG-2 双向核对 `CODES` / `TOKEN_TO_CODE`、action、exclusion、trigger 与词汇常量；sha256 `1bfcb6f5…a4a`，
+    blob `1cd7755c18ff28e5f7e3ecadb2911d197e6d4632`）；`tests/fixtures/kos_workspace_vrows.json` 追加 `"S7": ["V-REG-1", "V-REG-2"]`（只追加；S6 行因 JSON 语法只多一个逗号，内容不变）。
+  - **合同要点：** 中性词汇，平台示例（403 原文、activity 端点、`/proc` / `lsof`、文件系统类型、`simulator`、`/private/tmp`）只在 `workspace-resources.md` 附录 A（non-normative）；谓词 3 的“规则集功能不可用”按 N-3 写判定方法，
+    原文只在附录与共享库常量 `RULESET_UNAVAILABLE_MESSAGE`；T0 同 PR 内一次更正与 `--registration` 看不到分支内改写（G-5）；D-8 归档格式（tar + gzip；zstd 可选，外部 `zstd ≥ 1.4` 或 Python ≥ 3.14 `compression.zstd`，写入 manifest；
+    流程实现延后 R5）；closeout 路径行的执行方式须由 Human 事先决定（R2S5-06）；`lease_file_invalid` 三种来源与 `message` 前缀（R2F1-05）；lease 威胁模型（R2S6-04 / S6-Q-06）；R2S6-03 / R2S6-05 已知限制；`op` 不检查
+    `kos.environment-lease` 绑定（正式 binding 延后 R5）。第七节已知限制表逐项写承接方（FIX-2 / 已知限制 / R5 / 待 Human 裁定）与前置条件（G-1：R2F1-01 / R2S5-02 剩余部分、R2S5-04 → `--apply` 禁令；G-2：R2F1-02 → `--apply` 禁令，
+    R2F1-03 / FIX1-Q-04 → 真实 adapter 禁令；其余 FIX-2 项按 G-3 守卫）。`planning-lifecycle.md`：统一 substantive 定义（含 reviewer，不一致时按较严格解读，第 23 项）；plan 须声明跨 lane verdict 映射（第 22 项）；分步 AUTH 的机器可达位置
+    `kos.planning.authorization_history`（R2S4-08）；AUTH 生命周期迁移规则（R2S5-08）；`docs_only_paths` 位置与 D:549–550 的排除表逐字；D-13 (a)；D-9 (a) 可选回退规则（不设为默认；长期建议独立账号或签名提交）；R2S4-04 术语与现状。
+  - **测试（box 本地，代码树在 clone、`TMPDIR` 为 tmpfs，日志首行打印版本与 `TMPDIR`）：** Python 3.10.21 / 3.12.14 / 3.13.5 各 `Ran 292 tests`、`OK`（277 + 15）。registry 测试变异（box `/workspace/kw001/s7-work/mutation.log`）：未变异对照先行 OK；
+    6 个有效变异（删码行、加伪码、改退出码、去下限勾、删 trigger 行、改共享库 token）全部被杀；1 个变异的模式不存在、未生效，已剔除。
+  - **范围（相对 `6878b9a`；box `/workspace/kw001/s7-work/checks-pre3.log`）：** 变更只在 S7 文件列（三份 `ops/` 合同、registry 测试、vrows fixture）与 W / SUPP-1 记录；FIX-1 改过的文件（`kos_cleanup.py`、`kos_lease.py`、`kos_ledger_check.py`、
+    其测试与 fixture、`test_kos_plan_check.py`、allowlist）零 diff；`scripts/`、`schemas/`、其余测试、`core/`、`templates/`、`.github/`、`docs/design/`、`README.md`、`AGENTS.md`、`docs/project-adaptation.md` 零 diff；冻结路径相对 `d68d1d6` 零 diff；
+    `tests.yml` 仍按 SHA 固定；History、证据、review 索引与处置记录为前缀扩展；`git diff --check` 无输出；链接检查 broken 0；`ops/` 中 adopter 数据（`Universe Keyboard`、主机名、GB 数值）为 0，平台词只在附录 A。
+    `--assignment-diff --step S7 --supplement SUPP-1` 为辅助，结果在下一个提交记录；预期把 `AUTH-KOS-WORKSPACE-001-R2-E1-FIX` 的消费修改报为 `path_outside_allowlist`（R2S5-08 已知），以 §7.4 人工核对为准：该文件只改了 `status`、`updated_at`、`consumption_state`、镜像行与一段追加说明。
+  - **T3 reconcile（15:20:44–15:20:55）：** `kos_ledger_check --reconcile --accept-proposed --records-root docs/assignments --git-dir . --discover-remote origin --discover-prefix kos-workspace-001/ KOS-WORKSPACE-001` exit 0：RES-1..18 共 18 行
+    `drift: none`（RES-1、RES-18 `present` / `live`；RES-2..17 `absent` / `released`），无 `unregistered`；诊断只有 3 条 `proposed_version_non_authoritative`（info）。`--consistency` exit 0（18 行，声明省略 `created_at_source`、`pr_ref`、`release_evidence` 三列）。
+    `--registration --default-branch origin/main --branch kos-workspace-001/r2-s7-ops-registry` exit 1：`registered_in_first_commit: true`（首提交 `8f76e9b…`，merge base `6878b9a…`），唯一阻止项为已知的 RES-2 `registration_rewritten`（`d68d1d6`）。
+    报告原文在 box `/workspace/kw001/s7-work/t3/`。FIX-1 合并起算的 T3 期限 2026-10-04 12:55:49 +08:00 已满足（报告随本提交进入 History，并随 S7 合并进入 `main`）。
+  - **环境清单（自 2026-10-03 12:57:19 起；检查于 15:21:33；脚本 box `/workspace/kw001/s7-work/envcheck.sh`，完整输出 `/workspace/kw001/s7-work/env/envcheck-1.log`，不截断）：** root 写入 5 个（均为平台 `/tmp/sand-*.log`、`/tmp/exec-daemon.log`）；
+    box 用户写入 51 个（平台 `sand-data`、`/var/lib/sand/telemetry`、浏览器 profile、`/tmp/sand-*`、`/tmp/chrome:2.log`）；apt / dpkg 日志 mtime 仍为 2026-10-01 17:58:16，窗口内 `/var/log`、`/var/lib/apt`、`/var/lib/dpkg`、`/var/cache` 无新文件；
+    无新 venv、`~/.cache/pip` 无新条目、三个解释器的 `pip --user` 与上次一致、无新 dist-info / egg-info、窗口内 `.pyc` 为 0、clone 内无 `.pyc` / `__pycache__`；只有一个 worktree；无 `~/.kos`。`/workspace` 内窗口期写入：本 clone 与 box 草稿目录 `/workspace/kw001/`，
+    以及 review lane 在 12:59–13:23 写入的 `/workspace/kos-ws-001-review/`（非执行方）。clone 中 FIX-1 代码与测试文件的 mtime 为 14:44:24，来自本地 `main` 快进到 `6878b9a`（reflog），内容与 `6878b9a` 一致。
+  - **§7.4 第 9 项：** 216 个 ID，open 0（本提交不新增 finding）。
+  - **待 Human 裁定（merge 前；[H4] / S3 处置“在 S7 一并处置时再请你裁定”）：** (a) KOS3527 `remote_head_unverifiable` 死表项（默认：按现值登记为死表项，FIX-2 改为 exit 2 或删除）；(b) 谓词 3 响应体的最终存储格式（默认：合同写明现状为规范化 JSON 文本，
+    FIX-2 在 schema 允许时另加原始响应体 sha256）；(c) `--registration` 少报的根因（FIX-1 `--full-tree` 已修，请确认关闭）；(d) `docs/project-adaptation.md` 的 D-7 最小澄清（`kos.release-evidence` 应为合同标识而非命名空间示例）是否在本 PR 进行。
+    裁定前不 merge；本 PR 不改 `docs/project-adaptation.md`。
+- `2026-10-03 15:48 Asia/Shanghai`（**Human 对 S7 合并前四项的裁定**；聊天时间戳，+08:00）：
+  - **呈现原文：** [`human-seen/2026-10-03-1528-S7-premerge-rulings.md`](../product-decisions/human-seen/2026-10-03-1528-S7-premerge-rulings.md)（sha256 `d8d948232023ddf8ac213b73fdd0045a1dea15beaf5951de038e19c4c77b7e1c`，1975 字节，
+    起草写入时刻 15:27:18，mtime 另记；本提交按原字节落库，`cmp` 一致；落库前复算 sha256 一致）。
+  - **Human 原话：** 「确认 S7 合并前裁定 `2026-10-03-1528-S7-premerge-rulings.md`，sha256 `d8d948232023ddf8ac213b73fdd0045a1dea15beaf5951de038e19c4c77b7e1c`，四项均按默认（(a) 死表项登记、FIX-2 处理；(b) 合同写明规范化 JSON 现状、FIX-2 另加原始 sha256；(c) 关闭；(d) S7 内不改、另行处理）。分支处理：记入 History、全绿后 squash-merge #27（--match-head-commit，不带 --delete-branch），保留 S7 分支（RES-18），停在 S8 之前。」
+  - **执行：** (a) `ops/contract-registry.md` KOS3527 行附注改为“按 Human 裁定 (a) 按现值登记为死表项（退出 0，不被任何工具发出）”，改为退出 2 或删除由 FIX-2 处理（R2S3-02）；(b) `ops/workspace-resources.md` 第四节谓词 3 与第七节 R2S3-03 行写明现状：
+    辅助输出 `observed` 中的响应体为规范化 JSON 文本（键排序），不是原始字节，原始响应体 SHA-256 由 FIX-2 在 schema 允许时另加；(c) `--registration` 少报根因（FIX-1 `--full-tree` 已修）关闭；
+    (d) `docs/project-adaptation.md` 的 D-7 最小澄清（L40 把合同标识 `kos.release-evidence` 当作 namespace 示例）**不在 S7 内改，记为待处理项**，另行处理（需要时另请 Human 确认载体）。FIX-2 承接项因此新增 (a)、(b) 两项（仍未签发，不授权任何代码改动）。
+  - **`--assignment-diff` 人工核对结果（辅助；base `6878b9a…`，head `4cac176871402f1e4bc0aa389bce91362cbc0773`，`--step S7 --supplement SUPP-1`）：** exit 1；诊断只有 3 条 `proposed_version_non_authoritative`（info）与 1 条
+    `path_outside_allowlist`（`docs/authorizations/KOS-WORKSPACE-001-R2-E1-fix.md`）。其余路径均有规则（`S7.paths` 5 个、`SUPP-1 item 6` 5 个、`W.assignment`、`W.evidence`）；envelope 字段只有 `current_phase`（SUPP-1 第 5 项）、
+    `extensions.kos.resource-ledger` 与 `updated_at`（W）；节只有 Current Status、History、Resource Ledger（W）与 Stage dependencies（SUPP-1 第 5 项）。§7.4 人工核对：AUTH 文件相对 `6878b9a` 只改 `status`（active → consumed）、
+    `updated_at`（11:53 → 15:00）、`consumption_state`（unconsumed → consumed）、镜像行 `| Status | consumed |` 与追加的“消费”段落，其余字节不变，符合 `planning-lifecycle.md` 第五节；工具侧的字段级核对归 FIX-2（R2S5-08）。结论一致，不停止。
+  - **偏差与如实说明（本 PR 合计）：** ① AUTH 消费修改不在 allowlist 的 S7 路径内（上条，R2S5-08 已知）；② `docs/project-adaptation.md` 未改（(d)，待处理）；③ vrows fixture 的 diff 显示 1 行“删除”，只是 S6 行因 JSON 语法加了逗号，内容不变；
+    ④ FIX-1 的 merge 命令输出当时未保存，只有平台证据（pulls/26、timeline）佐证；本 PR 的 merge 命令输出将保存在 box `/workspace/kw001/s7-work/merge.log`，并由 S8 记入 History；⑤ 本 PR 没有更新 PR 描述正文；
+    ⑥ 合同规则以 phase doc 与设计为来源，被绑定的 plan / 设计正文未改（第 22、23 项正文改写延后）；⑦ registry 测试变异中 1 个变异的模式不存在、未生效，已剔除，另有一次对照因副本缺 `docs/design` 报错，补齐后重跑通过。
+  - **§7.4 第 9 项：** 216 个 ID，open 0；四项裁定不是 finding，不改变计数。合并依据 `PD-KOS-WORKSPACE-001-PHASE-R2#M-S1..S9`；合并时不带 `--delete-branch`，保留 RES-18，由 S8 按 T1 删除并写回。两项禁令持续有效。
+  - **期限：** 合并前仍以 T3 2026-10-04 12:55:49 +08:00 为准（F-6 兜底 08:55:49）；RES-17 写回须在 2026-10-04 14:59:59 +08:00 前进入 `main`（T2），随本 PR 合并满足。合并后新的 T3 期限为合并时刻 + 24 小时，由 S8 记录。
 
 ## Related records
 
