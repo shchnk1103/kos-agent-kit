@@ -92,5 +92,118 @@ class PortableOpsContractTests(unittest.TestCase):
             self.assertEqual(complete, case["expected"], case["name"])
 
 
+class WorkspaceTemplateTests(unittest.TestCase):
+    """KOS-WORKSPACE-001 R2 S8: template fields for the optional L-01 / L-02 / F-01 contracts (phase doc section 3.2 S8 row)."""
+
+    LEDGER_SCHEMA = "schemas/kos-resource-ledger-v1.schema.json"
+
+    def read(self, relative: str) -> str:
+        return (ROOT / relative).read_text(encoding="utf-8")
+
+    def json_blocks(self, relative: str) -> list:
+        import re
+
+        return [json.loads(block) for block in re.findall(r"```json\n(.*?)\n```", self.read(relative), re.S)]
+
+    def snapshot_line(self, label: str) -> str:
+        lines = [line for line in self.read("templates/docs/kos/HANDOFF_SNAPSHOT.md").splitlines() if line.lstrip("- ").startswith(label)]
+        self.assertEqual(len(lines), 1, label)
+        return lines[0]
+
+    def ledger_states(self) -> set:
+        schema = json.loads(self.read(self.LEDGER_SCHEMA))
+        return set(schema["$defs"]["row"]["properties"]["state"]["enum"])
+
+    def test_handoff_snapshot_has_ledger_pointer_and_per_state_counts(self) -> None:
+        """V-X-4: Environment state carries a ledger pointer and per-state counts, without copying rows."""
+        import re
+
+        snapshot = self.read("templates/docs/kos/HANDOFF_SNAPSHOT.md").splitlines()
+        env = snapshot.index("- Environment state:")
+        ledger = self.snapshot_line("Resource ledger")
+        self.assertEqual(snapshot[env + 1], ledger)
+        self.assertTrue(ledger.startswith("  - "))
+        self.assertIn('extensions["kos.resource-ledger"]', ledger)
+        self.assertIn("计数", ledger)
+        self.assertIn("不复制行", ledger)
+        counted = set(re.findall(r"`([a-z_-]+)`", ledger.split("计数", 1)[1]))
+        self.assertEqual(counted, self.ledger_states())
+
+    def test_handoff_snapshot_lists_extension_referenced_authorizations(self) -> None:
+        """V-X-4: one row per AUTH referenced from extensions["kos.resource-ledger"].authorization_refs, pointer only, UNKNOWN when unresolvable."""
+        line = self.snapshot_line("Extension-referenced authorizations")
+        for field in ('extensions["kos.resource-ledger"].authorization_refs', "AUTH ID", "action", "status", "consumption_state", "expires_at", "UNKNOWN", "不产生授权"):
+            self.assertIn(field, line)
+        self.assertIn("本 Snapshot 是可恢复交接索引，不创建 Assignment、授权或 Gate 结论。", self.read("templates/docs/kos/HANDOFF_SNAPSHOT.md"))
+
+    def test_authorization_template_examples_carry_the_fixed_exclusion_floors(self) -> None:
+        """Authorization template: the cleanup example has the 18-token floor plus tag (D-10 (a)); the branch-delete example has the 11-token floor."""
+        import sys
+
+        sys.path.insert(0, str(ROOT / "scripts"))
+        try:
+            import kos_workspace
+        finally:
+            sys.path.pop(0)
+        examples = {block["authorization"]["action"]: block for block in self.json_blocks("templates/docs/authorizations/_template.md")}
+        self.assertEqual(set(examples), {"cleanup_task_resources", "delete_task_remote_branch"})
+        cleanup = examples["cleanup_task_resources"]["authorization"]["exclusions"]
+        self.assertEqual(len(cleanup), len(set(cleanup)))
+        self.assertEqual(set(cleanup), set(kos_workspace.CLEANUP_FLOOR) | {"tag"})
+        self.assertEqual(len(kos_workspace.CLEANUP_FLOOR), 18)
+        delete = examples["delete_task_remote_branch"]["authorization"]["exclusions"]
+        self.assertEqual(sorted(delete), sorted(kos_workspace.DELETE_FLOOR))
+        self.assertEqual(len(delete), 11)
+        for action, keys in (("cleanup_task_resources", {"version", "hosts", "snapshot_sha256", "res_ids"}), ("delete_task_remote_branch", {"version", "repository", "res_id_whitelist", "merge_authorizations"})):
+            ext = examples[action]["extensions"]["kos.resource-ledger"]
+            self.assertLessEqual(keys, set(ext), action)
+            self.assertEqual(ext["version"], "1.0")
+        authorization = self.read("templates/docs/authorizations/_template.md")
+        self.assertIn("**不进入**顶层 `authorization_refs`", authorization)
+
+    def test_assignment_template_extension_skeletons(self) -> None:
+        """Assignment template: L-02 / L-01 / F-01 extension skeletons carry the schema-required keys, version 1.0 and no unknown/todo literal."""
+        required = [
+            ("kos-environment-reservation-v1", None),
+            ("kos-resource-ledger-v1", "assignment_extension"),
+            ("kos-planning-v1", "assignment_extension"),
+        ]
+        blocks = self.json_blocks("templates/docs/assignments/_template.md")
+        self.assertEqual(len(blocks), 3)
+
+        def strings(value):
+            if isinstance(value, dict):
+                for item in value.values():
+                    yield from strings(item)
+            elif isinstance(value, list):
+                for item in value:
+                    yield from strings(item)
+            elif isinstance(value, str):
+                yield value
+
+        for block, (name, definition) in zip(blocks, required):
+            schema = json.loads(self.read(f"schemas/{name}.schema.json"))
+            keys = schema["required"] if definition is None else schema["$defs"][definition]["required"]
+            self.assertLessEqual(set(keys), set(block), name)
+            self.assertEqual(block["version"], "1.0", name)
+            for text in strings(block):
+                self.assertNotIn(text.strip().lower().replace("-", "_").replace(" ", "_"), {"unknown", "todo"}, name)
+        row = blocks[1]["rows"][0]
+        self.assertLessEqual(set(json.loads(self.read(self.LEDGER_SCHEMA))["$defs"]["row"]["required"]), set(row))
+        self.assertIn(row["state"], self.ledger_states())
+
+    def test_plan_and_phase_templates_have_revision_log_and_no_status_header(self) -> None:
+        """Plan / phase templates: Revision log columns per ops/planning-lifecycle.md 4.2, no mutable status header, verdict mapping declared in the plan."""
+        header = "| Rev | Date | Trigger | Change | Affected phases | Approval ref | Supersedes |"
+        for relative in ("templates/docs/plans/_plan_template.md", "templates/docs/plans/_phase_template.md"):
+            text = self.read(relative)
+            self.assertIn("## Revision log\n\n" + header, text, relative)
+            self.assertIn("不写可变状态头", text, relative)
+            self.assertNotIn("**Status:**", text, relative)
+        plan = self.read("templates/docs/plans/_plan_template.md")
+        for field in ("Entry（可测）", "Exit（可测）", "Environment reservation（L-02）", "Expected resources（L-01 预登记）", "Reviewer", "verdict", "plan_only", "source_change"):
+            self.assertIn(field, plan)
+
+
 if __name__ == "__main__":
     unittest.main()
