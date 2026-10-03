@@ -382,3 +382,28 @@ disposition），以及 Human 2026-10-02 21:54 Asia/Shanghai 逐字确认的 S5 
 ### R2 FIX-1 核验记录非声明
 
 - 落库不接受、不修改、不取代任何 Decision，不签发或消费任何 AUTH，不授权任何 merge 或分支删除。
+
+## R2 S7 合并后核验记录（2026-10-03 追加；S8）
+
+两条 lane 对 S7（PR #27，`main` `b0b560c8d313fc0be087e64bd5428a75617c7e8f`，最终 head `7e48532adc3de61fc748aa1f1ddffa7399c7be32`）的只读核验，按接收字节原样落库，未做任何编辑；下表 SHA-256 即接收源文件与仓库文件的
+共同 digest（`cmp` 逐字节一致）。落库依据：`PD-KOS-WORKSPACE-001-PHASE-R2` 的 SUPP-1（[H] 第 6 项），以及 Human 2026-10-03 22:24 Asia/Shanghai 逐字确认的 S7 findings 处置原文
+（sha256 `46c047e0048217cb0d1642a416709fb01053d6a92aff893e153957d21a6b8b19`；第 4 节第 1 项“两份 S7 报告与本文件按原字节落库”）。reviewer_ref 见各报告首表。上文各节不变。
+
+| Lane | 仓库文件 | 接收源文件（box） | 字节 | SHA-256（源 = 仓库文件） | git blob | 源文件 mtime | 核验对象 | 结论 | finding / 条件 |
+|---|---|---|---|---|---|---|---|---|---|
+| Architecture | [`KOS-WORKSPACE-001-R2-S7-verification-architecture.md`](KOS-WORKSPACE-001-R2-S7-verification-architecture.md) | `/workspace/kos-ws-001-review/R2-S7-verification-architecture.md` | 29462 | `716c48feaf23aae58c83ef215e573e163b18a40160ebe20a8a5a6e3a4e5fd501` | `8567a08006de1f8b493d016af48aba3f0c3e8536` | 2026-10-03 16:07:29 Asia/Shanghai | PR #27，`main` `b0b560c`（S7） | Pass with conditions | R2S7-01..R2S7-07；第 14 节条件 1–5 与承接项 |
+| Quality | [`KOS-WORKSPACE-001-R2-S7-verification-quality.md`](KOS-WORKSPACE-001-R2-S7-verification-quality.md) | `/workspace/kos-ws-001-review/R2-S7-verification-quality.md` | 31863 | `748325f052836cf05e8c2cd62a884fb2bd1b479cb7ac93221fe50da230079124` | `ab9874e4f15297a9506643aeb819290fb93c992f` | 2026-10-03 16:12:33 Asia/Shanghai | `6878b9a -> b0b560c`（PR #27 head `7e48532`） | Bounded Pass with conditions | S7-Q-01..S7-Q-06；§11 条件 1–13 |
+
+### R2 S7 核验记录阅读说明
+
+- **处置：** 全部 finding 的 M-03 处置见[处置记录](KOS-WORKSPACE-001-R1-disposition.md)“§6 追加 13”；条件的满足情况见 Assignment History（S8 条目）与
+  R2 实施证据 S8 节。处置原文另按原字节落库于
+  [`human-seen/2026-10-03-1618-S7-findings-disposition.md`](../product-decisions/human-seen/2026-10-03-1618-S7-findings-disposition.md)（21009 字节，git blob `880feaa5db6cfac4ac6250938eb496f3f095556f`）；
+  S8 开工后的 V-COV-1 裁定另落库于
+  [`human-seen/2026-10-03-2230-S8-VCOV1-ruling.md`](../product-decisions/human-seen/2026-10-03-2230-S8-VCOV1-ruling.md)（2597 字节，git blob `f4b8dcb9e74d3d2ec10427ba6933671adaf5cdd7`）。
+- **独立性：** 两份均为记录类核验；是否满足 required-independent 由 Human 判定（两份报告自述），本索引不作认定。
+- 仍不写 `kos-record` review envelope，理由同上文。
+
+### R2 S7 核验记录非声明
+
+- 落库不接受、不修改、不取代任何 Decision，不签发或消费任何 AUTH，不授权任何 merge 或分支删除。

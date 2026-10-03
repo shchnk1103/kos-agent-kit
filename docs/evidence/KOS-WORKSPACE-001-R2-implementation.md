@@ -1209,3 +1209,19 @@ Human 回复原话见 Assignment History 2026-10-03 14:43 条目。
 
 - 裁定原文 `human-seen/2026-10-03-1528-S7-premerge-rulings.md`（sha256 `d8d948232023ddf8ac213b73fdd0045a1dea15beaf5951de038e19c4c77b7e1c`）按原字节落库；四项均按默认，执行与 `--assignment-diff` 人工核对见 Assignment History 2026-10-03 15:48 条目。
 - 最终 head 的测试、范围核对与 CI run 记录在 box `/workspace/kw001/s7-work/`（`tests-final-<v>.log`、`checks-final.log`），merge 命令输出在 `merge.log`；合并后的记录由 S8 补记。
+
+## S8：模板（2026-10-03；分支 `kos-workspace-001/r2-s8-templates`，基准 `b0b560c8d313fc0be087e64bd5428a75617c7e8f`）
+
+`Executor-recorded`。授权：[`AUTH-KOS-WORKSPACE-001-R2`](../authorizations/KOS-WORKSPACE-001-R2.md)（`phase_execution`；phase doc §3.2 S8 行）、W 与 SUPP-1 第 5、6 项；S7 findings 处置原文
+[S7D] [`human-seen/2026-10-03-1618-S7-findings-disposition.md`](../product-decisions/human-seen/2026-10-03-1618-S7-findings-disposition.md)（sha256 `46c047e0048217cb0d1642a416709fb01053d6a92aff893e153957d21a6b8b19`；
+G-1..G-4 默认，第 2、4–6 节）；V-COV-1 裁定 [`human-seen/2026-10-03-2230-S8-VCOV1-ruling.md`](../product-decisions/human-seen/2026-10-03-2230-S8-VCOV1-ruling.md)（sha256 `ecbd25299e7fcec68e343e91eb037b0354229acc77d9cbeca63d62cf83717b7b`，选 A）；
+merge 条款 `#M-S1..S9`；RES-18 删除经 `AUTH-KOS-WORKSPACE-001-R2-BRANCH-DELETE`。Human 回复原话见 Assignment History 2026-10-03 22:24 与 22:30 条目。
+
+### 1. 开始时的核对（22:25–22:31）
+
+- [S7D] 与两份 S7 核验报告的 sha256 复算一致（`46c047e0…`、`716c48fe…`、`748325f0…`），22:30 裁定文件复算一致（`ecbd2529…`）；四份文件按原字节落库，`cmp` 一致（21009 / 29462 / 31863 / 2597 字节）。
+- 本地 clone 在 `origin/main` `b0b560c…`，工作树干净，只有一个 worktree；远端 `kos-workspace-001/*` 只有 RES-18 @ `7e48532…`；打开的 PR 为 0。
+- 22:26–22:28 首次核对时发现 V-COV-1 全量相等与“只加全量相等断言”冲突（缺 S1 的 V-CI-1），停止并报告；22:30 Human 裁定选 A 后继续。
+- 分支 `kos-workspace-001/r2-s8-templates` 自 `origin/main` `b0b560c…` 创建（22:31:05），登记为 RES-19。
+- S7 check 补记与 RES-18 `pr_ref` 来源的 GET 原文（pulls/27、commits/b0b560c、activity、RES-18 branches GET、5 个提交的 check-runs 与 runs、5 个 run 的 jobs、open PR 列表、issue timeline）在 box `/workspace/kw001/s8-work/get/`
+  （22:26:18–22:26:31），摘要见 Assignment History 2026-10-03 15:53:13 补记条目。
