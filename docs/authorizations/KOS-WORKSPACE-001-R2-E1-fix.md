@@ -6,8 +6,8 @@
   "record_id": "AUTH-KOS-WORKSPACE-001-R2-E1-FIX",
   "record_type": "authorization",
   "title": "KOS-WORKSPACE-001 R2 consolidated E-1 fix batch: sub-step FIX-1 scoped fixes of kos_cleanup, kos_ledger_check and kos_lease with appended tests (phase_execution)",
-  "status": "active",
-  "updated_at": "2026-10-03T11:53:00+08:00",
+  "status": "consumed",
+  "updated_at": "2026-10-03T15:00:00+08:00",
   "revalidation_triggers": ["scope_changed", "authority_revoked", "baseline_changed", "phase_doc_digest_changed", "independent_review_findings"],
   "parent_refs": ["KOS-WORKSPACE-001", "PD-KOS-WORKSPACE-001-R2-E1-FIX"],
   "authorization": {
@@ -36,7 +36,7 @@
     "issued_at": "2026-10-03T11:53:00+08:00",
     "expires_at": "2026-10-10T23:59:59+08:00",
     "supersedes_ref": null,
-    "consumption_state": "unconsumed"
+    "consumption_state": "consumed"
   }
 }
 ```
@@ -45,7 +45,7 @@
 
 | Field | Value |
 |---|---|
-| Status | active |
+| Status | consumed |
 
 ---
 
@@ -69,3 +69,8 @@
 - **消费：** 只用于一个 PR（FIX-1）。FIX-1 squash-merge 后即用尽，在下一个记录 PR（S7 PR 或 `kos-workspace-001/r2-rec-<n>-<slug>`）中标 `consumed`；PR 中未完成的项如实列出，保持 carried，
   不得以本 AUTH 再开第二个 PR；到 `expires_at` 仍未合并即作废。
 - **签发：** 由 Executor 按 Human 确认的原文记录；Executor 未作出任何授权决定。
+- **消费（2026-10-03 追加；S7 记录 PR）：** 本 AUTH 的唯一用途（FIX-1 PR [#26](https://github.com/shchnk1103/kos-agent-kit/pull/26) 内 [E1] 第 2 节各项的限定修复、追加测试、fixture 追加与 allowlist FIX-1 行）已随 PR #26 squash-merge 进入 `main`
+  （`6878b9a13c1f84e9904044d059cd9473878ae7ef`，单 parent `c2280de`，2026-10-03 12:55:49 +08:00；head `9f9f56e405875c7bb40729739594257fd4903796`）完成，故标 `status: consumed`、`consumption_state: consumed`
+  （原文第 5 节“FIX-1 squash-merge 后即用尽……标 `consumed`”；Human 2026-10-03 14:43 +08:00 逐字确认的 FIX-1 findings 处置原文
+  [`human-seen/2026-10-03-1329-FIX1-findings-disposition.md`](../product-decisions/human-seen/2026-10-03-1329-FIX1-findings-disposition.md) 第 4 节第 3 项）。PR #26 中未完成的项（R2S5-02 的 trigger / closeout / receipt、R2S5-04、
+  R2S6-01 的 Profile 部分）保持 carried，载体按该原文 G-3 为 FIX-2（尚未签发）。S7 及以后的任何步骤不得据本 AUTH 改动代码、测试或 fixture；上文各条描述签发时的状态，按 append-only 不改。

@@ -1153,3 +1153,17 @@ exit 0；activity `branch_deletion` `45315443038` 的 `before` = `bc4481d4e892ac
 - `--assignment-diff --step FIX-1 --supplement SUPP-1`（`c2280de..609164c`）exit 0，与 §7.4 人工核对一致；核对脚本输出 box `/workspace/kw001/fix1-work/checks-609164c.out`。
 - `scripts/validate-kos.sh` 对 scratch 记录根的 H-01 失败（`run table Run ID must be resolved non-empty text`，来自 templates）在基准 `c2280de` 上同样出现，非本 PR 引入；`kos_validate.py` 结构结果 `pass`。
 - scratch 已删除：`fix1-work/oldcheck/`、`/tmp/kw-fix1-ovl/`。
+
+## S7：ops 合同与契约登记表（2026-10-03；分支 `kos-workspace-001/r2-s7-ops-registry`，基准 `6878b9a13c1f84e9904044d059cd9473878ae7ef`）
+
+`Executor-recorded`。授权：[`AUTH-KOS-WORKSPACE-001-R2`](../authorizations/KOS-WORKSPACE-001-R2.md)（`phase_execution`；phase doc §3.2 S7 行）、W 与 SUPP-1 第 5、6 项；FIX-1 findings 处置原文
+[F1D] [`human-seen/2026-10-03-1329-FIX1-findings-disposition.md`](../product-decisions/human-seen/2026-10-03-1329-FIX1-findings-disposition.md)（sha256 `a1f7499ffdec53dbb1d8056032e1c697e8c11d584526f0653470161bb4a50697`；
+G-1..G-5 默认，第 4–6 节）；merge 条款 `#M-S1..S9`；RES-17 删除经 `AUTH-KOS-WORKSPACE-001-R2-BRANCH-DELETE`；`AUTH-KOS-WORKSPACE-001-R2-E1-FIX` 的消费标记依据 [E1] 第 5 节与 [F1D] 第 4 节第 3 项。
+Human 回复原话见 Assignment History 2026-10-03 14:43 条目。
+
+### 1. 开始时的核对（14:44–14:51）
+
+- [F1D] 与两份 FIX-1 核验报告的 sha256 复算一致（`a1f7499f…`、`83753cf5…`、`4371f05f…`）；三份文件按原字节落库，`cmp` 一致（21679 / 37257 / 37525 字节）。
+- 本地 clone 快进到 `origin/main` `6878b9a…`，工作树干净，只有一个 worktree；远端 `kos-workspace-001/*` 只有 RES-17 @ `9f9f56e…`。
+- 分支 `kos-workspace-001/r2-s7-ops-registry` 自 `origin/main` `6878b9a…` 创建（14:49:50），登记为 RES-18。
+- FIX-1 check 补记的 GET 原文（runs、jobs、check-runs、pulls/26、commits/6878b9a、activity、RES-17 branches GET）在 box `/workspace/kw001/s7-work/get/`，摘要见 Assignment History 2026-10-03 12:55:49 补记条目。

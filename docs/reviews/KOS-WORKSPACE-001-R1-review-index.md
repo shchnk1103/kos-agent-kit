@@ -359,3 +359,26 @@ disposition），以及 Human 2026-10-02 21:54 Asia/Shanghai 逐字确认的 S5 
 ### R2 S6 核验记录非声明
 
 - 落库不接受、不修改、不取代任何 Decision，不签发或消费任何 AUTH，不授权任何 merge 或分支删除。
+
+## R2 FIX-1 合并后核验记录（2026-10-03 追加；S7）
+
+两条 lane 对 FIX-1（PR #26，`main` `6878b9a13c1f84e9904044d059cd9473878ae7ef`，最终 head `9f9f56e405875c7bb40729739594257fd4903796`）的只读核验，按接收字节原样落库，未做任何编辑；下表 SHA-256 即接收源文件与仓库文件的
+共同 digest（`cmp` 逐字节一致）。落库依据：`PD-KOS-WORKSPACE-001-PHASE-R2` 的 SUPP-1（[H] 第 6 项），以及 Human 2026-10-03 14:43 Asia/Shanghai 逐字确认的 FIX-1 findings 处置原文
+（sha256 `a1f7499ffdec53dbb1d8056032e1c697e8c11d584526f0653470161bb4a50697`；第 4 节第 1 项“两份 FIX-1 报告与本文件按原字节落库”）。reviewer_ref 见各报告首表。上文各节不变。
+
+| Lane | 仓库文件 | 接收源文件（box） | 字节 | SHA-256（源 = 仓库文件） | git blob | 源文件 mtime | 核验对象 | 结论 | finding / 条件 |
+|---|---|---|---|---|---|---|---|---|---|
+| Architecture | [`KOS-WORKSPACE-001-R2-FIX-1-verification-architecture.md`](KOS-WORKSPACE-001-R2-FIX-1-verification-architecture.md) | `/workspace/kos-ws-001-review/R2-FIX-1-verification-architecture.md` | 37257 | `83753cf5c86d678ccd5e0f8170d6dbd813be1a16604e47bcbe6754f82807dde6` | `ca9324ba92ffd2cdfb82c6ae1221b44d232bd14a` | 2026-10-03 13:14:15 Asia/Shanghai | PR #26，`main` `6878b9a`（FIX-1） | Pass with conditions | R2F1-01..R2F1-09；第 14 节条件 1–3 与承接项 |
+| Quality | [`KOS-WORKSPACE-001-R2-FIX-1-verification-quality.md`](KOS-WORKSPACE-001-R2-FIX-1-verification-quality.md) | `/workspace/kos-ws-001-review/R2-FIX-1-verification-quality.md` | 37525 | `4371f05fec905da275727c9f11d219fa1a4d712cdf15b506c9177dbc8866b61c` | `6f140092374a885f64102820254148b2447dbf0c` | 2026-10-03 13:23:48 Asia/Shanghai | `c2280de -> 6878b9a`（PR #26 head `9f9f56e`） | Bounded Pass with conditions | FIX1-Q-01..FIX1-Q-08；§9 条件 1–13 |
+
+### R2 FIX-1 核验记录阅读说明
+
+- **处置：** 全部 finding 的 M-03 处置见[处置记录](KOS-WORKSPACE-001-R1-disposition.md)“§6 追加 12”；条件的满足情况见 Assignment History（S7 条目）与
+  R2 实施证据 S7 节。处置原文另按原字节落库于
+  [`human-seen/2026-10-03-1329-FIX1-findings-disposition.md`](../product-decisions/human-seen/2026-10-03-1329-FIX1-findings-disposition.md)（21679 字节，git blob `1a28e8b1dab925ff0d7076dfc65adb4244c2452b`）。
+- **独立性：** 两份均为记录类核验；是否满足 required-independent 由 Human 判定（两份报告自述），本索引不作认定。
+- 仍不写 `kos-record` review envelope，理由同上文。
+
+### R2 FIX-1 核验记录非声明
+
+- 落库不接受、不修改、不取代任何 Decision，不签发或消费任何 AUTH，不授权任何 merge 或分支删除。
