@@ -1259,6 +1259,37 @@ class LedgerFixFix2Tests(unittest.TestCase):
         self.assertEqual(observed["raw_body_sha256"], klc.RAW_BODY_UNAVAILABLE)
         self.assertTrue(observed["raw_body_sha256"].startswith("unavailable: "))
 
+    def test_branch_rewrites_single_change_from_another_source_to_platform_event_is_a_rewrite(self):
+        """V-L01-26 / FIX1-Q-07 / S8-Q-02, relaxation guard: only executor_clock -> platform_event is the T0 correction; a
+        single change from any other source to platform_event (here pr_created, and platform_event with a new created_at)
+        is a rewrite, still report-only."""
+        for first_source in ("pr_created", "platform_event"):
+            with self.subTest(first_source=first_source), tempfile.TemporaryDirectory() as tmp:
+                _base, (code, data) = self.branch_history(tmp, ("RES-3", "2026-10-01T09:31:07+08:00", "platform_event"),
+                                                          first_source=first_source)
+                self.assertEqual((code, tokens_of(data)), (0, []), data)
+                self.assertEqual([(item["from_source"], item["to_source"], item["classification"]) for item in data["branch_rewrites"]],
+                                 [(first_source, "platform_event", "rewrite")])
+
+    def test_branch_rewrites_unreadable_intermediate_commit(self):
+        """V-L01-26 / FIX1-Q-07, relaxation guard: when a commit between the branch's first commit and its readable head has
+        an unreadable envelope, --registration --branch reports record_unreadable (exit 2) instead of skipping it silently."""
+        with tempfile.TemporaryDirectory() as tmp:
+            base, _before = self.repo(tmp)
+            w = self.small_world()
+            self.commit(base, w, "record 1")
+            git(base, "checkout", "-q", "-b", self.BRANCH)
+            current = copy.deepcopy(w)
+            rows_of(current).append(row(world(), "RES-3"))
+            self.commit(base, current, "register first")
+            good = render_assignment(current["assignment"])
+            self.commit_text(base, good[:good.index("\n```\n", good.index("```kos-record"))] + "\n", "truncated middle")
+            self.commit(base, current, "readable head")
+            git(base, "checkout", "-q", "main")
+            code, data = run_cli(base, "--registration", "--git-dir", str(base), "--branch", self.BRANCH)
+            self.assertEqual((code, tokens_of(data)), (2, ["record_unreadable"]), data)
+            self.assertTrue(data["registered_in_first_commit"])
+
 
 if __name__ == "__main__":
     unittest.main()
