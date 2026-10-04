@@ -29,6 +29,7 @@ write method. Standard library only; Python >= 3.10.
 from __future__ import annotations
 
 import argparse
+import hashlib
 import json
 import os
 import re
@@ -279,9 +280,16 @@ def split_locator(locator: Any) -> tuple[str, str] | None:
     return None
 
 
+def scrubbed_environment() -> dict[str, str]:
+    """FIX-2 R2F1-02 (klc part): the process environment without any ``GIT_*`` variable, so an inherited ``GIT_DIR`` /
+    ``GIT_WORK_TREE`` / ``GIT_CONFIG_*`` cannot redirect a git probe to another repository."""
+    return {key: value for key, value in os.environ.items() if not key.startswith("GIT_")}
+
+
 def run(command: list[str], cwd: Path | None = None) -> tuple[int, str]:
     try:
-        completed = subprocess.run(command, cwd=cwd, capture_output=True, text=True, timeout=60, check=False)
+        completed = subprocess.run(command, cwd=cwd, capture_output=True, text=True, timeout=60, check=False,
+                                   env=scrubbed_environment())
     except (OSError, subprocess.TimeoutExpired) as error:
         return 127, str(error)
     return completed.returncode, completed.stdout
@@ -732,7 +740,39 @@ def mode_registration(ctx: Context, as_of: datetime) -> dict[str, Any]:
         result.update({"branch": branch, "merge_base": base.strip(), "first_commit": first, "locator": locator, "registered_in_first_commit": registered})
         if not registered:
             ctx.diagnostics.append(kw.diag("registered_late", f"{first}:{path}", res_id, f"first commit of {branch} does not register {locator}"))
+        result["branch_rewrites"] = branch_rewrites(ctx, git_dir, path, base.strip(), commits.split())
     return result
+
+
+def branch_rewrites(ctx: Context, git_dir: Path, path: str, merge_base: str, commits: list[str]) -> list[dict[str, Any]]:
+    """FIX-2 FIX1-Q-07 / S7-Q-05 / S8-Q-02: every ``created_at`` / ``created_at_source`` change inside the branch
+    (merge-base first, then each first-parent commit), reported only (no token, the exit code is unchanged). Each change
+    is classified ``t0_correction`` when it is the only change of a row registered inside the branch and goes from
+    ``executor_clock`` to ``platform_event`` (the single T0 correction of section 4.3); every other change is
+    ``rewrite``. A commit whose envelope cannot be read is ``record_unreadable`` (exit 2)."""
+    base_rows = ledger_rows_at(git_dir, merge_base, path)
+    if base_rows is None:
+        ctx.diagnostics.append(kw.diag("record_unreadable", f"{merge_base}:{path}", message="envelope not readable"))
+        return []
+    seen = {res_id: (row.get("created_at"), row.get("created_at_source")) for res_id, row in base_rows.items()}
+    changes: list[dict[str, Any]] = []
+    for commit in commits:
+        rows = ledger_rows_at(git_dir, commit, path)
+        if rows is None:
+            ctx.diagnostics.append(kw.diag("record_unreadable", f"{commit}:{path}", message="envelope not readable"))
+            continue
+        for res_id, row in rows.items():
+            value = (row.get("created_at"), row.get("created_at_source"))
+            if res_id in seen and value != seen[res_id]:
+                changes.append({"res_id": res_id, "commit": commit, "from": seen[res_id][0], "to": value[0],
+                                "from_source": seen[res_id][1], "to_source": value[1]})
+            seen[res_id] = value
+    for change in changes:
+        same_row = [item for item in changes if item["res_id"] == change["res_id"]]
+        single_t0 = (len(same_row) == 1 and change["res_id"] not in base_rows
+                     and (change["from_source"], change["to_source"]) == ("executor_clock", "platform_event"))
+        change["classification"] = "t0_correction" if single_t0 else "rewrite"
+    return changes
 
 
 # --------------------------------------------------------------------------
@@ -770,6 +810,18 @@ class InjectedObserver(kw.Observer):
         return self.data.get("ls_remote")
 
 
+RAW_BODY_BASIS = "sha256 of the gh api --include response body as received (UTF-8 text after the header block, before JSON parsing)"
+RAW_BODY_UNAVAILABLE = "unavailable: injected observations carry parsed JSON bodies, not the response bytes"
+
+
+def raw_body_sha256(output: str) -> str:
+    """FIX-2 ([S7R] (b)): sha256 of the response body exactly as ``gh api --include`` returned it (the text after the first
+    blank line; no newline normalisation, no JSON re-serialisation)."""
+    match = re.search(r"\r?\n\r?\n", output)
+    body = output[match.end():] if match else ""
+    return hashlib.sha256(body.encode("utf-8")).hexdigest()
+
+
 def parse_gh_include(output: str) -> tuple[int, Any]:
     """Parse ``gh api --include`` output: status line, headers, blank line, JSON body."""
     text = output.replace("\r\n", "\n")
@@ -788,9 +840,11 @@ class LiveObserver(kw.Observer):
 
     def __init__(self, cwd: Path, runner: Callable[[list[str], Path | None], tuple[int, str]] = run) -> None:
         self.cwd, self.runner = cwd, runner
+        self.raw_sha256: dict[str, str] = {}
 
     def _get(self, path: str) -> tuple[int, Any]:
         _code, out = self.runner(["gh", "api", "--include", "-H", "Accept: application/vnd.github+json", path], self.cwd)
+        self.raw_sha256[path] = raw_body_sha256(out)
         return parse_gh_include(out)
 
     def remote_url(self, remote: str) -> str | None:
@@ -868,6 +922,19 @@ def mode_branch_delete_check(ctx: Context, as_of: datetime) -> dict[str, Any]:
         if prior_token is not None and prior_token != predicate3.get("token"):
             observed3["prior_token"] = prior_token
             ctx.diagnostics.append(kw.diag(prior_token, "$.predicates[3]", res_id, "predicate-3 token before the N-1 item 3 override"))
+    if observed3 is not None:
+        # FIX-2 ([S7R] (b)): the raw response-body digests of the predicate-3 GETs next to the normalised bodies
+        if isinstance(observer, LiveObserver):
+            for key, digest in observer.raw_sha256.items():
+                if "/rules/branches/" in key:
+                    observed3["rules_body_raw_sha256"] = digest
+                elif "/branches/" in key:
+                    observed3["branch_body_raw_sha256"] = digest
+                elif key.count("/") == 2:
+                    observed3["repository_body_raw_sha256"] = digest
+            observed3["raw_body_sha256_basis"] = RAW_BODY_BASIS
+        else:
+            observed3["raw_body_sha256"] = RAW_BODY_UNAVAILABLE
     ctx.non_authoritative |= receipt["non_authoritative"]
     ctx.diagnostics.extend(kw.receipt_diagnostics(receipt))
     if ctx.args.activity is not None or ctx.args.deleted_at is not None:
