@@ -1245,3 +1245,17 @@ merge 条款 `#M-S1..S9`；RES-18 删除经 `AUTH-KOS-WORKSPACE-001-R2-BRANCH-DE
 ### 5. 偏差与未完成项
 
 - 偏差列表见 Assignment History 2026-10-03 23:06 条目（D-13 (a)）。最终 head 的测试、变异与 merge 输出记录在 box `/workspace/kw001/s8-work/`（`tests-final-<v>.log`、`mutation-final.log`、`merge.log`）；合并后的记录由 S9 补记。
+
+## S9：发布说明（2026-10-04；分支 `kos-workspace-001/r2-s9-changelog`，基准 `e35d9fe371032006799a65fd8648a0bd3ffbf20f`）
+
+`Executor-recorded`。授权：[`AUTH-KOS-WORKSPACE-001-R2`](../authorizations/KOS-WORKSPACE-001-R2.md)（`phase_execution`；phase doc §3.2 S9 行）、W 与 SUPP-1 第 5、6 项；S8 findings 处置原文
+[S8D] [`human-seen/2026-10-03-2341-S8-findings-disposition.md`](../product-decisions/human-seen/2026-10-03-2341-S8-findings-disposition.md)（sha256 `d0f5f914fa20f9c533b0cf75dda6c167dc3a16906ab464e1acf50b4d3922e28c`；
+G-1..G-5 默认，第 2、4–6 节）；merge 条款 `#M-S1..S9`；RES-19 删除经 `AUTH-KOS-WORKSPACE-001-R2-BRANCH-DELETE`。Human 回复原话见 Assignment History 2026-10-04 12:05 条目。`README.md` 的 D-7 一行索引未获确认，本 PR 不改 `README.md`。
+
+### 1. 开始时的核对（12:05–12:09）
+
+- [S8D] 与两份 S8 核验报告的 sha256 复算一致（`d0f5f914…`、`574f38c0…`、`5de9e3b2…`）；三份文件按原字节落库，`cmp` 一致（23894 / 36695 / 24562 字节）。
+- 本地 clone 快进到 `origin/main` `e35d9fe…`，工作树干净，只有一个 worktree；远端 `kos-workspace-001/*` 只有 RES-19 @ `a0a1b3c…`；打开的 PR 为 0。
+- 分支 `kos-workspace-001/r2-s9-changelog` 自 `origin/main` `e35d9fe…` 创建（12:09:16），登记为 RES-20。
+- S8 check 补记与 RES-19 `pr_ref` 来源的 GET 原文（pulls/28 及其 reviews / comments、commits/e35d9fe、RES-19 activity、RES-19 branches GET、7 个提交的 check-runs 与 runs、open PR 列表、issue timeline）在 box `/workspace/kw001/s9-work/get/`
+  （12:07:36–12:07:47），摘要见 Assignment History 2026-10-03 23:10:08 补记条目。
