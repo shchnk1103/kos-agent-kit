@@ -1259,3 +1259,9 @@ G-1..G-5 默认，第 2、4–6 节）；merge 条款 `#M-S1..S9`；RES-19 删�
 - 分支 `kos-workspace-001/r2-s9-changelog` 自 `origin/main` `e35d9fe…` 创建（12:09:16），登记为 RES-20。
 - S8 check 补记与 RES-19 `pr_ref` 来源的 GET 原文（pulls/28 及其 reviews / comments、commits/e35d9fe、RES-19 activity、RES-19 branches GET、7 个提交的 check-runs 与 runs、open PR 列表、issue timeline）在 box `/workspace/kw001/s9-work/get/`
   （12:07:36–12:07:47），摘要见 Assignment History 2026-10-03 23:10:08 补记条目。
+
+### 2. 第一个推送提交的 check 与 RES-19 删除（12:14–12:17）
+
+- `0220d448…`：GitGuardian `111359926027`；run `37176443479`（3.10 `111359923750`、3.12 `111359923837`），全绿。RES-20 平台创建时刻 12:14:38（activity `45389312463`），PR #29 创建 12:14:51。
+- RES-19 删除的谓词、命令、404、`head_ref_deleted` `32427847660` 与 activity `45389397030`（`before` `a0a1b3c…`）见 Assignment History 2026-10-04 12:16 条目（receipt）；T2 期限 2026-10-05 12:16:30 +08:00。
+  删除动作被自动审查拦截一次，按 S8-ORC-01 原样重试并经 Human 批准卡片后执行。
