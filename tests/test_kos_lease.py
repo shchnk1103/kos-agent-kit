@@ -1065,5 +1065,185 @@ class ToolGuardFix1Tests(unittest.TestCase):
         self.assertTrue(os.access(ROOT / "scripts" / "kos_lease.py", os.X_OK))
 
 
+
+# --------------------------------------------------------------------------
+# Inserted in FIX-2 under AUTH-KOS-WORKSPACE-001-R2-FIX-2 (section 2.4). Nothing above is changed.
+# --------------------------------------------------------------------------
+class LeaseFix2Tests(LeaseFix1Case):
+    """FIX-2 section 2.4: record-root binding (R2F1-03 part), decide-before-call (QL14 / QL15 / QL17), the FIX1-Q-01 lease
+    survivors QL8, QP1b, QO5b and the R2F1-06 guard over the tokens actually emitted. The fake adapter's call list must stay
+    empty for every refused operation."""
+
+    def records(self, base, root="docs/assignments", record_id="KOS-TEST-001"):
+        return ("--assignment-id", record_id, "--project-root", str(base), "--records-root", root)
+
+    def test_fix2_records_root_is_bound_to_the_project(self):
+        """R2F1-03 / FIX1-Q-04 (record-root part): an absolute --records-root, one that escapes --project-root, or one the
+        project's Profile does not list (a forged minimal Assignment in an operator-chosen directory) is a usage error (64)
+        and never reaches the adapter; a listed root still resolves the base set."""
+        base = self.project({"kos.environment-reservation": RESERVATION_CLONE})
+        forged = base / "forged"
+        forged.mkdir()
+        (forged / "KOS-TEST-001.md").write_text("# KOS-TEST-001\n\n```kos-record\n" + json.dumps(
+            {"record_id": "KOS-TEST-001", "record_type": "assignment", "status": "active",
+             "extensions": {"kos.environment-reservation": dict(RESERVATION_CLONE, reservations=[])}}) + "\n```\n", encoding="utf-8")
+        self.assertEqual(self.acquire(resource="iPhone-15-base")[0], 0)
+        outside = Path(self._tmp.name) / "outside"
+        outside.mkdir()
+        for root in (str(outside), "../outside", "docs/../../outside"):
+            with self.subTest(root=root):
+                self.assertEqual(self.op("erase", "iPhone-15-base", *self.records(base, root)), (64, None))
+        (base / ".kos").mkdir()
+        (base / ".kos" / "project.json").write_text(json.dumps({"record_envelopes": {"record_roots": ["docs/assignments"]}}), encoding="utf-8")
+        self.assertEqual(self.op("erase", "iPhone-15-base", *self.records(base, "forged")), (64, None))
+        self.assertEqual(self.adapter.calls, [])
+        code, out = self.op("erase", "iPhone-15-base", *self.records(base, "docs/assignments/"))
+        self.assertEqual((code, self.tokens(out)), (1, ["erase_or_delete_base_device"]))
+
+    def test_fix2_ql14_record_loading_error_never_reaches_the_adapter(self):
+        """QL14: an unreadable record under the records root makes the base set unresolvable (record_unreadable, exit 2);
+        no base set is computed and the adapter is never called, even for a non-base clone under a lease."""
+        base = self.project({"kos.environment-reservation": RESERVATION_CLONE})
+        (base / "docs" / "assignments" / "broken.md").write_text("# broken\n\n```kos-record\n{not json\n```\n", encoding="utf-8")
+        self.assertEqual(self.acquire(resource="clone-1")[0], 0)
+        code, out = self.op("erase", "clone-1", *self.records(base))
+        self.assertEqual(code, 2, out)
+        self.assertIn("record_unreadable", self.tokens(out))
+        self.assertNotIn("base_set", out)
+        self.assertNotIn("adapter_call", out)
+        self.assertEqual(self.adapter.calls, [])
+
+    def test_fix2_ql15_blocking_extension_diagnostic_never_reaches_the_adapter(self):
+        """QL15: a blocking diagnostic of the Assignment's extensions (here an invalid kos.resource-ledger next to a valid
+        reservation) makes the base set unresolvable (exit 2); no base set is computed and the adapter is never called."""
+        base = self.project({"kos.environment-reservation": RESERVATION_CLONE, "kos.resource-ledger": {"version": "1.0"}})
+        self.assertEqual(self.acquire(resource="clone-1")[0], 0)
+        code, out = self.op("delete", "clone-1", *self.records(base))
+        self.assertEqual(code, 2, out)
+        self.assertNotIn("base_set", out)
+        self.assertEqual(self.adapter.calls, [])
+
+    def test_fix2_ql17_clone_destruction_resolves_the_base_set(self):
+        """QL17: erase_clone / delete_clone resolve the base set like erase / delete: without --assignment-id they are
+        record_unreadable (exit 2) and the adapter is never called; with the records they run on a non-base clone."""
+        self.assertEqual(self.acquire(resource="clone-1")[0], 0)
+        base = self.project({"kos.environment-reservation": RESERVATION_CLONE})
+        for op in ("erase_clone", "delete_clone"):
+            with self.subTest(op=op):
+                code, out = self.op(op, "clone-1")
+                self.assertEqual((code, self.tokens(out)), (2, ["record_unreadable"]))
+                self.assertEqual(self.adapter.calls, [])
+        code, out = self.op("erase_clone", "clone-1", *self.records(base))
+        self.assertEqual(code, 0, out)
+        self.assertEqual(out["base_set"], ["iPhone-15-base"])
+        self.assertEqual(len(self.adapter.calls), 1)
+
+    def test_fix2_decide_before_call(self):
+        """QL14 / QL15 (code): an UNKNOWN diagnostic recorded before the adapter call stops the operation; the adapter is
+        called only from a run whose diagnostics are all below exit 2."""
+        source = (ROOT / "scripts" / "kos_lease.py").read_text(encoding="utf-8")
+        body = source.split("    def op(self) -> None:", 1)[1].split("\n    def ", 1)[0]
+        self.assertLess(body.index("kw.exit_code_for(self.diags) == kw.EXIT_UNKNOWN"), body.index("self.adapter.execute("))
+        self.assertEqual(self.acquire(resource="clone-1")[0], 0)
+        lease = kl.Lease(kl.parse_options(["op", "--lease-root", str(self.root), "--kind", "simulator", "--lease-id", "L1", "--resource-id",
+                                            "clone-1", "--op", "inspect", *owner_args("a")]), self.probes, self.adapter)
+        lease.add("lease_file_invalid", "$", "injected UNKNOWN before the call")
+        lease.op()
+        self.assertEqual(self.adapter.calls, [])
+
+    def test_fix2_ql8_rollback_before_heartbeat_is_detected(self):
+        """QL8: a clock between acquired_at and a later heartbeat_at is a rollback (lease_file_invalid, exit 2): renew writes
+        nothing and op never reaches the adapter."""
+        self.assertEqual(self.acquire(resource="clone-1")[0], 0)
+        self.assertEqual(self.run_tool("renew", "--kind", "simulator", "--lease-id", "L1", *owner_args("a"),
+                                       probes=FakeProbes(now=NOW + timedelta(seconds=300)))[0], 0)
+        before = self.lease_file().read_bytes()
+        between = FakeProbes(now=NOW + timedelta(seconds=100))
+        code, out = self.run_tool("renew", "--kind", "simulator", "--lease-id", "L1", *owner_args("a"), probes=between)
+        self.assertEqual((code, self.tokens(out)), (2, ["lease_file_invalid"]))
+        self.assertIn("heartbeat_at", out["tool_result"]["diagnostics"][0]["message"])
+        self.assertEqual(self.lease_file().read_bytes(), before)
+        code, out = self.op("inspect", "clone-1", probes=between)
+        self.assertEqual((code, self.tokens(out)), (2, ["lease_file_invalid"]))
+        self.assertEqual(self.adapter.calls, [])
+
+    def test_fix2_qp1b_lease_id_must_not_start_with_a_dash(self):
+        """QP1b: a --lease-id starting with "-" (given as --lease-id=-x so argparse passes it) is a usage error (64) and
+        nothing is created."""
+        for lease_id in ("-x", "-", "--x"):
+            with self.subTest(lease_id=lease_id):
+                code, out = self.run_tool("acquire", "--kind", "simulator", f"--lease-id={lease_id}", "--resource-id", "sim-1",
+                                          "--purpose", "p", *owner_args("a"))
+                self.assertEqual((code, out), (64, None))
+        self.assertFalse(self.root.exists())
+        self.assertIsNone(kl.LEASE_ID.match("-x"))
+        self.assertIsNotNone(kl.LEASE_ID.match("x-"))
+
+    def test_fix2_qo5b_receiver_task_is_checked(self):
+        """QO5b: accept-transfer checks the receiver's task as well as its lane: the named lane of another task cannot accept
+        (lease_transfer_unconfirmed, exit 1) and the owner is unchanged; the named {task, lane} can."""
+        self.assertEqual(self.acquire()[0], 0)
+        self.assertEqual(self.run_tool("offer-transfer", "--kind", "simulator", "--lease-id", "L1", *owner_args("a"),
+                                       "--to-task", "KOS-TEST-002", "--to-lane", "executor")[0], 0)
+        other_task = ["--task", "KOS-TEST-009", "--lane", "executor", "--runtime-instance", "agent-x", "--owner-pid", str(OWNERS["c"]["pid"])]
+        code, out = self.run_tool("accept-transfer", "--kind", "simulator", "--lease-id", "L1", *other_task)
+        self.assertEqual((code, self.tokens(out)), (1, ["lease_transfer_unconfirmed"]))
+        self.assertEqual(self.read_lease()["owner"], full_owner("a"))
+        self.assertEqual(self.run_tool("accept-transfer", "--kind", "simulator", "--lease-id", "L1", *owner_args("c"))[0], 0)
+
+    def test_fix2_guard_covers_the_tokens_actually_emitted(self):
+        """R2F1-06 / FIX1-Q-03: the tokens kos-sim actually emits are its own literals plus exactly the four forwarded
+        record-loading tokens (KOS3419, KOS3401, KOS3402, KOS3403); proposed_version_non_authoritative (KOS3418) is filtered
+        and never emitted. Every emitted token is in the code table."""
+        self.assertEqual(kl.FORWARDED_TOKENS, {"record_unreadable", "extension_namespace_unknown", "extension_version_unsupported",
+                                               "extension_schema_invalid"})
+        self.assertEqual(sorted(kw.TOKEN_TO_CODE[token] for token in kl.FORWARDED_TOKENS), ["KOS3401", "KOS3402", "KOS3403", "KOS3419"])
+        source = (ROOT / "scripts" / "kos_lease.py").read_text(encoding="utf-8")
+        tree = ast.parse(source)
+        literals = {node.args[0].value for node in ast.walk(tree) if isinstance(node, ast.Call) and isinstance(node.func, ast.Attribute)
+                    and node.func.attr in ("add", "diag") and node.args and isinstance(node.args[0], ast.Constant)
+                    and isinstance(node.args[0].value, str)} | {kl.BASE_SET_UNRESOLVED_TOKEN}
+        self.assertNotIn("full set", source)
+        self.assertEqual(self.acquire(resource="clone-1")[0], 0)
+        cases = {
+            "record_unreadable": {"kos.environment-reservation": RESERVATION_CLONE},
+            "extension_namespace_unknown": {"kos.environment-reservation": RESERVATION_CLONE, "kos.not-a-namespace": {"version": "1.0"}},
+            "extension_version_unsupported": {"kos.environment-reservation": dict(RESERVATION_CLONE, version="9.0")},
+            "extension_schema_invalid": {"kos.environment-reservation": dict(RESERVATION_CLONE, env_policy="nonsense")},
+            "proposed": {"kos.environment-reservation": dict(RESERVATION_CLONE, version="1.0-proposed")},
+        }
+        emitted: dict[str, set] = {}
+        for name, extensions in cases.items():
+            with self.subTest(case=name):
+                base = self.project(extensions, record_id=f"KOS-G-{len(emitted)}")
+                if name == "record_unreadable":
+                    (base / "docs" / "assignments" / "zz-broken.md").write_text("```kos-record\n[\n```\n", encoding="utf-8")
+                code, out = self.op("erase", "clone-1", *self.records(base, record_id=f"KOS-G-{len(emitted)}"), "--accept-proposed")
+                emitted[name] = set(self.tokens(out))
+                if name == "record_unreadable":
+                    (base / "docs" / "assignments" / "zz-broken.md").unlink()
+                self.assertEqual(code, 2 if name != "proposed" else 0, out)
+                self.assertEqual(self.adapter.calls if code == 2 else [], [])
+                self.adapter.calls.clear()
+        everything = set().union(*emitted.values())
+        self.assertLessEqual(everything, literals | kl.FORWARDED_TOKENS)
+        for token in kl.FORWARDED_TOKENS:
+            self.assertIn(token, emitted[token], emitted)
+        self.assertNotIn("proposed_version_non_authoritative", everything)
+        self.assertEqual(sorted(token for token in everything if token not in kw.TOKEN_TO_CODE), [])
+
+    def test_fix2_absolute_records_root_inside_the_project_is_still_refused(self):
+        """R2F1-03 (record-root part), relaxation guard: an absolute --records-root is a usage error (64) even when it
+        resolves inside --project-root and the project has no Profile record_roots list; the relative spelling of the
+        same directory still resolves the base set."""
+        base = self.project({"kos.environment-reservation": RESERVATION_CLONE})
+        self.assertFalse((base / ".kos" / "project.json").exists())
+        self.assertEqual(self.acquire(resource="iPhone-15-base")[0], 0)
+        self.assertEqual(self.op("erase", "iPhone-15-base", *self.records(base, str(base / "docs" / "assignments"))), (64, None))
+        self.assertEqual(self.adapter.calls, [])
+        code, out = self.op("erase", "iPhone-15-base", *self.records(base, "docs/assignments"))
+        self.assertEqual((code, self.tokens(out)), (1, ["erase_or_delete_base_device"]))
+
+
 if __name__ == "__main__":
     unittest.main()

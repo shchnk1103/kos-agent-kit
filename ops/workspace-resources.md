@@ -145,6 +145,7 @@ PR 合并时触发（分支类资源的推荐值）；`handoff` / `phase_exit` �
 
 | 守卫 | 判定 | token |
 |---|---|---|
+| clone 行的 git 状态（FIX-1 R2S5-01；FIX-2 R2F1-02 部分） | 目标须为其自身 work tree 的顶层；`git status --porcelain --untracked-files=all --ignore-submodules=none` 无输出；`--ignored` 无 `!!` 行；没有任何远端跟踪 ref 不包含的提交（本地分支、HEAD 以及 tag、notes 等除 `refs/remotes/*` 与 `refs/stash` 外全部 ref 可达的提交，减去 `--remotes`）；无 stash；git 子进程不继承任何 `GIT_*` 环境变量。任一探针失败为 `tool_unavailable`。过期 remote-tracking 与子模块内的未推送提交未覆盖（第七节 R2F1-02） | `dirty_worktree`、`ignored_files_in_worktree`、`tool_unavailable` |
 | 虚拟 / 外部挂载 | 目标及全部后代与 task root 同一设备；目标内任一挂载点即拒绝；文件系统类型 allowlist（初值为常见本地磁盘文件系统，网络、FUSE、overlay、内存与自动挂载类型均拒绝）；只能收窄，不能扩大 | `virtual_or_foreign_mount` |
 | 24 小时无写入 | 递归 `lstat` 取 `max(mtime, ctime)`；距今不足 86400 s 即命中；任一时间戳晚于 `now + 300 s` 拒绝 | `recent_write_24h`、`clock_skew` |
 | symlink / 竞态 | realpath 须在 task root（或已登记的 provider 根）内；目标本身为 symlink 即拒绝；删除前重新 `lstat` 并比对盘点时的 `(st_dev, st_ino)`；删除以父目录描述符加不跟随 symlink 的方式逐项进行 | `symlink_or_root_escape`、`inventory_changed` |
@@ -260,7 +261,14 @@ lease、目标是否为非租约资源或 base 设备”的判定。
 - **审计：** acquire / 最后一次 renew / release / transfer / reclaim 事件以 `kos-workspace-reports-v1` 输出到 stdout，由记录 writer
   追加到 History 或 `evidence` 记录；`status` 只读，不创建目录；
 - **base 环境只读：** base（golden）环境只能读取或克隆，不得 erase、delete 或用于测试启动；非租约资源不可操作
-  （`erase_or_delete_base_device`、`operate_non_leased_resource`）。参考实现中只附带 fake adapter（`performed: false`）。
+  （`erase_or_delete_base_device`、`operate_non_leased_resource`）。参考实现中只附带 fake adapter（`performed: false`）；
+- **base 集合解析与失败语义（FIX-1 R2S6-01；FIX-2 R2F1-03 部分）：** 破坏性操作（`erase`、`delete`、`erase_clone`、`delete_clone`）与带
+  `--assignment-id` 的任何操作，目标不在 `--base-env-id` 中时先解析 base 集合：`--base-env-id` 加上该 Assignment
+  `extensions["kos.environment-reservation"]` 各 reservation 的 `base_env_id`。记录根取 `--records-root`（须为相对路径、在
+  `--project-root` 之内，且在项目 Profile 列出 `record_envelopes.record_roots` 时为其一，否则用法错误 64）或 Profile 的
+  `record_envelopes.record_roots`。无 `--assignment-id`、Profile 不可读或无 `record_roots`、记录加载出错、Assignment 不存在、无
+  reservation 或 reservation 不可解释 → `record_unreadable`（退出 2）。任何 adapter 调用之前先完成判定：只要已有 `UNKNOWN`（退出 2）
+  诊断，adapter 不被调用。不带 `--assignment-id` 的非破坏性、非 read 操作不解析 base 集合；记录根未绑定到默认分支提交（第七节 R2F1-03）。
 
 ### 6.4 `lease_file_invalid` 的三种来源
 
@@ -291,27 +299,32 @@ Decision。FIX-2 未获确认时，承接方为 FIX-2 的各项保持已知限�
 
 | ID | 内容 | 承接方 | 前置条件 |
 |---|---|---|---|
-| R2F1-01 / R2S5-02 剩余部分 | `--trigger` / `--closeout` 只回显到 `bound_parameters`，不从记录推出也不 fail-closed；receipt 不记录 task_root / triggers / closeout / host（schema 字段属另行决定） | FIX-2（绑定：从 PR 合并证明、Assignment lifecycle 或 closeout Decision 推出，无法推出时 exit 2） | `--apply` 禁令（G-1）；R2S5-02 保持部分完成 |
-| R2S5-04 | Profile 没有文件系统类型字段；只能用 `--fstype-deny` 在 CLI 收窄；adopter 在 Profile 中的收窄不会被读取 | FIX-2（需 Profile schema 字段，在 FIX-2 草案中单列由 Human 决定） | `--apply` 禁令（G-1） |
-| R2F1-02 | clone 守卫的三种绕过：过期的 remote-tracking 引用使未推送提交被当作已推送；只被本地 tag 或其他 ref 引用的提交不在检查范围；子模块的 ignore 设置隐藏修改与未推送提交；另 git 继承 `GIT_*` 环境变量 | FIX-2 | `--apply` 禁令（G-2） |
+| R2F1-01 / R2S5-02 剩余部分 | `--trigger` / `--closeout` 只回显到 `bound_parameters`，不从记录推出也不 fail-closed；receipt 不记录 task_root / triggers / closeout / host（schema 字段属另行决定，FIX-2 第 3 节 X-3 否） | 已知限制（FIX-2 停止该项：从记录推出的 fail-closed 绑定使既有测试 `test_apply_exit_zero_when_every_due_row_releases` 失败（其 fixture Assignment 为 `active`），FIX-2 不得删改既有测试；承接：R5 或另立 Decision） | `--apply` 禁令（G-1）；**未满足**；R2S5-02 保持部分完成 |
+| R2S5-04 | Profile 没有文件系统类型字段；只能用 `--fstype-deny` 在 CLI 收窄；adopter 在 Profile 中的收窄不会被读取 | 已知限制（FIX-2 第 3 节 X-1 否，不改 Profile schema；承接：R5） | `--apply` 禁令（G-1）；**未满足**，R2 内不能以“已修复”满足，只能由 Human 另行接受为残余 |
+| R2F1-02 | clone 守卫的三种绕过：过期的 remote-tracking 引用使未推送提交被当作已推送；只被本地 tag 或其他 ref 引用的提交不在检查范围；子模块的 ignore 设置隐藏修改与未推送提交；另 git 继承 `GIT_*` 环境变量 | 部分修复（FIX-2）：tag / notes 等非远端 ref 可达的提交计入未推送检查，两个 `git status` 探针带 `--ignore-submodules=none`，`kos-cleanup` 与 `kos-ledger-check` 的 git 子进程不继承 `GIT_*`（第 3.2 节）。未修：以 `ls-remote` 核对过期 remote-tracking、逐个子模块递归核对未推送提交（任一新探针都使既有测试 `test_fix1_clone_rows_require_clean_git_state` 的 fake git 序列失败，FIX-2 停止）；承接：已知限制（R5） | `--apply` 禁令（G-2）；**未满足** |
 | R2S5-09 残余窗口 | 身份比对与逐项删除之间仍有极短窗口；目录情形只能删空目录 | 已知限制 | 无（可接受） |
 | R2S5-06 | 非特权账户下路径行的 `--apply` 一定 `tool_unavailable` | 已知限制（第 3.3 节：closeout 方式由 Human 事先决定） | 无（但 closeout 的路径行受 `--apply` 禁令约束） |
 | S6-Q-04 | 在 overlay 等联合文件系统上，同一目录树的 `st_dev` 可能不一致，挂载守卫会误判为外部挂载（fail-closed 的误报） | 已知限制 | 无（误报只会拒绝） |
-| R2F1-03 / FIX1-Q-04 | 不带 `--assignment-id` 时，持有 lease 的调用方可对 base 设备执行非破坏性操作；base 集合来自操作者选择的记录根，伪造记录可改变 base 集合 | FIX-2：所有非 read 操作都解析 base 集合，无法解析时 exit 2；记录根绑定到 Profile 或默认分支提交 | 真实 adapter 禁令（G-2） |
-| R2S6-01 Profile 部分 | Profile 没有 base 设备字段 | 已知限制 | 无（base 集合的解析见上一行） |
-| R2F1-05 | `lease_file_invalid` 的三种来源共用 token（第 6.4 节） | FIX-2（评估专用 token） | G-3 |
+| R2F1-03 / FIX1-Q-04 | 不带 `--assignment-id` 时，持有 lease 的调用方可对 base 设备执行非破坏性操作；base 集合来自操作者选择的记录根，伪造记录可改变 base 集合 | 部分修复（FIX-2）：`--records-root` 须为相对路径、在 `--project-root` 之内，且在 Profile 列出 `record_roots` 时为其一，否则用法错误（64）；任何 adapter 调用之前先判定，有 `UNKNOWN` 诊断即不调用（第 6.3 节）。未修：不带 `--assignment-id` 的 boot / shutdown / install / test 不解析 base 集合（既有测试以不带 id 的 boot / install 为通过用例，FIX-2 停止），记录根未绑定到默认分支提交；承接：已知限制（R5） | 真实 adapter 禁令（G-2）；**未满足** |
+| R2S6-01 Profile 部分 | Profile 没有 base 设备字段 | 已知限制（FIX-2 第 3 节 X-1 否，不改 Profile schema；承接：R5） | 无（base 集合的解析见上一行） |
+| R2F1-05 | `lease_file_invalid` 的三种来源共用 token（第 6.4 节） | 已评估（FIX-2）：不新增码（共同限定），保持 `message` 前缀约定；评估见 R2 实施证据 FIX-2 节；承接：已知限制（R5） | 无 |
 | R2S6-03 / R2S6-05 | 未来时间 lease；上级 symlink、`op` 无锁、无目录 fsync（第 6.6 节） | 已知限制 | 无 |
 | R2S6-04 / S6-Q-06 | lease 不是安全边界（第 6.5 节） | 已知限制 | 无 |
-| `op` 绑定 | `kos-lease op` 不检查 AUTH 中的 `kos.environment-lease` 绑定（第 6.2 节） | R5（正式 binding kind） | 无 |
-| FIX1-Q-01 | Quality lane 的独立变异中有 20 个有意义的存活（cleanup 9、lease 6、`kos-ledger-check` 4、`kos-plan-check` 1） | FIX-2（补测试，优先 lease 回收、dry-run 计划与 task root 前缀匹配三处） | G-3 |
-| FIX1-Q-07 / G-5 | T0 “只可更正一次”无工具检查；`--registration` 不报告分支内的多次改写（第五节） | FIX-2（`--branch` 同时报告分支内改写，只报不拦） | G-3 |
-| R2F1-06 / FIX1-Q-03 | allowlist 中 FIX-1 步骤行的 `authorization_ref` 是不被 `kos-plan-check` 读取的注释；“测试只插入”“allowlist 只加一行”工具不强制，靠人工核对；`kos-sim` 的 token 守卫测试自称固定“完整集合”，但不覆盖经共享库转发的记录加载类 token（见登记表第 2 节） | FIX-2（守卫改为按实际发出的 token 枚举） | G-3 |
-| R2S5-08 | AUTH 生命周期迁移（标 `consumed` / `superseded`）的规则见 [`planning-lifecycle.md`](planning-lifecycle.md) 第五节；`--assignment-diff` 目前把 AUTH 文件报为 `path_outside_allowlist`，只能人工核对 | FIX-2（工具侧） | G-3 |
+| `op` 绑定 | `kos-lease op` 不检查 AUTH 中的 `kos.environment-lease` 绑定（第 6.2 节） | 已知限制（承接：R5，正式 binding kind） | 无 |
+| FIX1-Q-01 | Quality lane 的独立变异中有 20 个有意义的存活（cleanup 9、lease 6、`kos-ledger-check` 4、`kos-plan-check` 1） | FIX-2 已补测试：按 FIX-2 合并前提交的 git-archive 副本复现，19 个被杀死，QK14 为等价变异（schema 要求 `pr_ref.number` 为 ≥ 1 的整数，非整数先报 `extension_schema_invalid`，调用点的整数检查不可达，有用例锁住），见 R2 实施证据 FIX-2 节 | 清理工具相关的 9 个存活变异须已杀死（含 QB4c、QH6）方可解除 `--apply` 禁令：**已满足**；QL14、QL15 等 lease 项为解除真实 adapter 禁令的前置条件：**已满足**（两项禁令仍受本表其他行与 FIX-2 合并后复核约束） |
+| FIX1-Q-07 / G-5 | T0 “只可更正一次”无工具检查；`--registration` 不报告分支内的多次改写（第五节） | 已修复（FIX-2）：`--registration --branch` 输出 `branch_rewrites`（每次 `created_at` / `created_at_source` 改变，`t0_correction` / `rewrite`），只报不拦、无新 token；人工核对仍为权威 | 无 |
+| R2F1-06 / FIX1-Q-03 | allowlist 步骤行的 `authorization_ref`、“测试只插入”“allowlist 只加一行”、`kos-sim` token 守卫的覆盖 | 部分修复（FIX-2）：步骤行与补充条目的 `authorization_ref` 经 A-01 解析（失败为既有 `authorization_*` token，exit 2）；token 守卫按实际发出的 token 核对（4 个转发 token，见登记表第 2 节）。“测试只插入”“allowlist 只加一行”仍靠人工核对（已知限制） | 无 |
+| R2S5-08 | AUTH 生命周期迁移（标 `consumed` / `superseded`）的规则见 [`planning-lifecycle.md`](planning-lifecycle.md) 第五节 | 已修复（FIX-2）：`--assignment-diff` 对 AUTH 文件做字段级核对，允许的迁移通过，其余仍报 `path_outside_allowlist` | 无 |
 | `--consistency` 与早期行 | `--consistency` 不复查合同发布前已释放、无 `pr_ref` 的早期行 | 已知限制 | 无 |
-| R2S4-05 共享库部分 | `kos_workspace.py` 的记录 fence 提取用正则，与 `kos_validate` 对未闭合、多个或嵌套 fence 的处理不一致 | FIX-2 | G-3 |
-| R2F1-08 | `kos_ledger_check.py` 调用了冻结模块 `kos_validate` 的私有函数 `_extract_record` | FIX-2（逐行抽取提为共享库公开函数，加签名 guard 测试） | G-3 |
-| R2S3-03 | 谓词 3 的响应体在辅助输出的 `observed` 中以规范化 JSON 文本（键排序）保存，不是平台返回的原始字节。按 Human 裁定 (b)（Human 2026-10-03 15:48 +08:00 裁定，[`human-seen/2026-10-03-1528-S7-premerge-rulings.md`](../docs/product-decisions/human-seen/2026-10-03-1528-S7-premerge-rulings.md)），合同以此现状为准 | FIX-2（在 schema 允许时另加原始响应体的 SHA-256） | 无 |
-| KOS3517 / KOS3527 | 见登记表第 2 节附注（KOS3527 按 Human 裁定 (a) 登记为死表项） | FIX-2 | 无 |
+| R2S4-05 共享库部分 | `kos_workspace.py` 的记录 fence 提取曾用正则，与 `kos_validate` 对未闭合、多个或嵌套 fence 的处理不一致 | 已修复（FIX-2）：共享库公开的逐行抽取函数，与 `kos_validate` 对照测试 | 无 |
+| R2F1-08 | `kos_ledger_check.py` 曾调用冻结模块 `kos_validate` 的私有函数 `_extract_record` | 已修复（FIX-2）：改用共享库公开函数，加签名 guard 测试 | 无 |
+| R2S3-03 | 谓词 3 的响应体在辅助输出的 `observed` 中以规范化 JSON 文本（键排序）保存，不是平台返回的原始字节。按 Human 裁定 (b)（Human 2026-10-03 15:48 +08:00 裁定，[`human-seen/2026-10-03-1528-S7-premerge-rulings.md`](../docs/product-decisions/human-seen/2026-10-03-1528-S7-premerge-rulings.md)），合同以此现状为准 | 已补（FIX-2）：实时观察时 `observed` 另写各 GET 原始响应体（`gh api --include` 头部之后的 UTF-8 文本）的 SHA-256（`*_body_raw_sha256` 与 `raw_body_sha256_basis`）；注入观察写 `raw_body_sha256: "unavailable: …"`，不伪造 | 无 |
+| KOS3517 / KOS3527 | 见登记表第 2 节附注 | KOS3527：已修复（FIX-2，退出映射 0 → 2，保留码与 token）；KOS3517：FIX-2 评估后保持退出 1（改为 2 会改变既有测试的总退出码），已知限制（R2S3-06 / R2S4-06） | 无 |
+
+**两项禁令的状态（FIX-2，2026-10-04；FIX-2 本身不解除任何禁令）：** 两项禁令均**持续有效**。`--apply` 禁令的前置条件中，FIX1-Q-01 的清理工具 9 项已满足；
+R2F1-01 / R2S5-02（停止）、R2S5-04（X-1 否）、R2F1-02（部分修复）未满足；FIX-2 合并后两条 review lane 的只读复核尚未进行。真实 adapter 禁令的
+前置条件中，FIX1-Q-01 的 lease 项（含 QL14、QL15、QL17）已满足；R2F1-03 / FIX1-Q-04（部分修复）未满足；同样待 FIX-2 合并后的复核。即使全部满足，
+解除仍须 Human 另签授权（见上文）。
 
 ## 八、人工核对
 

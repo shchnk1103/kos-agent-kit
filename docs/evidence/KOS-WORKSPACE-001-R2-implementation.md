@@ -1280,3 +1280,103 @@ G-1..G-5 默认，第 2、4–6 节）；merge 条款 `#M-S1..S9`；RES-19 删�
 ### 5. 偏差与未完成项
 
 - 偏差列表见 Assignment History 2026-10-04 12:22 条目（D-13 (a)）。最终 head 的复跑、merge 输出与合并后的记录由下一个 PR 补记；`README.md` 的 D-7 一行索引仍待处理。
+
+## FIX-2：carried 修复批（2026-10-04；分支 `kos-workspace-001/r2-fix-2-carried-batch`，基准 `19f61e25429f234c40819da3a939f27419d3afe5`）
+
+依据：Human 2026-10-04 12:10 +08:00 确认的 [FX2] [`human-seen/2026-10-03-2341-FIX2-decision-auth-draft.md`](../product-decisions/human-seen/2026-10-03-2341-FIX2-decision-auth-draft.md)（sha256 `da5eb824…8b577f3442`；X-1 / X-2 / X-3 否，
+放置 (a)，第 2 节全部纳入，KOS3527 改为 exit 2 并保留码号）；Decision [`PD-KOS-WORKSPACE-001-R2-FIX-2`](../product-decisions/KOS-WORKSPACE-001-R2-FIX-2.md)；AUTH [`AUTH-KOS-WORKSPACE-001-R2-FIX-2`](../authorizations/KOS-WORKSPACE-001-R2-FIX-2.md)。
+merge 依据 `PD-KOS-WORKSPACE-001-PHASE-R2#M-S1..S9`；Assignment History 2026-10-04 12:10 与 12:24:40 条目为本节的记录来源。
+
+### 1. 开始时的核对（12:27–12:28）
+
+- 本地 `main` fast-forward 到 `origin/main` `19f61e2…`（12:27），工作树干净；分支 `kos-workspace-001/r2-fix-2-carried-batch` 自 `19f61e2` 创建（reflog 12:27:22），登记为 RES-21（`executor_clock`，T0 更正至多一次，预先披露）。
+- [FX2] 原文 `cmp` 一致，sha256 与 Human 回复一致；AUTH 29 项 `artifact_bindings` 在 `19f61e2` 上逐项复算，29 / 29 一致（任何改动之前）。
+- S9 合并后的事实（squash `19f61e2…` 12:24:40、`main` push run `37176920285`、最终 head 复跑 3 × `Ran 304 tests` OK、12:25:22 环境清单第二次检查、RES-20 `pr_ref`）取自平台 GET（box `/workspace/kw001/fix2-work/get/`，12:27:57–12:28:03）与 S9 工作目录，记入 Assignment History 12:24:40 条目。
+- open 计数门：S9 只读复核已请求，S9 处置未确认，open ≠ 0；RES-20 删除与 FIX-2 merge 暂缓（History 12:10 条目）。
+
+### 2. 第一个推送提交的 check 与 RES-21 T0 更正（12:34–12:43）
+
+- `6455a22…` 推送 12:34:14–12:34:15（Auto-review 拦截一次后经批准卡片执行），PR #30 创建 12:34:16；activity `45390167336`（`branch_creation`，12:34:15）。
+- check 全部 success：GitGuardian `111362759214`；run `37177391691`（12:34:19–12:35:22）：3.10 `111362761406`、3.12 `111362761513`。
+- RES-21 T0 更正（`executor_clock` 12:27:22 → `platform_event` 12:34:15，一次）与 `pr_ref.number` 30；KOS3102 由此消除。
+- open 计数：S9 两份复核到达（12 个 ID），open 12；RES-20 删除与 merge 继续暂缓。R2S9-04 的行号更正记在 Assignment History 12:34 条目。
+
+### 3. 逐项结果（[FX2] 第 2 节；第 7 节第 7 项：已修、停止（原因）、评估结论）
+
+提交：`851456a`（2.1）、`8e48fc8`（2.2）、`4ac1c49`（2.3）、`9344c70`（2.4）、`dfbe3bd`（2.5）、`151f38e`（2.6）、`0ea49f4`（2.7）、`dc65855` / `5061ff5`（2.4 / 2.5 放宽守卫测试，只追加）；记录 `6455a22`、`3cbb8eb`、`b007569` 与本提交。
+check 与 CI 见 Assignment History 12:34、12:44–13:34、13:38–14:05 条目。
+
+| 节 | ID | 结果 | 说明 |
+|---|---|---|---|
+| 2.1 | R2S4-05 KW 部分、R2F1-08 | 已修 | KW 公开 `extract_kos_record` / `extract_kos_record_file`（逐行抽取，与 `kos_validate` 同码同义：KOS2108 / 2110 / 2111 / 2112 / 2113 / 2114 / 2115 / 2116），`record_envelope_text` 与 `mask_kos_record` 改为经它取得，KC、KPC、KLC 的全部调用点随之改用；KLC 不再调用冻结模块的私有函数；`kos_validate.py` 未改。对照测试：截断、多个、嵌套、只在其他 fence 内等用例与 `kos_validate` 同输入同结果 |
+| 2.1 | [S7R] (a) KOS3527 | 已修 | 码与 token 保留，退出映射 0 → 2，`UNVERIFIABLE_EXIT0_EXCEPTIONS` 为空；CR 表行与附注、TR 同步；“任何工具都不发出”的断言保留 |
+| 2.1 | R2S4-06 KW 部分（KOS3517） | 评估，保持 1 | 见第 4 节 |
+| 2.1 | S3-Q-05、S5-Q-09 | 已修 | S3–S6 追加段并入 `CODES` 码表正文（`S3_CODES`–`S6_CODES` 为其视图），main guard 为最后一个顶层语句；码、token、顺序与退出码除 KOS3527 外逐项不变（重排前后对照测试） |
+| 2.2 | R2S4-04 / S4-Q-03 A-01 | 已修 | `--assignment-diff` 依赖的每个 `authorization_ref`（步骤行、`authorized_paths[]`、以 AUTH id 命名的 supplement）经 `kw.resolve_authorization` 解析；失败保留既有 `authorization_*` / `decision_source_unresolved` token，exit 2 |
+| 2.2 | R2S4-04 去重 | 已修 | S4 逐字确认原文不再列在 `AUTH-…-S4-LEDGER-FIX` supplement 中（SUPP-1 第 6 项已覆盖 `human-seen/`） |
+| 2.2 | R2S4-04 改名 | 停止 | 既有测试直接读取 `ALLOWLIST["supplements"]`，改名须改既有测试；保持已知限制（PL 第十一节） |
+| 2.2 | R2S5-08 工具侧 | 已修 | 未匹配的已改 AUTH 记录只在 PL 第五节的字段级生命周期迁移下放行（`status`、`updated_at`、`consumption_state`、镜像行与追加说明），其余仍报 `path_outside_allowlist` 并写明原因 |
+| 2.2 | FIX1-Q-01 QP4c；allowlist FIX-2 行 | 已修 | QP4c 被杀死；allowlist 只新增一个 `FIX-2` step 行，镜像 AUTH 第 5 节 scope，标注本 AUTH id |
+| 2.3 | R2F1-01 / R2S5-02 剩余部分 | 停止 | 从记录 fail-closed 推出 trigger / closeout 会使既有 `--apply` 测试失败（fixture Assignment 为 `active`，行不必记录已合并的 PR）；改既有测试不在范围内；保持已知限制 |
+| 2.3 | R2F1-02 | 部分修复 | 已修：只被 tag / notes 等非远端 ref 引用的提交计入未推送（`rev-list --branches HEAD --not --remotes --not --exclude=refs/remotes/* --exclude=refs/stash --all`）；两个 `git status` 探针带 `--ignore-submodules=none`；KC 与 KLC 的 git 子进程不继承 `GIT_*`（`GIT_DIR` 注入用例）。停止：`ls-remote` 核对过期 remote-tracking、逐个子模块递归（任一新探针都使既有测试 `test_fix1_clone_rows_require_clean_git_state` 的 fake git 序列失败） |
+| 2.3 | FIX1-Q-01 cleanup 9 个 | 已修（测试） | QG16b、QB4c、QD1b、QD16c、QMNT2、QDEL1、QR8、QH6、QQ5 全部被杀死；测试未揭示代码缺陷，不需要 fail-closed 修复 |
+| 2.4 | R2F1-03 / FIX1-Q-04 | 部分修复 | 已修：`--records-root` 须为相对路径、在 `--project-root` 之内，Profile 列出 `record_roots` 时须为其一，否则用法错误 64（伪造最简 Assignment、根逃逸、绝对路径用例）。停止：不带 `--assignment-id` 的非 read 操作解析 base 集合（既有测试以不带 id 的 boot / install 为通过用例），记录根绑定到默认分支提交 |
+| 2.4 | FIX1-Q-01 lease 6 个；QL14 / QL15 / QL17 | 已修 | 先判定、后调用：记录加载有 `UNKNOWN` 诊断即不调用 adapter；QL8、QL14、QL15、QL17、QP1b、QO5b 全部被杀死，每个拒绝用例的 fake adapter 调用次数为 0 |
+| 2.4 | R2F1-05 | 评估，不新增码 | 见第 4 节 |
+| 2.4 | R2F1-06 / FIX1-Q-03、S7-Q-02 | 已修 | `FORWARDED_TOKENS` 列出实际转发的 4 个记录加载 token（KOS3419、3401、3402、3403；KOS3418 被过滤），守卫按实际发出的 token 枚举；CR KOS3418 行与转发附注、TR 同步 |
+| 2.5 | FIX1-Q-07 / S7-Q-05 / S8-Q-02 工具侧 | 已修（只报不拦） | `--registration --branch` 输出 `branch_rewrites`：merge-base 起每个 first-parent 提交的 `created_at` / `created_at_source` 改动；分支内登记的行只有一次 `executor_clock → platform_event` 时为 `t0_correction`，其余为 `rewrite`；中间提交不可读为 `record_unreadable` exit 2；未改 schema，退出码不变。真实分支上的报告：RES-21 在 `3cbb8eb` 的一次 `t0_correction` |
+| 2.5 | [S7R] (b) | 已修 | 谓词 3 的 `observed` 另记 `repository_body_raw_sha256` / `branch_body_raw_sha256` / `rules_body_raw_sha256` 与 `raw_body_sha256_basis`；注入观测写 `raw_body_sha256: "unavailable: …"`，不伪造。RES-20 删除前的辅助运行已带这三个值 |
+| 2.5 | FIX1-Q-01 klc 4 个 | 已修 / 等价 | QK12、QK15、QK19 被杀死（QK15：分支首提交不可读、head 可读时既有代码已报 `record_unreadable` exit 2，不崩溃，测试锁住，不需要修复）；QK14 为等价变异（schema 要求 `pr_ref.number` 为 ≥ 1 的整数，非整数先报 `extension_schema_invalid`，调用点的整数检查不可达；有用例锁住） |
+| 2.5 | R2F1-02 KLC 部分、R2F1-08 | 已修 | 同 2.3、2.1；KLC `mode_size` 改用共享抽取后，只在恰好一个 envelope 时计量（收窄，见第 7 节） |
+| 2.6 | R2S7-01、S7-Q-01、S7-Q-06、R2S7-03 | 已修 | WR 第 3.2 节 clone 行 git 状态守卫行、第 6.3 节 base 集合解析与失败语义、第七节各行按实际结果更新并写明两项禁令状态；R2S7-03 按 X-1 否 |
+| 2.6 | R2S7-02 来源注明；PL 第十一节；CR KOS3204 | 已修 | PL 第九节注明来源（[S6D] R2S6-10 / S6-Q-07、[S7D] G-4）；PL 第十一节 R2S4-04（改名停止）、R2F1-06、R2S5-08 行；CR KOS3204 行记录 R2F1-05 评估 |
+| 2.6 | S7-Q-03 | 已修 | TR 断言“区段”列按码段、“来源”列等于 S3–S6 码表、退出码格严格为 `^[012]$`；R18 / R19 / R20 被杀死 |
+| 2.6 | R2S7-05（可选） | 未纳入 | 默认不纳入，留给 R5 |
+| 2.7 | R2S8-01 | 已修 | AT0 骨架 `"number": 1`（整数占位），AT0:131 改为“`head_sha` / `merge_commit` 合并前为 `null`，`number` 在 PR 创建后填写”；TP 断言三个骨架经三个 `evaluate_*` 无诊断 |
+| 2.7 | R2S8-02 / S8-Q-04 | 已修 | TP 只把 main guard 移到末尾；TV 检查全部 `tests/test_*.py` 的 main guard 唯一且为最后一个顶层语句 |
+| 2.7 | R2S8-03 (1) | 已修 | `has_tests` 限定为 `unittest.TestCase` 子类中的 `test_*` 方法；原 TV:122 的自测随之改写（[FX2] 允许的唯一一处） |
+| 2.7 | S8-Q-01 | 已修 | TV 断言 fixture 每个 V-ID 的步骤等于 phase doc 该行 S 列的第一个步骤；fixture 未改，断言在现状下通过 |
+| 2.7 | S8-Q-07 | 已修 | `referenced_ids` 的正则要求编号后为边界（`(?![A-Za-z0-9-])`），`V-CI-X` 不再产生伪 ID |
+| 2.7 | R2S8-04 (1) | 已修 | HS:13 改为“lease 指针与持有数（…明细见 lease 文件 / reservation，不复制）或 none”，TP 断言 |
+| 2.7 | S8-Q-03 | 已修 | TS 参数化负向对照 KOS2436（supersedes）、KOS2293（`--as-of` 晚于 `expires_at`）、KOS2290（sha 占位），每个在新的 scratch root 上；KOS2437 对照保留 |
+| 2.8 | 记录 | 已做 | [FX2] 原字节、Decision 与 AUTH 记录、S9 处置与两份 S9 报告原字节、W 与 SUPP-1 第 5、6 项的记录 |
+| — | X-1 / X-2 / X-3 | 否 | 不在本 AUTH 内：R2S5-04、R2S6-01 的 Profile 部分、`docs/project-adaptation.md` D-7、receipt 字段保持已知限制或待处理项 |
+
+### 4. 评估结论
+
+- **KOS3517 `tool_unavailable`（R2S4-06 KW 部分）：保持 exit 1。** 调用点：KC 的逐行探针与执行步骤（`lstat` / 清单 / 文件系统类型 / 打开文件探针、clone 与 worktree 的各 git 探针、分支行的 symbolic-ref / worktree list / ls-remote --tags / merge-base、task root 扫描、删除前复核与删除失败），KLC `--registration` 的 git `rev-list` / `merge-base` 失败。改为 2 时每个调用点仍 fail-closed（2 比 1 更严），
+  但 `kos-cleanup` apply / dry-run 与 `kos-ledger-check --registration` 的既有测试断言的总退出码随之改变，不满足 [FX2] 第 2.1 节“测试全部通过”的前提；按该节保持 1，记为已知限制（CR KOS3517 行）。
+- **R2F1-05 `lease_file_invalid`（KOS3204）三种来源共用一个 token：不新增码。** 三种来源：lease 文件不合 `kos-lease-file-v1`（`message` 为 schema 错误列表）、时钟回拨（`message` 以 `clock rollback:` 开头）、内部异常（`message` 以 `internal error <类型>:` 开头），
+  调用方可按 `message` 前缀区分。专用 token 的利：机器可读、不依赖文本前缀；弊：须新增码（违反共同限定）、改 CR 与 TR 的计数与码段、对已有消费者是新的退出语义。结论：保持 `message` 前缀约定，CR KOS3204 行写明；没有改代码。
+- **QK14、G16 等价：** QK14 见第 3 节；G16 去掉 KLC `mode_size` 的 `fences != 1` 条件不改变行为，因为共享抽取在 `fences` 不为 1 时不返回 `payload`（`payload is None` 已覆盖），属冗余的防御条件。
+
+### 5. 测试
+
+- 本地每次推送前 3.10.21 / 3.12.14 / 3.13.5 全套通过：304（基准）→ 312（`851456a`）→ 319（`8e48fc8`）→ 331 → 340 → 349 → 353 → 359 → 360 → **362**（`5061ff5`）；托管 3.10 / 3.12 每个提交 success（Assignment History）。直接以脚本运行每个 `tests/test_*.py` 的测试数等于 discovery。
+- 测试只追加，例外如实列出（第 8 节）：TP main guard 的移动、TV:122 自测的改写、2.1 的码表重排，以及 KOS3527 映射改变后三个既有断言的同步（第 8 节第 1 项）。
+
+### 6. 变异（[FX2] 第 7 节第 2 项）
+
+- 方法：`git archive <提交>` 的副本放在可执行目录，未变异对照先行且通过，每个变异单独一份新副本；脚本 box `/workspace/kw001/fix2-work/mutate.sh`，变异清单 `mut-fixq01.spec`、`mut-final.spec`。最终树 `5061ff5`（之后的提交只改记录）。
+- FIX1-Q-01 的 20 个：19 个被杀死，QK14 等价（日志 `mutation-fixq01-final2.log`，14:06–14:08；`b007569` 与 `dc65855` 上的两次结果相同）。
+- 其余 32 个（`mutation-final2.log`，14:04–14:06）：R18 / R19 / R20、m13、V12 / V13、S8-Q-07 边界、TP guard、AT0 / HS / TS 放宽，以及每个新守卫的放宽变异（KW 未闭合 / 多个 / 嵌套、KOS3527 映射、KPC A-01 / 字段级 / 迁移、KC `GIT_*` / 子模块 / tag、KL 绝对路径 / Profile 列表 / 先判定 / 转发 token、
+  KLC `GIT_*` / T0 分类三种 / 中间提交不可读 / 注入原因）：31 个被杀死，G16 等价。每个 killed 都核对过失败断言与变异相关。
+- 中途存活后补测试的放宽变异：G11（`0ea49f4`）、t0dir、rwunread（`dc65855`），补测试后在最终树上被杀死；只追加测试，未改代码。
+
+### 7. 范围、台账与环境
+
+- 范围、码表、scratch-root 校验、T3 reconcile / `--consistency` / `--registration`、环境清单第一次检查：见 Assignment History 2026-10-04 14:10 条目。`--assignment-diff --step FIX-2 --supplement SUPP-1` 只作辅助（输出 box `/workspace/kw001/fix2-work/assignment-diff-<head>.json`），以人工核对为准。
+- RES-20 已按 T1 删除并写回（History 14:08 条目）；RES-21 在第一个推送提交中登记，`3cbb8eb` 一次 T0 更正与 `pr_ref.number` 30。
+
+### 8. 偏差、停止项与已知限制
+
+1. **既有断言的同步（D-13 (a)）：** `851456a` 改了 `tests/test_kos_ledger_check.py` 与 `tests/test_kos_plan_check.py` 中各一处对 `UNVERIFIABLE_EXIT0_EXCEPTIONS == {"KOS3527"}` 的断言，以及 TR 中退出码计数（`2` 30 → 31，`0` 3 → 2）与 exit-0 集合的断言。
+   这些断言在 [FX2] 要求的 KOS3527 映射改变后必然为假；改为更严的等价断言（集合为空，并断言 KOS3527 映射为 2），没有删除或放宽。[FX2] 共同限定要求“码表变化同步 TR”，未点名另两个文件，按偏差列出。
+2. **KLC `mode_size` 的收窄：** 改用共享抽取后，多个或未闭合 envelope 不再被计量（`record_unreadable`），比原正则更严。
+3. **第一个提交的 KOS3102：** `6455a22` 中 RES-21 尚无 `pr_ref`，`--consistency` 报 KOS3102，已预先披露，`3cbb8eb` 消除（[S9D] G-2 解释的形态）。
+4. **History 补记顺序：** 12:10 与 12:24:40 条目在 FIX-2 PR 中追加，排在 S9 各条目之后，标注为补记；12:10 条目标题“FIX-2 开始”的澄清见 13:30 条目（P2 4176164453）。
+5. **`4ac1c49` 的提交身份：** author / committer 为 `t <t@x>`（见 History 12:44–13:34 条目），未改写（须 force-push 与 Human 确认）。
+6. **停止项（保持已知限制）：** R2S4-04 改名；R2F1-01 / R2S5-02 trigger 与 closeout 绑定；R2F1-02 的 `ls-remote` 与子模块递归；R2F1-03 不带 `--assignment-id` 的 base 集合解析与默认分支绑定。原因均为“须改既有测试”，不在范围内。
+7. **未改的过时文字（不在 [FX2] 第 2.6 节清单内，如实列出）：** WR 第五节“raw sha 待 FIX-2 在 schema 允许时补”（约 WR:200）、WR 第 6.4 节“评估由 FIX-2 做”（约 WR:277–278）、PL 第五节“工具侧 FIX-2”（约 PL:89–90）、WR 第五节 T0“只能人工”；
+   TP 中“defined after the __main__ guard”的注释（main guard 已移到末尾，[FX2] 只允许移动 guard 与追加断言）。由后续步骤更正。
+8. **最终 head 上的复跑与环境清单第二次检查**在 merge 前做，结果在 box，由下一个记录 PR 补记（与 S9 相同的做法）。

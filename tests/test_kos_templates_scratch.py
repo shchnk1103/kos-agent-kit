@@ -110,5 +110,44 @@ class TemplatesScratchRootTests(unittest.TestCase):
         self.assertFalse((ROOT / "templates" / "docs" / "decisions" / "KOS-WORKSPACE-001-approach.md").exists())
 
 
+
+class TemplatesScratchNegativeControlsFix2Tests(unittest.TestCase):
+    """FIX-2 (AUTH-KOS-WORKSPACE-001-R2-FIX-2 section 2.7, S8-Q-03): parametrized negative controls on the same scratch root
+    (supersedes KOS2436, --as-of after expires_at KOS2293, sha placeholder KOS2290); the issuer_role control above is kept."""
+
+    R2_AUTH = "KOS-WORKSPACE-001-R2.md"
+    setUp = TemplatesScratchRootTests.setUp  # borrowed, not inherited, so the base tests do not run twice
+    tearDown = TemplatesScratchRootTests.tearDown
+
+    def edit(self, old, new):
+        path = self.root / "docs" / "authorizations" / self.R2_AUTH
+        text = path.read_text(encoding="utf-8")
+        self.assertEqual(text.count(old), 1, old)
+        path.write_text(text.replace(old, new), encoding="utf-8")
+
+    def test_parametrized_negative_controls_are_detected(self):
+        """V-TPL-1 / S8-Q-03: each control alone adds its validator code to KOS2006 (supersedes -> KOS2436; --as-of later than
+        the R2 AUTH expires_at -> KOS2293; an artifact_bindings sha256 placeholder -> KOS2290), each on a fresh scratch root."""
+        record = envelope(self.root / "docs" / "authorizations" / self.R2_AUTH)
+        sha = record["authorization"]["artifact_bindings"][0]["sha256"]
+        expires = record["authorization"]["expires_at"]
+        later = datetime.fromisoformat(expires).replace(year=datetime.fromisoformat(expires).year + 1).isoformat()
+        controls = {
+            "KOS2436": ('"supersedes_ref": null', '"supersedes_ref": "AUTH-KOS-WORKSPACE-001-R2-BRANCH-DELETE"', self.as_of),
+            "KOS2293": (None, None, later),
+            "KOS2290": (f'"sha256": "{sha}"', '"sha256": "<64-hex>"', self.as_of),
+        }
+        for expected, (old, new, as_of) in controls.items():
+            with self.subTest(control=expected):
+                self.tearDown()
+                self.setUp()
+                if old is not None:
+                    self.edit(old, new)
+                _code, report = validate(self.root, as_of)
+                codes = {item["code"] for item in report["diagnostics"]}
+                self.assertIn("KOS2006", codes)
+                self.assertIn(expected, codes, report["diagnostics"])
+
+
 if __name__ == "__main__":
     unittest.main()

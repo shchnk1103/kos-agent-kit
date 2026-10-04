@@ -997,3 +997,41 @@ FIX-1 不新增 finding ID；199 个 ID 中 open 仍为 **0**。上表中仍 car
 - 两条 lane 与 Orchestrator 披露的全部 ID（229 + 14 = **243** 个）中未按 M-03 处置完毕的数目为 **0**，phase doc §7.4 第 9 项满足（核对见 Assignment History S9 条目与 R2 实施证据 S9 节）。按 D-13 (a)，
   R2S8-01、S8-Q-02 已处置，R2 AUTH 对下一次 merge 不再为 `UNKNOWN`。
 - Quality 报告第 1 节表格中 vrows fixture S8 行的笔误（写作 `[V-TPL-1, V-COV-1]`，实际 `["V-X-4", "V-TPL-1"]`）不计 ID；落库原字节不改。
+
+## §6 追加 15：R2 S9 合并后核验 finding 的处置（2026-10-04 追加；FIX-2）
+
+> 本节在记录末尾**追加**（上文含“§6 追加 14”均未改，行号不变）。依据：R2 S9 合并后核验记录
+> [Architecture](KOS-WORKSPACE-001-R2-S9-verification-architecture.md)（R2S9-01..06，sha256 `39cb9d7751717367924261648d209ca9517bdc104e5455f2c32449dc49cdf484`）与
+> [Quality](KOS-WORKSPACE-001-R2-S9-verification-quality.md)（S9-Q-01..06，sha256 `39937ebe034fd3036fee5a51d439453eeff4c0e4ea125a921b648b88574dd30c`）；
+> Human 2026-10-04 13:30 Asia/Shanghai（聊天时间戳，+08:00）逐字确认（原话见 Assignment History 13:30 条目）
+> 的原文 [`human-seen/2026-10-04-1250-S9-findings-disposition.md`](../product-decisions/human-seen/2026-10-04-1250-S9-findings-disposition.md)（下称 [S9D]；G-1..G-3 取默认，第 2 节直接处置，
+> 第 4 节下一步条件，第 5 节 FIX-2 的门与 S10 Entry，第 6 节分支处理）。严重度按报告原文。CL = `CHANGELOG.md`；P = phase doc；WR = `ops/workspace-resources.md`。
+
+### Architecture（R2S9-01..R2S9-06）
+
+| ID | 严重度 | 摘要 | 处置 | 落点 |
+|---|---|---|---|---|
+| R2S9-01 | Minor | CL:16 称 `kos.*` extension 版本“均为 `1.0-proposed`”，规范值实为 `"1.0"`（WR:28–29）；R2 内没有能改 CL 的步骤 | 载体裁定 | [S9D] G-1：新的 CL-only Decision + AUTH（`PD-` / `AUTH-KOS-WORKSPACE-001-R2-CL-FIX`），在 FIX-2 合并、FIX-2 finding 处置完之后、S10 开始之前起草，另交 Human 逐字确认，在 S10 PR 中执行；之前为已知不准确；须先于任何 tag / Release；FIX-2 不改 CL |
+| R2S9-02 | Note | CL 已知限制的指针不完整（WR 第七节已过时；R2S7-01、R2S8-01 未列） | 载体裁定 | 同 R2S9-01（按 FIX-2 合并后的 WR 第七节刷新） |
+| R2S9-03 | Note | S9 记录仍写 FIX-2 未确认；Next handoff 未反映放置与 RES-20 的处理 | fix | [S9D] 第 2 节；PR #30 `6455a22` 已追加；规则：确认之后才提交的记录，提交前先核对确认状态 |
+| R2S9-04 | Note | AS:2338 的行号失效（应为 AS:2271 / AS:2292）；KOS3414 那次运行的输出未保存 | fix | [S9D] 第 2 节；行号更正在 `3cbb8eb` 中追加；覆盖披露在 Assignment History 13:30 条目；规则：跨提交引用行号一律注明提交，辅助运行用不同文件名 |
+| R2S9-05 | Note | P:514“T0 登记含 `pr_ref`”与首提交做法冲突；机器人 P1 待处置 | 长期解释 + 已知限制（D-13 (a)） | [S9D] G-2：同 PR 内满足的长期解释（Assignment History 13:30 条目）；机器人评论 `4176129474` 实质无效、不回复、不立 ID；工具侧 R5 |
+| R2S9-06 | Note | 下一步承接清单 | fix | [S9D] 第 4、6 节（FIX-2 PR 执行） |
+
+### Quality（S9-Q-01..S9-Q-06）
+
+| ID | 严重度 | 摘要 | 处置 | 落点 |
+|---|---|---|---|---|
+| S9-Q-01 | Info | 首提交 KOS3102 的结构性冲突（已 3 次再现，FIX-2 为第 4 次） | 长期解释 + 已知限制（D-13 (a)） | 同 R2S9-05 |
+| S9-Q-02 | Info | 第一次辅助 `--branch-delete-check` 的原文被覆盖，未披露 | fix | [S9D] 第 2 节；披露在 Assignment History 13:30 条目；今后用不同文件名 |
+| S9-Q-03 | Info | CL 已知限制的指针不含模板项；CI 一行的措辞像是修改既有 workflow | 载体裁定 | 同 R2S9-01；列入 R-b 核对清单 |
+| S9-Q-04 | Info（Quality 自查） | 落库的 Quality S8 报告有 4 行空白空行 | fix（流程） | Quality 交付前自查 `grep -n '[[:space:]]$'` 为 0；落库字节不改（两份 S9 报告为 0） |
+| S9-Q-05 | Info | 合并后状态与 RES-20 `pr_ref` 滞后 | fix | [S9D] 第 4、6 节；`6455a22` 已追加 |
+| S9-Q-06 | Info | 有界类别已用 12 / 15，FIX-2 加 S10 后为 14 / 15 | 预算裁定（D-13 (a)） | [S9D] G-3：14 为 S10，15 至多留给一个 F-6，不得有第 16 行；预算表在 Assignment History 13:30 条目 |
+
+### 计数
+
+- 本节共 12 项（Architecture 6：Minor 1、Note 5；Quality 6：Info 6）；本轮没有 Orchestrator 披露的 ID。处置（[S9D] 第 3 节）：载体裁定（新 CL-only Decision + AUTH，S10 PR）3 项（R2S9-01、R2S9-02、S9-Q-03）；
+  长期解释 + 已知限制（工具侧 R5；D-13 (a)）2 项（R2S9-05、S9-Q-01）；预算裁定（D-13 (a)）1 项（S9-Q-06）；fix（FIX-2 PR 的记录只追加，或 Quality 的流程）6 项（R2S9-03、R2S9-04、R2S9-06、S9-Q-02、S9-Q-04、S9-Q-05）；无 `tech_debt`。
+- **计数核对：** 243 + 12 = **255**（AR 第 11 节与 QR 第 2.9 节独立复核基数 243）；PR #29 机器人 P1、PR #30 机器人 P2 不是 required lane，不计；QR 第 2.10 节与 R2S9-01 的不一致含在 R2S9-01 中，不计。
+- 两条 lane 的全部 ID（**255** 个）中未按 M-03 处置完毕的数目为 **0**，phase doc §7.4 第 9 项满足。按 D-13 (a)，R2S9-05、S9-Q-01、S9-Q-06 已处置，R2 AUTH 对下一次 merge 不再为 `UNKNOWN`；FIX-2 的 merge 另须满足 [FX2] 第 7 节与 §3.1 的全部条件（[S9D] 第 5 节）。

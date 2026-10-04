@@ -125,6 +125,10 @@ doc、阶段 AUTH、分支删除 AUTH、共享库或台账规则时，该阶段 
 3. 呈现文本按原字节保存为 human-seen 文件；文件名带一个时刻，并在记录中声明该时刻的口径（呈现时刻或起草写入时刻）；文件
    mtime 与 Human 确认时刻另行记录。
 
+来源注（R2S7-02；S7 findings 处置 G-4）：第 3 项“带一个时刻并声明口径（呈现时刻或起草写入时刻）”是对 D-9 (a)“按呈现时刻命名”的推广，
+来源为 S6 findings 处置对 R2S6-10 / S6-Q-07 的处置（本 Kit 试点 Assignment 的 human-seen 文件以起草写入时刻命名），经 S7 findings 处置
+G-4 追认为偏差（D-13 (a)）；今后此类推广先列入 Decision。
+
 建议：落库时核对保存文件的 digest 与 Human 确认中引用的 digest 相等，不等即停止。
 
 长期建议：Human 使用独立账号，或使用签名提交，使确认不依赖会话记录。该建议属仓库与账号结构，Kit 合同只能建议。
@@ -141,8 +145,8 @@ doc、阶段 AUTH、分支删除 AUTH、共享库或台账规则时，该阶段 
 
 | ID | 内容 | 承接方 |
 |---|---|---|
-| R2S4-04 / S4-Q-03 | `--assignment-diff` 的 allowlist 以 AUTH ID 为键的 `supplements` 条目有术语风险（它是步骤的补充路径，不是补充授权）；`authorized_paths` 与 `supplements` 中的 `authorization_ref` 只检查前缀，不经 A-01 解析是否存在、active、未过期；该 fixture 另有重复的 human-seen 路径。allowlist 只是辅助，不是权威范围，以人工核对为准 | FIX-2（改名、去重、A-01 解析） |
-| R2F1-06 | allowlist 中修复批次步骤行的 `authorization_ref` 只是注释；“测试只插入”“allowlist 只加一行”工具不强制，靠人工核对 | FIX-2 |
-| R2S5-08 | 见第五节：AUTH 生命周期迁移的字段级核对未实现 | FIX-2 |
+| R2S4-04 / S4-Q-03 | `--assignment-diff` 的 allowlist 以 AUTH ID 为键的 `supplements` 条目有术语风险（它是步骤的补充路径，不是补充授权）。FIX-2 已做：`authorization_ref`（步骤行与补充条目）经 A-01 解析（存在、`active`、未过期，否则既有 `authorization_*` token，exit 2），fixture 中重复的 human-seen 路径已去重；未做：键与字段改名（既有测试按现名读取 fixture，FIX-2 不得改既有测试，停止）。allowlist 只是辅助，不是权威范围，以人工核对为准 | 改名：已知限制（承接：R5） |
+| R2F1-06 | allowlist 中修复批次步骤行的 `authorization_ref` 自 FIX-2 起经 A-01 解析；“测试只插入”“allowlist 只加一行”工具不强制，靠人工核对 | 已知限制（工具侧强制承接：R5） |
+| R2S5-08 | 见第五节：AUTH 生命周期迁移的字段级核对 | 已修复（FIX-2：允许的字段迁移通过，其余仍报 `path_outside_allowlist`） |
 | R2S4-08 | 见第三节：试点 Assignment 的分步 AUTH 只经 History 文字链到达 | 已知限制（试点记录） |
 | 第 22、23 项 | 被绑定的 plan 与设计正文中的 verdict 映射与 substantive 定义未改写；以本合同第 4.1、4.3 节为准，较严格者优先 | 延后到下一次 substantive revision |

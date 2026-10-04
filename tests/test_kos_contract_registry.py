@@ -4,8 +4,8 @@ V rows (phase doc section 6.1 / section 3.2 S7 row): V-REG-1 and V-REG-2. Every 
 covers in its docstring (V-COV-1).
 
 The registry is parsed as text between ``<!-- registry:<name>:begin -->`` / ``<!-- registry:<name>:end -->`` markers.
-``scripts/kos_workspace.py`` is imported (never executed as a script), so its S3-S6 append sections have already merged
-their codes into ``CODES`` / ``TOKEN_TO_CODE`` when the tables are read (S3-Q-05, S5-Q-09). Both directions of every
+``scripts/kos_workspace.py`` is imported (never executed as a script); since FIX-2 its S3-S6 codes are part of the ``CODES``
+table body and ``S3_CODES``-``S6_CODES`` are views of it (S3-Q-05, S5-Q-09). Both directions of every
 comparison are asserted: a set difference in either direction fails. Read-only; standard library only; no network.
 """
 
@@ -114,32 +114,40 @@ class CodeRegistryTests(unittest.TestCase):
             self.assertIn(code, registry)
 
     def test_exit_code_tally_and_exit_zero_codes(self):
-        """V-REG-1: exit codes are only 0, 1 or 2; the exit-0 codes are exactly KOS3418, KOS3518 and the dead KOS3527."""
+        """V-REG-1: exit codes are only 0, 1 or 2; the exit-0 codes are exactly the info tokens KOS3418 and KOS3518; the dead
+        KOS3527 maps to 2 (FIX-2 [S7R] (a), synced with the code table) and no exit-0 exception remains."""
         registry = self.registry_codes()
         tally = {}
         for _token, exit_code in registry.values():
             tally[exit_code] = tally.get(exit_code, 0) + 1
-        self.assertEqual(tally, {1: 59, 2: 30, 0: 3})
+        self.assertEqual(tally, {1: 59, 2: 31, 0: 2})
         zero = {code for code, (_token, exit_code) in registry.items() if exit_code == 0}
-        self.assertEqual(zero, {"KOS3418", "KOS3518", "KOS3527"})
-        self.assertEqual(set(kw.UNVERIFIABLE_EXIT0_EXCEPTIONS), {"KOS3527"})
+        self.assertEqual(zero, {"KOS3418", "KOS3518"})
+        self.assertEqual(registry["KOS3527"], ("remote_head_unverifiable", 2))
+        self.assertEqual(set(kw.UNVERIFIABLE_EXIT0_EXCEPTIONS), set())
         self.assertIn("死表项", next(line for line in table_rows(block(RegistryText.text(), "codes")) if line.startswith("| KOS3527 |")))
 
     def test_stated_counts_match_the_table(self):
         """V-REG-1: the count sentence under the code table states the actual totals."""
         text = RegistryText.text()
-        self.assertIn("计数：92 个码；退出码 `1` 59 个、`2` 30 个、`0` 3 个", text)
+        self.assertIn("计数：92 个码；退出码 `1` 59 个、`2` 31 个、`0` 2 个", text)
 
     def test_forwarded_record_loading_tokens_are_named(self):
-        """V-REG-1: the kos-sim forwarded record-loading tokens (FIX1-Q-03) are registered and named in the note."""
+        """V-REG-1: the kos-sim forwarded record-loading tokens (FIX1-Q-03; FIX-2 R2F1-06: four, KOS3418 is filtered) are
+        registered and named in the note, and the note names the same set as kos_lease.FORWARDED_TOKENS."""
+        import kos_lease
         registry = self.registry_codes()
         text = RegistryText.text()
         note = text.split("**转发 token（FIX1-Q-03）：**", 1)[1].split("\n\n", 1)[0]
-        for token in ("record_unreadable", "extension_namespace_unknown", "extension_version_unsupported",
-                      "extension_schema_invalid", "proposed_version_non_authoritative"):
+        forwarded = ("record_unreadable", "extension_namespace_unknown", "extension_version_unsupported", "extension_schema_invalid")
+        self.assertEqual(set(forwarded), kos_lease.FORWARDED_TOKENS)
+        self.assertIn("共 4 个", note)
+        for token in forwarded:
             with self.subTest(token=token):
                 self.assertIn(f"`{token}`（{kw.TOKEN_TO_CODE[token]}）", note)
                 self.assertIn(kw.TOKEN_TO_CODE[token], registry)
+        self.assertNotIn("`proposed_version_non_authoritative`（KOS3418）。", note)
+        self.assertIn("被过滤，不转发", note)
 
 
 class VocabularyRegistryTests(unittest.TestCase):
@@ -250,6 +258,45 @@ class VocabularyRegistryTests(unittest.TestCase):
         for contract in ("L-01", "L-02", "F-01", "W-01"):
             self.assertIn(contract, firsts)
         self.assertFalse(any(name in first for first in firsts for name in kw.NAMESPACES))
+
+
+class RegistryColumnFix2Tests(unittest.TestCase):
+    """FIX-2 (AUTH-KOS-WORKSPACE-001-R2-FIX-2 section 2.6; S7-Q-03): the 区段 (contract) and 来源 (step) columns of the code
+    table and a strict exit-code cell, so R18 / R19 / R20 style edits fail."""
+
+    SECTIONS = {"KOS31": "L-01 台账", "KOS32": "L-02 reservation / lease", "KOS33": "F-01 planning",
+                "KOS34": "extension / A-01 解析", "KOS35": "L-01 cleanup 与分支删除守卫"}
+
+    def code_cells(self):
+        rows = [cells(line) for line in table_rows(block(RegistryText.text(), "codes")) if line.startswith("| KOS")]
+        self.assertEqual(len(rows), len(kw.CODES))
+        return rows
+
+    def test_section_column_follows_the_code_range(self):
+        """V-REG-1 / S7-Q-03 (R19): the 区段 column of every code row is the contract of its code range."""
+        for row in self.code_cells():
+            with self.subTest(code=row[0]):
+                self.assertEqual(row[3], self.SECTIONS[row[0][:5]])
+
+    def test_source_column_equals_the_step_tables(self):
+        """V-REG-1 / S7-Q-03 (R18): the 来源 column is S3-S6 exactly for the codes of S3_CODES-S6_CODES and S2 otherwise."""
+        steps = {code: name[:2] for name in ("S3_CODES", "S4_CODES", "S5_CODES", "S6_CODES") for code in getattr(kw, name)}
+        for row in self.code_cells():
+            with self.subTest(code=row[0]):
+                self.assertEqual(row[4], steps.get(row[0], "S2"))
+
+    def test_exit_code_cells_are_exactly_one_digit(self):
+        """V-REG-1 / S7-Q-03 (R20): the 退出码 cell is exactly one of 0 / 1 / 2 (no int() tolerance such as 02) and equals CODES."""
+        for row in self.code_cells():
+            with self.subTest(code=row[0]):
+                self.assertRegex(row[2], r"^[012]$")
+                self.assertEqual(row[2], str(kw.CODES[row[0]][1]))
+
+    def test_lease_file_invalid_note_records_the_r2f1_05_evaluation(self):
+        """V-REG-1 / R2F1-05: the KOS3204 row keeps one token for the three sources and records the FIX-2 evaluation."""
+        row = next(line for line in table_rows(block(RegistryText.text(), "codes")) if line.startswith("| KOS3204 |"))
+        self.assertIn("R2F1-05", row)
+        self.assertNotIn("归 FIX-2", row)
 
 
 if __name__ == "__main__":

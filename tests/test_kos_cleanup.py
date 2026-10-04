@@ -1267,5 +1267,207 @@ class CleanupFix1Tests(unittest.TestCase):
             self.assertNotEqual(code, 0)
 
 
+
+class CleanupFix2Tests(unittest.TestCase):
+    """FIX-2 (AUTH-KOS-WORKSPACE-001-R2-FIX-2) section 2.3: the R2F1-02 parts that fit the existing tests (tag / notes
+    commits, submodule status, GIT_* scrubbing) and the FIX1-Q-01 cleanup survivors QG16b, QB4c, QD1b, QD16c, QMNT2,
+    QDEL1, QR8, QH6, QQ5 (FQ section 8). Fake git runner only for git-state cases; no worktree is created."""
+
+    apply = CleanupFix1Tests.apply
+    clone_env = CleanupFix1Tests.clone_env
+    clone_answers = CleanupFix1Tests.clone_answers
+
+    # R2F1-02 -------------------------------------------------------------------------------------------------------------
+    def test_fix2_git_subprocesses_run_without_inherited_git_variables(self):
+        """R2F1-02: an inherited GIT_DIR / GIT_WORK_TREE / GIT_INDEX_FILE / GIT_CONFIG_* never reaches a subprocess started by
+        kos_cleanup.run (GIT_DIR injection case); other variables pass through."""
+        from unittest import mock
+        probe = [sys.executable, "-c", "import json, os; print(json.dumps(sorted(k for k in os.environ if k.startswith(('GIT_', 'KOS_FIX2_')))))"]
+        injected = {"GIT_DIR": "/nonexistent/.git", "GIT_WORK_TREE": "/nonexistent", "GIT_INDEX_FILE": "/nonexistent/index",
+                    "GIT_CONFIG_COUNT": "1", "GIT_CONFIG_KEY_0": "core.worktree", "GIT_CONFIG_VALUE_0": "/x", "KOS_FIX2_KEEP": "1"}
+        with mock.patch.dict(os.environ, injected):
+            self.assertFalse([key for key in kc.scrubbed_environment() if key.startswith("GIT_")])
+            code, out, _err = kc.run(probe)
+        self.assertEqual((code, json.loads(out)), (0, ["KOS_FIX2_KEEP"]))
+
+    def test_fix2_unpushed_probe_counts_tag_and_notes_commits(self):
+        """R2F1-02: the unpushed-commit probe of a clone also enumerates commits reachable only from tags, notes or other
+        non-remote refs (refs/remotes/* and refs/stash excluded, the stash has its own probe): a commit reported by that
+        probe is dirty_worktree and the clone is kept."""
+        command = kc.cmd_unpushed("/r")
+        self.assertEqual(command[command.index("rev-list"):],
+                         ["rev-list", "--branches", "HEAD", "--not", "--remotes", "--not", "--exclude=refs/remotes/*", "--exclude=refs/stash", "--all"])
+        with tempfile.TemporaryDirectory() as tmp:
+            env, clone = self.clone_env(tmp)
+            clean = self.clone_answers(clone)
+            full = " ".join(kc.cmd_unpushed(clone))
+            code, out = self.apply(env, runner=FakeGit({full: (0, "4" * 40 + "\n", ""), **clean}))
+            self.assertEqual(results(out)["RES-C"], ("release-failed", "dirty_worktree"))
+            self.assertTrue(os.path.exists(os.path.join(clone, "f.txt")))
+            runner = FakeGit(clean)
+            code, out = self.apply(env, runner=runner)
+            self.assertIn(kc.cmd_unpushed(clone), runner.commands)
+            self.assertEqual(results(out)["RES-C"], ("released", None))
+
+    def test_fix2_status_probes_do_not_ignore_submodules(self):
+        """R2F1-02 (submodule part): both git status probes of clone and worktree rows run with --ignore-submodules=none, so a
+        submodule with modified or untracked content (reported as ` M sub`) is dirty_worktree whatever the repository's
+        diff.ignoreSubmodules / submodule.<name>.ignore says."""
+        self.assertIn("--ignore-submodules=none", kc.cmd_status("/r"))
+        self.assertIn("--ignore-submodules=none", kc.cmd_status_ignored("/r"))
+        with tempfile.TemporaryDirectory() as tmp:
+            env, clone = self.clone_env(tmp)
+            runner = FakeGit({" ".join(kc.cmd_status(clone)): (0, " M sub\n", ""), **self.clone_answers(clone)})
+            code, out = self.apply(env, runner=runner)
+            self.assertEqual(results(out)["RES-C"], ("release-failed", "dirty_worktree"))
+            self.assertIn(kc.cmd_status(clone), runner.commands)
+
+    # FIX1-Q-01 cleanup survivors -------------------------------------------------------------------------------------------
+    def test_fix2_qg16b_max_bytes_boundary(self):
+        """QG16b: the future-row byte bound is exact: a total equal to max_bytes is released, one byte more is
+        future_rows_bound_exceeded and the row is kept."""
+        def future(w):
+            rows = fix1_rows(w)
+            rows.append(dict(copy.deepcopy(rows[1]), res_id="RES-F0", locator=f"{rows[1]['locator']}-0"))
+        for slack, expected in ((0, ("released", None)), (-1, ("release-failed", "future_rows_bound_exceeded"))):
+            with self.subTest(slack=slack), tempfile.TemporaryDirectory() as tmp:
+                env = Env(tmp, mutate=future)
+                target = env.task / "cache-0"
+                target.mkdir()
+                (target / "data.bin").write_text("x" * 37, encoding="utf-8")
+                total = sum(info.st_size for _path, info in kc.tree_entries(FakeProbes(), str(target)))
+                ext = env.world["authorizations"][1]["extensions"]["kos.resource-ledger"]
+                ext["future_rows"]["max_bytes"] = total + slack
+                env.write_records()
+                env.commit("max_bytes")
+                tlc.git(env.repo, "push", "-q", "origin", "main")
+                code, out = self.apply(env)
+                self.assertEqual(results(out)["RES-F0"], expected)
+                self.assertEqual(target.exists(), expected[0] != "released")
+
+    def test_fix2_qb4c_branch_checked_out_in_a_later_worktree_in_the_dry_run(self):
+        """QB4c: the dry-run plan reads every block of `git worktree list`: a branch checked out in the second (or a later)
+        worktree is branch_checked_out, never would_release."""
+        with tempfile.TemporaryDirectory() as tmp:
+            env = Env(tmp)
+            listing = (0, f"worktree {env.repo}\nHEAD {'1' * 40}\nbranch refs/heads/main\n\nworktree /x/a\nHEAD {'2' * 40}\ndetached\n\n"
+                          f"worktree /x/b\nHEAD {'3' * 40}\nbranch refs/heads/kos-t-1/merged\n", "")
+            code, out = execute(env.argv(apply=False), probes=FakeProbes(), runner=FakeGit({f"-C {env.repo} worktree list": listing}))
+            self.assertEqual(results(out)["RES-6"], ("release-failed", "branch_checked_out"))
+            code, out = execute(env.argv(apply=False), probes=FakeProbes())
+            self.assertEqual(results(out)["RES-6"], ("would_release", None))
+
+    def test_fix2_qd1b_future_ctime_is_clock_skew(self):
+        """QD1b: a ctime later than now + 300 s is clock_skew even when every mtime is old."""
+        class FutureCtime(FakeProbes):
+            def __init__(self, target, **kwargs):
+                super().__init__(**kwargs)
+                self.target = target
+
+            def lstat(self, path):
+                info = super().lstat(path)
+                if path == self.target:
+                    values = list(info[:10])
+                    values[9] = int(self.now().timestamp()) + 1000
+                    return os.stat_result(values)
+                return info
+        with tempfile.TemporaryDirectory() as tmp:
+            env = Env(tmp)
+            target = str(env.task / "derived" / "a.txt")
+            code, out = self.apply(env, probes=FutureCtime(target))
+            self.assertEqual(results(out)["RES-1"], ("release-failed", "clock_skew"))
+            self.assertTrue(os.path.exists(target))
+
+    def test_fix2_qd16c_whole_tree_is_walked(self):
+        """QD16c: the inventory walks the whole tree: an entry six levels below the target on another device is
+        virtual_or_foreign_mount."""
+        with tempfile.TemporaryDirectory() as tmp:
+            env = Env(tmp)
+            deep = env.task / "derived" / "l1" / "l2" / "l3" / "l4" / "l5"
+            deep.mkdir(parents=True)
+            (deep / "f.bin").write_text("x", encoding="utf-8")
+            self.assertEqual(len([p for p, _info in kc.tree_entries(FakeProbes(), str(env.task / "derived")) if p.startswith(str(deep))]), 2)
+            code, out = self.apply(env, probes=FakeProbes(devices={str(deep / "f.bin"): 4242}))
+            self.assertEqual(results(out)["RES-1"], ("release-failed", "virtual_or_foreign_mount"))
+            self.assertTrue((deep / "f.bin").exists())
+
+    def test_fix2_qmnt2_device_baseline_is_the_root(self):
+        """QMNT2: the device baseline is the task / provider root, not the target: a target that is itself on another device
+        (a bind-mounted directory whose descendants share its device) is virtual_or_foreign_mount."""
+        with tempfile.TemporaryDirectory() as tmp:
+            env = Env(tmp)
+            target = env.task / "derived"
+            paths = [str(target)] + [os.path.join(current, name) for current, dirs, files in os.walk(target) for name in dirs + files]
+            code, out = self.apply(env, probes=FakeProbes(devices={path: 4242 for path in paths}))
+            self.assertEqual(results(out)["RES-1"], ("release-failed", "virtual_or_foreign_mount"))
+            self.assertTrue(target.exists())
+
+    def test_fix2_qdel1_worktree_identity_rechecked_before_worktree_remove(self):
+        """QDEL1: a worktree directory replaced between inventory and delete is inventory_changed and `git worktree remove`
+        is never run (fake git runner; no worktree is created)."""
+        with tempfile.TemporaryDirectory() as tmp:
+            env = Env(tmp)
+            wt = str(env.task / "wt")
+            listing = (0, f"worktree /main/repo\nHEAD {'1' * 40}\nbranch refs/heads/main\n\nworktree {wt}\nHEAD {'2' * 40}\ndetached\n", "")
+            runner = FakeGit({"--untracked-files=all": (0, "", ""), "--ignored": (0, "", ""), f"-C {wt} worktree list": listing,
+                              "worktree remove": (0, "", "")})
+
+            def swap():
+                os.rename(wt, wt + "-old")
+                os.mkdir(wt)
+            code, out = self.apply(env, runner=runner, before_delete=swap)
+            self.assertEqual(results(out)["RES-7"], ("release-failed", "inventory_changed"))
+            self.assertFalse([command for command in runner.commands if "remove" in command])
+
+    @unittest.skipUnless(os.path.isdir("/proc/self/fd"), "needs /proc/self/fd to map a descriptor to its path")
+    def test_fix2_qr8_child_identity_checked_after_open(self):
+        """QR8: the fd-based delete compares each opened sub-directory with the entry it inspected; a sub-directory whose
+        opened identity differs raises ChangedError and its content survives."""
+        from unittest import mock
+        real_fstat = os.fstat
+        with tempfile.TemporaryDirectory() as tmp:
+            top = Path(tmp) / "t"
+            (top / "a").mkdir(parents=True)
+            (top / "a" / "f.txt").write_text("keep\n", encoding="utf-8")
+            info = os.lstat(top)
+
+            def fake_fstat(fd):
+                result = real_fstat(fd)
+                if os.readlink(f"/proc/self/fd/{fd}").endswith(os.sep + "a"):
+                    values = list(result[:10])
+                    values[1] = result.st_ino + 1
+                    return os.stat_result(values)
+                return result
+            with mock.patch.object(kc.os, "fstat", fake_fstat):
+                with self.assertRaises(kc.ChangedError):
+                    kc.Probes().remove_checked(str(top), (info.st_dev, info.st_ino), True)
+            self.assertTrue((top / "a" / "f.txt").exists())
+
+    def test_fix2_qh6_task_root_must_equal_the_prefix(self):
+        """QH6: --task-root must equal the AUTH task_root_prefix; a task root below the prefix (prefix match) is
+        authorization_target_mismatch (exit 2) and nothing is deleted."""
+        with tempfile.TemporaryDirectory() as tmp:
+            env = Env(tmp, auth_mutate=lambda w: fix1_ext(w)["future_rows"].update(task_root_prefix=str(Path(tmp).resolve())))
+            code, out = self.apply(env)
+            self.assertEqual(code, 2)
+            self.assertIn("authorization_target_mismatch", tokens(out))
+            self.assertIs(out["bound_parameters"]["bound"]["task_root"], False)
+            self.assertTrue((env.task / "derived").exists() and (env.task / "cache").exists())
+
+    def test_fix2_qq5_receipt_status_names_exactly_what_is_missing(self):
+        """QQ5: receipt_status.missing lists exactly the receipt inputs that were not established, in order: all three when
+        the fetch fails; snapshot_sha256 and a01_chain when the AUTH does not resolve."""
+        with tempfile.TemporaryDirectory() as tmp:
+            env = Env(tmp)
+            code, out = self.apply(env, extra=("--auth", "AUTH-T-NONE"))
+            self.assertEqual(code, 2)
+            self.assertEqual(out["receipt_status"]["missing"], ["snapshot_sha256", "a01_chain"])
+            self.assertEqual(out["receipt_status"]["reason"], "no cleanup_receipt: snapshot_sha256, a01_chain not established")
+            tlc.git(env.repo, "remote", "set-url", "origin", str(env.base / "missing.git"))
+            code, out = self.apply(env)
+            self.assertEqual(code, 2)
+            self.assertEqual(out["receipt_status"]["missing"], ["default_branch_commit", "snapshot_sha256", "a01_chain"])
+
+
 if __name__ == "__main__":
     unittest.main()

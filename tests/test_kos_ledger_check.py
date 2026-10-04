@@ -746,7 +746,9 @@ class CodeTableTests(unittest.TestCase):
             if re.search(r"unverifiable|unavailable", token) and code not in kw.UNVERIFIABLE_EXIT0_EXCEPTIONS:
                 with self.subTest(token=token):
                     self.assertNotEqual(exit_code, 0)
-        self.assertEqual(kw.UNVERIFIABLE_EXIT0_EXCEPTIONS, frozenset({"KOS3527"}))
+        # FIX-2 [S7R] (a): the KOS3527 exit-0 exception is removed (KOS3527 maps to 2); synced with the code table
+        self.assertEqual(kw.UNVERIFIABLE_EXIT0_EXCEPTIONS, frozenset())
+        self.assertEqual(kw.CODES["KOS3527"], ("remote_head_unverifiable", 2))
         source = (ROOT / "scripts" / "kos_ledger_check.py").read_text(encoding="utf-8")
         self.assertNotIn("KOS3527", source)
         self.assertNotIn("remote_head_unverifiable", source)
@@ -1082,6 +1084,211 @@ class LedgerFixFix1Tests(unittest.TestCase):
         classes = [node.name for node in tree.body if isinstance(node, ast.ClassDef)]
         self.assertIn("LedgerFixS4Tests", classes)
         self.assertIn("LedgerFixFix1Tests", classes)
+
+
+class LedgerFixFix2Tests(unittest.TestCase):
+    """FIX-2 (AUTH-KOS-WORKSPACE-001-R2-FIX-2 section 2.5): KLC fixes and the FIX1-Q-01 mutant-killing tests. The repository
+    helpers are borrowed from LedgerFixFix1Tests (not inherited, so its tests do not run twice)."""
+
+    PATH = LedgerFixFix1Tests.PATH
+    BRANCH = "kos-t-1/s2"
+    repo = LedgerFixFix1Tests.repo
+    commit = LedgerFixFix1Tests.commit
+    commit_text = LedgerFixFix1Tests.commit_text
+    small_world = LedgerFixFix1Tests.small_world
+
+    def branch_history(self, tmp, *changes, first_source="executor_clock"):
+        """main has RES-1/RES-2; the branch registers RES-3 (``first_source``) in its first commit, then applies each
+        ``(res_id, created_at, created_at_source)`` change in its own commit."""
+        base, _before = self.repo(tmp)
+        w = self.small_world()
+        self.commit(base, w, "record 1")
+        git(base, "checkout", "-q", "-b", self.BRANCH)
+        current = copy.deepcopy(w)
+        rows_of(current).append(dict(row(world(), "RES-3"), created_at_source=first_source))
+        self.commit(base, current, "register first")
+        for number, (res_id, created_at, source) in enumerate(changes):
+            current = copy.deepcopy(current)
+            row(current, res_id).update(created_at=created_at, created_at_source=source)
+            self.commit(base, current, f"change {number}")
+        git(base, "checkout", "-q", "main")
+        return base, run_cli(base, "--registration", "--git-dir", str(base), "--branch", self.BRANCH)
+
+    def test_branch_rewrites_single_t0_correction(self):
+        """V-L01-26 / FIX1-Q-07 / S7-Q-05 / S8-Q-02: --registration --branch reports an in-branch created_at /
+        created_at_source change in branch_rewrites; one executor_clock -> platform_event change of a row registered in the
+        branch is a t0_correction; it is reported only (no token, exit 0)."""
+        with tempfile.TemporaryDirectory() as tmp:
+            _base, (code, data) = self.branch_history(tmp, ("RES-3", "2026-10-01T09:31:07+08:00", "platform_event"))
+            self.assertEqual((code, tokens_of(data)), (0, []), data)
+            self.assertEqual([(item["res_id"], item["from"], item["to"], item["from_source"], item["to_source"], item["classification"])
+                              for item in data["branch_rewrites"]],
+                             [("RES-3", "2026-10-01T09:30:00+08:00", "2026-10-01T09:31:07+08:00", "executor_clock", "platform_event",
+                               "t0_correction")])
+        with tempfile.TemporaryDirectory() as tmp:
+            _base, (code, data) = self.branch_history(tmp)
+            self.assertEqual((code, tokens_of(data), data["branch_rewrites"]), (0, [], []))
+
+    def test_branch_rewrites_two_corrections_are_rewrites(self):
+        """V-L01-26 / FIX1-Q-07 / S7-Q-05: two created_at changes of the same row inside the branch are both rewrite (only a
+        single T0 correction is allowed), still report-only."""
+        with tempfile.TemporaryDirectory() as tmp:
+            _base, (code, data) = self.branch_history(tmp, ("RES-3", "2026-10-01T09:31:07+08:00", "platform_event"),
+                                                      ("RES-3", "2026-10-01T09:31:08+08:00", "platform_event"))
+            self.assertEqual((code, tokens_of(data)), (0, []), data)
+            self.assertEqual([item["classification"] for item in data["branch_rewrites"]], ["rewrite", "rewrite"])
+            self.assertEqual([item["to"] for item in data["branch_rewrites"]], ["2026-10-01T09:31:07+08:00", "2026-10-01T09:31:08+08:00"])
+
+    def test_branch_rewrites_reverse_direction_and_default_rows_are_rewrites(self):
+        """V-L01-26 / FIX1-Q-07 / S8-Q-02: a platform_event -> executor_clock change is a rewrite (after a correction or on
+        its own), so is a single change to any other source, and so is any in-branch change of a row that already exists on
+        the merge-base."""
+        with tempfile.TemporaryDirectory() as tmp:
+            _base, (code, data) = self.branch_history(tmp, ("RES-3", "2026-10-01T09:31:07+08:00", "platform_event"),
+                                                      ("RES-3", "2026-10-01T09:31:07+08:00", "executor_clock"))
+            self.assertEqual([(item["from_source"], item["to_source"], item["classification"]) for item in data["branch_rewrites"]],
+                             [("executor_clock", "platform_event", "rewrite"), ("platform_event", "executor_clock", "rewrite")])
+        for first_source, to_source in (("platform_event", "executor_clock"), ("executor_clock", "pr_created")):
+            with self.subTest(single=(first_source, to_source)), tempfile.TemporaryDirectory() as tmp:
+                _base, (code, data) = self.branch_history(tmp, ("RES-3", "2026-10-01T09:31:07+08:00", to_source),
+                                                          first_source=first_source)
+                self.assertEqual((code, tokens_of(data)), (0, []), data)
+                self.assertEqual([(item["from_source"], item["to_source"], item["classification"]) for item in data["branch_rewrites"]],
+                                 [(first_source, to_source, "rewrite")])
+        with tempfile.TemporaryDirectory() as tmp:
+            _base, (code, data) = self.branch_history(tmp, ("RES-2", "2026-10-01T08:10:05+08:00", "platform_event"))
+            self.assertEqual((code, tokens_of(data)), (0, []), data)
+            self.assertEqual([(item["res_id"], item["classification"]) for item in data["branch_rewrites"]], [("RES-2", "rewrite")])
+
+    def test_rows_that_are_not_a_list_are_unreadable(self):
+        """V-L01-26 / FIX1-Q-01 QK12: a ledger whose rows is not a list is unreadable (None, record_unreadable, exit 2), never
+        "no rows"."""
+        w = self.small_world()
+        w["assignment"]["extensions"]["kos.resource-ledger"]["rows"] = {"RES-1": "not a list"}
+        with tempfile.TemporaryDirectory() as tmp:
+            base, _before = self.repo(tmp)
+            rev = self.commit_text(base, render_assignment(w["assignment"], table_rows=[]), "rows is an object")
+            self.assertIsNone(klc.ledger_rows_at(base, rev, self.PATH))
+            write_project(base, self.small_world())
+            code, data = run_cli(base, "--registration", "--git-dir", str(base))
+            self.assertEqual((code, tokens_of(data)), (2, ["record_unreadable"]), data)
+
+    def test_unreadable_first_branch_commit_with_readable_head(self):
+        """V-L01-26 / FIX1-Q-01 QK15: the branch head is readable but the branch's first commit is not -> record_unreadable,
+        exit 2, registered_in_first_commit stays null (no crash, no registered_late)."""
+        with tempfile.TemporaryDirectory() as tmp:
+            base, _before = self.repo(tmp)
+            w = self.small_world()
+            self.commit(base, w, "record 1")
+            git(base, "checkout", "-q", "-b", self.BRANCH)
+            good = render_assignment(w["assignment"])
+            self.commit_text(base, good[:good.index("\n```\n", good.index("```kos-record"))] + "\n", "truncated first")
+            fixed = copy.deepcopy(w)
+            rows_of(fixed).append(row(world(), "RES-3"))
+            self.commit(base, fixed, "readable head")
+            git(base, "checkout", "-q", "main")
+            code, data = run_cli(base, "--registration", "--git-dir", str(base), "--branch", self.BRANCH)
+            self.assertEqual((code, tokens_of(data)), (2, ["record_unreadable"]), data)
+            self.assertIsNone(data["registered_in_first_commit"])
+
+    def test_consistency_pr_ref_number_must_be_an_integer(self):
+        """V-L01-18 / FIX1-Q-01 QK14 (evaluated): a pr_ref whose number is not an integer never reaches the consistency
+        check: the ledger schema rejects it first (extension_schema_invalid, exit 2), so the int check at the call site is
+        defence in depth; a valid integer passes."""
+        for value in (None, "7", 0):
+            with self.subTest(number=value), tempfile.TemporaryDirectory() as tmp:
+                w = world()
+                row(w, "RES-3")["pr_ref"] = dict(row(w, "RES-3")["pr_ref"], number=value)
+                code, data = run_cli(write_project(tmp, w), "--consistency")
+                self.assertEqual(code, 2, data)
+                self.assertIn("extension_schema_invalid", tokens_of(data))
+                self.assertNotIn("row_unresolved_field", tokens_of(data))
+
+    def test_prior_token_when_protected_is_unknown(self):
+        """V-L01-25 / FIX1-Q-01 QK19: with N-1 item 3 failed and protected unknown (None), the prior predicate-3 token is
+        default_or_protected_branch (fail closed); protected False on a non-default branch has no prior token."""
+        observed = {"repository_status": 200, "default_branch": "main", "branch": "kos-t-1/s2", "branch_status": 200,
+                    "protected": None, "n1_item3": "failed"}
+        self.assertEqual(klc.predicate3_prior_token(observed), "default_or_protected_branch")
+        self.assertIsNone(klc.predicate3_prior_token(dict(observed, protected=False)))
+
+    def test_git_probes_ignore_inherited_git_environment(self):
+        """V-L01-26 / R2F1-02 (klc part): run() drops every GIT_* variable, so an inherited GIT_DIR pointing at another
+        repository does not change the answers of --registration."""
+        with tempfile.TemporaryDirectory() as tmp, tempfile.TemporaryDirectory() as other:
+            base, _before = self.repo(tmp)
+            self.commit(base, self.small_world(), "record 1")
+            git(Path(other), "init", "-q", "-b", "main")
+            saved = {key: os.environ.get(key) for key in ("GIT_DIR", "GIT_WORK_TREE")}
+            os.environ.update(GIT_DIR=str(Path(other) / ".git"), GIT_WORK_TREE=other)
+            try:
+                self.assertFalse(any(key.startswith("GIT_") for key in klc.scrubbed_environment()))
+                code, data = run_cli(base, "--registration", "--git-dir", str(base))
+            finally:
+                for key, value in saved.items():
+                    if value is None:
+                        os.environ.pop(key, None)
+                    else:
+                        os.environ[key] = value
+            self.assertEqual((code, tokens_of(data), data["rows_on_default"]), (0, [], 2), data)
+
+    def test_predicate3_raw_body_digests(self):
+        """V-L01-25 (CLI) / FIX-2 [S7R] (b): with live observations predicate 3 keeps the sha256 of each raw response body
+        (as returned by gh api --include) next to the normalised bodies; with injected observations the field says why it
+        is unavailable."""
+        bodies = {"repos/acme/widget": '{"default_branch": "main", "owner": {"login": "acme", "type": "User"}, "private": true}',
+                  "repos/acme/widget/branches/kos-t-1/s2": '{"name":"kos-t-1/s2","protected":false,"commit":{"sha":"' + HEAD + '"}}',
+                  "repos/acme/widget/rules/branches/kos-t-1/s2": '{"message": "Upgrade to GitHub Pro", "status": "403"}'}
+
+        def runner(command, cwd):
+            path = command[-1]
+            status = "403 Forbidden" if "/rules/" in path else "200 OK"
+            return 0, f"HTTP/2.0 {status}\ncontent-type: application/json\n\n{bodies.get(path, '{}')}"
+
+        observer = klc.LiveObserver(Path("."), runner)
+        observer.repository("acme", "widget")
+        observer.branch("acme", "widget", "kos-t-1/s2")
+        observer.branch_rules("acme", "widget", "kos-t-1/s2")
+        for path, body in bodies.items():
+            self.assertEqual(observer.raw_sha256[path], hashlib.sha256(body.encode("utf-8")).hexdigest())
+        self.assertEqual(klc.raw_body_sha256("HTTP/2.0 200 OK\r\nx: y\r\n\r\n{ \"a\" : 1 }"),
+                         hashlib.sha256(b'{ "a" : 1 }').hexdigest())
+        self.assertEqual(klc.raw_body_sha256("no header block"), hashlib.sha256(b"").hexdigest())
+        code, data = BranchDeleteCheckCliTests().run_check()
+        observed = data["branch_delete_receipt"]["predicates"][2]["observed"]
+        self.assertEqual(observed["raw_body_sha256"], klc.RAW_BODY_UNAVAILABLE)
+        self.assertTrue(observed["raw_body_sha256"].startswith("unavailable: "))
+
+    def test_branch_rewrites_single_change_from_another_source_to_platform_event_is_a_rewrite(self):
+        """V-L01-26 / FIX1-Q-07 / S8-Q-02, relaxation guard: only executor_clock -> platform_event is the T0 correction; a
+        single change from any other source to platform_event (here pr_created, and platform_event with a new created_at)
+        is a rewrite, still report-only."""
+        for first_source in ("pr_created", "platform_event"):
+            with self.subTest(first_source=first_source), tempfile.TemporaryDirectory() as tmp:
+                _base, (code, data) = self.branch_history(tmp, ("RES-3", "2026-10-01T09:31:07+08:00", "platform_event"),
+                                                          first_source=first_source)
+                self.assertEqual((code, tokens_of(data)), (0, []), data)
+                self.assertEqual([(item["from_source"], item["to_source"], item["classification"]) for item in data["branch_rewrites"]],
+                                 [(first_source, "platform_event", "rewrite")])
+
+    def test_branch_rewrites_unreadable_intermediate_commit(self):
+        """V-L01-26 / FIX1-Q-07, relaxation guard: when a commit between the branch's first commit and its readable head has
+        an unreadable envelope, --registration --branch reports record_unreadable (exit 2) instead of skipping it silently."""
+        with tempfile.TemporaryDirectory() as tmp:
+            base, _before = self.repo(tmp)
+            w = self.small_world()
+            self.commit(base, w, "record 1")
+            git(base, "checkout", "-q", "-b", self.BRANCH)
+            current = copy.deepcopy(w)
+            rows_of(current).append(row(world(), "RES-3"))
+            self.commit(base, current, "register first")
+            good = render_assignment(current["assignment"])
+            self.commit_text(base, good[:good.index("\n```\n", good.index("```kos-record"))] + "\n", "truncated middle")
+            self.commit(base, current, "readable head")
+            git(base, "checkout", "-q", "main")
+            code, data = run_cli(base, "--registration", "--git-dir", str(base), "--branch", self.BRANCH)
+            self.assertEqual((code, tokens_of(data)), (2, ["record_unreadable"]), data)
+            self.assertTrue(data["registered_in_first_commit"])
 
 
 if __name__ == "__main__":

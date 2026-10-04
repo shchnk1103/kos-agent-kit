@@ -431,3 +431,27 @@ disposition），以及 Human 2026-10-02 21:54 Asia/Shanghai 逐字确认的 S5 
 ### R2 S8 核验记录非声明
 
 - 落库不接受、不修改、不取代任何 Decision，不签发或消费任何 AUTH，不授权任何 merge 或分支删除。
+
+## R2 S9 合并后核验记录（2026-10-04 追加；FIX-2）
+
+两条 lane 对 S9（PR #29，`main` `19f61e25429f234c40819da3a939f27419d3afe5`，最终 head `386e98e4e05bd48290fcea6ca89bfc5212e5add9`）的只读核验，按接收字节原样落库，未做任何编辑；下表 SHA-256 即接收源文件与仓库文件的
+共同 digest（`cmp` 逐字节一致）。落库依据：`PD-KOS-WORKSPACE-001-PHASE-R2` 的 SUPP-1（[H] 第 6 项）、`AUTH-KOS-WORKSPACE-001-R2-FIX-2` scope (8)，以及 Human 2026-10-04 13:30 Asia/Shanghai 逐字确认的 S9 findings 处置原文
+（sha256 `245b170affb2e3a38ca70888091f4b7935eb56242341de08aa3b58d77cb148f5`；第 4 节第 1 项“两份 S9 报告与本文件按原字节落库”）。reviewer_ref 见各报告首表。上文各节不变。
+
+| Lane | 仓库文件 | 接收源文件（box） | 字节 | SHA-256（源 = 仓库文件） | git blob | 源文件 mtime | 核验对象 | 结论 | finding / 条件 |
+|---|---|---|---|---|---|---|---|---|---|
+| Architecture | [`KOS-WORKSPACE-001-R2-S9-verification-architecture.md`](KOS-WORKSPACE-001-R2-S9-verification-architecture.md) | `/workspace/kos-ws-001-review/R2-S9-verification-architecture.md` | 34660 | `39cb9d7751717367924261648d209ca9517bdc104e5455f2c32449dc49cdf484` | `00916d8e8fd0e786514f4549e7d5c7f94953aec8` | 2026-10-04 12:38:10 Asia/Shanghai | PR #29，`main` `19f61e2`（S9） | Pass with conditions | R2S9-01..R2S9-06；第 14 节条件与承接项 |
+| Quality | [`KOS-WORKSPACE-001-R2-S9-verification-quality.md`](KOS-WORKSPACE-001-R2-S9-verification-quality.md) | `/workspace/kos-ws-001-review/R2-S9-verification-quality.md` | 28720 | `39937ebe034fd3036fee5a51d439453eeff4c0e4ea125a921b648b88574dd30c` | `541664a5b9fb6cc60e146ede25637b84eea4babe` | 2026-10-04 12:37:42 Asia/Shanghai | `e35d9fe -> 19f61e2`（PR #29 head `386e98e`） | Bounded Pass with conditions | S9-Q-01..S9-Q-06；§5 下一步条件 |
+
+### R2 S9 核验记录阅读说明
+
+- **处置：** 全部 finding 的 M-03 处置见[处置记录](KOS-WORKSPACE-001-R1-disposition.md)“§6 追加 15”；条件的满足情况见 Assignment History（FIX-2 条目）与 R2 实施证据 FIX-2 节。处置原文另按原字节落库于
+  [`human-seen/2026-10-04-1250-S9-findings-disposition.md`](../product-decisions/human-seen/2026-10-04-1250-S9-findings-disposition.md)（33985 字节，git blob `24ffb397df586a530f9c9f89b8b6595c063edb29`）。
+- **计数：** 243 + 12 = 255（处置原文第 3 节）；本轮没有 Orchestrator 披露的 ID。
+- **报告间不一致（不计 ID）：** Quality 报告第 2.10 节对“6 个 schema 的 extension 版本都是 `1.0-proposed`”打了 ✓，与 Architecture 的 R2S9-01 相反；按处置原文 G-1，Architecture 正确，Quality 在下一份报告中自注，落库字节不改。
+- **独立性：** 两份均为记录类核验；是否满足 required-independent 由 Human 判定（两份报告自述），本索引不作认定。
+- 仍不写 `kos-record` review envelope，理由同上文。
+
+### R2 S9 核验记录非声明
+
+- 落库不接受、不修改、不取代任何 Decision，不签发或消费任何 AUTH，不授权任何 merge 或分支删除。

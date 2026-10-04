@@ -178,6 +178,39 @@
         "supersedes_ref": null,
         "consumption_state": "unconsumed"
       }
+    },
+    {
+      "schema_version": {
+        "major": 1,
+        "minor": 0
+      },
+      "record_id": "AUTH-KOS-WORKSPACE-001-R2-S4-LEDGER-FIX",
+      "record_type": "authorization",
+      "status": "active",
+      "authorization": {
+        "action": "phase_execution",
+        "target": "KOS-P-1",
+        "artifact_bindings": [
+          {
+            "kind": "sha256",
+            "identity": "docs/plans/KOS-P-1/phase-P1.md",
+            "sha256": "4841693f94bbc175eb9564519ae79d1a8446e0bc951209be937d2eee713192d1"
+          }
+        ],
+        "scope": "FIX-2 test fixture: the allowlist annotation AUTH of the S4 authorized_paths and supplement, resolved through A-01 (R2S4-04)",
+        "exclusions": [
+          "source_change",
+          "merge",
+          "tag",
+          "release"
+        ],
+        "issuer_role": "Human Product Owner P acting as Product Lead",
+        "decision_source": "PD-P-PHASE1",
+        "issued_at": "2026-10-01T07:00:00+08:00",
+        "expires_at": "2026-12-31T23:59:59+08:00",
+        "supersedes_ref": null,
+        "consumption_state": "unconsumed"
+      }
     }
   ],
   "profile": {

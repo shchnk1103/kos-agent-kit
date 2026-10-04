@@ -580,6 +580,98 @@ def check_assignment(ctx: Context, rules: Mapping[str, Any], path: str, status: 
     report["envelope_fields"], report["sections"] = fields, sections
 
 
+# FIX-2 R2S4-04 / S4-Q-03 (A-01 part): every authorization_ref the run relies on is resolved through A-01.
+def allowlist_authorization_refs(allowlist: Mapping[str, Any], step: str, supplements: list[str]) -> list[tuple[str, str]]:
+    """``(json_path, auth_id)`` of the AUTH annotations that the rules of ``step`` and the named supplements rely on: the
+    step row's ``authorization_ref``, every ``authorized_paths[].authorization_ref`` and a supplement whose name is an
+    AUTH id."""
+    spec = allowlist["steps"][step]
+    refs: list[tuple[str, str]] = []
+    if "authorization_ref" in spec:
+        refs.append((f"$allowlist.steps.{step}.authorization_ref", spec["authorization_ref"]))
+    for index, item in enumerate(spec.get("authorized_paths", [])):
+        refs.append((f"$allowlist.steps.{step}.authorized_paths[{index}].authorization_ref", item["authorization_ref"]))
+    for name in supplements:
+        if name.startswith("AUTH-"):
+            refs.append((f"$allowlist.supplements.{name}", name))
+    return refs
+
+
+def resolve_allowlist_ref(ctx: Context, json_path: str, auth_id: Any, as_of: datetime) -> bool:
+    """A-01 for an allowlist annotation: the AUTH must exist, be ``active`` and ``unconsumed``, not be expired, have the
+    Assignment's action, target and ``issuer_role`` and an accepted ``decision_source`` (``kw.resolve_authorization``).
+    The annotation is reached through the Assignment History, not the top-level ``authorization_refs`` slot (W), so the
+    slot listing is the annotation itself; every failure keeps the resolver's ``authorization_*`` token (exit 2)."""
+    if not isinstance(auth_id, str) or not auth_id.startswith("AUTH-"):
+        ctx.add("authorization_missing", json_path, f"authorization_ref {auth_id!r} is not an AUTH id")
+        return False
+    if ctx.assignment is None:
+        ctx.add("authorization_missing", json_path, "no Assignment to resolve the authorization_ref against")
+        return False
+    view = dict(ctx.assignment, authorization_refs=[auth_id])
+    result = kw.resolve_authorization(ctx.records, view, auth_id, slot="top", as_of=as_of, accept_proposed=ctx.args.accept_proposed)
+    found = [item for item in result.diagnostics if not item.path.startswith("$assignment")]
+    for item in found:
+        ctx.add(item.token, json_path, f"{auth_id}: {item.message}".rstrip(": "))
+    return kw.exit_code_for(found) != kw.EXIT_UNKNOWN
+
+
+# FIX-2 R2S5-08: field-level check of an AUTH lifecycle transition (ops/planning-lifecycle.md section 5).
+AUTH_LIFECYCLE_TRANSITIONS: frozenset[tuple[str, str, str, str]] = frozenset({
+    ("active", "consumed", "unconsumed", "consumed"),
+    ("active", "superseded", "unconsumed", "unconsumed"),
+})
+AUTH_MIRROR_ROW_PREFIXES: tuple[str, ...] = ("| Status |", "| Consumption state |", "| consumption_state |")
+AUTH_LIFECYCLE_RULE = "PL section 5 AUTH lifecycle transition (field-level)"
+
+
+def auth_lifecycle_change(before: str | None, after: str | None) -> str | None:
+    """``None`` when ``before`` -> ``after`` is an allowed AUTH lifecycle transition, else the reason. Allowed: the envelope
+    differs only in ``status``, ``updated_at`` and ``authorization.consumption_state`` along an allowed transition (active ->
+    consumed with unconsumed -> consumed, or active -> superseded); outside the envelope only Current Status mirror rows
+    of these values are replaced and new lines are appended at the end; nothing else changes."""
+    import difflib
+
+    if before is None or after is None:
+        return "not readable at base or head"
+    old, new = kw.record_envelope_text(before), kw.record_envelope_text(after)
+    if not isinstance(old, dict) or not isinstance(new, dict) or old.get("record_type") != "authorization" or new.get("record_type") != "authorization":
+        return "not an authorization record at base and head"
+    if old.get("record_id") != new.get("record_id"):
+        return "record_id changed"
+    top = {key for key in set(old) | set(new) if old.get(key, None) != new.get(key, None) or (key in old) != (key in new)}
+    if not top <= {"status", "updated_at", "authorization"}:
+        return f"envelope fields {sorted(top - {'status', 'updated_at', 'authorization'})} changed"
+    a, b = old.get("authorization"), new.get("authorization")
+    if not isinstance(a, dict) or not isinstance(b, dict):
+        return "authorization body not an object"
+    inner = {key for key in set(a) | set(b) if a.get(key, None) != b.get(key, None) or (key in a) != (key in b)}
+    if not inner <= {"consumption_state"}:
+        return f"authorization fields {sorted(inner - {'consumption_state'})} changed"
+    transition = (old.get("status"), new.get("status"), a.get("consumption_state"), b.get("consumption_state"))
+    if transition not in AUTH_LIFECYCLE_TRANSITIONS:
+        return f"transition {transition} is not an allowed lifecycle transition"
+    if "updated_at" in new or "updated_at" in old:
+        try:
+            if kw.parse_datetime(new.get("updated_at")) is None:
+                return "updated_at not readable"
+            if "updated_at" in old and kw.parse_datetime(new.get("updated_at")) < kw.parse_datetime(old.get("updated_at")):
+                return "updated_at moved backwards"
+        except (TypeError, ValueError):
+            return "updated_at not readable"
+    lines_a, lines_b = kw.mask_kos_record(before).split("\n"), kw.mask_kos_record(after).split("\n")
+    for tag, i1, i2, j1, j2 in difflib.SequenceMatcher(a=lines_a, b=lines_b, autojunk=False).get_opcodes():
+        if tag == "equal":
+            continue
+        if tag == "insert" and i1 >= len(lines_a) - (1 if lines_a and lines_a[-1] == "" else 0):
+            continue
+        mirror = lambda rows: rows and all(row.startswith(AUTH_MIRROR_ROW_PREFIXES) for row in rows)
+        if tag == "replace" and i2 - i1 == j2 - j1 and mirror(lines_a[i1:i2]) and mirror(lines_b[j1:j2]):
+            continue
+        return f"body lines {i1 + 1}-{i2} changed outside the mirror rows and the appended note"
+    return None
+
+
 def mode_assignment_diff(ctx: Context, as_of: datetime) -> dict[str, Any]:
     args = ctx.args
     if not args.step or not args.allowlist:
@@ -595,6 +687,8 @@ def mode_assignment_diff(ctx: Context, as_of: datetime) -> dict[str, Any]:
     if args.path:
         raise UsageError("--assignment-diff reads git: give --base / --head, not --path")
     rules = collect_rules(allowlist, args.step, args.supplement)
+    for json_path, auth_id in allowlist_authorization_refs(allowlist, args.step, args.supplement):
+        resolve_allowlist_ref(ctx, json_path, auth_id, as_of)
     changes = changed_paths(ctx)
     if changes is None:
         return {}
@@ -603,8 +697,12 @@ def mode_assignment_diff(ctx: Context, as_of: datetime) -> dict[str, Any]:
         rule = next((label for pattern, label in rules["paths"] if kw.path_matches(path, pattern)), None)
         if rule is None and status == "A":
             rule = next((label for prefix, label in rules["new_file_prefixes"] if path.startswith(prefix)), None)
+        reason = None
+        if rule is None and status == "M" and path.endswith(".md"):
+            reason = auth_lifecycle_change(ctx.git.show(args.base, path), ctx.git.show(args.head, path))
+            rule = AUTH_LIFECYCLE_RULE if reason is None else None
         if rule is None:
-            ctx.add("path_outside_allowlist", path, f"not in the {args.step} allowlist or W")
+            ctx.add("path_outside_allowlist", path, f"not in the {args.step} allowlist or W" + (f"; AUTH lifecycle check: {reason}" if reason else ""))
         elif path in rules["append_only_paths"] and status != "A":
             before, after = ctx.git.show(args.base, path), ctx.git.show(args.head, path) if status != "D" else None
             if before is None or (after is None and status != "D"):

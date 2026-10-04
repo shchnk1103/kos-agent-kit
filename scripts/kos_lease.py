@@ -31,6 +31,13 @@ adopter's Playbook, design L-02). Subcommands:
                        ``--records-root`` or the Profile ``record_envelopes.record_roots``); ``--base-env-id`` only adds to
                        it. A destructive operation whose base set cannot be resolved is refused (``record_unreadable``,
                        exit 2). The Profile defines no base-device field (project-profile-v2), so it only locates records.
+                       FIX-2 (R2F1-03 part): every ``--records-root`` must be a relative path that stays inside
+                       ``--project-root`` and, when the project's Profile (``<project-root>/.kos/project.json``) is
+                       readable and lists ``record_envelopes.record_roots``, one of those roots; anything else is a usage
+                       error (64). The adapter is called only when no UNKNOWN diagnostic was recorded (decide first).
+                       Resolving the base set for every non-read operation (not only destructive ones or with
+                       ``--assignment-id``) and binding to the default-branch records are not implemented (known
+                       limitation: existing tests run ``boot`` / ``install`` under a lease without ``--assignment-id``).
 * ``hold``             resident helper: acquires with its own pid, renews every ``--heartbeat-interval`` seconds
                        (``<= ttl_seconds / 3``) and releases on exit. Clock and sleep are injectable.
 
@@ -83,8 +90,12 @@ DESTRUCTIVE_OPS = frozenset({"erase", "delete", "erase_clone", "delete_clone"})
 ADAPTER_OPS = READ_OPS | DESTRUCTIVE_OPS | frozenset({"boot", "shutdown", "install", "test"})
 RESERVATION = "kos.environment-reservation"
 # FIX-1 R2S6-01: the one token kos-sim reports outside the S6 set; emitted through kw.diag (existing code KOS3419,
-# exit 2) so the S6 tool-guard literal set of Lease.add stays unchanged; the FIX-1 guard test pins the full set.
+# exit 2) so the S6 tool-guard literal set of Lease.add stays unchanged. FIX-2 R2F1-06: besides its own literals kos-sim
+# forwards the record-loading tokens of the shared library (record_unreadable, extension_namespace_unknown,
+# extension_version_unsupported, extension_schema_invalid; proposed_version_non_authoritative is filtered, never
+# forwarded); FORWARDED_TOKENS names them and the FIX-2 guard test checks the tokens actually emitted.
 BASE_SET_UNRESOLVED_TOKEN = "record_unreadable"
+FORWARDED_TOKENS = frozenset({"record_unreadable", "extension_namespace_unknown", "extension_version_unsupported", "extension_schema_invalid"})
 
 
 class UsageError(Exception):
@@ -533,6 +544,26 @@ class Lease:
                 return True
         return False
 
+    def bind_records_roots(self, project_root: Path, roots: list[str]) -> None:
+        """FIX-2 R2F1-03 / FIX1-Q-04 (record-root part): an operator-chosen ``--records-root`` cannot point the base-set
+        lookup at records outside the project: each root must be relative, resolve inside ``project_root`` and, when the
+        project's own Profile names ``record_envelopes.record_roots``, be one of them. Otherwise ``UsageError`` (64).
+        Binding to the records of the default-branch commit is not implemented (known limitation)."""
+        listed: set[str] | None = None
+        try:
+            profile = json.loads((project_root / ".kos" / "project.json").read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            profile = None
+        envelopes = profile.get("record_envelopes") if isinstance(profile, Mapping) else None
+        if isinstance(envelopes, Mapping) and isinstance(envelopes.get("record_roots"), list):
+            listed = {os.path.normpath(item) for item in envelopes["record_roots"] if isinstance(item, str)}
+        for root in roots:
+            resolved = (project_root / root).resolve()
+            if os.path.isabs(root) or (resolved != project_root and project_root not in resolved.parents):
+                raise UsageError(f"--records-root {root!r} must be a relative path inside --project-root {project_root}")
+            if listed is not None and os.path.normpath(root) not in listed:
+                raise UsageError(f"--records-root {root!r} is not one of the Profile record_envelopes.record_roots {sorted(listed)}")
+
     def base_set(self) -> set[str] | None:
         """FIX-1 R2S6-01: base devices from the records plus ``--base-env-id``; ``None`` (with diagnostics) when the records
         cannot be resolved."""
@@ -544,6 +575,7 @@ class Lease:
             return None
         project_root = Path(o.project_root).resolve()
         roots = list(o.records_root)
+        self.bind_records_roots(project_root, roots)
         if not roots:
             profile_path = Path(o.profile) if o.profile else project_root / ".kos" / "project.json"
             try:
@@ -807,6 +839,8 @@ class Lease:
         if lease["mode"] != "exclusive" and o.op not in READ_OPS:
             self.add("operate_non_leased_resource", path, f"{o.op} needs an exclusive lease", o.resource_id)
             return
+        if kw.exit_code_for(self.diags) == kw.EXIT_UNKNOWN:
+            return  # FIX-2 QL14 / QL15: decide first; an UNKNOWN diagnostic never reaches the adapter
         self.out["adapter_call"] = self.adapter.execute(o.op, o.kind, o.resource_id)
 
     def hold(self) -> None:

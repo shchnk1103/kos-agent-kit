@@ -109,9 +109,59 @@ CODES: dict[str, tuple[str, int]] = {
     "KOS3524": ("branch_rules_present", EXIT_BLOCKED),
     "KOS3525": ("branch_rules_unverifiable", EXIT_UNKNOWN),
     "KOS3526": ("hosting_observation_unavailable", EXIT_UNKNOWN),
-    "KOS3527": ("remote_head_unverifiable", EXIT_PASS),
+    # FIX-2 [S7R] (a): KOS3527 keeps its code and token; its exit mapping is 2 (was 0, the dead UNVERIFIABLE_EXIT0 exception).
+    "KOS3527": ("remote_head_unverifiable", EXIT_UNKNOWN),
+    # S3 (kos-ledger-check). FIX-2 S3-Q-05 / S5-Q-09: the S3-S6 tables are part of this table body; they are no longer
+    # merged in at import time by append sections after the main guard. Codes, tokens and exit codes are unchanged.
+    "KOS3111": ("ledger_table_mismatch", EXIT_BLOCKED),
+    "KOS3112": ("ledger_column_undeclared", EXIT_BLOCKED),
+    "KOS3113": ("ledger_missing", EXIT_BLOCKED),
+    "KOS3114": ("ledger_drift", EXIT_BLOCKED),
+    "KOS3115": ("resource_unregistered", EXIT_BLOCKED),
+    "KOS3116": ("registration_rewritten", EXIT_BLOCKED),
+    "KOS3117": ("profile_mode_unsupported", EXIT_UNKNOWN),
+    "KOS3118": ("observation_input_invalid", EXIT_UNKNOWN),
+    # S4 (kos-plan-check)
+    "KOS3303": ("pre_approval_action_not_plan_only", EXIT_BLOCKED),
+    "KOS3304": ("source_change_exclusion_missing", EXIT_BLOCKED),
+    "KOS3305": ("artifact_binding_mismatch", EXIT_UNKNOWN),
+    "KOS3306": ("revision_treated_substantive", EXIT_UNKNOWN),
+    "KOS3307": ("fast_path_path_out_of_bounds", EXIT_BLOCKED),
+    "KOS3308": ("path_outside_allowlist", EXIT_BLOCKED),
+    "KOS3309": ("docs_only_paths_unresolved", EXIT_UNKNOWN),
+    "KOS3310": ("append_only_violation", EXIT_BLOCKED),
+    "KOS3311": ("updated_at_after_commit", EXIT_BLOCKED),
+    "KOS3312": ("allowlist_invalid", EXIT_UNKNOWN),
+    # S5 (kos-cleanup)
+    "KOS3528": ("snapshot_digest_mismatch", EXIT_UNKNOWN),
+    "KOS3529": ("snapshot_row_changed", EXIT_UNKNOWN),
+    "KOS3530": ("main_or_locked_worktree", EXIT_BLOCKED),
+    "KOS3531": ("target_absent", EXIT_BLOCKED),
+    "KOS3532": ("future_rows_bound_exceeded", EXIT_BLOCKED),
+    # S6 (kos-sim, scripts/kos_lease.py)
+    "KOS3204": ("lease_file_invalid", EXIT_UNKNOWN),
+    "KOS3205": ("lease_not_owner", EXIT_BLOCKED),
+    "KOS3206": ("lease_owner_identity_unavailable", EXIT_UNKNOWN),
+    "KOS3207": ("lease_conflict", EXIT_BLOCKED),
+    "KOS3208": ("lease_not_reclaimable", EXIT_BLOCKED),
+    "KOS3209": ("lease_transfer_unconfirmed", EXIT_BLOCKED),
+    "KOS3210": ("lease_expired", EXIT_BLOCKED),
+    "KOS3211": ("lease_absent", EXIT_BLOCKED),
 }
 TOKEN_TO_CODE: dict[str, str] = {token: code for code, (token, _exit) in CODES.items()}
+if len(TOKEN_TO_CODE) != len(CODES):
+    raise RuntimeError("a diagnostic token is registered under two codes")
+
+
+def _step_codes(*codes: str) -> dict[str, tuple[str, int]]:
+    return {code: CODES[code] for code in codes}
+
+
+# The per-step views keep their S3-S6 names (read-only views of CODES; FIX-2 code-table fold).
+S3_CODES: dict[str, tuple[str, int]] = _step_codes("KOS3111", "KOS3112", "KOS3113", "KOS3114", "KOS3115", "KOS3116", "KOS3117", "KOS3118")
+S4_CODES: dict[str, tuple[str, int]] = _step_codes("KOS3303", "KOS3304", "KOS3305", "KOS3306", "KOS3307", "KOS3308", "KOS3309", "KOS3310", "KOS3311", "KOS3312")
+S5_CODES: dict[str, tuple[str, int]] = _step_codes("KOS3528", "KOS3529", "KOS3530", "KOS3531", "KOS3532")
+S6_CODES: dict[str, tuple[str, int]] = _step_codes("KOS3204", "KOS3205", "KOS3206", "KOS3207", "KOS3208", "KOS3209", "KOS3210", "KOS3211")
 
 # Design Rev 3 fixed floor for cleanup_task_resources (18 tokens; D-10 (a)).
 CLEANUP_FLOOR: tuple[str, ...] = (
@@ -1696,7 +1746,9 @@ def verify_deletion_activity(activities: Any, ref: str, head_sha: str) -> dict[s
 
 
 # --------------------------------------------------------------------------
-# Record loading (reuses the kos-record fence extraction of kos_validate.py; never modifies it).
+# Record loading. FIX-2 R2S4-05 / R2F1-08: the kos-record fence is extracted by extract_kos_record below, a public
+# line-by-line implementation equivalent to kos_validate.py's extraction (kos_validate.py itself is not changed and
+# its private helpers are no longer called by any tool).
 # --------------------------------------------------------------------------
 DEFAULT_LIMITS = {"max_files": 5000, "max_records": 1000, "max_document_bytes": 1048576, "max_envelope_bytes": 65536, "max_json_depth": 24}
 
@@ -1711,13 +1763,124 @@ def _validator_module() -> Any:
     return module
 
 
+KOS_RECORD_OPEN = "```kos-record"
+KOS_RECORD_CLOSE = "```"
+
+
+@dataclass(frozen=True)
+class RecordExtraction:
+    """Result of ``extract_kos_record``. ``code`` is the kos_validate.py diagnostic code the same input produces
+    (KOS2108 / KOS2110 file read, KOS2111 unclosed fence, KOS2112 more than one envelope, KOS2113 envelope too large,
+    KOS2114 not JSON, KOS2115 not an object, KOS2116 too deep) or ``None``. ``fences`` counts the closed kos-record
+    fences found outside other fences. As in kos_validate.py, KOS2116 keeps the parsed ``envelope``."""
+
+    envelope: dict[str, Any] | None
+    code: str | None = None
+    message: str = ""
+    fences: int = 0
+    payload: str | None = None
+
+    @property
+    def ok(self) -> bool:
+        """Exactly one readable envelope and no diagnostic (fail closed: absent, unclosed, repeated, oversized,
+        malformed and too-deep envelopes are all not ``ok``)."""
+        return self.code is None and self.envelope is not None
+
+
+def json_depth(value: Any) -> int:
+    """JSON nesting depth without recursion (same definition as kos_validate.py)."""
+    maximum = 0
+    stack: list[tuple[Any, int]] = [(value, 1)]
+    while stack:
+        item, depth = stack.pop()
+        maximum = max(maximum, depth)
+        if isinstance(item, dict):
+            stack.extend((child, depth + 1) for child in item.values())
+        elif isinstance(item, list):
+            stack.extend((child, depth + 1) for child in item)
+    return maximum
+
+
+def kos_record_payloads(lines: list[str]) -> tuple[list[str], bool]:
+    """Line-by-line fence scan of kos_validate.py: ``(payloads, unclosed)``. A ```` ```kos-record ```` line opens an
+    envelope only outside another fence; a bare ```` ``` ```` line closes it; any other ```` ``` ```` line opens a
+    generic fence whose content (including a nested kos-record fence) is ignored."""
+    payloads: list[str] = []
+    generic_fence = False
+    collecting = False
+    buffer: list[str] = []
+    for line in lines:
+        if collecting:
+            if line == KOS_RECORD_CLOSE:
+                payloads.append("\n".join(buffer))
+                buffer = []
+                collecting = False
+            else:
+                buffer.append(line)
+            continue
+        if generic_fence:
+            if line == KOS_RECORD_CLOSE:
+                generic_fence = False
+            continue
+        if line == KOS_RECORD_OPEN:
+            collecting = True
+            continue
+        if line.startswith("```"):
+            generic_fence = True
+    return payloads, collecting
+
+
+def extract_kos_record(text: str, *, limits: Mapping[str, int] | None = None) -> RecordExtraction:
+    """The kos-record envelope of a Markdown document, with kos_validate.py's codes and messages (see
+    ``RecordExtraction``). No fence at all gives ``RecordExtraction(None)`` (``ok`` is False; callers that know the
+    document must be a record report it as unreadable)."""
+    limits = dict(DEFAULT_LIMITS, **(limits or {}))
+    payloads, unclosed = kos_record_payloads(text.splitlines())
+    count = len(payloads)
+    if unclosed:
+        return RecordExtraction(None, "KOS2111", "kos-record fence 未闭合", count)
+    if count > 1:
+        return RecordExtraction(None, "KOS2112", "同一 owner record 只能有一个 canonical envelope", count)
+    if not payloads:
+        return RecordExtraction(None)
+    payload = payloads[0]
+    max_bytes = limits["max_envelope_bytes"]
+    if len(payload.encode("utf-8")) > max_bytes:
+        return RecordExtraction(None, "KOS2113", f"envelope 超过 {max_bytes} bytes", 1, payload)
+    try:
+        envelope = json.loads(payload)
+    except (json.JSONDecodeError, RecursionError, MemoryError) as error:
+        return RecordExtraction(None, "KOS2114", f"envelope JSON 无法解析: {error}", 1, payload)
+    if not isinstance(envelope, dict):
+        return RecordExtraction(None, "KOS2115", "envelope 根节点必须是 object", 1, payload)
+    depth = json_depth(envelope)
+    max_depth = limits["max_json_depth"]
+    if depth > max_depth:
+        return RecordExtraction(envelope, "KOS2116", f"envelope JSON depth {depth} 超过上限 {max_depth}", 1, payload)
+    return RecordExtraction(envelope, None, "", 1, payload)
+
+
+def extract_kos_record_file(path: Path, *, limits: Mapping[str, int] | None = None) -> RecordExtraction:
+    """``extract_kos_record`` for a file, with kos_validate.py's size (KOS2108) and read (KOS2110) checks."""
+    limits = dict(DEFAULT_LIMITS, **(limits or {}))
+    max_document_bytes = limits["max_document_bytes"]
+    try:
+        if Path(path).stat().st_size > max_document_bytes:
+            return RecordExtraction(None, "KOS2108", f"Markdown 超过 {max_document_bytes} bytes")
+        with Path(path).open("r", encoding="utf-8") as handle:
+            content = handle.read(max_document_bytes + 1)
+        if len(content.encode("utf-8")) > max_document_bytes:
+            return RecordExtraction(None, "KOS2108", f"Markdown 超过 {max_document_bytes} bytes")
+    except (OSError, UnicodeError) as error:
+        return RecordExtraction(None, "KOS2110", f"Markdown 无法读取: {error}")
+    return extract_kos_record(content, limits=limits)
+
+
 def load_records(project_root: Path, roots: Iterable[str], *, limits: Mapping[str, int] | None = None) -> tuple[list[dict[str, Any]], list[Diagnostic]]:
     """Return ``(envelopes, diagnostics)`` for every ``*.md`` file under ``roots`` (relative to ``project_root``)."""
-    module = _validator_module()
     limits = dict(DEFAULT_LIMITS, **(limits or {}))
     project_root = Path(project_root).resolve()
-    validator = module.Validator(project_root, datetime.now(timezone.utc))
-    validator.profile = {"record_envelopes": {"limits": limits}}
+    extracted: list[Diagnostic] = []
     envelopes: list[dict[str, Any]] = []
     diagnostics: list[Diagnostic] = []
     for root in roots:
@@ -1734,11 +1897,12 @@ def load_records(project_root: Path, roots: Iterable[str], *, limits: Mapping[st
             if path.is_symlink():
                 continue
             relative = path.relative_to(project_root).as_posix()
-            envelope, _mirrors = validator._extract_record(path, relative)
-            if envelope is not None:
-                envelopes.append(envelope)
-    for item in validator.diagnostics:
-        diagnostics.append(diag("record_unreadable", item.path, message=f"{item.code} {item.message}"))
+            result = extract_kos_record_file(path, limits=limits)
+            if result.code is not None:
+                extracted.append(diag("record_unreadable", relative, message=f"{result.code} {result.message}"))
+            if result.envelope is not None:
+                envelopes.append(result.envelope)
+    diagnostics.extend(extracted)
     return envelopes, diagnostics
 
 
@@ -1751,10 +1915,6 @@ def main(argv: list[str] | None = None) -> int:
     return EXIT_USAGE
 
 
-if __name__ == "__main__":
-    sys.exit(main())
-
-
 # ==========================================================================
 # S3 additions (phase doc section 3.2 S3 row: append constants and functions only;
 # every name and signature above is unchanged). Dispositions of the S2 post-merge
@@ -1762,27 +1922,12 @@ if __name__ == "__main__":
 # as new functions; the S2 functions keep their documented S2 behaviour and are not
 # used by the S3 tools (see SUPERSEDED_FOR_TOOLS).
 # ==========================================================================
-S3_CODES: dict[str, tuple[str, int]] = {
-    "KOS3111": ("ledger_table_mismatch", EXIT_BLOCKED),
-    "KOS3112": ("ledger_column_undeclared", EXIT_BLOCKED),
-    "KOS3113": ("ledger_missing", EXIT_BLOCKED),
-    "KOS3114": ("ledger_drift", EXIT_BLOCKED),
-    "KOS3115": ("resource_unregistered", EXIT_BLOCKED),
-    "KOS3116": ("registration_rewritten", EXIT_BLOCKED),
-    "KOS3117": ("profile_mode_unsupported", EXIT_UNKNOWN),
-    "KOS3118": ("observation_input_invalid", EXIT_UNKNOWN),
-}
-for _code, _entry in S3_CODES.items():
-    if _code in CODES or _entry[0] in TOKEN_TO_CODE:
-        raise RuntimeError(f"S3 code {_code} collides with the S2 table")
-    CODES[_code] = _entry
-    TOKEN_TO_CODE[_entry[0]] = _code
-del _code, _entry
+# S3 codes: folded into the CODES table body at the top of this file (FIX-2 S3-Q-05 / S5-Q-09).
 
-# S2-Q-03: KOS3527 remote_head_unverifiable keeps its S2 exit code 0 in this table
-# (append-only); no S3 tool emits it, and every unverifiable observation is reported
-# with an exit-2 token instead. The table entry is reconciled in S7 (V-REG-1).
-UNVERIFIABLE_EXIT0_EXCEPTIONS: frozenset[str] = frozenset({"KOS3527"})
+# S2-Q-03 / FIX-2 [S7R] (a): no code whose token reports an unverifiable or unavailable observation maps to exit 0.
+# KOS3527 remote_head_unverifiable now maps to exit 2 (code and token kept; still emitted by no tool), so the former
+# exit-0 exception set is empty. The name is kept for existing importers.
+UNVERIFIABLE_EXIT0_EXCEPTIONS: frozenset[str] = frozenset()
 
 # S2 functions that the S3 tools must not call (their S3 replacements are listed).
 SUPERSEDED_FOR_TOOLS: dict[str, str] = {
@@ -1922,11 +2067,9 @@ def load_records_checked(project_root: Path, roots: Iterable[str], *, limits: Ma
     project root), consistent with ``kos_validate.py``. Directories are walked without following symlinks."""
     import os
 
-    module = _validator_module()
     limits = dict(DEFAULT_LIMITS, **(limits or {}))
     project_root = Path(project_root).resolve()
-    validator = module.Validator(project_root, datetime.now(timezone.utc))
-    validator.profile = {"record_envelopes": {"limits": limits}}
+    extracted: list[Diagnostic] = []
     envelopes: list[dict[str, Any]] = []
     diagnostics: list[Diagnostic] = []
 
@@ -1969,11 +2112,13 @@ def load_records_checked(project_root: Path, roots: Iterable[str], *, limits: Ma
                 continue
             if not path.is_file():
                 continue
-            envelope, _mirrors = validator._extract_record(path, path.relative_to(project_root).as_posix())
-            if envelope is not None:
-                envelopes.append(envelope)
-    for item in validator.diagnostics:
-        diagnostics.append(diag("record_unreadable", item.path, message=f"{item.code} {item.message}"))
+            result = extract_kos_record_file(path, limits=limits)
+            if result.code is not None:
+                extracted.append(diag("record_unreadable", path.relative_to(project_root).as_posix(),
+                                      message=f"{result.code} {result.message}"))
+            if result.envelope is not None:
+                envelopes.append(result.envelope)
+    diagnostics.extend(extracted)
     return envelopes, diagnostics
 
 
@@ -1982,29 +2127,13 @@ def load_records_checked(project_root: Path, roots: Iterable[str], *, limits: Ma
 # name and signature above is unchanged and no S2 / S3 function is modified).
 # Codes for kos-plan-check (KOS33xx planning) and small read-only helpers.
 # ==========================================================================
-S4_CODES: dict[str, tuple[str, int]] = {
-    "KOS3303": ("pre_approval_action_not_plan_only", EXIT_BLOCKED),
-    "KOS3304": ("source_change_exclusion_missing", EXIT_BLOCKED),
-    "KOS3305": ("artifact_binding_mismatch", EXIT_UNKNOWN),
-    "KOS3306": ("revision_treated_substantive", EXIT_UNKNOWN),
-    "KOS3307": ("fast_path_path_out_of_bounds", EXIT_BLOCKED),
-    "KOS3308": ("path_outside_allowlist", EXIT_BLOCKED),
-    "KOS3309": ("docs_only_paths_unresolved", EXIT_UNKNOWN),
-    "KOS3310": ("append_only_violation", EXIT_BLOCKED),
-    "KOS3311": ("updated_at_after_commit", EXIT_BLOCKED),
-    "KOS3312": ("allowlist_invalid", EXIT_UNKNOWN),
-}
-for _code, _entry in S4_CODES.items():
-    if _code in CODES or _entry[0] in TOKEN_TO_CODE:
-        raise RuntimeError(f"S4 code {_code} collides with the S2 / S3 table")
-    CODES[_code] = _entry
-    TOKEN_TO_CODE[_entry[0]] = _code
-del _code, _entry
+# S4 codes: folded into the CODES table body at the top of this file (FIX-2 S3-Q-05 / S5-Q-09).
 
 # Design Rev 3 F-01 "Fast path": authority-bearing paths are never docs-only. Record files are classified by their
 # kos-record envelope (Authorization / Decision / Gate records), wherever they live.
 AUTHORITY_BEARING_PREFIXES: tuple[str, ...] = ("core/", "ops/", "schemas/", "scripts/", "tests/", "templates/", ".github/")
 AUTHORITY_RECORD_TYPES: frozenset[str] = frozenset({"authorization", "decision", "gate"})
+# Kept for existing importers only; no tool uses it (FIX-2 R2S4-05: extraction goes through extract_kos_record).
 KOS_RECORD_FENCE = re.compile(r"^```kos-record\n(.*?)\n```", re.S | re.M)
 
 
@@ -2034,21 +2163,41 @@ def path_matches(path: str, pattern: str) -> bool:
 
 
 def record_envelope_text(text: str) -> Any:
-    """The first ``kos-record`` envelope of a Markdown document, or ``None`` when absent or not JSON."""
-    match = KOS_RECORD_FENCE.search(text)
-    if not match:
-        return None
-    try:
-        return json.loads(match.group(1))
-    except ValueError:
-        return None
+    """The ``kos-record`` envelope of a Markdown document, or ``None`` unless ``extract_kos_record`` finds exactly one
+    readable envelope (FIX-2 R2S4-05: an unclosed, repeated, nested-only, malformed or too-deep envelope is ``None``)."""
+    result = extract_kos_record(text)
+    return result.envelope if result.ok else None
+
+
+def mask_kos_record(text: str) -> str:
+    """``text`` with the body of its kos-record fence replaced by ``<envelope>``, found by the same line-by-line scan as
+    ``extract_kos_record`` (FIX-2 R2S4-05); unchanged unless exactly one closed kos-record fence exists."""
+    lines = text.split("\n")
+    if len(kos_record_payloads(lines)[0]) != 1 or kos_record_payloads(lines)[1]:
+        return text
+    out: list[str] = []
+    generic_fence = collecting = False
+    for line in lines:
+        if collecting:
+            if line == KOS_RECORD_CLOSE:
+                out.extend(["<envelope>", line])
+                collecting = False
+            continue
+        if generic_fence:
+            generic_fence = line != KOS_RECORD_CLOSE
+        elif line == KOS_RECORD_OPEN:
+            collecting = True
+        elif line.startswith("```"):
+            generic_fence = True
+        out.append(line)
+    return "\n".join(out)
 
 
 def markdown_sections(text: str) -> list[tuple[str, str]]:
     """Split a record document into ``(heading, body)`` pairs at ``## `` headings. The ``kos-record`` fence body is
     replaced by a fixed marker (the envelope is compared field by field elsewhere); the text before the first
     heading is returned under the heading ``""``."""
-    stripped = KOS_RECORD_FENCE.sub("```kos-record\n<envelope>\n```", text, count=1)
+    stripped = mask_kos_record(text)
     sections: list[tuple[str, str]] = []
     heading, lines = "", []
     in_fence = False
@@ -2082,19 +2231,7 @@ def changed_lines(before: str, after: str) -> list[str]:
 # name and signature above is unchanged and no S2 / S3 / S4 function is modified).
 # Codes for kos-cleanup (KOS35xx cleanup guards) and the fixed guard constants.
 # ==========================================================================
-S5_CODES: dict[str, tuple[str, int]] = {
-    "KOS3528": ("snapshot_digest_mismatch", EXIT_UNKNOWN),
-    "KOS3529": ("snapshot_row_changed", EXIT_UNKNOWN),
-    "KOS3530": ("main_or_locked_worktree", EXIT_BLOCKED),
-    "KOS3531": ("target_absent", EXIT_BLOCKED),
-    "KOS3532": ("future_rows_bound_exceeded", EXIT_BLOCKED),
-}
-for _code, _entry in S5_CODES.items():
-    if _code in CODES or _entry[0] in TOKEN_TO_CODE:
-        raise RuntimeError(f"S5 code {_code} collides with the S2 / S3 / S4 table")
-    CODES[_code] = _entry
-    TOKEN_TO_CODE[_entry[0]] = _code
-del _code, _entry
+# S5 codes: folded into the CODES table body at the top of this file (FIX-2 S3-Q-05 / S5-Q-09).
 
 # Phase doc section 4.1: file-system type allowlist (initial values; a Profile may only remove types) and the
 # force-type arguments no kos-cleanup command builder may emit (V-L01-12).
@@ -2112,22 +2249,7 @@ CLOSEOUT_EXEMPT_KINDS: frozenset[str] = frozenset({"derived_data", "cache"})
 # name and signature above is unchanged and no S2 / S3 / S4 / S5 function is modified).
 # Codes for kos-sim (scripts/kos_lease.py; KOS32xx reservation / lease) and the L-02 constants.
 # ==========================================================================
-S6_CODES: dict[str, tuple[str, int]] = {
-    "KOS3204": ("lease_file_invalid", EXIT_UNKNOWN),
-    "KOS3205": ("lease_not_owner", EXIT_BLOCKED),
-    "KOS3206": ("lease_owner_identity_unavailable", EXIT_UNKNOWN),
-    "KOS3207": ("lease_conflict", EXIT_BLOCKED),
-    "KOS3208": ("lease_not_reclaimable", EXIT_BLOCKED),
-    "KOS3209": ("lease_transfer_unconfirmed", EXIT_BLOCKED),
-    "KOS3210": ("lease_expired", EXIT_BLOCKED),
-    "KOS3211": ("lease_absent", EXIT_BLOCKED),
-}
-for _code, _entry in S6_CODES.items():
-    if _code in CODES or _entry[0] in TOKEN_TO_CODE:
-        raise RuntimeError(f"S6 code {_code} collides with the S2 / S3 / S4 / S5 table")
-    CODES[_code] = _entry
-    TOKEN_TO_CODE[_entry[0]] = _code
-del _code, _entry
+# S6 codes: folded into the CODES table body at the top of this file (FIX-2 S3-Q-05 / S5-Q-09).
 
 # Phase doc section 4.1 "TTL / heartbeat": ttl_seconds in [60, 3600], default 900; heartbeat interval <= ttl_seconds / 3.
 LEASE_TTL_MIN = 60
@@ -2136,3 +2258,7 @@ LEASE_TTL_DEFAULT = 900
 LEASE_HEARTBEAT_DIVISOR = 3
 LEASE_MODES: frozenset[str] = frozenset({"exclusive", "shared-read"})
 LEASE_EVENTS: tuple[str, ...] = ("acquire", "renew", "release", "transfer", "reclaim")
+
+
+if __name__ == "__main__":
+    sys.exit(main())
