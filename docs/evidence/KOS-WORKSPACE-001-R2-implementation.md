@@ -1280,3 +1280,16 @@ G-1..G-5 默认，第 2、4–6 节）；merge 条款 `#M-S1..S9`；RES-19 删�
 ### 5. 偏差与未完成项
 
 - 偏差列表见 Assignment History 2026-10-04 12:22 条目（D-13 (a)）。最终 head 的复跑、merge 输出与合并后的记录由下一个 PR 补记；`README.md` 的 D-7 一行索引仍待处理。
+
+## FIX-2：carried 修复批（2026-10-04；分支 `kos-workspace-001/r2-fix-2-carried-batch`，基准 `19f61e25429f234c40819da3a939f27419d3afe5`）
+
+依据：Human 2026-10-04 12:10 +08:00 确认的 [FX2] [`human-seen/2026-10-03-2341-FIX2-decision-auth-draft.md`](../product-decisions/human-seen/2026-10-03-2341-FIX2-decision-auth-draft.md)（sha256 `da5eb824…8b577f3442`；X-1 / X-2 / X-3 否，
+放置 (a)，第 2 节全部纳入，KOS3527 改为 exit 2 并保留码号）；Decision [`PD-KOS-WORKSPACE-001-R2-FIX-2`](../product-decisions/KOS-WORKSPACE-001-R2-FIX-2.md)；AUTH [`AUTH-KOS-WORKSPACE-001-R2-FIX-2`](../authorizations/KOS-WORKSPACE-001-R2-FIX-2.md)。
+merge 依据 `PD-KOS-WORKSPACE-001-PHASE-R2#M-S1..S9`；Assignment History 2026-10-04 12:10 与 12:24:40 条目为本节的记录来源。
+
+### 1. 开始时的核对（12:27–12:28）
+
+- 本地 `main` fast-forward 到 `origin/main` `19f61e2…`（12:27），工作树干净；分支 `kos-workspace-001/r2-fix-2-carried-batch` 自 `19f61e2` 创建（reflog 12:27:22），登记为 RES-21（`executor_clock`，T0 更正至多一次，预先披露）。
+- [FX2] 原文 `cmp` 一致，sha256 与 Human 回复一致；AUTH 29 项 `artifact_bindings` 在 `19f61e2` 上逐项复算，29 / 29 一致（任何改动之前）。
+- S9 合并后的事实（squash `19f61e2…` 12:24:40、`main` push run `37176920285`、最终 head 复跑 3 × `Ran 304 tests` OK、12:25:22 环境清单第二次检查、RES-20 `pr_ref`）取自平台 GET（box `/workspace/kw001/fix2-work/get/`，12:27:57–12:28:03）与 S9 工作目录，记入 Assignment History 12:24:40 条目。
+- open 计数门：S9 只读复核已请求，S9 处置未确认，open ≠ 0；RES-20 删除与 FIX-2 merge 暂缓（History 12:10 条目）。
