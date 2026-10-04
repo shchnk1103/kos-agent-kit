@@ -3,6 +3,35 @@
 本文件记录 Kit 的已发布版本和明确标为 Unreleased 的候选变更。项目内的事实与决定仍以项目自己的
 Source of Truth 为准。
 
+## Unreleased — Optional resource ledger, environment leases and planning lifecycle（`v0.10.0` 为候选名）
+
+> 候选的 minor 版本，尚未发布：`v0.10.0` 只是候选名，`VERSION` 仍为 `0.9.0`，不 tag、不 Release。条目来自 Assignment
+> [`KOS-WORKSPACE-001`](docs/assignments/KOS-WORKSPACE-001.md) 阶段 R2（phase doc
+> [`kos-workspace-001-phase-R2.md`](docs/design/kos-workspace-001-phase-R2.md)），全部 opt-in。
+
+- 新增可选 ops 合同（proposed）：[`ops/workspace-resources.md`](ops/workspace-resources.md)（L-01 资源台账、`cleanup_task_resources`
+  预授权清理、`delete_task_remote_branch` 已合并 PR head 分支删除、承载分支规则 T0–T5、L-02 环境租约）与
+  [`ops/planning-lifecycle.md`](ops/planning-lifecycle.md)（F-01 规划生命周期）；以及合同标识、extension 命名空间、`KOS3xxx` 诊断码、
+  action / exclusion / trigger 词汇的登记表 [`ops/contract-registry.md`](ops/contract-registry.md)。
+- 新增 6 个 opt-in JSON Schema（`kos.*` extension 版本均为 `1.0-proposed`）：`kos-resource-ledger-v1`、`kos-environment-reservation-v1`、
+  `kos-environment-lease-v1`、`kos-lease-file-v1`、`kos-planning-v1`、`kos-workspace-reports-v1`。
+- 新增标准库参考工具：`kos-ledger-check`（[`scripts/kos_ledger_check.py`](scripts/kos_ledger_check.py)，台账只读检查）、
+  `kos-plan-check`（[`scripts/kos_plan_check.py`](scripts/kos_plan_check.py)，规划检查与 `--assignment-diff`）、
+  `kos-cleanup`（[`scripts/kos_cleanup.py`](scripts/kos_cleanup.py)，默认 dry-run，`--apply` 须有按 A-01 解析有效的 `cleanup_task_resources` AUTH）、
+  `kos-sim` lease helper（[`scripts/kos_lease.py`](scripts/kos_lease.py)），共享库 [`scripts/kos_workspace.py`](scripts/kos_workspace.py)；
+  均为参考实现，只在 fixture 与临时目录中验证。
+- 模板：Assignment 模板加可选的 Environment reservation（L-02）、Resource Ledger（L-01）与 Planning（F-01）节；Authorization 模板加
+  非 phase AUTH 形式（清理、分支删除、lease 绑定）；Handoff Snapshot 加台账指针与 lease 行；新增
+  [`templates/docs/plans/_plan_template.md`](templates/docs/plans/_plan_template.md) 与
+  [`templates/docs/plans/_phase_template.md`](templates/docs/plans/_phase_template.md)。
+- CI：`.github/workflows/tests.yml` 的 action 以 commit SHA 固定，加 `actions/setup-python`，在 Python 3.10 与 3.12 上运行。
+- 已知限制与后续：合同正文的已知限制表（[`ops/workspace-resources.md`](ops/workspace-resources.md) 第七节）列出参考实现尚未修复的问题；
+  对真实路径执行 `kos-cleanup --apply` 与任何真实 lease / adapter 操作，在这些前置条件满足并另行授权之前不应使用。
+- Upgrade impact：兼容的 minor 候选。新合同、schema 与工具只在 adopter 自己的 Upgrade Review / Upgrade Assignment 明确采用后生效；
+  不自动迁移既有 adopter 或 Active Assignment；不改冻结 KOS 2.0 `core/`、`schemas/kos-record-v1.schema.json`、Project Profile schema、
+  `scripts/kos_validate.py` / `scripts/validate-kos.sh` 的默认行为或 `required`；不新增 Assignment lifecycle 状态，不产生 Product、
+  Quality、Gate、merge 或 Release 权威。`1.0-proposed` 的 extension 只在只读模式经 `--accept-proposed` 读取，工具报 info token `KOS3418`（退出 0）并标 `non_authoritative`。
+
 ## 0.9.0 — Optional release evidence and review-scope hygiene
 
 - 为 KOS 2.1 M-02 增加每个触发事件的一次性身份和非递归收尾规则，避免状态同步 PR 合并后为同一事件再次启动同步。
