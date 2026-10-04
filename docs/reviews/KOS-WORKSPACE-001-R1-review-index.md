@@ -407,3 +407,27 @@ disposition），以及 Human 2026-10-02 21:54 Asia/Shanghai 逐字确认的 S5 
 ### R2 S7 核验记录非声明
 
 - 落库不接受、不修改、不取代任何 Decision，不签发或消费任何 AUTH，不授权任何 merge 或分支删除。
+
+## R2 S8 合并后核验记录（2026-10-04 追加；S9）
+
+两条 lane 对 S8（PR #28，`main` `e35d9fe371032006799a65fd8648a0bd3ffbf20f`，最终 head `a0a1b3c221dee5e2cd2ee79bbcdb0bc319a35ff3`）的只读核验，按接收字节原样落库，未做任何编辑；下表 SHA-256 即接收源文件与仓库文件的
+共同 digest（`cmp` 逐字节一致）。落库依据：`PD-KOS-WORKSPACE-001-PHASE-R2` 的 SUPP-1（[H] 第 6 项），以及 Human 2026-10-04 12:05 Asia/Shanghai 逐字确认的 S8 findings 处置原文
+（sha256 `d0f5f914fa20f9c533b0cf75dda6c167dc3a16906ab464e1acf50b4d3922e28c`；第 4 节第 1 项“两份 S8 报告与本文件按原字节落库”）。reviewer_ref 见各报告首表。上文各节不变。
+
+| Lane | 仓库文件 | 接收源文件（box） | 字节 | SHA-256（源 = 仓库文件） | git blob | 源文件 mtime | 核验对象 | 结论 | finding / 条件 |
+|---|---|---|---|---|---|---|---|---|---|
+| Architecture | [`KOS-WORKSPACE-001-R2-S8-verification-architecture.md`](KOS-WORKSPACE-001-R2-S8-verification-architecture.md) | `/workspace/kos-ws-001-review/R2-S8-verification-architecture.md` | 36695 | `574f38c091c6523af82a4f89416e72f55399ec73a0cdab5485ab4d9d0d7991ca` | `45acde225ab77a046d488fd99ce426cd1b0d61dd` | 2026-10-03 23:31:23 Asia/Shanghai | PR #28，`main` `e35d9fe`（S8） | Pass with conditions | R2S8-01..R2S8-06；第 14 节条件 1–4 与承接项 |
+| Quality | [`KOS-WORKSPACE-001-R2-S8-verification-quality.md`](KOS-WORKSPACE-001-R2-S8-verification-quality.md) | `/workspace/kos-ws-001-review/R2-S8-verification-quality.md` | 24562 | `5de9e3b20cbb97e7435bb517504cab4cb0c7751e036a1ed0d0412dd904d6877d` | `375cb7f10bc6402daa3b1d7f437482e4562dd509` | 2026-10-03 23:25:01 Asia/Shanghai | `b0b560c -> e35d9fe`（PR #28 head `a0a1b3c`） | Bounded Pass with conditions | S8-Q-01..S8-Q-07；§5 条件 1–13 |
+
+### R2 S8 核验记录阅读说明
+
+- **处置：** 全部 finding 与 Orchestrator 披露项 S8-ORC-01 的 M-03 处置见[处置记录](KOS-WORKSPACE-001-R1-disposition.md)“§6 追加 14”；条件的满足情况见 Assignment History（S9 条目）与
+  R2 实施证据 S9 节。处置原文另按原字节落库于
+  [`human-seen/2026-10-03-2341-S8-findings-disposition.md`](../product-decisions/human-seen/2026-10-03-2341-S8-findings-disposition.md)（23894 字节，git blob `0da2ed24f0ea4783df1ad52288ca843681458069`）。
+- **计数：** Quality 报告写的 open 计数 236 只含它自己的 7 个 ID；按 [S8D] 第 3 节，合计为 243（含 Architecture 6 个与 S8-ORC-01）。
+- **独立性：** 两份均为记录类核验；是否满足 required-independent 由 Human 判定（两份报告自述），本索引不作认定。
+- 仍不写 `kos-record` review envelope，理由同上文。
+
+### R2 S8 核验记录非声明
+
+- 落库不接受、不修改、不取代任何 Decision，不签发或消费任何 AUTH，不授权任何 merge 或分支删除。

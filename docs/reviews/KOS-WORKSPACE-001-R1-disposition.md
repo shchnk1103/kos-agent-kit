@@ -949,3 +949,51 @@ FIX-1 不新增 finding ID；199 个 ID 中 open 仍为 **0**。上表中仍 car
   R2S7-01、S7-Q-01、S7-Q-05 已处置，R2 AUTH 对下一次 merge 不再为 `UNKNOWN`。
 - S8 开工后 Human 2026-10-03 22:30 +08:00 的 V-COV-1 裁定（[`human-seen/2026-10-03-2230-S8-VCOV1-ruling.md`](../product-decisions/human-seen/2026-10-03-2230-S8-VCOV1-ruling.md)，选 A）是对 [S7D] 第 4 节第 6 项 / 第 5 节“`test_kos_vrow_coverage.py` 只加全量相等断言”的范围裁定，
   按 D-13 (a) 记为偏差（见 Assignment History S8 条目）；不新增 finding ID。
+
+## §6 追加 14：R2 S8 合并后核验 finding 的处置（2026-10-04 追加；S9）
+
+> 本节在记录末尾**追加**（上文含“§6 追加 13”均未改，行号不变）。依据：R2 S8 合并后核验记录
+> [Architecture](KOS-WORKSPACE-001-R2-S8-verification-architecture.md)（R2S8-01..06，sha256 `574f38c091c6523af82a4f89416e72f55399ec73a0cdab5485ab4d9d0d7991ca`）与
+> [Quality](KOS-WORKSPACE-001-R2-S8-verification-quality.md)（S8-Q-01..07，sha256 `5de9e3b20cbb97e7435bb517504cab4cb0c7751e036a1ed0d0412dd904d6877d`），以及 Orchestrator 披露的 S8-ORC-01；
+> Human 2026-10-04 12:05 Asia/Shanghai（聊天时间戳，+08:00）逐字确认（「确认 S8 findings 处置 `2026-10-03-2341-S8-findings-disposition.md`，sha256 `d0f5f914fa20f9c533b0cf75dda6c167dc3a16906ab464e1acf50b4d3922e28c`，各项按默认。开始 S9；分支处理按第 6 节：首推全绿且 open 为 0 后按 T1 删除 RES-19（核对 before=a0a1b3c），合并时保留 S9 分支（RES-20）。」）
+> 的原文 [`human-seen/2026-10-03-2341-S8-findings-disposition.md`](../product-decisions/human-seen/2026-10-03-2341-S8-findings-disposition.md)（下称 [S8D]；G-1..G-5 取默认，第 2 节直接处置，
+> 第 4 节下一步事项，第 5 节 S9 Entry，第 6 节分支处理）。严重度按报告原文。“FIX-2”指 [F1D] G-3 点名、经 [S7D] G-1..G-3 与 [S8D] G-1..G-4 再扩大范围的后续 Decision + AUTH（草案已起草、未经 Human 确认、未签发；[S8D] 只点名载体，不授权任何改动）；
+> AT0 / HS / TP / TS / TV = `templates/docs/assignments/_template.md` / `templates/docs/kos/HANDOFF_SNAPSHOT.md` / `tests/test_portable_ops_contracts.py` / `tests/test_kos_templates_scratch.py` / `tests/test_kos_vrow_coverage.py`。
+
+### Architecture（R2S8-01..R2S8-06）
+
+| ID | 严重度 | 摘要 | 处置 | 落点 |
+|---|---|---|---|---|
+| R2S8-01 | Minor | AT0 的 L-01 骨架 `pr_ref.number` 为 `null`，不合 schema；S8 测试测不出；R2 内无可改 `templates/` 的步骤 | 载体裁定（FIX-2；D-13 (a)） | [S8D] G-1：FIX-2 scope 单列 AT0（`number` 占位改为整数，L131 措辞更正）与 TP 的骨架 schema 校验断言；FIX-2 合并前为已知限制；S9 不改 `templates/` |
+| R2S8-02 | Minor | TP 新类位于 `__main__` 守卫之后，直接脚本运行少跑 5 个且 exit 0；R2S4-09 类别再现 | 追认（偏差，D-13 (a)）+ 载体裁定（FIX-2） | [S8D] G-2：FIX-2 把 TP 的 main guard 移到文件末尾，守卫测试推广到全部 `tests/test_*.py`；FIX-2 合并前任何证据都不以直接脚本运行 TP 的结果为准 |
+| R2S8-03 | Note | `has_tests` 偏宽（m13 存活）；“不自引用”守卫无断言；两条额外守卫未获明确授权 | 追认（偏差 (2)）+ 载体裁定（FIX-2） | [S8D] G-3：FIX-2（TV：`has_tests` 限 `TestCase` 子类方法）；S9 History 更正“守卫”措辞（防护由 TV:127 的钉死断言提供） |
+| R2S8-04 | Note | HS:13 lease 明细、AT1 delete 示例、lease 绑定段超出 S8 行字面，未记偏差 | 追认（偏差，D-13 (a)） | [S8D] G-4：FIX-2 复核 HS:13（默认改为指针与持有数）；今后超出 V 行字面的模板内容先列为偏差 |
+| R2S8-05 | Note | `4052299` 无独立 CI；AS:2252 先于日志引用复跑；P1 机器人评论未记录 | fix（S9 只追加） | Assignment History 2026-10-03 23:10:08 补记条目 |
+| R2S8-06 | Note | S9 承接清单 | fix | 并入 [S8D] 第 4、5、6 节（本 PR 执行） |
+
+### Quality（S8-Q-01..S8-Q-07）
+
+| ID | 严重度 | 摘要 | 处置 | 落点 |
+|---|---|---|---|---|
+| S8-Q-01 | Info | V-COV-1 不断言步骤归属（V12、V13 存活） | 载体裁定（FIX-2） | [S8D] G-3：TV 加 fixture 步骤 → V-ID 映射与 phase doc 步骤列逐项相等的断言 |
+| S8-Q-02 | Info | RES-19 首提交 `executor_clock`，PR 内 T0 更正为 `platform_event` | accept（已知限制，D-13 (a)） | [F1D] G-5 再现；工具侧 FIX-2；表述改为“首提交登记，PR 内一次 T0 更正为平台时刻”；S9 分支（RES-20）预先披露 |
+| S8-Q-03 | Info | V-TPL-1 只有一项负向对照 | 载体裁定（FIX-2） | [S8D] 第 2 节：TS 参数化负向对照（至少 KOS2436、KOS2293、KOS2290） |
+| S8-Q-04 | Info | 追加类位于守卫之后（同 R2S8-02） | 追认（偏差）+ 载体裁定（FIX-2） | 同 R2S8-02 |
+| S8-Q-05 | Info | `4052299` 无单独推送与 CI | fix（流程） | [S8D] 第 2 节：S9 起每个提交单独推送并有 CI，或在 History 中预先声明合并推送 |
+| S8-Q-06 | Info | 合并后状态字段过时；RES-19 `pr_ref` 未补齐 | fix | Assignment 状态同步与 RES-19 `pr_ref`（本 PR） |
+| S8-Q-07 | Info | `referenced_ids` 抽出伪 V-ID “V-CI” | 载体裁定（FIX-2） | [S8D] G-3：TV 正则要求编号后紧跟边界 |
+
+### Orchestrator 披露（S8-ORC-01）
+
+| ID | 严重度 | 摘要 | 处置 | 落点 |
+|---|---|---|---|---|
+| S8-ORC-01 | 流程 | S8 中三次批准卡片（推送 `24a00d5`、推送 `a0a1b3c`、`gh pr merge 28`）在没有新拦截时预先请求，并复用 23:00 拦截的理由原文 | accept（追认为流程偏差，D-13 (a)；Human 已批准三张卡片） | [S8D] G-5：今后批准重试标志只在对该确切动作的真实拦截之后立即使用，理由为该次拦截原文，不跨动作复用；Assignment History S9 条目 |
+
+### 计数
+
+- 本节共 14 项（Architecture 6：Minor 2、Note 4；Quality 7：Info 7；Orchestrator 披露 1：流程）。处置（[S8D] 第 3 节）：载体裁定（FIX-2）5 项（R2S8-01、R2S8-03（含额外守卫追认）、S8-Q-01、S8-Q-03、S8-Q-07）；
+  追认为偏差 + 载体 FIX-2 2 项（R2S8-02、S8-Q-04）；追认为偏差 1 项（R2S8-04，HS:13 由 FIX-2 复核）；已知限制 + 工具侧 FIX-2 1 项（S8-Q-02）；fix（S9 的记录与流程）4 项（R2S8-05、R2S8-06、S8-Q-05、S8-Q-06）；追认为流程偏差 1 项（S8-ORC-01）；无 `tech_debt`。
+- **计数核对：** Quality 报告写的 236 = 229 + 7，只计了它自己的 7 个；两份报告合计 229 + 13 = 242；加上 S8-ORC-01 为 229 + 14 = **243**。
+- 两条 lane 与 Orchestrator 披露的全部 ID（229 + 14 = **243** 个）中未按 M-03 处置完毕的数目为 **0**，phase doc §7.4 第 9 项满足（核对见 Assignment History S9 条目与 R2 实施证据 S9 节）。按 D-13 (a)，
+  R2S8-01、S8-Q-02 已处置，R2 AUTH 对下一次 merge 不再为 `UNKNOWN`。
+- Quality 报告第 1 节表格中 vrows fixture S8 行的笔误（写作 `[V-TPL-1, V-COV-1]`，实际 `["V-X-4", "V-TPL-1"]`）不计 ID；落库原字节不改。
