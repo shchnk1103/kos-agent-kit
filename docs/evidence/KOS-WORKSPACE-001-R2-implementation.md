@@ -1293,3 +1293,10 @@ merge 依据 `PD-KOS-WORKSPACE-001-PHASE-R2#M-S1..S9`；Assignment History 2026-
 - [FX2] 原文 `cmp` 一致，sha256 与 Human 回复一致；AUTH 29 项 `artifact_bindings` 在 `19f61e2` 上逐项复算，29 / 29 一致（任何改动之前）。
 - S9 合并后的事实（squash `19f61e2…` 12:24:40、`main` push run `37176920285`、最终 head 复跑 3 × `Ran 304 tests` OK、12:25:22 环境清单第二次检查、RES-20 `pr_ref`）取自平台 GET（box `/workspace/kw001/fix2-work/get/`，12:27:57–12:28:03）与 S9 工作目录，记入 Assignment History 12:24:40 条目。
 - open 计数门：S9 只读复核已请求，S9 处置未确认，open ≠ 0；RES-20 删除与 FIX-2 merge 暂缓（History 12:10 条目）。
+
+### 2. 第一个推送提交的 check 与 RES-21 T0 更正（12:34–12:43）
+
+- `6455a22…` 推送 12:34:14–12:34:15（Auto-review 拦截一次后经批准卡片执行），PR #30 创建 12:34:16；activity `45390167336`（`branch_creation`，12:34:15）。
+- check 全部 success：GitGuardian `111362759214`；run `37177391691`（12:34:19–12:35:22）：3.10 `111362761406`、3.12 `111362761513`。
+- RES-21 T0 更正（`executor_clock` 12:27:22 → `platform_event` 12:34:15，一次）与 `pr_ref.number` 30；KOS3102 由此消除。
+- open 计数：S9 两份复核到达（12 个 ID），open 12；RES-20 删除与 merge 继续暂缓。R2S9-04 的行号更正记在 Assignment History 12:34 条目。
