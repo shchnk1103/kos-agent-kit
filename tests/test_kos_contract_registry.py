@@ -133,15 +133,21 @@ class CodeRegistryTests(unittest.TestCase):
         self.assertIn("计数：92 个码；退出码 `1` 59 个、`2` 31 个、`0` 2 个", text)
 
     def test_forwarded_record_loading_tokens_are_named(self):
-        """V-REG-1: the kos-sim forwarded record-loading tokens (FIX1-Q-03) are registered and named in the note."""
+        """V-REG-1: the kos-sim forwarded record-loading tokens (FIX1-Q-03; FIX-2 R2F1-06: four, KOS3418 is filtered) are
+        registered and named in the note, and the note names the same set as kos_lease.FORWARDED_TOKENS."""
+        import kos_lease
         registry = self.registry_codes()
         text = RegistryText.text()
         note = text.split("**转发 token（FIX1-Q-03）：**", 1)[1].split("\n\n", 1)[0]
-        for token in ("record_unreadable", "extension_namespace_unknown", "extension_version_unsupported",
-                      "extension_schema_invalid", "proposed_version_non_authoritative"):
+        forwarded = ("record_unreadable", "extension_namespace_unknown", "extension_version_unsupported", "extension_schema_invalid")
+        self.assertEqual(set(forwarded), kos_lease.FORWARDED_TOKENS)
+        self.assertIn("共 4 个", note)
+        for token in forwarded:
             with self.subTest(token=token):
                 self.assertIn(f"`{token}`（{kw.TOKEN_TO_CODE[token]}）", note)
                 self.assertIn(kw.TOKEN_TO_CODE[token], registry)
+        self.assertNotIn("`proposed_version_non_authoritative`（KOS3418）。", note)
+        self.assertIn("被过滤，不转发", note)
 
 
 class VocabularyRegistryTests(unittest.TestCase):

@@ -126,7 +126,7 @@ S3–S6 的码已并入 `CODES` 码表正文（码、token、顺序与退出码�
 | KOS3415 | `merge_authorization_unresolved` | 2 | extension / A-01 解析 | S2 |  |
 | KOS3416 | `delete_auth_floor_missing` | 2 | extension / A-01 解析 | S2 |  |
 | KOS3417 | `cleanup_auth_floor_missing` | 2 | extension / A-01 解析 | S2 |  |
-| KOS3418 | `proposed_version_non_authoritative` | 0 | extension / A-01 解析 | S2 | info token（退出 0）：`"1.0-proposed"` 只在只读模式经 `--accept-proposed` 读取，输出 `non_authoritative: true`；kos-sim 经 `interpret_extensions` 转发（FIX1-Q-03） |
+| KOS3418 | `proposed_version_non_authoritative` | 0 | extension / A-01 解析 | S2 | info token（退出 0）：`"1.0-proposed"` 只在只读模式经 `--accept-proposed` 读取，输出 `non_authoritative: true`；kos-sim 读取 Assignment 时过滤此 token、不转发（FIX-2 R2F1-06 更正 FIX1-Q-03 的登记） |
 | KOS3419 | `record_unreadable` | 2 | extension / A-01 解析 | S2 | 记录或其所需字段无法读取 / 解析（fail-closed）；kos-sim 经 `load_records_checked` 转发（FIX1-Q-03）；FIX-1 起亦用于 cleanup AUTH 无 task root、lease base 集合无法解析、默认分支历史中路径不存在 |
 | KOS3501 | `dirty_worktree` | 1 | L-01 cleanup 与分支删除守卫 | S2 |  |
 | KOS3502 | `ignored_files_in_worktree` | 1 | L-01 cleanup 与分支删除守卫 | S2 |  |
@@ -168,9 +168,10 @@ S3–S6 的码已并入 `CODES` 码表正文（码、token、顺序与退出码�
 `kos-cleanup` → `scripts/kos_cleanup.py`；`kos-sim` → `scripts/kos_lease.py`。共享库为 `scripts/kos_workspace.py`。
 
 **转发 token（FIX1-Q-03）：** `kos-sim` 读取 Assignment 时经共享库 `load_records_checked` 与 `interpret_extensions`，会原样转发记录加载类
-token：`record_unreadable`（KOS3419）、`extension_namespace_unknown`（KOS3401）、`extension_version_unsupported`（KOS3402）、
-`extension_schema_invalid`（KOS3403）、`proposed_version_non_authoritative`（KOS3418）。`tests/test_kos_lease.py` 的 tool-guard 测试只固定
-`kos_lease.py` 自身的 token 字面量，不覆盖这些转发 token；按实际发出的 token 枚举改写守卫、去掉“完整集合”措辞归 FIX-2（R2F1-06）。
+token，共 4 个：`record_unreadable`（KOS3419）、`extension_namespace_unknown`（KOS3401）、`extension_version_unsupported`（KOS3402）、
+`extension_schema_invalid`（KOS3403）。`proposed_version_non_authoritative`（KOS3418）在 `kos_lease.py` 中被过滤，不转发。FIX-2（R2F1-06）：
+`kos_lease.FORWARDED_TOKENS` 列出这 4 个；`tests/test_kos_lease.py` 的 FIX-2 守卫按实际发出的 token 核对（自身字面量加这 4 个，且 4 个都被观察到、
+KOS3418 不出现），不再称“完整集合”。
 
 ## 3. Action 词汇与 exclusion token（分列；V-REG-2）
 
