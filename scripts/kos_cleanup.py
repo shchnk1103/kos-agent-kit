@@ -34,11 +34,19 @@ FIX-1 (AUTH-KOS-WORKSPACE-001-R2-E1-FIX): ``clone`` rows also pass a git-state g
 unpushed commits, stash: ``dirty_worktree`` / ``ignored_files_in_worktree``; a failed probe is ``tool_unavailable``,
 never "clean"); with an AUTH, ``--host`` must be one of the AUTH ``hosts`` and ``--task-root`` must equal the AUTH
 ``future_rows.task_root_prefix`` (``authorization_target_mismatch`` / ``record_unreadable``, exit 2, nothing deleted);
-the operator parameters are echoed in ``bound_parameters`` (``--trigger`` / ``--closeout`` are not bound to records:
-known limitation, carried); a branch is re-checked with ``git worktree list`` and ``symbolic-ref`` right before
-``update-ref -d``; directories are removed through an fd-based walk that re-checks the target identity on the opened
+the operator parameters are echoed in ``bound_parameters``; a branch is re-checked with ``git worktree list`` and
+``symbolic-ref`` right before ``update-ref -d``; directories are removed through an fd-based walk that re-checks the target identity on the opened
 descriptor and never crosses a device; an ``--apply`` run without a receipt reports why in ``receipt_status`` with an
 exit-2 ``tool_result``.
+
+FIX-2 (AUTH-KOS-WORKSPACE-001-R2-FIX-2): ``--trigger`` / ``--closeout`` stay echoed only (R2F1-01 stopped, known
+limitation: deriving them fail-closed from the records fails existing ``--apply`` tests, whose fixture Assignment is
+``active`` and whose rows need not record a merged PR, and those tests may only be appended to). The clone probe for
+unpushed commits also counts commits reachable only from tags, notes or other non-remote refs (``--exclude=refs/remotes/*
+--exclude=refs/stash --all``), and both ``git status`` probes run with ``--ignore-submodules=none``. Every git
+subprocess runs without inherited ``GIT_*`` variables (``GIT_DIR`` / ``GIT_WORK_TREE`` injection). Stale
+remote-tracking refs (``ls-remote``) and a per-submodule recursive check are not implemented (known limitation: a new
+probe would fail the existing clean-clone test, which may not be edited).
 
 Exit codes (section 3.3): 0 pass (info tokens such as ``orphan_reported`` allowed), 1 at least one blocking token,
 2 UNKNOWN, 64 usage. Output is deterministic JSON (sorted keys) with a ``tool_result``. Standard library only;
@@ -82,9 +90,15 @@ class UsageError(Exception):
 Runner = Callable[[list[str]], "tuple[int, str, str]"]
 
 
+def scrubbed_environment() -> dict[str, str]:
+    """FIX-2 R2F1-02: the process environment without any ``GIT_*`` variable, so an inherited ``GIT_DIR``,
+    ``GIT_WORK_TREE``, ``GIT_INDEX_FILE``, ``GIT_CONFIG_*`` ... cannot redirect a probe to another repository."""
+    return {key: value for key, value in os.environ.items() if not key.startswith("GIT_")}
+
+
 def run(command: list[str]) -> tuple[int, str, str]:
     try:
-        completed = subprocess.run(command, capture_output=True, text=True, timeout=120, check=False)
+        completed = subprocess.run(command, capture_output=True, text=True, timeout=120, check=False, env=scrubbed_environment())
     except (OSError, subprocess.TimeoutExpired) as error:
         return 127, "", str(error)
     return completed.returncode, completed.stdout, completed.stderr
@@ -98,11 +112,11 @@ def git_cmd(repo: str, *args: str) -> list[str]:
 
 
 def cmd_status(path: str) -> list[str]:
-    return git_cmd(path, "status", "--porcelain", "--untracked-files=all")
+    return git_cmd(path, "status", "--porcelain", "--untracked-files=all", "--ignore-submodules=none")
 
 
 def cmd_status_ignored(path: str) -> list[str]:
-    return git_cmd(path, "status", "--porcelain", "--ignored")
+    return git_cmd(path, "status", "--porcelain", "--ignored", "--ignore-submodules=none")
 
 
 def cmd_worktree_list(repo: str) -> list[str]:
@@ -150,8 +164,12 @@ def cmd_branch_delete(repo: str, branch: str, expected: str) -> list[str]:
 
 
 def cmd_unpushed(repo: str) -> list[str]:
-    """FIX-1 R2S5-01: commits on any local branch or HEAD that no remote-tracking ref contains."""
-    return git_cmd(repo, "rev-list", "--branches", "HEAD", "--not", "--remotes")
+    """FIX-1 R2S5-01: commits on any local branch or HEAD that no remote-tracking ref contains. FIX-2 R2F1-02: also the
+    commits reachable from any other non-remote ref (tags, notes, replace refs ...; the stash is probed separately):
+    the second ``--not`` turns the following ``--all`` back to a positive set, so the probe is
+    ``branches + HEAD + (all refs except refs/remotes/* and refs/stash)`` minus ``--remotes``."""
+    return git_cmd(repo, "rev-list", "--branches", "HEAD", "--not", "--remotes", "--not",
+                   "--exclude=refs/remotes/*", "--exclude=refs/stash", "--all")
 
 
 def cmd_stash_list(repo: str) -> list[str]:
@@ -829,7 +847,8 @@ class Cleanup:
     def bind_parameters(self) -> None:
         """FIX-1 R2S5-02: with a resolved cleanup AUTH, ``--host`` must be one of its ``hosts`` and ``--task-root`` must equal
         its ``future_rows.task_root_prefix``; otherwise exit 2 and nothing is deleted. ``--trigger`` / ``--closeout`` are
-        echoed only (the records do not state which triggers fired: known limitation, carried)."""
+        echoed only (the records do not state which triggers fired: known limitation, carried; FIX-2 stopped R2F1-01, see
+        the module docstring)."""
         bound: dict[str, Any] = {"host": self.o.host, "task_root": self.task_root, "triggers": list(self.o.triggers),
                                  "closeout": self.o.closeout, "triggered_by": self.o.triggered_by,
                                  "bound": {"host": None, "task_root": None, "triggers": "not_bound", "closeout": "not_bound"}}
