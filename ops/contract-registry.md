@@ -89,7 +89,7 @@ S3–S6 的码已并入 `CODES` 码表正文（码、token、顺序与退出码�
 | KOS3201 | `reservation_unresolved` | 1 | L-02 reservation / lease | S2 |  |
 | KOS3202 | `operate_non_leased_resource` | 1 | L-02 reservation / lease | S2 |  |
 | KOS3203 | `erase_or_delete_base_device` | 1 | L-02 reservation / lease | S2 |  |
-| KOS3204 | `lease_file_invalid` | 2 | L-02 reservation / lease | S6 | 三种来源：lease 文件不合 `kos-lease-file-v1`（`message` 为 schema 错误列表）；时钟回拨（`message` 以 `clock rollback:` 开头）；内部异常（`message` 以 `internal error <类型>:` 开头）。专用 exit-2 token 的评估归 FIX-2（R2F1-05） |
+| KOS3204 | `lease_file_invalid` | 2 | L-02 reservation / lease | S6 | 三种来源：lease 文件不合 `kos-lease-file-v1`（`message` 为 schema 错误列表）；时钟回拨（`message` 以 `clock rollback:` 开头）；内部异常（`message` 以 `internal error <类型>:` 开头）。专用 exit-2 token 经 FIX-2 评估后不新增（共同限定：不新增码），保持 `message` 前缀约定（R2F1-05，评估见 R2 实施证据 FIX-2 节） |
 | KOS3205 | `lease_not_owner` | 1 | L-02 reservation / lease | S6 |  |
 | KOS3206 | `lease_owner_identity_unavailable` | 2 | L-02 reservation / lease | S6 |  |
 | KOS3207 | `lease_conflict` | 1 | L-02 reservation / lease | S6 |  |
