@@ -1265,3 +1265,18 @@ G-1..G-5 默认，第 2、4–6 节）；merge 条款 `#M-S1..S9`；RES-19 删�
 - `0220d448…`：GitGuardian `111359926027`；run `37176443479`（3.10 `111359923750`、3.12 `111359923837`），全绿。RES-20 平台创建时刻 12:14:38（activity `45389312463`），PR #29 创建 12:14:51。
 - RES-19 删除的谓词、命令、404、`head_ref_deleted` `32427847660` 与 activity `45389397030`（`before` `a0a1b3c…`）见 Assignment History 2026-10-04 12:16 条目（receipt）；T2 期限 2026-10-05 12:16:30 +08:00。
   删除动作被自动审查拦截一次，按 S8-ORC-01 原样重试并经 Human 批准卡片后执行。
+
+### 3. `CHANGELOG.md`、测试与范围（12:19–12:22）
+
+- 交付文件、测试、范围核对与偏差见 Assignment History 2026-10-04 12:22 条目。本地测试（`f406470…`，`dirty=0`）3.10.21 / 3.12.14 / 3.13.5 各 `Ran 304 tests`、`OK`；V-COV-1 单独运行 6 个 OK（box `/workspace/kw001/s9-work/`）。
+- CI：`56ed6b0…` run `37176608767`、`f406470…` run `37176686569`，全绿。`README.md` 未改（D-7 未确认）。
+
+### 4. 范围、T3 reconcile 与环境清单
+
+- 范围核对：box `/workspace/kw001/s9-work/checks.sh`（输出 `checks-c3.log`）；`--assignment-diff --step S9 --supplement SUPP-1` exit 0。
+- T3 reconcile（12:19:46–12:20:00）：RES-1..20 `drift: none`，exit 0；`--consistency` exit 0；`--registration --default-branch origin/main` `registered_in_first_commit: true`，exit 1 只来自已知的 RES-2 `registration_rewritten`（box `/workspace/kw001/s9-work/t3/`）。
+- 环境清单（窗口 2026-10-03 23:10:34 起，第一次检查于 12:21:17，不截断）：root 5 个、box 用户 59 个，全部为平台基础设施与执行方终端输出；apt / dpkg 日志 mtime 2026-10-01 17:58:16；无安装、无新 venv、无 `.pyc`、无 worktree、无 `~/.kos`（box `/workspace/kw001/s9-work/env/`）。
+
+### 5. 偏差与未完成项
+
+- 偏差列表见 Assignment History 2026-10-04 12:22 条目（D-13 (a)）。最终 head 的复跑、merge 输出与合并后的记录由下一个 PR 补记；`README.md` 的 D-7 一行索引仍待处理。
