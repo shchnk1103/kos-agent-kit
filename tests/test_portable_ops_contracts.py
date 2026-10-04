@@ -92,9 +92,6 @@ class PortableOpsContractTests(unittest.TestCase):
             self.assertEqual(complete, case["expected"], case["name"])
 
 
-if __name__ == "__main__":
-    unittest.main()
-
 
 # S8 (phase doc section 3.2 S8 row, append-only): defined after the __main__ guard so the file stays a pure append;
 # tests/run.sh and CI collect it through unittest discovery.
@@ -209,3 +206,68 @@ class WorkspaceTemplateTests(unittest.TestCase):
         plan = self.read("templates/docs/plans/_plan_template.md")
         for field in ("Entry（可测）", "Exit（可测）", "Environment reservation（L-02）", "Expected resources（L-01 预登记）", "Reviewer", "verdict", "plan_only", "source_change"):
             self.assertIn(field, plan)
+
+
+class TemplateFix2Tests(unittest.TestCase):
+    """FIX-2 (AUTH-KOS-WORKSPACE-001-R2-FIX-2 section 2.7): R2S8-01 skeleton validity and R2S8-04 (1) handoff lease line."""
+
+    PLACEHOLDERS = {
+        "<hosting-domain>": "github.com", "<remote>:<branch>": "origin:task-1/s1", "<TASK-ID>": "TASK-1",
+        "<ISO-8601 with timezone>": "2026-10-01T08:00:00+08:00", "<40-hex commit>": "a" * 40, "<40-hex>": "b" * 40,
+        "<64-hex>": "c" * 64, "<Decision ID>#<clause>": "PD-TASK-1#M-1", "<Plan Approval Decision ID>": "PD-TASK-1-PLAN",
+        "<Phase Decision ID>": "PD-TASK-1-P1", "<AUTH ID>": "AUTH-TASK-1", "<Decision ID>": "PD-TASK-1",
+    }
+
+    def read(self, relative: str) -> str:
+        return (ROOT / relative).read_text(encoding="utf-8")
+
+    def skeletons(self) -> list:
+        import re
+
+        blocks = []
+        for block in re.findall(r"```json\n(.*?)\n```", self.read("templates/docs/assignments/_template.md"), re.S):
+            for placeholder, value in self.PLACEHOLDERS.items():
+                block = block.replace(placeholder, value)
+            self.assertNotRegex(block, r"<[^<>\n]+>")
+            blocks.append(json.loads(block))
+        return blocks
+
+    def test_assignment_skeletons_pass_the_shared_library_evaluators(self) -> None:
+        """V-TPL-1 / V-X-4 / R2S8-01: with the placeholders replaced, the L-02 / L-01 / F-01 skeletons of the Assignment template
+        have no diagnostics from evaluate_environment_reservation / evaluate_resource_ledger / evaluate_planning; pr_ref.number
+        is an integer placeholder (null is schema-invalid)."""
+        import sys
+
+        sys.path.insert(0, str(ROOT / "scripts"))
+        try:
+            import kos_workspace
+        finally:
+            sys.path.pop(0)
+        reservation, ledger, planning = self.skeletons()
+        self.assertEqual(kos_workspace.evaluate_environment_reservation(reservation), [])
+        self.assertEqual(kos_workspace.evaluate_resource_ledger(ledger, "assignment_extension"), [])
+        self.assertEqual(kos_workspace.evaluate_planning(planning, "assignment_extension"), [])
+        number = ledger["rows"][0]["pr_ref"]["number"]
+        self.assertIsInstance(number, int)
+        self.assertGreaterEqual(number, 1)
+        broken = json.loads(json.dumps(ledger))
+        broken["rows"][0]["pr_ref"]["number"] = None
+        self.assertNotEqual(kos_workspace.evaluate_resource_ledger(broken, "assignment_extension"), [])
+        template = self.read("templates/docs/assignments/_template.md")
+        self.assertIn("`head_sha` / `merge_commit` 合并前为 `null`", template)
+        self.assertIn("`number` 在 PR 创建后填写", template)
+
+    def test_handoff_lease_line_is_a_pointer_and_a_count(self) -> None:
+        """V-X-4 / R2S8-04 (1): the Environment leases line of the handoff snapshot gives a lease pointer and the number held,
+        with the details left to the lease files / reservation (no per-lease copy)."""
+        lines = [line for line in self.read("templates/docs/kos/HANDOFF_SNAPSHOT.md").splitlines() if "Environment leases" in line]
+        self.assertEqual(len(lines), 1)
+        line = lines[0]
+        for field in ("指针", "持有数", "明细见 lease 文件 / reservation", "不复制", 'extensions["kos.environment-reservation"]'):
+            self.assertIn(field, line)
+        for detail in ("expires_at", "lease_id", "resource_id"):
+            self.assertNotIn(detail, line)
+
+
+if __name__ == "__main__":
+    unittest.main()

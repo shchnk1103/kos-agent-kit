@@ -117,7 +117,7 @@ Kit `ops/agent-execution.md`，由 Assignment Authority 确认阶段划分。
       "retention": {"class": "ephemeral"},
       "release_trigger": "pr_merge",
       "state": "live",
-      "pr_ref": {"number": null, "head_sha": null, "merge_commit": null, "merge_authorization_ref": "<Decision ID>#<clause>"}
+      "pr_ref": {"number": 1, "head_sha": null, "merge_commit": null, "merge_authorization_ref": "<Decision ID>#<clause>"}
     }
   ],
   "authorization_refs": []
@@ -128,7 +128,7 @@ Kit `ops/agent-execution.md`，由 Assignment Authority 确认阶段划分。
 |---|---|---|---|---|---|---|---|---|---|---|
 
 - `state` 取 `live` / `retained` / `released` / `observed_absent` / `release-failed` / `transferred`；`released` 与 `observed_absent` 须有 `release_evidence`（`method` 为平台可观察方式，命令陈述只写 `executor_statement`）。
-- 分支行在该分支第一个推送提交中登记（`created_at_source: executor_clock`），同一 PR 内至多一次更正为 `platform_event`；`pr_merge` 分支行的 `pr_ref` 合并前未知的值为 `null`，由下一个记录 PR 补齐。
+- 分支行在该分支第一个推送提交中登记（`created_at_source: executor_clock`），同一 PR 内至多一次更正为 `platform_event`；`pr_merge` 分支行的 `pr_ref`：`head_sha` / `merge_commit` 合并前为 `null`（合并后由下一个记录 PR 补齐），`number` 在 PR 创建后填写（骨架中的 `1` 只是整数占位，schema 要求 ≥ 1 的整数）。
 - `authorization_refs` 只列 cleanup（`cleanup_task_resources`）与远端分支删除（`delete_task_remote_branch`）等非阶段 AUTH；它们不进顶层 `authorization_refs`。extension 引用只是指针，被引用的 AUTH 须满足与顶层引用相同的
   A-01 检查；参与授权解析的 `kos.*` 命名空间或版本无法解释时一律 `UNKNOWN`。
 - reconcile 报告与删除 receipt 以 append-only 条目写入 History；closeout 前每行须为终态（`kos-ledger-check --closeout`）。
