@@ -746,7 +746,9 @@ class CodeTableTests(unittest.TestCase):
             if re.search(r"unverifiable|unavailable", token) and code not in kw.UNVERIFIABLE_EXIT0_EXCEPTIONS:
                 with self.subTest(token=token):
                     self.assertNotEqual(exit_code, 0)
-        self.assertEqual(kw.UNVERIFIABLE_EXIT0_EXCEPTIONS, frozenset({"KOS3527"}))
+        # FIX-2 [S7R] (a): the KOS3527 exit-0 exception is removed (KOS3527 maps to 2); synced with the code table
+        self.assertEqual(kw.UNVERIFIABLE_EXIT0_EXCEPTIONS, frozenset())
+        self.assertEqual(kw.CODES["KOS3527"], ("remote_head_unverifiable", 2))
         source = (ROOT / "scripts" / "kos_ledger_check.py").read_text(encoding="utf-8")
         self.assertNotIn("KOS3527", source)
         self.assertNotIn("remote_head_unverifiable", source)

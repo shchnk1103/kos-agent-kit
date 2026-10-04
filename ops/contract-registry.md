@@ -61,9 +61,9 @@ revalidation trigger 与台账词汇。它只登记名字与现值，不授权�
 `KOS33xx` planning、`KOS34xx` extension 与 A-01 解析、`KOS35xx` cleanup 与分支删除守卫。码与 token 一一对应，只追加，不复用、不改义。
 现行 validator 只用 `KOS20xx`–`KOS24xx`，不在本表。
 
-“来源”列为该码进入常量表的子步骤（S2 初始分配；S3–S6 在 `kos_workspace.py` 末尾只追加，碰撞即抛错）。码表在 import 时由追加段
-写入 `CODES` / `TOKEN_TO_CODE`，V-REG-1 在 import 之后读取；把追加段并入码表正文、移到 main guard 之前（S3-Q-05、R2S4-09、S5-Q-09
-的代码部分）归 FIX-2。
+“来源”列为该码进入常量表的子步骤（S2 初始分配；S3–S6 原在 `kos_workspace.py` 末尾只追加）。FIX-2（S3-Q-05、S5-Q-09 的代码部分）起，
+S3–S6 的码已并入 `CODES` 码表正文（码、token、顺序与退出码除 KOS3527 外逐项不变；token 重复即在 import 时抛错），`S3_CODES`–`S6_CODES`
+保留为该表的只读视图，main guard 为文件最后一个顶层语句；V-REG-1 在重排前后结果相同。
 
 <!-- registry:codes:begin -->
 | Code | Token | 退出码 | 区段 | 来源 | 备注 |
@@ -144,7 +144,7 @@ revalidation trigger 与台账词汇。它只登记名字与现值，不授权�
 | KOS3514 | `tag` | 1 | L-01 cleanup 与分支删除守卫 | S2 |  |
 | KOS3515 | `clock_skew` | 1 | L-01 cleanup 与分支删除守卫 | S2 |  |
 | KOS3516 | `inventory_changed` | 1 | L-01 cleanup 与分支删除守卫 | S2 |  |
-| KOS3517 | `tool_unavailable` | 1 | L-01 cleanup 与分支删除守卫 | S2 | 按现值登记（退出 1）；探针或 git 不可用时的退出码复核（R2S3-06 / R2S4-06）未定，码表映射归 FIX-2 |
+| KOS3517 | `tool_unavailable` | 1 | L-01 cleanup 与分支删除守卫 | S2 | 退出 1（FIX-2 评估后不改）：改为 2 时每个调用点仍 fail-closed，但 `kos-cleanup` apply / dry-run 与 `kos-ledger-check --registration` 的既有测试的总退出码改变，不满足“测试全部通过”的前提，按 FIX-2 第 2.1 节保持 1，记为已知限制（R2S3-06 / R2S4-06） |
 | KOS3518 | `orphan_reported` | 0 | L-01 cleanup 与分支删除守卫 | S2 | info token（退出 0）：task root 下未登记内容只报告，永不删除 |
 | KOS3519 | `branch_checked_out` | 1 | L-01 cleanup 与分支删除守卫 | S2 |  |
 | KOS3520 | `default_or_protected_branch` | 1 | L-01 cleanup 与分支删除守卫 | S2 |  |
@@ -154,7 +154,7 @@ revalidation trigger 与台账词汇。它只登记名字与现值，不授权�
 | KOS3524 | `branch_rules_present` | 1 | L-01 cleanup 与分支删除守卫 | S2 |  |
 | KOS3525 | `branch_rules_unverifiable` | 2 | L-01 cleanup 与分支删除守卫 | S2 | 谓词 3 无法核实时 fail-closed（N-1 / N-5） |
 | KOS3526 | `hosting_observation_unavailable` | 2 | L-01 cleanup 与分支删除守卫 | S2 | 托管平台观测不可用时 fail-closed |
-| KOS3527 | `remote_head_unverifiable` | 0 | L-01 cleanup 与分支删除守卫 | S2 | **死表项**：按现值登记（退出 0），任何工具都不发出（测试断言）；按 Human 裁定 (a) 在本表按现值登记为死表项（Human 2026-10-03 15:48 +08:00 裁定，[`human-seen/2026-10-03-1528-S7-premerge-rulings.md`](../docs/product-decisions/human-seen/2026-10-03-1528-S7-premerge-rulings.md)）；“改为退出 2 或删除”由 FIX-2 处理（R2S3-02） |
+| KOS3527 | `remote_head_unverifiable` | 2 | L-01 cleanup 与分支删除守卫 | S2 | **死表项**（任何工具都不发出，测试断言）：保留码与 token，退出映射由 0 改为 2，`UNVERIFIABLE_EXIT0_EXCEPTIONS` 例外已去掉（FIX-2，按 Human 2026-10-03 15:48 +08:00 裁定 (a) 的默认与 2026-10-04 12:10 +08:00 确认的 FIX-2 原文，[`human-seen/2026-10-03-1528-S7-premerge-rulings.md`](../docs/product-decisions/human-seen/2026-10-03-1528-S7-premerge-rulings.md)、[`human-seen/2026-10-03-2341-FIX2-decision-auth-draft.md`](../docs/product-decisions/human-seen/2026-10-03-2341-FIX2-decision-auth-draft.md)；R2S3-02） |
 | KOS3528 | `snapshot_digest_mismatch` | 2 | L-01 cleanup 与分支删除守卫 | S5 |  |
 | KOS3529 | `snapshot_row_changed` | 2 | L-01 cleanup 与分支删除守卫 | S5 |  |
 | KOS3530 | `main_or_locked_worktree` | 1 | L-01 cleanup 与分支删除守卫 | S5 |  |
@@ -162,7 +162,7 @@ revalidation trigger 与台账词汇。它只登记名字与现值，不授权�
 | KOS3532 | `future_rows_bound_exceeded` | 1 | L-01 cleanup 与分支删除守卫 | S5 |  |
 <!-- registry:codes:end -->
 
-计数：92 个码；退出码 `1` 59 个、`2` 30 个、`0` 3 个（KOS3418、KOS3518 为 info token；KOS3527 为死表项）。
+计数：92 个码；退出码 `1` 59 个、`2` 31 个、`0` 2 个（KOS3418、KOS3518 为 info token；KOS3527 为死表项，退出 2）。
 
 **工具逻辑名：** `kos-ledger-check` → `scripts/kos_ledger_check.py`；`kos-plan-check` → `scripts/kos_plan_check.py`；
 `kos-cleanup` → `scripts/kos_cleanup.py`；`kos-sim` → `scripts/kos_lease.py`。共享库为 `scripts/kos_workspace.py`。
@@ -284,4 +284,5 @@ adopter 可在 Profile `extensions` 中登记 `<project-namespace>.<kind>` 形�
 
 - 新码、新 token、新 action、新 trigger 先进 `kos_workspace.py` 常量表（只追加，碰撞即抛错），同一 PR 内更新本表；V-REG-1 / V-REG-2 失败即不得合并。
 - 码的退出码改变、码的删除或改义属于合同的 substantive 修订，须新 Decision；登记表按现值记录，不提前写入未决定的值（例：KOS3517、KOS3527）。
+  FIX-2 的 KOS3527 退出映射改变（0 → 2）即依 `PD-KOS-WORKSPACE-001-R2-FIX-2`；KOS3517 经评估保持 1。
 - 本表不登记 adopter 数据、主机名或项目自有 token。

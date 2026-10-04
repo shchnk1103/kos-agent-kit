@@ -35,7 +35,6 @@ import re
 import socket
 import subprocess
 import sys
-import tempfile
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from typing import Any, Callable, Iterable, Mapping
@@ -104,7 +103,6 @@ def record_roots(args: argparse.Namespace, profile: Mapping[str, Any] | None) ->
 
 
 def find_record_file(project_root: Path, roots: Iterable[str], record_id: str) -> Path | None:
-    pattern = re.compile(r"^```kos-record\n(.*?)\n```", re.S | re.M)
     for root in roots:
         base = project_root / root
         if not base.is_dir() or base.is_symlink():
@@ -115,13 +113,8 @@ def find_record_file(project_root: Path, roots: Iterable[str], record_id: str) -
                 path = Path(current) / name
                 if not name.endswith(".md") or path.is_symlink():
                     continue
-                match = pattern.search(path.read_text(encoding="utf-8", errors="replace"))
-                if not match:
-                    continue
-                try:
-                    envelope = json.loads(match.group(1))
-                except ValueError:
-                    continue
+                # FIX-2 R2S4-05: the shared line-by-line extraction; only a file with exactly one readable envelope counts
+                envelope = kw.record_envelope_text(path.read_text(encoding="utf-8", errors="replace"))
                 if isinstance(envelope, dict) and envelope.get("record_id") == record_id:
                     return path
     return None
@@ -507,11 +500,7 @@ def mode_digest(ctx: Context, as_of: datetime) -> dict[str, Any]:
             return {}
         relative = ctx.path.relative_to(ctx.project_root).as_posix()
         text = git_show(Path(ctx.args.git_dir or ctx.project_root), ctx.args.at_commit, relative)
-        match = re.search(r"^```kos-record\n(.*?)\n```", text or "", re.S | re.M)
-        try:
-            envelope = json.loads(match.group(1)) if match else None
-        except ValueError:
-            envelope = None
+        envelope, _codes = envelope_from_text(text, f"{ctx.args.at_commit}:{relative}") if text is not None else (None, [])
         if not isinstance(envelope, dict):
             ctx.diagnostics.append(kw.diag("record_unreadable", f"{ctx.args.at_commit}:{relative}", message="no readable kos-record envelope"))
             return {}
@@ -542,8 +531,12 @@ def mode_size(ctx: Context, as_of: datetime) -> dict[str, Any]:
     if ctx.path is None:
         ctx.diagnostics.append(kw.diag("record_unreadable", f"$.{ctx.args.assignment_id}", message="assignment file not found"))
         return {}
-    match = re.search(r"^```kos-record\n(.*?)\n```", ctx.path.read_text(encoding="utf-8"), re.S | re.M)
-    size = len(match.group(1).encode("utf-8")) if match else 0
+    # FIX-2 R2S4-05: the payload of the single kos-record fence (shared extraction); none or several is unreadable
+    result = kw.extract_kos_record(ctx.path.read_text(encoding="utf-8"), limits=dict(ctx.limits(), max_envelope_bytes=1 << 62))
+    if result.payload is None or result.fences != 1:
+        ctx.diagnostics.append(kw.diag("record_unreadable", f"$.{ctx.args.assignment_id}", message=f"{result.code or 'no'} kos-record envelope"))
+        return {}
+    size = len(result.payload.encode("utf-8"))
     limit = ctx.limits().get("max_envelope_bytes", kw.DEFAULT_LIMITS["max_envelope_bytes"])
     if size * 4 >= limit * 3:
         ctx.diagnostics.append(kw.diag("envelope_size_budget", f"$.{ctx.args.assignment_id}", None, f"{size} bytes >= 75% of {limit}"))
@@ -606,18 +599,16 @@ def mode_timeliness(ctx: Context, as_of: datetime) -> dict[str, Any]:
 # --registration (T0, local git only)
 # --------------------------------------------------------------------------
 def envelope_from_text(text: str, label: str) -> tuple[dict[str, Any] | None, list[str]]:
-    """The kos-record envelope of a Markdown blob, extracted by ``kos_validate.py``'s line-by-line extraction (imported
-    through ``kos_workspace``'s loader; ``kos_validate.py`` itself is not changed). Returns ``(envelope, codes)``:
-    ``envelope`` is ``None`` when the fence is unclosed, repeated, missing or not a JSON object; ``codes`` lists the
-    validator codes (e.g. KOS2111 / KOS2112). FIX-1 R2S4-05 (klc part)."""
-    module = kw._validator_module()
-    with tempfile.TemporaryDirectory(prefix="klc-blob-") as tmp:
-        path = Path(tmp) / "record.md"
-        path.write_text(text, encoding="utf-8")
-        validator = module.Validator(Path(tmp), datetime.now(timezone.utc))
-        validator.profile = {"record_envelopes": {"limits": dict(kw.DEFAULT_LIMITS)}}
-        envelope, _mirrors = validator._extract_record(path, label)
-        return (envelope if isinstance(envelope, dict) else None), [item.code for item in validator.diagnostics]
+    """The kos-record envelope of a Markdown blob, extracted by ``kw.extract_kos_record`` (the public line-by-line
+    extraction equivalent to ``kos_validate.py``'s; FIX-2 R2F1-08: no private validator function is called). Returns
+    ``(envelope, codes)``: ``envelope`` is ``None`` unless exactly one readable envelope exists (unclosed, repeated,
+    missing, malformed, not an object, too large or too deep); ``codes`` lists the validator codes (e.g. KOS2111 /
+    KOS2112). FIX-1 R2S4-05 (klc part); ``label`` is kept for callers."""
+    limit = kw.DEFAULT_LIMITS["max_document_bytes"]
+    if len(text.encode("utf-8")) > limit:
+        return None, ["KOS2108"]
+    result = kw.extract_kos_record(text)
+    return (result.envelope if result.ok else None), ([result.code] if result.code else [])
 
 
 def path_in_tree(git_dir: Path, rev: str, path: str) -> bool | None:

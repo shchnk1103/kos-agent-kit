@@ -672,7 +672,9 @@ class ToolGuardTests(unittest.TestCase):
         for token in ("artifact_binding_mismatch", "revision_treated_substantive", "docs_only_paths_unresolved", "allowlist_invalid"):
             self.assertEqual(kw.CODES[kw.TOKEN_TO_CODE[token]][1], 2)
         self.assertEqual(len(kw.CODES), len(kw.TOKEN_TO_CODE))
-        self.assertEqual(kw.UNVERIFIABLE_EXIT0_EXCEPTIONS, frozenset({"KOS3527"}))
+        # FIX-2 [S7R] (a): the KOS3527 exit-0 exception is removed (KOS3527 maps to 2); synced with the code table
+        self.assertEqual(kw.UNVERIFIABLE_EXIT0_EXCEPTIONS, frozenset())
+        self.assertEqual(kw.CODES["KOS3527"], ("remote_head_unverifiable", 2))
 
 
 # --------------------------------------------------------------------------

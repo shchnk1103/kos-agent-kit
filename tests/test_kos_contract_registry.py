@@ -4,8 +4,8 @@ V rows (phase doc section 6.1 / section 3.2 S7 row): V-REG-1 and V-REG-2. Every 
 covers in its docstring (V-COV-1).
 
 The registry is parsed as text between ``<!-- registry:<name>:begin -->`` / ``<!-- registry:<name>:end -->`` markers.
-``scripts/kos_workspace.py`` is imported (never executed as a script), so its S3-S6 append sections have already merged
-their codes into ``CODES`` / ``TOKEN_TO_CODE`` when the tables are read (S3-Q-05, S5-Q-09). Both directions of every
+``scripts/kos_workspace.py`` is imported (never executed as a script); since FIX-2 its S3-S6 codes are part of the ``CODES``
+table body and ``S3_CODES``-``S6_CODES`` are views of it (S3-Q-05, S5-Q-09). Both directions of every
 comparison are asserted: a set difference in either direction fails. Read-only; standard library only; no network.
 """
 
@@ -114,21 +114,23 @@ class CodeRegistryTests(unittest.TestCase):
             self.assertIn(code, registry)
 
     def test_exit_code_tally_and_exit_zero_codes(self):
-        """V-REG-1: exit codes are only 0, 1 or 2; the exit-0 codes are exactly KOS3418, KOS3518 and the dead KOS3527."""
+        """V-REG-1: exit codes are only 0, 1 or 2; the exit-0 codes are exactly the info tokens KOS3418 and KOS3518; the dead
+        KOS3527 maps to 2 (FIX-2 [S7R] (a), synced with the code table) and no exit-0 exception remains."""
         registry = self.registry_codes()
         tally = {}
         for _token, exit_code in registry.values():
             tally[exit_code] = tally.get(exit_code, 0) + 1
-        self.assertEqual(tally, {1: 59, 2: 30, 0: 3})
+        self.assertEqual(tally, {1: 59, 2: 31, 0: 2})
         zero = {code for code, (_token, exit_code) in registry.items() if exit_code == 0}
-        self.assertEqual(zero, {"KOS3418", "KOS3518", "KOS3527"})
-        self.assertEqual(set(kw.UNVERIFIABLE_EXIT0_EXCEPTIONS), {"KOS3527"})
+        self.assertEqual(zero, {"KOS3418", "KOS3518"})
+        self.assertEqual(registry["KOS3527"], ("remote_head_unverifiable", 2))
+        self.assertEqual(set(kw.UNVERIFIABLE_EXIT0_EXCEPTIONS), set())
         self.assertIn("死表项", next(line for line in table_rows(block(RegistryText.text(), "codes")) if line.startswith("| KOS3527 |")))
 
     def test_stated_counts_match_the_table(self):
         """V-REG-1: the count sentence under the code table states the actual totals."""
         text = RegistryText.text()
-        self.assertIn("计数：92 个码；退出码 `1` 59 个、`2` 30 个、`0` 3 个", text)
+        self.assertIn("计数：92 个码；退出码 `1` 59 个、`2` 31 个、`0` 2 个", text)
 
     def test_forwarded_record_loading_tokens_are_named(self):
         """V-REG-1: the kos-sim forwarded record-loading tokens (FIX1-Q-03) are registered and named in the note."""

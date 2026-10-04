@@ -534,5 +534,173 @@ class RecordLoadingTests(unittest.TestCase):
             self.assertEqual(tokens(missing), ["record_unreadable"])
 
 
+# --------------------------------------------------------------------------
+# FIX-2 (AUTH-KOS-WORKSPACE-001-R2-FIX-2 section 2.1): public kos-record extraction (R2S4-05 KW part, R2F1-08), the
+# folded code table with KOS3527 mapped to exit 2 ([S7R] (a)), the KOS3517 evaluation (R2S4-06) and the main guard
+# position (S3-Q-05 / S5-Q-09). Tests are inserted before the main guard; no earlier test is changed.
+# --------------------------------------------------------------------------
+FIX2_PRE_FOLD_TABLE_SHA256 = "64b285b49968fb5421917d788aa7d6e140adb6d95b6c9765c29efc910c3dfbfb"  # 19f61e2, before the fold
+
+
+def _validator_extract(text, limits=None):
+    """kos_validate.py's own extraction of ``text`` (test-side reference; tools never call the private function)."""
+    import importlib.util
+    import tempfile
+
+    spec = importlib.util.spec_from_file_location("kos_validate_fix2_reference", ROOT / "scripts" / "kos_validate.py")
+    module = importlib.util.module_from_spec(spec)
+    sys.modules[spec.name] = module
+    spec.loader.exec_module(module)
+    with tempfile.TemporaryDirectory() as tmp:
+        path = Path(tmp) / "r.md"
+        path.write_bytes(text.encode("utf-8"))
+        validator = module.Validator(Path(tmp), datetime.now(timezone.utc))
+        validator.profile = {"record_envelopes": {"limits": dict(kw.DEFAULT_LIMITS, **(limits or {}))}}
+        envelope, _mirrors = validator._extract_record(path, "r.md")
+        return envelope, [item.code for item in validator.diagnostics], [item.message for item in validator.diagnostics]
+
+
+GOOD_BODY = '{"record_id": "KOS-T-1", "record_type": "assignment"}'
+EXTRACTION_CORPUS = {
+    "single": f"# A\n\n```kos-record\n{GOOD_BODY}\n```\n",
+    "missing": "# A\n\nno envelope here\n",
+    "truncated": f"# A\n\n```kos-record\n{GOOD_BODY}\n",
+    "two": f"```kos-record\n{GOOD_BODY}\n```\n\n```kos-record\n{GOOD_BODY}\n```\n",
+    "nested_only": f"```markdown\n```kos-record\n{GOOD_BODY}\n```\n```\n",
+    "nested_plus_real": f"```markdown\n```kos-record\n{{\"record_id\": \"NESTED\"}}\n```\n\n```kos-record\n{GOOD_BODY}\n```\n",
+    "quoted": f"> ```kos-record\n> {GOOD_BODY}\n> ```\n",
+    "indented": f"  ```kos-record\n{GOOD_BODY}\n```\n",
+    "not_json": "```kos-record\n{not json}\n```\n",
+    "array": "```kos-record\n[1, 2]\n```\n",
+    "deep": "```kos-record\n" + "{\"a\": " * 30 + "1" + "}" * 30 + "\n```\n",
+    "crlf": f"# A\r\n\r\n```kos-record\r\n{GOOD_BODY}\r\n```\r\n",
+    "close_with_info": f"```kos-record\n{GOOD_BODY}\n```json\n",
+    "regex_trap": f"```kos-record\n{GOOD_BODY}\n```trailing\n```\n",
+    "empty_body": "```kos-record\n```\n",
+    "large": "```kos-record\n{\"x\": \"" + "y" * 70000 + "\"}\n```\n",
+}
+
+
+class RecordExtractionFix2Tests(unittest.TestCase):
+    def test_extraction_equals_kos_validate_on_the_same_input(self):
+        """V-X-3 (FIX-2 R2S4-05 KW part, R2F1-08): extract_kos_record gives the same envelope, code and message as
+        kos_validate.py's line-by-line extraction for every corpus input (truncated, repeated, nested, quoted,
+        indented, malformed, non-object, too deep, CRLF, too large)."""
+        for name, text in EXTRACTION_CORPUS.items():
+            with self.subTest(case=name):
+                envelope, codes, messages = _validator_extract(text)
+                result = kw.extract_kos_record(text)
+                self.assertEqual(result.envelope, envelope)
+                self.assertEqual([result.code] if result.code else [], codes)
+                self.assertEqual([result.message] if result.code else [], messages)
+                self.assertEqual(result.ok, envelope is not None and not codes)
+
+    def test_unclosed_repeated_nested_or_missing_fences_are_unreadable(self):
+        """V-X-3 (FIX-2 R2S4-05): record_envelope_text returns an envelope only for exactly one readable kos-record fence;
+        truncated, repeated, nested-only and missing fences give None (the S4 regex accepted the first two)."""
+        self.assertEqual(kw.record_envelope_text(EXTRACTION_CORPUS["single"]), json.loads(GOOD_BODY))
+        self.assertEqual(kw.record_envelope_text(EXTRACTION_CORPUS["nested_plus_real"]), json.loads(GOOD_BODY))
+        for name in ("missing", "truncated", "two", "nested_only", "quoted", "not_json", "array", "deep", "regex_trap"):
+            with self.subTest(case=name):
+                self.assertIsNone(kw.record_envelope_text(EXTRACTION_CORPUS[name]))
+        self.assertEqual((kw.extract_kos_record(EXTRACTION_CORPUS["truncated"]).code, kw.extract_kos_record(EXTRACTION_CORPUS["two"]).code),
+                         ("KOS2111", "KOS2112"))
+        self.assertEqual(kw.extract_kos_record(EXTRACTION_CORPUS["two"]).fences, 2)
+
+    def test_load_records_checked_reports_unclosed_and_repeated_envelopes(self):
+        """V-X-3 (FIX-2 R2S4-05): load_records_checked and load_records report the validator codes for truncated and
+        repeated envelopes as record_unreadable (exit 2) and load only the readable record."""
+        import tempfile
+
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            (root / "docs").mkdir()
+            (root / "docs" / "a.md").write_text(EXTRACTION_CORPUS["single"], encoding="utf-8")
+            (root / "docs" / "b.md").write_text(EXTRACTION_CORPUS["truncated"], encoding="utf-8")
+            (root / "docs" / "c.md").write_text(EXTRACTION_CORPUS["two"], encoding="utf-8")
+            (root / "docs" / "d.md").write_text(EXTRACTION_CORPUS["nested_only"], encoding="utf-8")
+            for loader in (kw.load_records_checked, kw.load_records):
+                with self.subTest(loader=loader.__name__):
+                    records, diagnostics = loader(root, ["docs"])
+                    self.assertEqual([item["record_id"] for item in records], ["KOS-T-1"])
+                    self.assertEqual(sorted((item.path, item.message.split()[0]) for item in diagnostics),
+                                     [("docs/b.md", "KOS2111"), ("docs/c.md", "KOS2112")])
+                    self.assertEqual(tokens(diagnostics), ["record_unreadable", "record_unreadable"])
+                    self.assertEqual(kw.exit_code_for(diagnostics), 2)
+
+    def test_markdown_sections_masks_only_the_real_envelope(self):
+        """V-F01-5 (FIX-2 R2S4-05): markdown_sections masks the body of the single real kos-record fence and leaves a
+        kos-record fence nested inside another fence untouched."""
+        text = "# R\n\n```kos-record\n{\"a\": 1}\n```\n\n## S\n\n```markdown\n```kos-record\n{\"b\": 2}\n```\n```\n"
+        sections = dict(kw.markdown_sections(text))
+        self.assertIn("```kos-record\n<envelope>\n```", sections[""])
+        self.assertNotIn('{"a": 1}', sections[""])
+        self.assertIn('{"b": 2}', sections["## S"])
+
+    def test_public_extraction_signature_and_no_private_validator_calls(self):
+        """V-X-3 (FIX-2 R2F1-08 signature guard): the public extraction keeps its signature; no tool or the shared
+        library calls kos_validate.py's private _extract_record or extracts kos-record fences with a regex."""
+        import ast
+        import inspect
+
+        self.assertEqual(str(inspect.signature(kw.extract_kos_record)), "(text: 'str', *, limits: 'Mapping[str, int] | None' = None) -> 'RecordExtraction'")
+        self.assertEqual(str(inspect.signature(kw.extract_kos_record_file)), "(path: 'Path', *, limits: 'Mapping[str, int] | None' = None) -> 'RecordExtraction'")
+        self.assertEqual([item.name for item in __import__("dataclasses").fields(kw.RecordExtraction)], ["envelope", "code", "message", "fences", "payload"])
+        for name in ("kos_workspace.py", "kos_ledger_check.py", "kos_plan_check.py", "kos_cleanup.py", "kos_lease.py"):
+            source = (ROOT / "scripts" / name).read_text(encoding="utf-8")
+            with self.subTest(script=name):
+                attributes = {node.attr for node in ast.walk(ast.parse(source)) if isinstance(node, ast.Attribute)}
+                self.assertNotIn("_extract_record", attributes)
+                self.assertNotIn("_validator_module", attributes)
+                calls = [line for line in source.splitlines() if "kos-record\\n(" in line and "KOS_RECORD_FENCE = " not in line]
+                self.assertEqual(calls, [])
+
+
+class CodeTableFix2Tests(unittest.TestCase):
+    def test_folded_table_equals_the_pre_fold_table_except_kos3527(self):
+        """V-REG-1 (FIX-2 S3-Q-05 / S5-Q-09): the folded CODES table has the same codes, tokens, order and exit codes as
+        the pre-fold table of 19f61e2 except KOS3527 (exit 0 -> 2, code and token kept); the step views equal it."""
+        import hashlib
+
+        rows = sorted([code, token, 0 if code == "KOS3527" else exit_code] for code, (token, exit_code) in kw.CODES.items())
+        self.assertEqual(hashlib.sha256(json.dumps(rows, separators=(",", ":")).encode()).hexdigest(), FIX2_PRE_FOLD_TABLE_SHA256)
+        self.assertEqual(len(kw.CODES), 92)
+        self.assertEqual(kw.CODES["KOS3527"], ("remote_head_unverifiable", 2))
+        self.assertEqual(kw.UNVERIFIABLE_EXIT0_EXCEPTIONS, frozenset())
+        self.assertEqual(kw.TOKEN_TO_CODE, {token: code for code, (token, _exit) in kw.CODES.items()})
+        views = {}
+        for name in ("S3_CODES", "S4_CODES", "S5_CODES", "S6_CODES"):
+            for code, value in getattr(kw, name).items():
+                self.assertEqual(kw.CODES[code], value)
+                self.assertNotIn(code, views)
+                views[code] = name
+        self.assertEqual(len(views), 8 + 10 + 5 + 8)
+        for code, (token, exit_code) in kw.CODES.items():
+            if re.search(r"unverifiable|unavailable", token) and code != "KOS3517":
+                with self.subTest(code=code):
+                    self.assertEqual(exit_code, 2)
+
+    def test_kos3517_stays_exit_1_after_the_call_site_evaluation(self):
+        """V-REG-1 (FIX-2 R2S4-06 KW part, evaluated): KOS3517 tool_unavailable keeps exit 1; mapping it to 2 changes the
+        aggregate exit of existing kos-cleanup apply / dry-run and kos-ledger-check registration tests, so the
+        precondition "every test passes" fails and the mapping stays a known limitation."""
+        self.assertEqual(kw.CODES["KOS3517"], ("tool_unavailable", 1))
+
+    def test_main_guard_is_the_last_top_level_statement(self):
+        """V-REG-1 (FIX-2 S3-Q-05 guard): in scripts/kos_workspace.py the only main guard is the last top-level statement and
+        no top-level statement assigns into CODES or TOKEN_TO_CODE after the table is built."""
+        import ast
+
+        tree = ast.parse((ROOT / "scripts" / "kos_workspace.py").read_text(encoding="utf-8"))
+        guards = [index for index, node in enumerate(tree.body) if isinstance(node, ast.If) and "__main__" in ast.dump(node.test)]
+        self.assertEqual(guards, [len(tree.body) - 1])
+        for node in tree.body:
+            if isinstance(node, (ast.For, ast.Assign, ast.AugAssign, ast.Expr)):
+                for sub in ast.walk(node):
+                    if isinstance(sub, ast.Subscript) and isinstance(sub.value, ast.Name) and sub.value.id in ("CODES", "TOKEN_TO_CODE") \
+                            and isinstance(sub.ctx, ast.Store):
+                        self.fail(f"top-level write into {sub.value.id} at line {node.lineno}")
+
+
 if __name__ == "__main__":
     unittest.main()
