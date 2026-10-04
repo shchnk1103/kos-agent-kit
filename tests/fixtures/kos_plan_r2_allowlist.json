@@ -226,6 +226,76 @@
         "README.md"
       ]
     },
+    "FIX-2": {
+      "source": "FIX-2 sub-step inserted between S9 and S10 by PD-KOS-WORKSPACE-001-R2-FIX-2 (Human confirmation 2026-10-04 12:10 +08:00 of text sha256 da5eb824f30a307ffd8c4ff5dec07cf88672f56c588206bb23849c8b577f3442, placement (a), X-1 X-2 X-3 No); mirrors the section 5 scope of AUTH-KOS-WORKSPACE-001-R2-FIX-2 (the phase doc and the S8 disposition are bindings only, unchanged); each path is further limited by its path note and by the section 7.4 manual review; the whole row is annotated with authorization_ref, resolved through A-01 (R2S4-04)",
+      "authorization_ref": "AUTH-KOS-WORKSPACE-001-R2-FIX-2",
+      "paths": [
+        "scripts/kos_workspace.py",
+        "tests/test_kos_workspace_schemas.py",
+        "tests/fixtures/kos_workspace_cases.json",
+        "scripts/kos_plan_check.py",
+        "tests/test_kos_plan_check.py",
+        "tests/fixtures/kos_plan_world.json",
+        "tests/fixtures/kos_plan_r2_allowlist.json",
+        "scripts/kos_cleanup.py",
+        "tests/test_kos_cleanup.py",
+        "tests/fixtures/kos_cleanup_world.json",
+        "scripts/kos_lease.py",
+        "tests/test_kos_lease.py",
+        "tests/fixtures/kos_lease_cases.json",
+        "scripts/kos_ledger_check.py",
+        "tests/test_kos_ledger_check.py",
+        "tests/fixtures/kos_ledger_*.json",
+        "ops/workspace-resources.md",
+        "ops/contract-registry.md",
+        "ops/planning-lifecycle.md",
+        "tests/test_kos_contract_registry.py",
+        "templates/docs/assignments/_template.md",
+        "templates/docs/kos/HANDOFF_SNAPSHOT.md",
+        "tests/test_portable_ops_contracts.py",
+        "tests/test_kos_vrow_coverage.py",
+        "tests/test_kos_templates_scratch.py",
+        "docs/product-decisions/KOS-WORKSPACE-001-R2-FIX-2.md",
+        "docs/authorizations/KOS-WORKSPACE-001-R2-FIX-2.md",
+        "docs/product-decisions/human-seen/2026-10-03-2341-FIX2-decision-auth-draft.md"
+      ],
+      "path_notes": {
+        "scripts/kos_workspace.py": "AUTH scope (1): public kos-record extraction (R2S4-05, R2F1-08), KOS3527 / KOS3517 mapping items, code-table fold and main guard last (S3-Q-05, S5-Q-09)",
+        "tests/test_kos_workspace_schemas.py": "AUTH scope (1): appended tests only",
+        "tests/fixtures/kos_workspace_cases.json": "AUTH scope (1): appended cases only",
+        "scripts/kos_plan_check.py": "AUTH scope (2): R2S4-04 / S4-Q-03 and R2S5-08",
+        "tests/test_kos_plan_check.py": "AUTH scope (2): appended tests (R2S4-04, R2S5-08, QP4c)",
+        "tests/fixtures/kos_plan_world.json": "AUTH scope (2): appended cases only",
+        "tests/fixtures/kos_plan_r2_allowlist.json": "AUTH scope (2): R2S4-04 renaming and de-duplication plus this FIX-2 row only",
+        "scripts/kos_cleanup.py": "AUTH scope (3): R2F1-01 / R2S5-02, R2F1-02, GIT_* scrubbing, FIX1-Q-01 fail-closed fixes",
+        "tests/test_kos_cleanup.py": "AUTH scope (3): appended tests only (fake git runner)",
+        "tests/fixtures/kos_cleanup_world.json": "AUTH scope (3): appended fixture entries only",
+        "scripts/kos_lease.py": "AUTH scope (4): R2F1-03 / FIX1-Q-04, R2F1-05 evaluation, R2F1-06 / FIX1-Q-03",
+        "tests/test_kos_lease.py": "AUTH scope (4): appended tests only",
+        "tests/fixtures/kos_lease_cases.json": "AUTH scope (4): appended cases only",
+        "scripts/kos_ledger_check.py": "AUTH scope (5): FIX1-Q-07 / S7-Q-05 / S8-Q-02 report, predicate 3 raw sha256, GIT_* scrubbing, shared extraction, QK fail-closed fixes",
+        "tests/test_kos_ledger_check.py": "AUTH scope (5): appended tests only",
+        "tests/fixtures/kos_ledger_*.json": "AUTH scope (5): appended fixture entries only",
+        "ops/workspace-resources.md": "AUTH scope (6): section 2.6 corrections",
+        "ops/contract-registry.md": "AUTH scope (6): section 2.6 corrections and registry rows of this scope",
+        "ops/planning-lifecycle.md": "AUTH scope (6): section 2.6 corrections",
+        "tests/test_kos_contract_registry.py": "AUTH scope (6): S7-Q-03 column and strict exit-code assertions, registry changes of this scope",
+        "templates/docs/assignments/_template.md": "AUTH scope (7): R2S8-01 pr_ref.number placeholder and note",
+        "templates/docs/kos/HANDOFF_SNAPSHOT.md": "AUTH scope (7): R2S8-04 (1) lease line",
+        "tests/test_portable_ops_contracts.py": "AUTH scope (7): main guard moved to the end and appended assertions (R2S8-01, R2S8-04)",
+        "tests/test_kos_vrow_coverage.py": "AUTH scope (7): R2S8-03, S8-Q-01, S8-Q-07, R2S8-02",
+        "tests/test_kos_templates_scratch.py": "AUTH scope (7): appended negative controls (S8-Q-03)",
+        "docs/product-decisions/KOS-WORKSPACE-001-R2-FIX-2.md": "AUTH scope (8): the new Decision record of this change",
+        "docs/authorizations/KOS-WORKSPACE-001-R2-FIX-2.md": "AUTH scope (8): the new AUTH record of this change",
+        "docs/product-decisions/human-seen/2026-10-03-2341-FIX2-decision-auth-draft.md": "AUTH scope (8): the confirmed text verbatim (also under SUPP-1 item 6)"
+      },
+      "envelope_fields": [
+        "current_phase"
+      ],
+      "sections": [
+        "## Stage dependencies"
+      ]
+    },
     "S10": {
       "source": "section 3.2 S10 row (R2 closeout record PR; authorized by the Human closeout confirmation); no lifecycle transition is listed",
       "paths": [
@@ -289,12 +359,11 @@
     "AUTH-KOS-WORKSPACE-001-R2-S4-LEDGER-FIX": [
       {
         "item": 3,
-        "source": "AUTH-KOS-WORKSPACE-001-R2-S4-LEDGER-FIX / PD-KOS-WORKSPACE-001-R2-S4-LEDGER-FIX section 3 (record placement; Human confirmation 2026-10-01 13:55 +08:00 of text sha256 807d3af87769caae504d5a79a8d4df5ec1a6f5a69025b393e967fab3035ff482): the confirmation text verbatim and the new Decision and AUTH records of this change, new files only",
+        "source": "AUTH-KOS-WORKSPACE-001-R2-S4-LEDGER-FIX / PD-KOS-WORKSPACE-001-R2-S4-LEDGER-FIX section 3 (record placement; Human confirmation 2026-10-01 13:55 +08:00 of text sha256 807d3af87769caae504d5a79a8d4df5ec1a6f5a69025b393e967fab3035ff482): the confirmation text verbatim and the new Decision and AUTH records of this change, new files only; FIX-2 R2S4-04 de-duplication: the verbatim confirmation text docs/product-decisions/human-seen/2026-10-01-1310-S4-ledger-fix-AUTH.md is covered by SUPP-1 item 6 (prefix docs/product-decisions/human-seen/) and is no longer listed here",
         "steps": [
           "S4"
         ],
         "new_file_prefixes": [
-          "docs/product-decisions/human-seen/2026-10-01-1310-S4-ledger-fix-AUTH.md",
           "docs/product-decisions/KOS-WORKSPACE-001-R2-S4-ledger-fix.md",
           "docs/authorizations/KOS-WORKSPACE-001-R2-S4-ledger-fix.md"
         ]

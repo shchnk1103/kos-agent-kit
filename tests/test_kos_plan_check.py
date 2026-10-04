@@ -882,5 +882,221 @@ class SupplementFix1Tests(unittest.TestCase):
                 self.assertEqual([item["rule"] for item in data["assignment_diff"]["paths"] if item["path"] == path], [None])
 
 
+
+class AllowlistAuthorizationFix2Tests(unittest.TestCase):
+    """FIX-2 R2S4-04 / S4-Q-03: supplement de-duplication and A-01 resolution of every allowlist authorization_ref; the
+    supplement renaming is stopped (known limitation, see the FIX-2 evidence). Reuses the AssignmentDiffTests world."""
+
+    setUp = AssignmentDiffTests.setUp
+    tearDown = AssignmentDiffTests.tearDown
+    _write_allowlist = AssignmentDiffTests._write_allowlist
+    diff = AssignmentDiffTests.diff
+    change = AssignmentDiffTests.change
+    LEDGER_FIX = "AUTH-KOS-WORKSPACE-001-R2-S4-LEDGER-FIX"
+
+    def _allowlist(self, mutate):
+        data = copy.deepcopy(TEST_ALLOWLIST)
+        mutate(data)
+        path = Path(self.tmp + "-fix2-allowlist.json")
+        path.write_text(json.dumps(data), encoding="utf-8")
+        self.addCleanup(lambda: path.unlink(missing_ok=True))
+        return str(path)
+
+    def _run(self, allowlist, step="S4", *extra):
+        return run_plan(self.base, "--assignment-diff", "--step", step, "--allowlist", allowlist, "--base", self.base_sha,
+                        "--head", "HEAD", "--git-dir", str(self.base), *extra)
+
+    def test_fix2_supplement_prefixes_are_not_duplicated(self):
+        """De-duplication: no new_file_prefixes entry of a supplement is already covered by another supplement item that
+        applies to the same step; the S4 verbatim confirmation text is admitted by SUPP-1 item 6 only."""
+        items = [(name, item) for name, rows in ALLOWLIST["supplements"].items() for item in rows]
+        for name, item in items:
+            for prefix in item.get("new_file_prefixes", []):
+                for other_name, other in items:
+                    if other is item:
+                        continue
+                    steps, other_steps = item.get("steps"), other.get("steps")
+                    shared = steps == "all" or other_steps == "all" or set(steps or []) & set(other_steps or [])
+                    covered = [p for p in other.get("new_file_prefixes", []) if prefix.startswith(p)]
+                    with self.subTest(prefix=prefix, other=f"{other_name} item {other.get('item')}"):
+                        self.assertFalse(shared and covered, covered)
+        text = "docs/product-decisions/human-seen/2026-10-01-1310-S4-ledger-fix-AUTH.md"
+        self.assertNotIn(text, [p for item in ALLOWLIST["supplements"][self.LEDGER_FIX] for p in item["new_file_prefixes"]])
+        self.change(files={text: "verbatim\n"})
+        code, data = self.diff("S4", "--supplement", "SUPP-1", "--supplement", self.LEDGER_FIX)
+        self.assertEqual(code, 0, data)
+        self.assertEqual({item["path"]: item["rule"] for item in data["assignment_diff"]["paths"]}[text], "SUPP-1 item 6")
+        code, data = self.diff("S4", "--supplement", self.LEDGER_FIX)
+        self.assertEqual((code, blocking(data)), (1, ["path_outside_allowlist"]), data)
+
+    def test_fix2_valid_references_resolve(self):
+        """A-01: the S4 authorized_paths references and the AUTH-named supplement resolve against an active, unconsumed,
+        unexpired AUTH of the Assignment's action, target and issuer with an accepted decision_source (exit 0)."""
+        code, data = self.diff("S4", "--supplement", self.LEDGER_FIX)
+        self.assertEqual(code, 0, data)
+        self.assertEqual(blocking(data), [])
+
+    def test_fix2_invalid_references_exit_2(self):
+        """A-01: a reference that is missing, not active, consumed, expired, of another target, issuer or action, or whose
+        decision_source is not accepted -> exit 2 with the resolver's authorization_* / decision_source_unresolved token at
+        the allowlist path of the reference; nothing is reported as allowed by it silently."""
+        record = self.base / "docs" / "authorizations" / f"{self.LEDGER_FIX}.md"
+        cases = {
+            "not_active": (lambda a: a.update(status="superseded"), "authorization_not_active"),
+            "consumed": (lambda a: (a.update(status="consumed"), a["authorization"].update(consumption_state="consumed")), "authorization_not_active"),
+            "consumption": (lambda a: a["authorization"].update(consumption_state="consumed"), "authorization_consumption_invalid"),
+            "expired": (lambda a: a["authorization"].update(expires_at="2026-10-01T11:59:59+08:00"), "authorization_expired"),
+            "target": (lambda a: a["authorization"].update(target="KOS-OTHER-1"), "authorization_target_mismatch"),
+            "issuer": (lambda a: a["authorization"].update(issuer_role="Someone else"), "authorization_issuer_mismatch"),
+            "action": (lambda a: a["authorization"].update(action="plan_only"), "authorization_action_mismatch"),
+            "decision": (lambda a: a["authorization"].update(decision_source="PD-P-DRAFT"), "decision_source_unresolved"),
+        }
+        paths = [f"$allowlist.steps.S4.authorized_paths[{i}].authorization_ref" for i in range(len(TEST_ALLOWLIST["steps"]["S4"]["authorized_paths"]))]
+        self.assertEqual(len(paths), 2)
+        for name, (mutate, token) in cases.items():
+            with self.subTest(case=name):
+                w = pworld()
+                mutate(auth(w, self.LEDGER_FIX))
+                record.write_text(tlc.render_record(auth(w, self.LEDGER_FIX)), encoding="utf-8")
+                code, data = self.diff("S4", "--supplement", self.LEDGER_FIX)
+                self.assertEqual(code, 2, data)
+                found = [(item["token"], item["path"]) for item in data["tool_result"]["diagnostics"] if item["code"] != "KOS3418"]
+                self.assertEqual(found, [(token, path) for path in paths] + [(token, f"$allowlist.supplements.{self.LEDGER_FIX}")])
+        record.write_text(tlc.render_record(auth(pworld(), self.LEDGER_FIX)), encoding="utf-8")
+        self.assertEqual(self.diff("S4")[0], 0)
+        record.unlink()
+        code, data = self.diff("S4")
+        self.assertEqual((code, blocking(data)), (2, ["authorization_missing", "authorization_missing"]))
+
+    def test_fix2_row_level_and_named_supplement_references(self):
+        """A-01 also covers a step row's own authorization_ref (FIX-1 / FIX-2 rows) and a supplement whose name is an AUTH id;
+        a reference that is not an AUTH id or names no record -> exit 2 authorization_missing; a SUPP-* supplement name is not
+        an authorization reference; steps without references are unaffected."""
+        code, data = self.diff("FIX-1")
+        self.assertEqual(code, 2, data)
+        self.assertEqual([(item["token"], item["path"]) for item in data["tool_result"]["diagnostics"] if item["code"] != "KOS3418"],
+                         [("authorization_missing", "$allowlist.steps.FIX-1.authorization_ref")])
+        self.assertEqual(ALLOWLIST["steps"]["FIX-2"]["authorization_ref"], "AUTH-KOS-WORKSPACE-001-R2-FIX-2")
+        code, data = self.diff("FIX-2", "--supplement", "SUPP-1")
+        self.assertEqual((code, blocking(data)), (2, ["authorization_missing"]), data)
+        allowlist = self._allowlist(lambda d: (d["supplements"].update({"AUTH-NOPE": [{"item": 1, "source": "x", "steps": "all"}]}),
+                                               d["steps"]["S5"].update(authorization_ref="PD-NOT-AN-AUTH")))
+        code, data = self._run(allowlist, "S5", "--supplement", "AUTH-NOPE", "--supplement", "SUPP-1")
+        self.assertEqual(code, 2, data)
+        self.assertEqual(sorted((item["token"], item["path"]) for item in data["tool_result"]["diagnostics"] if item["code"] != "KOS3418"),
+                         [("authorization_missing", "$allowlist.steps.S5.authorization_ref"), ("authorization_missing", "$allowlist.supplements.AUTH-NOPE")])
+        self.assertEqual(self.diff("S5", "--supplement", "SUPP-1")[0], 0)
+        self.assertEqual(kpc.allowlist_authorization_refs(ALLOWLIST, "S5", ["SUPP-1"]), [])
+
+    def test_fix2_qp4c_supplement_item_without_steps_applies_to_no_step(self):
+        """QP4c: a supplement item without 'steps' applies to no step (an empty list is already allowlist_invalid); only 'all'
+        or a listing names a step."""
+        new = "docs/notes/fix2-qp4c.md"
+        for steps in (None,):
+            with self.subTest(steps=steps):
+                def mutate(d, steps=steps):
+                    item = {"item": 9, "source": "QP4c", "new_file_prefixes": ["docs/notes/"]}
+                    if steps is not None:
+                        item["steps"] = steps
+                    d["supplements"]["SUPP-QP4C"] = [item]
+                allowlist = self._allowlist(mutate)
+                git(self.base, "reset", "-q", "--hard", self.base_sha)
+                self.change(files={new: "note\n"})
+                for step in ("S1", "S4", "S9"):
+                    code, data = self._run(allowlist, step, "--supplement", "SUPP-QP4C")
+                    self.assertEqual((code, blocking(data)), (1, ["path_outside_allowlist"]), (step, data))
+        allowlist = self._allowlist(lambda d: d["supplements"].update(
+            {"SUPP-QP4C": [{"item": 9, "source": "QP4c", "steps": "all", "new_file_prefixes": ["docs/notes/"]}]}))
+        code, data = self._run(allowlist, "S1", "--supplement", "SUPP-QP4C")
+        self.assertEqual(code, 0, data)
+
+
+def auth_document(envelope, status_rows=None, tail=""):
+    rows = status_rows if status_rows is not None else [f"| Status | {envelope['status']} |",
+                                                         f"| Consumption state | {envelope['authorization']['consumption_state']} |"]
+    return (f"# {envelope['record_id']}\n\n```kos-record\n{json.dumps(envelope, indent=2, ensure_ascii=False)}\n```\n\n"
+            "## Current Status\n\n| Field | Value |\n|---|---|\n" + "\n".join(rows) + "\n\n## Scope\n\nFixture scope text.\n" + tail)
+
+
+class AuthLifecycleFix2Tests(unittest.TestCase):
+    """FIX-2 R2S5-08: an AUTH record changed outside the step allowlist is allowed only as a field-level lifecycle
+    transition (ops/planning-lifecycle.md section 5); anything else stays path_outside_allowlist (exit 1)."""
+
+    tearDown = AssignmentDiffTests.tearDown
+    _write_allowlist = AssignmentDiffTests._write_allowlist
+    RECORD = "docs/authorizations/AUTH-P-LIFE.md"
+
+    def setUp(self):
+        self.tmp = tempfile.mkdtemp()
+        self.base = write_plan_project(self.tmp)
+        self.allowlist = self._write_allowlist()
+        self.envelope = copy.deepcopy(auth(pworld(), "AUTH-P-PHASE1"))
+        self.envelope.update(record_id="AUTH-P-LIFE", updated_at="2026-10-01T07:00:00+08:00")
+        (self.base / self.RECORD).write_text(auth_document(self.envelope), encoding="utf-8")
+        init_repo(self.base, "-b", "main")
+        self.base_sha = commit_all(self.base, "base")
+
+    def _diff_after(self, text):
+        git(self.base, "reset", "-q", "--hard", self.base_sha)
+        (self.base / self.RECORD).write_text(text, encoding="utf-8")
+        commit_all(self.base, "lifecycle")
+        return run_plan(self.base, "--assignment-diff", "--step", "S5", "--allowlist", self.allowlist, "--base", self.base_sha,
+                        "--head", "HEAD", "--git-dir", str(self.base))
+
+    def _env(self, status="consumed", consumption="consumed", updated_at="2026-10-01T11:00:00+08:00", **changes):
+        env = copy.deepcopy(self.envelope)
+        env.update(status=status, updated_at=updated_at)
+        env["authorization"]["consumption_state"] = consumption
+        for key, value in changes.items():
+            if key.startswith("auth_"):
+                env["authorization"][key[5:]] = value
+            else:
+                env[key] = value
+        return env
+
+    def test_fix2_allowed_transitions(self):
+        """active -> consumed (unconsumed -> consumed) and active -> superseded, with updated_at, the Current Status mirror rows
+        and an appended note: exit 0, reported with the PL section 5 rule."""
+        for status, consumption in (("consumed", "consumed"), ("superseded", "unconsumed")):
+            with self.subTest(status=status):
+                env = self._env(status, consumption)
+                code, data = self._diff_after(auth_document(env, tail="\n- 2026-10-01 11:00 marked " + status + " in the record PR.\n"))
+                self.assertEqual(code, 0, data)
+                self.assertEqual({item["path"]: item["rule"] for item in data["assignment_diff"]["paths"]}[self.RECORD],
+                                 kpc.AUTH_LIFECYCLE_RULE)
+        code, data = self._diff_after(auth_document(self._env(), status_rows=[f"| Status | active |", "| Consumption state | unconsumed |"]))
+        self.assertEqual(code, 0, data)
+
+    def test_fix2_disallowed_changes_stay_outside(self):
+        """Any other change of an AUTH record -> exit 1 path_outside_allowlist naming the reason: scope or bindings edited,
+        another envelope field, a reversed or invalid transition, updated_at backwards, a rewritten body line, a body line
+        inserted in the middle, another record type."""
+        cases = {
+            "scope": auth_document(self._env(auth_scope="widened")),
+            "bindings": auth_document(self._env(auth_artifact_bindings=[])),
+            "expires_at": auth_document(self._env(auth_expires_at="2027-12-31T23:59:59+08:00")),
+            "title": auth_document(self._env(title="renamed")),
+            "reverse": auth_document(self._env("active", "unconsumed")),
+            "superseded_consumed": auth_document(self._env("superseded", "consumed")),
+            "consumed_unconsumed": auth_document(self._env("consumed", "unconsumed")),
+            "backwards": auth_document(self._env(updated_at="2026-10-01T06:00:00+08:00")),
+            "no_updated_at": auth_document({k: v for k, v in self._env().items() if k != "updated_at"}),
+            "body_rewrite": auth_document(self._env()).replace("Fixture scope text.", "Other scope text."),
+            "body_insert": auth_document(self._env()).replace("## Scope\n", "## Scope\n\nInserted line.\n"),
+            "mirror_other_row": auth_document(self._env(), status_rows=["| Status | consumed |", "| Scope | widened |"]),
+            "record_id": auth_document(self._env(record_id="AUTH-P-OTHER")),
+            "not_auth": auth_document(self._env(record_type="product_decision")),
+        }
+        for name, text in cases.items():
+            with self.subTest(case=name):
+                code, data = self._diff_after(text)
+                self.assertEqual((code, blocking(data)), (1, ["path_outside_allowlist"]), data)
+                message = next(item["message"] for item in data["tool_result"]["diagnostics"] if item["token"] == "path_outside_allowlist")
+                self.assertIn("AUTH lifecycle check:", message)
+        self.assertIsNone(kpc.auth_lifecycle_change(auth_document(self.envelope), auth_document(self._env())))
+        self.assertIsNotNone(kpc.auth_lifecycle_change(None, auth_document(self._env())))
+        self.assertIsNotNone(kpc.auth_lifecycle_change("no record\n", "no record either\n"))
+
+
 if __name__ == "__main__":
     unittest.main()

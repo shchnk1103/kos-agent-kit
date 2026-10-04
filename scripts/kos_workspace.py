@@ -2169,7 +2169,7 @@ def record_envelope_text(text: str) -> Any:
     return result.envelope if result.ok else None
 
 
-def _mask_kos_record(text: str) -> str:
+def mask_kos_record(text: str) -> str:
     """``text`` with the body of its kos-record fence replaced by ``<envelope>``, found by the same line-by-line scan as
     ``extract_kos_record`` (FIX-2 R2S4-05); unchanged unless exactly one closed kos-record fence exists."""
     lines = text.split("\n")
@@ -2197,7 +2197,7 @@ def markdown_sections(text: str) -> list[tuple[str, str]]:
     """Split a record document into ``(heading, body)`` pairs at ``## `` headings. The ``kos-record`` fence body is
     replaced by a fixed marker (the envelope is compared field by field elsewhere); the text before the first
     heading is returned under the heading ``""``."""
-    stripped = _mask_kos_record(text)
+    stripped = mask_kos_record(text)
     sections: list[tuple[str, str]] = []
     heading, lines = "", []
     in_fence = False
