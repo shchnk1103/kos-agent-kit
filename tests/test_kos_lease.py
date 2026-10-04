@@ -1232,6 +1232,18 @@ class LeaseFix2Tests(LeaseFix1Case):
         self.assertNotIn("proposed_version_non_authoritative", everything)
         self.assertEqual(sorted(token for token in everything if token not in kw.TOKEN_TO_CODE), [])
 
+    def test_fix2_absolute_records_root_inside_the_project_is_still_refused(self):
+        """R2F1-03 (record-root part), relaxation guard: an absolute --records-root is a usage error (64) even when it
+        resolves inside --project-root and the project has no Profile record_roots list; the relative spelling of the
+        same directory still resolves the base set."""
+        base = self.project({"kos.environment-reservation": RESERVATION_CLONE})
+        self.assertFalse((base / ".kos" / "project.json").exists())
+        self.assertEqual(self.acquire(resource="iPhone-15-base")[0], 0)
+        self.assertEqual(self.op("erase", "iPhone-15-base", *self.records(base, str(base / "docs" / "assignments"))), (64, None))
+        self.assertEqual(self.adapter.calls, [])
+        code, out = self.op("erase", "iPhone-15-base", *self.records(base, "docs/assignments"))
+        self.assertEqual((code, self.tokens(out)), (1, ["erase_or_delete_base_device"]))
+
 
 if __name__ == "__main__":
     unittest.main()
