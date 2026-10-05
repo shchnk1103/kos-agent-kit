@@ -9,7 +9,7 @@
   "lifecycle": "active",
   "current_phase": "R2 active: phase doc Rev 4 docs/design/kos-workspace-001-phase-R2.md (sha256 7e46d4411e407a3ef381417129dc21daf7f91cd11fc837152df44c78cc395b55, git blob 622aaf020763313bc68dc533be49d86a54561693) approved by PD-KOS-WORKSPACE-001-PHASE-R2 (scope of AUTH-KOS-WORKSPACE-001-R2 supplemented by its SUPP-1); AUTH-KOS-WORKSPACE-001-R2 (phase_execution) and AUTH-KOS-WORKSPACE-001-R2-BRANCH-DELETE active; AUTH-KOS-WORKSPACE-001-PLAN-2 consumed; S0b merged (PR #18, 0a81df671dd94bedfac5177b7f831484b1a19635); S1 merged (PR #19, 820ae420cacf6281c2af7c6dd51c95aab68fd418); S2 merged (PR #20, f503b67e6bda5fbf733cd01888b38a4c47aa43ce); S3 merged (PR #21, a10cad9a3dfc94bbd5363a55a27178c6ffb575a9); S4 merged (PR #22, 1b8aa1ce7e90777efed789f5c0f0a4aa01474161; AUTH-KOS-WORKSPACE-001-R2-S4-LEDGER-FIX consumed); S5 merged (PR #23, bc429c4e668ccf0caa24157044635e1ab63f7338); REC-1 record-only merged (PR #24, a2b5a18f54ba358b2dcb55ad2083a3b1bda7a258); S6 merged (PR #25, c2280de3ba399865e09aacfef35717f8d099ec26); PD-KOS-WORKSPACE-001-R2-E1-FIX accepted; FIX-1 merged (PR #26, 6878b9a13c1f84e9904044d059cd9473878ae7ef; AUTH-KOS-WORKSPACE-001-R2-E1-FIX consumed); S7 merged (PR #27, b0b560c8d313fc0be087e64bd5428a75617c7e8f); S8 merged (PR #28, e35d9fe371032006799a65fd8648a0bd3ffbf20f); S9 merged (PR #29, 19f61e25429f234c40819da3a939f27419d3afe5); PD-KOS-WORKSPACE-001-R2-FIX-2 accepted; FIX-2 (carried fix batch, AUTH-KOS-WORKSPACE-001-R2-FIX-2, branch kos-workspace-001/r2-fix-2-carried-batch) in progress",
   "authorization_action": "phase_execution",
-  "updated_at": "2026-10-05T11:06:00+08:00",
+  "updated_at": "2026-10-05T11:10:00+08:00",
   "revalidation_triggers": ["scope_changed", "baseline_changed", "authority_revoked", "resource_ledger_changed", "independent_review_findings"],
   "parent_refs": [],
   "authorization_refs": ["AUTH-KOS-WORKSPACE-001-R2"],
@@ -481,12 +481,13 @@
           "locator": "origin:kos-workspace-001/r2-rec-2-fix2-t3",
           "owner_lane": "KOS-WORKSPACE-001/executor",
           "owner": "KOS-WORKSPACE-001/executor",
-          "created_at": "2026-10-05T11:03:57+08:00",
-          "created_at_source": "executor_clock",
+          "created_at": "2026-10-05T11:07:01+08:00",
+          "created_at_source": "platform_event",
           "baseline": "fe6cb9a8fcb2cb9233b65d58a0a58a3544e142c4",
           "retention": {"class": "ephemeral"},
           "release_trigger": "pr_merge",
-          "state": "live"
+          "state": "live",
+          "pr_ref": {"number": 31, "head_sha": null, "merge_commit": null, "merge_authorization_ref": "PD-KOS-WORKSPACE-001-PHASE-R2#M-REC"}
         }
       ]
     },
@@ -688,7 +689,7 @@ L-01 尚未采用；下表仅为自用示例，不触发 closeout hard gate，�
 | RES-19 | branch | github.com | `origin:kos-workspace-001/r2-s8-templates` | KOS-WORKSPACE-001/executor | KOS-WORKSPACE-001/executor | 2026-10-03T22:35:32+08:00 | `b0b560c8d313fc0be087e64bd5428a75617c7e8f` | ephemeral | pr_merge | released |
 | RES-20 | branch | github.com | `origin:kos-workspace-001/r2-s9-changelog` | KOS-WORKSPACE-001/executor | KOS-WORKSPACE-001/executor | 2026-10-04T12:14:38+08:00 | `e35d9fe371032006799a65fd8648a0bd3ffbf20f` | ephemeral | pr_merge | released |
 | RES-21 | branch | github.com | `origin:kos-workspace-001/r2-fix-2-carried-batch` | KOS-WORKSPACE-001/executor | KOS-WORKSPACE-001/executor | 2026-10-04T12:34:15+08:00 | `19f61e25429f234c40819da3a939f27419d3afe5` | ephemeral | pr_merge | live |
-| RES-22 | branch | github.com | `origin:kos-workspace-001/r2-rec-2-fix2-t3` | KOS-WORKSPACE-001/executor | KOS-WORKSPACE-001/executor | 2026-10-05T11:03:57+08:00 | `fe6cb9a8fcb2cb9233b65d58a0a58a3544e142c4` | ephemeral | pr_merge | live |
+| RES-22 | branch | github.com | `origin:kos-workspace-001/r2-rec-2-fix2-t3` | KOS-WORKSPACE-001/executor | KOS-WORKSPACE-001/executor | 2026-10-05T11:07:01+08:00 | `fe6cb9a8fcb2cb9233b65d58a0a58a3544e142c4` | ephemeral | pr_merge | live |
 
 ## Gates
 
@@ -2663,6 +2664,17 @@ L-01 尚未采用；下表仅为自用示例，不触发 closeout hard gate，�
     RES-21 branches GET HTTP 200（`branch-res21-1104.txt`）。
   - **`--size`：** 改动前（`fe6cb9a`）envelope 52225 字节（预算 49152，上限 65536；exit 1，KOS3103 `envelope_size_budget`，已知的预算提示）；本提交后的数值见 R2 实施证据 FIX-2 节第 9 节。
   - **不做：** 不合并、不删除任何分支（RES-21、RES-22 保留）、不落库报告字节与处置原文、不改 `CHANGELOG.md` / `README.md` / `docs/project-adaptation.md`、不在 GitHub 上回复。两项禁令持续有效。
+
+- `2026-10-05 11:07 Asia/Shanghai`（**RES-22 平台创建时刻（T0）与 `pr_ref`；第一个推送提交的 check**；按上文 11:03 条目的预先披露）：第一个提交 `0e29dfb6d828e18265ff5847e184ddd1c569295b`（11:06:56 提交）于 11:07:00–11:07:01 推送
+  （`git push -u origin kos-workspace-001/r2-rec-2-fix2-t3`，无拦截）；PR [#31](https://github.com/shchnk1103/kos-agent-kit/pull/31) 创建于 11:07:11（原值 03:07:11Z），早于 F-6 时限 12:13:32；repo activity `branch_creation` `45462867036`（after `0e29dfb…`，2026-10-05 11:07:01 +08:00，原值 03:07:01Z）。
+  - **本提交（一次，此后不再改）：** RES-22 `created_at` 更正为 2026-10-05T11:07:01+08:00、`created_at_source: platform_event`（原登记为本地 reflog 11:03:57、`executor_clock`）；写入 `pr_ref` `{number: 31, head_sha: null, merge_commit: null, merge_authorization_ref: PD-KOS-WORKSPACE-001-PHASE-R2#M-REC}`
+    （来源为本提交之前的平台 GET `pulls/31` 与 activity 原文，box `/workspace/kw001/f6-work/get/pulls31-c1.json`、`activity-res22-c1.json`）；派生表同步。第一个提交上的 KOS3102（`$.rows[RES-22].pr_ref`）由此消除。
+  - **第一个推送提交的 check：** GitGuardian `111599392679`（11:07:15）；workflow run `37258110887`（11:07:15–11:08:16）：tests (3.10) `111599394248`（11:07:18–11:08:15）、tests (3.12) `111599394404`（11:07:18–11:08:11）；全部 success（GET 原文 `get/cr-0e29dfb.json`）。
+  - **第一个提交上的只读核对（`0e29dfb`，11:07–11:08；box `/workspace/kw001/f6-work/`）：** 本地 3.10.21 / 3.12.14 / 3.13.5 各 `Ran 362 tests` OK（`tests-c1-<v>.log`）；改动路径只有 Assignment 与 R2 实施证据，Assignment 只改 envelope（RES-21 `pr_ref`、RES-22 行、`updated_at`）、
+    派生表、Current Status 的 Next handoff 行与 History 追加，证据只追加 FIX-2 节第 9 节；`--assignment-diff --step S-REC` exit 0（辅助，`assignment-diff-c1.json`）。`--reconcile`（分支 head，RES-1..22）exit 0：22 行 `drift: none`（RES-1、RES-21、RES-22 `present` / `live`），无 `unregistered`
+    （`reconcile-run2-branch.json`，sha256 `7efa370b0be865b2bb01a0d97b76c7c8e1d0b59afca40fdba4443aff625338dc`）；`--registration --default-branch origin/main --branch kos-workspace-001/r2-rec-2-fix2-t3` exit 1：`registered_in_first_commit: true`（首提交 `0e29dfb…`），唯一阻止项为已知 RES-2 KOS3116，
+    `branch_rewrites` 为空（`registration-run2.json`，sha256 `28d51e33ab414c4bdf62edef07575cd2753923fa4f590bf14b6357df166dc3c3`）。`--size`：第一个提交 52863 字节，本提交后 53005 字节（预算 49152，上限 65536）。
+  - **门：** open 15（270 个 ID），FIX-2 findings 处置待 Human 确认；本 PR 不合并。不删除任何分支。
 
 
 ## Related records
