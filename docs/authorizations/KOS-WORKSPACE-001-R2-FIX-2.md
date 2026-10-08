@@ -6,8 +6,8 @@
   "record_id": "AUTH-KOS-WORKSPACE-001-R2-FIX-2",
   "record_type": "authorization",
   "title": "KOS-WORKSPACE-001 R2 sub-step FIX-2: carried fixes of the shared library, plan, cleanup, lease and ledger tools, ops contract and registry corrections, and S8 template / coverage-test precision items (phase_execution)",
-  "status": "active",
-  "updated_at": "2026-10-04T12:10:00+08:00",
+  "status": "consumed",
+  "updated_at": "2026-10-08T15:15:00+08:00",
   "revalidation_triggers": ["scope_changed", "authority_revoked", "baseline_changed", "phase_doc_digest_changed", "independent_review_findings"],
   "parent_refs": ["KOS-WORKSPACE-001", "PD-KOS-WORKSPACE-001-R2-FIX-2"],
   "authorization": {
@@ -51,7 +51,7 @@
     "issued_at": "2026-10-04T12:10:00+08:00",
     "expires_at": "2026-10-17T23:59:59+08:00",
     "supersedes_ref": null,
-    "consumption_state": "unconsumed"
+    "consumption_state": "consumed"
   }
 }
 ```
@@ -60,7 +60,7 @@
 
 | Field | Value |
 |---|---|
-| Status | active |
+| Status | consumed |
 
 ---
 
@@ -83,3 +83,9 @@
 - **消费：** 只用于一个 PR（FIX-2）。FIX-2 squash-merge 后即用尽，在下一个记录 PR（S10 PR 或 `kos-workspace-001/r2-rec-<n>-<slug>`）中标 `consumed`；PR 中未完成或停止的项如实列出，保持已知限制，
   不得以本 AUTH 再开第二个 PR；到 `expires_at` 仍未合并即作废。
 - **签发：** 由 Executor 按 Human 确认的原文记录；Executor 未作出任何授权决定。
+- **消费（2026-10-08 追加；S10 PR 第一个提交）：** 本 AUTH 的唯一用途（FIX-2 PR [#30](https://github.com/shchnk1103/kos-agent-kit/pull/30) 内原文第 2 节各项的限定修复、追加测试与记录）已随 PR #30 squash-merge 进入 `main`
+  （`fe6cb9a8fcb2cb9233b65d58a0a58a3544e142c4`，单 parent `19f61e2`，2026-10-04 16:13:32 +08:00；head `76bac97dbc64c2a4abd59d2e7a701901a047dfc7`）完成，故标 `status: consumed`、`consumption_state: consumed`
+  （上文“消费”段“FIX-2 squash-merge 后即用尽，在下一个记录 PR（S10 PR ……）中标 `consumed`”；Human 2026-10-08 15:08 +08:00 逐字确认的 S10 执行草案 Rev 2
+  [`human-seen/2026-10-08-1455-S10-execution-draft-rev2.md`](../product-decisions/human-seen/2026-10-08-1455-S10-execution-draft-rev2.md) 第 3.6 节，时点为 S10 第一个提交；F-6 / REC-2 PR #31 只改 W，不能改本文件）。
+  PR #30 中停止或只部分修复的项（R2S4-04 改名；R2F1-01 / R2S5-02 的 trigger、closeout 与 receipt；R2F1-02 的 `ls-remote` 与子模块递归；R2F1-03 不带 `--assignment-id` 的 base 集合与默认分支绑定；X-1 / X-2 / X-3 否的各项）保持已知限制，
+  承接 R5 或后续 Decision；R2F2-01（FIX-2 引入的 `--fast-path` 放宽）按 FIX-2 findings 处置 G-3 为已知限制。S10 及以后的任何步骤不得据本 AUTH 改动代码、测试或 fixture；上文各条描述签发时的状态，按 append-only 不改。

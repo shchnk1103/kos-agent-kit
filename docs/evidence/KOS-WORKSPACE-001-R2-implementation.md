@@ -1387,3 +1387,31 @@ check 与 CI 见 Assignment History 12:34、12:44–13:34、13:38–14:05 条目
   （box `/workspace/kw001/f6-work/reconcile-run1.json`，sha256 `8d663345b5f3ea813205998dc8e3ac155a61c60e7a36eb1c50f1c5954e141589`）。按 [T5] F-6 开出本 record-only PR（RES-22，`#M-REC`，只改 W）。
 - FIX-2 findings（270 个 ID，open 15）的处置原文待 Human 确认；确认前本 PR 不合并。合并后事实、Human 16:12 原话、RES-21 `pr_ref` 与 RES-22 登记见 Assignment History 2026-10-04 16:12–16:14 与 2026-10-05 11:03 条目。
 - `--size`：改动前 52225 字节；改动后 52863 字节（预算 49152，上限 65536；停止阈值 61440）。
+
+## S10：R2 收尾记录 PR（2026-10-08；分支 `kos-workspace-001/r2-s10-closeout`，基准 `303e4399e628e7bef7131211effa220703cf3269`）
+
+依据：Human 2026-10-08 15:08 +08:00 逐字确认的 S10 执行草案 Rev 2（[`human-seen/2026-10-08-1455-S10-execution-draft-rev2.md`](../product-decisions/human-seen/2026-10-08-1455-S10-execution-draft-rev2.md)，sha256 `632f2d513df8524c08cc32258de5d5d4c626ea160d0ff1e9860e8a27b6d054b2`）
+与 CL-FIX Decision + AUTH Rev 2（[`human-seen/2026-10-08-1455-CL-FIX-decision-auth-draft-rev2.md`](../product-decisions/human-seen/2026-10-08-1455-CL-FIX-decision-auth-draft-rev2.md)，sha256 `0d2fcdd239f92174bd6e280a8e3f833b8f595b858f5a3fd6c9b636f4a965eac9`）；
+R-b findings 处置（sha256 `6b22bfbab27997691adf0ec9ca0806efba4fd6cd74069988d92246596bd25af1`，Human 2026-10-08 14:54 确认）。原话、Q / C 作答与逐项内容见 Assignment History 2026-10-08 10:27–10:29 与 15:08 条目。
+
+### 1. 开始时的核对与第一个提交（c1）
+
+- `origin/main` = `303e439…`；远端分支只有 `main`、RES-21 @ `76bac97…`、RES-22 @ `cd57f14…`；无打开的 PR；`env | grep ^GIT_` 为空。CL-FIX AUTH 的 7 项 `artifact_bindings` 在分支起点复算一致（15:10）。
+- 分支自 `303e439` 创建（reflog 15:10:30），c1 登记为 RES-23（`executor_clock`；KOS3102 `$.rows[RES-23].pr_ref` 预先披露，下一提交写 `pr_ref` 并一次更正 `created_at`）；有界类别 15 / 15。
+- c1 内容：9 份原字节落库（`cmp` 一致）；DS“§6 追加 16 / 17”与 review 索引追加；RES-22 `pr_ref` 补齐（GET `pulls/31`）；`AUTH-KOS-WORKSPACE-001-R2-FIX-2` 标 `consumed`；CL-FIX Decision / AUTH 与 RB-ACCEPT 三份新记录；`CHANGELOG.md` `Unreleased` 4 处更正；
+  F-6 未带上的 W 内项、G-1 裁定、G-2、G-3 说明、RB-ORC-01、open 计数（288，open 0）与 squash 汇总的 History 追加；`current_phase` 与 Current Status 同步（Stage dependencies 按 Q-3 不改）。
+- `--size`：改动前 53005 字节；c1 后 52874 字节（预算 49152，上限 65536；停止线 61440）。
+- c1 的本地测试、`--consistency`、`--registration`、`--assignment-diff` 与 hosted check 的结果在下一提交补记。
+
+### 2. c1 的 check 与 RES-23 T0 更正（c2）
+
+- c1 `ca38a32…` 推送 15:17:41–15:17:42；PR [#32](https://github.com/shchnk1103/kos-agent-kit/pull/32) 15:17:50；activity `branch_creation` 15:17:42。c1 的 check：GitGuardian `113196443014`、run `37742564290`（3.10 `113196439758`、3.12 `113196439546`），全部 success。
+- c1 本地：3 个解释器各 `Ran 362 tests` OK（`dirty=0`）；`--consistency` exit 1（仅 KOS3102 RES-23，预先披露）；`--assignment-diff`（辅助）exit 1，仅 3 条 KOS3308（Q-7）；`--registration` `registered_in_first_commit: true`，仅已知 RES-2 KOS3116。
+- c2：RES-23 `pr_ref` `{32, null, null, Q-6}` 与 `created_at` 一次更正为 2026-10-08T15:17:42+08:00（`platform_event`）。`--size`：c2 后 53061 字节。详见 Assignment History 2026-10-08 15:17 条目。
+
+### 3. 记录类核对、收尾确认、删除与写回（c3）
+
+- 两条 lane 的只读记录类核对（AR 通过；QR 按 merge 目的满足）由 `4866bd4` 记入 History（run `37744278789` success）；新增 3 个 ID 按 Human 2026-10-08 15:40 +08:00 确认的处置（sha256 `2117f893…c44b`）结案，291 个 ID 中 open 0。AR、QR 与处置原文不在 S10 落库（G-4 (3)）。
+- 同一确认中的 R2 收尾确认之后：RES-21（before `76bac97…`）15:42:34–15:42:35、RES-22（before `cd57f14…`）15:43:03–15:43:04 按 BDA 删除；谓词 1–6 人工核对通过，branches GET 404，activity `branch_deletion` 的 `before` 与原话一致。
+- 写回提交：两行 `released`（receipt）；BDA、CL-FIX AUTH 标 `consumed`；R2A 按 Human 2026-10-08 15:58 的 R2A 裁定（R-1 (b)）保持 `active` 至下一阶段 Entry（X7 偏离；validator 的 V-TPL-1 scratch 测试要求顶层引用的 AUTH 为 `active`）；phase exit reconcile RES-1..23 无漂移；`--timeliness` exit 1，唯一阻止项 KOS3106（PR #23 / T5-REC-1），按 R-b 处置 G-1 X6 视为满足；环境清单自 2026-10-04 16:13:06 起（含 10-06 平台 apt 事件与 10-07 `/home/box` 更新，单列）。
+- `--size`：写回提交 55009 字节（停止线 61440）。详见 Assignment History 2026-10-08 15:43 与 15:55 条目。
