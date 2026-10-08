@@ -13,8 +13,9 @@ Source of Truth 为准。
   预授权清理、`delete_task_remote_branch` 已合并 PR head 分支删除、承载分支规则 T0–T5、L-02 环境租约）与
   [`ops/planning-lifecycle.md`](ops/planning-lifecycle.md)（F-01 规划生命周期）；以及合同标识、extension 命名空间、`KOS3xxx` 诊断码、
   action / exclusion / trigger 词汇的登记表 [`ops/contract-registry.md`](ops/contract-registry.md)。
-- 新增 6 个 opt-in JSON Schema（`kos.*` extension 版本均为 `1.0-proposed`）：`kos-resource-ledger-v1`、`kos-environment-reservation-v1`、
-  `kos-environment-lease-v1`、`kos-lease-file-v1`、`kos-planning-v1`、`kos-workspace-reports-v1`。
+- 新增 6 个 opt-in JSON Schema：`kos-resource-ledger-v1`、`kos-environment-reservation-v1`、`kos-environment-lease-v1`、
+  `kos-lease-file-v1`、`kos-planning-v1`、`kos-workspace-reports-v1`。`kos.*` extension 的规范版本为 `1.0`；`1.0-proposed` 只是合同
+  发布前试点记录的值，只能经 `--accept-proposed` 只读读取（info token `KOS3418`，`non_authoritative`），`kos-cleanup --apply` 不接受。
 - 新增标准库参考工具：`kos-ledger-check`（[`scripts/kos_ledger_check.py`](scripts/kos_ledger_check.py)，台账只读检查）、
   `kos-plan-check`（[`scripts/kos_plan_check.py`](scripts/kos_plan_check.py)，规划检查与 `--assignment-diff`）、
   `kos-cleanup`（[`scripts/kos_cleanup.py`](scripts/kos_cleanup.py)，默认 dry-run，`--apply` 须有按 A-01 解析有效的 `cleanup_task_resources` AUTH）、
@@ -24,13 +25,23 @@ Source of Truth 为准。
   非 phase AUTH 形式（清理、分支删除、lease 绑定）；Handoff Snapshot 加台账指针与 lease 行；新增
   [`templates/docs/plans/_plan_template.md`](templates/docs/plans/_plan_template.md) 与
   [`templates/docs/plans/_phase_template.md`](templates/docs/plans/_phase_template.md)。
-- CI：`.github/workflows/tests.yml` 的 action 以 commit SHA 固定，加 `actions/setup-python`，在 Python 3.10 与 3.12 上运行。
-- 已知限制与后续：合同正文的已知限制表（[`ops/workspace-resources.md`](ops/workspace-resources.md) 第七节）列出参考实现尚未修复的问题；
+- CI：新增 `.github/workflows/tests.yml`（相对 `v0.9.0` 为新文件）：action 以 commit SHA 固定，含 `actions/setup-python`，在 Python 3.10 与 3.12 上运行。
+- 已知限制与后续：以 FIX-2 合并后的已知限制表（[`ops/workspace-resources.md`](ops/workspace-resources.md) 第七节与
+  [`ops/planning-lifecycle.md`](ops/planning-lifecycle.md) 第十一节）为准；其中 `ops/workspace-resources.md` 第七节的导语与部分
+  “已满足”的措辞早于 FIX-2 合并后的复核，其更新承接后续阶段。参考实现中 FIX-2 未修复、或只部分修复的项：
+  - `kos-cleanup` 的 `--trigger` / `--closeout` 只回显，不从记录推出，也不 fail-closed；receipt 不记录 task root、trigger、closeout 与
+    host（R2F1-01 / R2S5-02 剩余部分）；
+  - clone 守卫不以 `ls-remote` 核对过期的 remote-tracking 引用，也不逐个子模块递归核对未推送提交（R2F1-02 未修部分）；
+  - `kos-sim` 不带 `--assignment-id` 的 boot / shutdown / install / test 不解析 base 集合，记录根未绑定到默认分支提交（R2F1-03 未修部分）；
+  - Project Profile 没有文件系统类型字段与 base 设备字段，只能用 CLI 参数收窄（R2S5-04；R2S6-01 的 Profile 部分）；
+  - `tests/fixtures/kos_plan_r2_allowlist.json` 中 supplement 条目的改名未做（R2S4-04 改名）；
+  - `kos-plan-check --fast-path` 遇到两份、嵌套、过深或过大的 authority 记录时，在 docs-only 路径上由退出 1 变为 `docs_only` 退出 0
+    （R2F2-01，已知放宽）。
   对真实路径执行 `kos-cleanup --apply` 与任何真实 lease / adapter 操作，在这些前置条件满足并另行授权之前不应使用。
 - Upgrade impact：兼容的 minor 候选。新合同、schema 与工具只在 adopter 自己的 Upgrade Review / Upgrade Assignment 明确采用后生效；
   不自动迁移既有 adopter 或 Active Assignment；不改冻结 KOS 2.0 `core/`、`schemas/kos-record-v1.schema.json`、Project Profile schema、
   `scripts/kos_validate.py` / `scripts/validate-kos.sh` 的默认行为或 `required`；不新增 Assignment lifecycle 状态，不产生 Product、
-  Quality、Gate、merge 或 Release 权威。`1.0-proposed` 的 extension 只在只读模式经 `--accept-proposed` 读取，工具报 info token `KOS3418`（退出 0）并标 `non_authoritative`。
+  Quality、Gate、merge 或 Release 权威。extension 的规范版本为 `1.0`；`1.0-proposed`（合同发布前的试点记录）只在只读模式经 `--accept-proposed` 读取，工具报 info token `KOS3418`（退出 0）并标 `non_authoritative`，不能作为授权依据。
 
 ## 0.9.0 — Optional release evidence and review-scope hygiene
 

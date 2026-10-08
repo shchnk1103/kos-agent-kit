@@ -1035,3 +1035,92 @@ FIX-1 不新增 finding ID；199 个 ID 中 open 仍为 **0**。上表中仍 car
   长期解释 + 已知限制（工具侧 R5；D-13 (a)）2 项（R2S9-05、S9-Q-01）；预算裁定（D-13 (a)）1 项（S9-Q-06）；fix（FIX-2 PR 的记录只追加，或 Quality 的流程）6 项（R2S9-03、R2S9-04、R2S9-06、S9-Q-02、S9-Q-04、S9-Q-05）；无 `tech_debt`。
 - **计数核对：** 243 + 12 = **255**（AR 第 11 节与 QR 第 2.9 节独立复核基数 243）；PR #29 机器人 P1、PR #30 机器人 P2 不是 required lane，不计；QR 第 2.10 节与 R2S9-01 的不一致含在 R2S9-01 中，不计。
 - 两条 lane 的全部 ID（**255** 个）中未按 M-03 处置完毕的数目为 **0**，phase doc §7.4 第 9 项满足。按 D-13 (a)，R2S9-05、S9-Q-01、S9-Q-06 已处置，R2 AUTH 对下一次 merge 不再为 `UNKNOWN`；FIX-2 的 merge 另须满足 [FX2] 第 7 节与 §3.1 的全部条件（[S9D] 第 5 节）。
+
+## §6 追加 16：R2 FIX-2 合并后核验 finding 的处置（2026-10-08 追加；S10）
+
+> 本节在记录末尾**追加**（上文含“§6 追加 15”均未改，行号不变）。依据：R2 FIX-2 合并后核验记录
+> [Architecture](KOS-WORKSPACE-001-R2-FIX-2-verification-architecture.md)（R2F2-01..07，sha256 `aa7a273462cbcdaac96c408e95572832b267089eadbddc840e2de9245f324f7f`）与
+> [Quality](KOS-WORKSPACE-001-R2-FIX-2-verification-quality.md)（FIX2-Q-01..08，sha256 `669eb97596c04d01e96f721190474fa3cc285bba1a2897619f1e28e4084c3f90`）；
+> Human 2026-10-08 10:21 Asia/Shanghai（聊天时间戳，+08:00）逐字确认（原话见 Assignment History 10:21 条目）
+> 的原文 [`human-seen/2026-10-04-1705-FIX2-findings-disposition.md`](../product-decisions/human-seen/2026-10-04-1705-FIX2-findings-disposition.md)（下称 [F2D]；G-1..G-7 取默认，第 2 节直接处置）。
+> 下表各行逐字取自 [F2D] 第 3 节表格；“落点”列中的 G-n 与“第 n 节”指 [F2D] 的条目。[F2D] G-4 末句已按 R-b 处置 G-2 (2)（Human 2026-10-08 14:54 确认）修改，见“§6 追加 17”。
+> 编号说明（R2F2-06 (6)）：[S9D]:128 写“§6 追加 12”，本记录编为“§6 追加 15”；以本记录为准，本轮记为“§6 追加 16”。
+
+### Architecture（R2F2-01..R2F2-07）
+
+| ID | 严重度 | 摘要 | 处置 | 落点 |
+|---|---|---|---|---|
+| R2F2-01 | Minor | `--fast-path` 改用共享抽取后，两份、嵌套、过深或过大的 authority 记录在 docs-only 路径上由 exit 1 变为 `docs_only` exit 0；违反只收窄，且未披露 | `accept`（已知限制，D-13 (a)） | G-3：R5 修复为 `record_unreadable` exit 2；R5 之前 `docs_only` 只作辅助，人工 `rg` 核对 |
+| R2F2-02 | Minor | `4ac1c49` 的占位身份以 `Co-authored-by: t <t@x>` 进入 `main`；AS:2525 说法不实 | `accept` 残余 + fix（更正） | G-5：不改写 `main`；只追加更正；提交或推送前做身份检查 |
+| R2F2-03 | Minor | envelope 52225 / 49152，`--size` exit 1；距硬上限 13311 字节；执行方未运行 `--size` | 预算裁定（D-13 (a)） | G-4：R2 内接受告警，每个 PR 运行 `--size`；60 KiB 停止线；新写回从简；archive Decision 起草，R5 实现 |
+| R2F2-04 | Minor | 停止项使 `--apply` 条件 3 与 adapter 前置条件在 R2 内不可满足；偏差 (iv) 待追认 | 明示 + 追认（D-13 (a)） | G-6：两项禁令在 R2 内不解除；R2F1-01..03 承接 R5 或后续 Decision |
+| R2F2-05 | Note | 变异 P3 存活；QQ5 / QL17 规格不忠实；QK14 未证明 | fix（流程）+ `accept`（R5） | 第 2 节：R5 补负向测试；变异规格先在修复前提交上证明存活；QK14 按 FIX2-Q-03 定性 |
+| R2F2-06 | Note | WR:314 / :324 夸大；WR:294–298、:333 过时且未披露；已披露的过时措辞；KLC docstring；[S9D]:128 编号；KW 死代码 | fix（(1)(6)）+ `accept`（其余，R5） | 第 2 节；G-7 的 CL-FIX 须避开 (1)(2)；R-b 核对清单 |
+| R2F2-07 | Note | 下一步承接清单 | fix | 第 4、6 节 |
+
+### Quality（FIX2-Q-01..FIX2-Q-08）
+
+| ID | 严重度 | 摘要 | 处置 | 落点 |
+|---|---|---|---|---|
+| FIX2-Q-01 | Low | AS:2595 称 `dirty=0` 的 `5061ff5`，日志为 `dirty=2` | fix | 第 2 节：只追加更正；`dirty` 只照抄表头 |
+| FIX2-Q-02 | Low | 5 个有意义的存活变异（P7、K5、K3、W2、W3） | `accept`（R5） | 第 2 节：R5 补测试；S10 不需要做什么 |
+| FIX2-Q-03 | Info | QK14 应定性为 CLI 不可达的防御检查；G16 真等价；L3、P2、P5 冗余 | fix（记录）+ `accept`（R5） | 第 2 节 |
+| FIX2-Q-04 | Info | 合并后的状态字段滞后（AS:10、:529、:531） | fix | 第 2 节：F-6 只同步 :531；:10、:529 由 S10 同步 |
+| FIX2-Q-05 | Info | WR / PL / TP 的过时措辞没有载体 | `accept`（R5） | 第 2 节：History 加指针；R-b 核对清单 |
+| FIX2-Q-06 | Info | 占位身份提交；`refs/pull/30/head` 永久保留 | 并入 R2F2-02 | G-5；“main 不受影响”的说法不准确（第 0 节） |
+| FIX2-Q-07 | Info | 停止原因“须改既有测试”不在逐字四类之中；WR:314 早于复跑写“已满足” | 并入 R2F2-04 / R2F2-06 (1) | G-6：明示接受该解释；第 2 节：补依据 |
+| FIX2-Q-08 | Info | env-check-2 比合并早 26 秒结束，且未落库 | fix | 第 2 节：补记；S10 环境窗口自 16:13:06 起 |
+
+### 计数
+
+- 本节共 15 项（Architecture 7：Minor 4、Note 3；Quality 8：Low 2、Info 6）；本轮没有 Orchestrator 披露的 ID。处置按 [F2D] 第 3 节：`accept`（已知限制，R5 修复，附补偿控制；D-13 (a)）1 项（R2F2-01）；预算裁定 1 项（R2F2-03）；
+  `accept` 残余 + 流程检查 1 项（R2F2-02，并入 FIX2-Q-06）；明示 + 追认 1 项（R2F2-04，并入 FIX2-Q-07）；`accept`（承接 R5）2 项（FIX2-Q-02、FIX2-Q-05）；fix 7 项（R2F2-05、R2F2-06、R2F2-07、FIX2-Q-01、FIX2-Q-03、FIX2-Q-04、FIX2-Q-08）；无 `tech_debt`。
+- **计数核对：** 255 + 15 = **270**，open 0（[F2D] 第 3 节；Assignment History 2026-10-08 10:21 条目）。W 内的 fix 项原定由 F-6 带，实际在 S10 第一个提交中只追加执行（R-b 处置 G-4；Assignment History 2026-10-08 15:08 条目）。
+
+## §6 追加 17：R2 Exit 审阅（R-b）finding 的处置（2026-10-08 追加；S10）
+
+> 本节在记录末尾**追加**（上文含“§6 追加 16”均未改）。依据：R2 Exit 审阅记录（冻结输入 `main` `303e4399e628e7bef7131211effa220703cf3269`，范围 R2 相对 `d68d1d6` 的全量 diff）
+> [Architecture](KOS-WORKSPACE-001-R2-Rb-verification-architecture.md)（R2Rb-01..10，sha256 `425e036a22e296f52932a81e5d0f6cddfa2d6143011b9f2e57f96902d0db2be8`）与
+> [Quality](KOS-WORKSPACE-001-R2-Rb-verification-quality.md)（Rb-Q-01..07，sha256 `5d7670d638dc55abc08eb4924aff9b30aaecf3e00b78b35e446434fd5a0ca8a3`），以及 Orchestrator 自我披露的 RB-ORC-01；
+> Human 2026-10-08 14:54 Asia/Shanghai（聊天时间戳，+08:00）逐字确认（原话见 Assignment History 2026-10-08 15:08 条目）
+> 的原文 [`human-seen/2026-10-08-1450-Rb-findings-disposition.md`](../product-decisions/human-seen/2026-10-08-1450-Rb-findings-disposition.md)（下称 [RBD]；G-1..G-7 取默认，第 2 节直接处置）。
+> 下表各行逐字取自 [RBD] 第 3 节表格；“落点”列中的 G-n 与“第 n 节”指 [RBD] 的条目，[CLD] 指其后经 Human 2026-10-08 15:08 确认的 CL-FIX Decision + AUTH 草案 Rev 2。9 项 `accept` 由 [`PD-KOS-WORKSPACE-001-R2-RB-ACCEPT`](../product-decisions/KOS-WORKSPACE-001-R2-RB-ACCEPT.md) 绑定（X4，[RBD] G-6）。
+
+### Architecture（R2Rb-01..R2Rb-10）
+
+| ID | 严重度 | 摘要 | 处置 | 落点 |
+|---|---|---|---|---|
+| R2Rb-01 | Minor | 冻结输入上 CL 未更正；指针缺 PL 第十一节与 R2F2-01；CL-FIX 只有草案 | fix | G-7：[CLD] Rev 2 加 PL 第十一节；S10 执行；AR 以 diff 核对四处 |
+| R2Rb-02 | Minor | D-7 记录矛盾：PD-R2:64 授权 README 一行在 S9，后续记录称“未获 D-7 确认” | `accept`（延后） | G-3：History 说明以 [S8D] 为准、PR2-2 随 S9 合并失效；X5 标“延后（附原因）” |
+| R2Rb-03 | Minor | F-6 未带 [F2D] 指定的 W 内项；10:27 授权、run4、环境清单缺口与 10-06 平台变更只在 box | fix | G-4：S10 c1 逐项只追加；记为流程偏差；环境清单单列子窗口与 apt 事件 |
+| R2Rb-04 | Minor | X6 字面要求 `--timeliness` exit 0，对真实时间线不可满足（T5-REC-1） | `accept`（X6 裁定） | G-1：全部真实事件，唯一阻止项为 T5-REC-1 时视为满足；不得剔除事件 |
+| R2Rb-05 | Minor | RES-23 之后 15 / 15，且 [F2D] G-4 禁止 archive 前登记新行，形成僵局；archive Decision 未起草 | `accept` + 修改 [F2D] G-4 | G-2：RES-23 如实 `live`；archive 前至多 2 行的有界例外；停止线延续；现在起草 archive Decision |
+| R2Rb-06 | Note | 过时措辞与死代码仍在；`current_phase` 未同步 | `accept`（R5）+ S10 指针与同步 | 第 2 节 |
+| R2Rb-07 | Note | 6 个有意义的变异存活（含 A4 对拍分歧） | `accept`（R5） | 第 2 节；G-4 的 R5 清单 |
+| R2Rb-08 | Note | R2F2-01 复现；畸形 JSON 与未闭合 fence 也落入 `docs_only` | `accept`（R5，扩大修复范围） | 第 2 节；补偿控制原文由 S10 写入 |
+| R2Rb-09 | Note | 残余只在 `fe6cb9a`；AS:2541 不实表述仍在 | fix | 并入 G-4（G-5 更正与身份检查） |
+| R2Rb-10 | Note | AR 撤回 FIX-2 报告 §14 条件 6 的更严措辞 | fix（记录） | 第 2 节；History 指针 |
+
+### Quality（Rb-Q-01..Rb-Q-07）
+
+| ID | 严重度 | 摘要 | 处置 | 落点 |
+|---|---|---|---|---|
+| Rb-Q-01 | Low | CL:16 / :27 / :28–29 / :33 未更正；`runs-on` 未提（Info） | fix | G-7：[CLD] Rev 2；QR 核 S9-Q-03 部分；不写 `runs-on` |
+| Rb-Q-02 | Low | [F2D] 第 2 节的 W 内项未随 F-6 落库；#31 合并前没有环境清单 | fix | 同 R2Rb-03（G-4） |
+| Rb-Q-03 | Low | X6 字面要求与 T5-REC-1 冲突，`main` 上没有裁定 | `accept`（X6 裁定） | 同 R2Rb-04（G-1） |
+| Rb-Q-04 | Info | PD-R2 的 README 一行授权与 [S8D] 的“另行确认”关系未说明 | `accept`（延后） | 同 R2Rb-02（G-3） |
+| Rb-Q-05 | Info | `fe6cb9a` 第 86 行；AS:2541 未更正 | fix | 同 R2Rb-09（G-4） |
+| Rb-Q-06 | Info | QR 对其 FIX-2 报告两处说法的自我更正 | fix（记录） | 第 2 节；随报告落库，History 指针 |
+| Rb-Q-07 | Info | archive Decision 未起草；S10 之后的记录事件暂无载体 | `accept` + 修改 [F2D] G-4 | 同 R2Rb-05（G-2） |
+
+### Orchestrator 披露（RB-ORC-01）
+
+| ID | 严重度 | 摘要 | 处置 | 落点 |
+|---|---|---|---|---|
+| RB-ORC-01 | Info | R-b 指派消息把 G-2 第 1 项转述为“在 S10 落地”，容易读成已落地 | fix（流程） | 第 2 节；今后逐字引用并标状态 |
+
+### 计数
+
+- 本节共 18 项（Architecture 10：Minor 5、Note 5；Quality 7：Low 3、Info 4；Orchestrator 披露 1：Info）。处置按 [RBD] 第 3 节：`accept`（Human 作为 risk acceptor）9 项（R2Rb-04、Rb-Q-03、R2Rb-05、Rb-Q-07、R2Rb-02、Rb-Q-04、R2Rb-06、R2Rb-07、R2Rb-08）；
+  fix（S10 中只追加执行或流程）9 项（R2Rb-01、Rb-Q-01、R2Rb-03、Rb-Q-02、R2Rb-09、Rb-Q-05、R2Rb-10、Rb-Q-06、RB-ORC-01）；无 `tech_debt`。
+- **计数核对：** 270 + 18 = **288**；全部 **288** 个 ID 中未按 M-03 处置完毕的数目为 **0**，phase doc §7.4 第 9 项满足。

@@ -455,3 +455,53 @@ disposition），以及 Human 2026-10-02 21:54 Asia/Shanghai 逐字确认的 S5 
 ### R2 S9 核验记录非声明
 
 - 落库不接受、不修改、不取代任何 Decision，不签发或消费任何 AUTH，不授权任何 merge 或分支删除。
+
+## R2 FIX-2 合并后核验记录（2026-10-08 追加；S10）
+
+两条 lane 对 FIX-2（PR #30，`main` `fe6cb9a8fcb2cb9233b65d58a0a58a3544e142c4`，最终 head `76bac97dbc64c2a4abd59d2e7a701901a047dfc7`）的只读核验，按接收字节原样落库，未做任何编辑；下表 SHA-256 即接收源文件与仓库文件的
+共同 digest（`cmp` 逐字节一致）。落库依据：`PD-KOS-WORKSPACE-001-PHASE-R2` 的 SUPP-1（[H] 第 6 项），以及 Human 2026-10-08 10:21 Asia/Shanghai 逐字确认的 FIX-2 findings 处置原文
+（sha256 `4c1c51116c13d1d63bfae0df307e711430bc2a8b9b44320ea43f37ad84f9a316`；第 4 节第 1 项）与 Human 2026-10-08 14:54 确认的 R-b findings 处置 G-5。reviewer_ref 见各报告首表。上文各节不变。
+
+| Lane | 仓库文件 | 接收源文件（box） | 字节 | SHA-256（源 = 仓库文件） | git blob | 源文件 mtime | 核验对象 | 结论 | finding / 条件 |
+|---|---|---|---|---|---|---|---|---|---|
+| Architecture | [`KOS-WORKSPACE-001-R2-FIX-2-verification-architecture.md`](KOS-WORKSPACE-001-R2-FIX-2-verification-architecture.md) | `/workspace/kos-ws-001-review/R2-FIX-2-verification-architecture.md` | 44861 | `aa7a273462cbcdaac96c408e95572832b267089eadbddc840e2de9245f324f7f` | `d07ee07ffa7c990431fb905dfcde26834f90213f` | 2026-10-07 17:44:20 Asia/Shanghai（box 现值） | PR #30，`main` `fe6cb9a`（FIX-2） | Pass with conditions | R2F2-01..07（Minor 4、Note 3） |
+| Quality | [`KOS-WORKSPACE-001-R2-FIX-2-verification-quality.md`](KOS-WORKSPACE-001-R2-FIX-2-verification-quality.md) | `/workspace/kos-ws-001-review/R2-FIX-2-verification-quality.md` | 42771 | `669eb97596c04d01e96f721190474fa3cc285bba1a2897619f1e28e4084c3f90` | `e76c489073aafb0b954f36cba0a79374bc47ed90` | 2026-10-07 17:44:20 Asia/Shanghai（box 现值） | `19f61e2 -> fe6cb9a`（PR #30 head `76bac97`） | Bounded Pass with conditions | FIX2-Q-01..08（Low 2、Info 6） |
+
+### R2 FIX-2 核验记录阅读说明
+
+- **处置：** 全部 finding 的 M-03 处置见[处置记录](KOS-WORKSPACE-001-R1-disposition.md)“§6 追加 16”；处置原文另按原字节落库于
+  [`human-seen/2026-10-04-1705-FIX2-findings-disposition.md`](../product-decisions/human-seen/2026-10-04-1705-FIX2-findings-disposition.md)（40799 字节，git blob `479e2c0683bdd921b839a33d39fa5e9574fbd983`）。
+- **计数：** 255 + 15 = 270（处置原文第 3 节）；本轮没有 Orchestrator 披露的 ID。
+- **报告间不一致与自我更正（不计 ID）：** 见处置原文第 0 节；Quality 对其中“main 不受影响”与“root 7 / box 340”两处说法的更正随 R-b Quality 报告落库（Rb-Q-06），本报告字节不改。Architecture 撤回本报告 §14 条件 6 中比 D-1b (i) 更严的措辞（R2Rb-10），今后以 phase doc P:610 为准。
+- **mtime：** 两份源文件的 box mtime 现为 2026-10-07 17:44:20（box 文件被整体复制时更新），不是报告交付时刻；交付时刻以报告首表为准。
+- **独立性：** 两份均为记录类核验；是否满足 required-independent 由 Human 判定（两份报告自述），本索引不作认定。
+- 仍不写 `kos-record` review envelope，理由同上文。
+
+### R2 FIX-2 核验记录非声明
+
+- 落库不接受、不修改、不取代任何 Decision，不签发或消费任何 AUTH，不授权任何 merge 或分支删除。
+
+## R2 Exit 审阅记录（R-b）（2026-10-08 追加；S10）
+
+两条 lane 对 R2 最终冻结输入（`main` `303e4399e628e7bef7131211effa220703cf3269`，F-6 / REC-2 PR #31 的 squash；范围 R2 相对 `d68d1d6da54c25878b719431c0b487104769337a` 的全量 diff，PR #17–#31）的只读审阅，按接收字节原样落库，未做任何编辑；
+下表 SHA-256 即接收源文件与仓库文件的共同 digest（`cmp` 逐字节一致）。指派：Human 2026-10-08 14:20 +08:00 逐字指示（原话见 R-b 处置原文表头）。落库依据：`PD-KOS-WORKSPACE-001-PHASE-R2` 的 SUPP-1（[H] 第 6 项），以及
+Human 2026-10-08 14:54 Asia/Shanghai 逐字确认的 R-b findings 处置原文（sha256 `6b22bfbab27997691adf0ec9ca0806efba4fd6cd74069988d92246596bd25af1`；G-5）。reviewer_ref 见各报告首表。上文各节不变。
+
+| Lane | 仓库文件 | 接收源文件（box） | 字节 | SHA-256（源 = 仓库文件） | git blob | 源文件 mtime | 核验对象 | 结论 | finding / 条件 |
+|---|---|---|---|---|---|---|---|---|---|
+| Architecture | [`KOS-WORKSPACE-001-R2-Rb-verification-architecture.md`](KOS-WORKSPACE-001-R2-Rb-verification-architecture.md) | `/workspace/kos-ws-001-review/R2-Rb-verification-architecture.md` | 31051 | `425e036a22e296f52932a81e5d0f6cddfa2d6143011b9f2e57f96902d0db2be8` | `4043f67f5a9c273abc075f9b41233e80f304287e` | 2026-10-08 14:35:12 Asia/Shanghai | `main` `303e439`（R2 全量，相对 `d68d1d6`） | Pass with conditions | R2Rb-01..10（Minor 5、Note 5）；条件 1–7 |
+| Quality | [`KOS-WORKSPACE-001-R2-Rb-verification-quality.md`](KOS-WORKSPACE-001-R2-Rb-verification-quality.md) | `/workspace/kos-ws-001-review/R2-Rb-verification-quality.md` | 36117 | `5d7670d638dc55abc08eb4924aff9b30aaecf3e00b78b35e446434fd5a0ca8a3` | `d5050168e4e02732d989291f9c30c21b806befef` | 2026-10-08 14:40:54 Asia/Shanghai | `main` `303e439`（R2 全量，相对 `d68d1d6`） | Pass with conditions | Rb-Q-01..07（Low 3、Info 4）；条件 C-1..C-6 |
+
+### R2 Exit 审阅记录阅读说明
+
+- **处置：** 全部 finding 与 Orchestrator 披露项 RB-ORC-01 的 M-03 处置见[处置记录](KOS-WORKSPACE-001-R1-disposition.md)“§6 追加 17”；`accept` 9 项由 [`PD-KOS-WORKSPACE-001-R2-RB-ACCEPT`](../product-decisions/KOS-WORKSPACE-001-R2-RB-ACCEPT.md) 绑定（X4）。处置原文另按原字节落库于
+  [`human-seen/2026-10-08-1450-Rb-findings-disposition.md`](../product-decisions/human-seen/2026-10-08-1450-Rb-findings-disposition.md)（40288 字节，git blob `a04c8793d8d2bc7cdd13b9ca51259d9c2f261a99`）。
+- **计数：** 270 + 18 = 288（处置原文第 3 节），open 0。
+- **报告间、报告内出入（不计 ID；处置原文第 0 节）：** Architecture 表头的审阅时间“14:21–15:40”与该文件 mtime 2026-10-08 14:35:12 不符，以 mtime 为准，落库字节不改；预算“第 15 个名额”（按登记先后）与“第 14 个名额”（按名额分配）计数同为 15 / 15，不矛盾。
+- **条件的核对：** 提出方 lane 的记录类核对（Architecture 条件 1–7、Quality C-1..C-6；CL 四处以 `git diff 303e439..<S10 head> -- CHANGELOG.md` 核对）在 S10 head 就绪后进行，结果在 Human 做 R2 收尾确认之前记入 Assignment History。
+- **独立性：** 两份均为记录类审阅；是否满足 required-independent 由 Human 判定（两份报告自述），本索引不作认定。
+- 仍不写 `kos-record` review envelope，理由同上文。
+
+### R2 Exit 审阅记录非声明
+
+- 落库不接受、不修改、不取代任何 Decision，不签发或消费任何 AUTH，不授权任何 merge 或分支删除。
