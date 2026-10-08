@@ -1402,3 +1402,9 @@ R-b findings 处置（sha256 `6b22bfbab27997691adf0ec9ca0806efba4fd6cd74069988d9
   F-6 未带上的 W 内项、G-1 裁定、G-2、G-3 说明、RB-ORC-01、open 计数（288，open 0）与 squash 汇总的 History 追加；`current_phase` 与 Current Status 同步（Stage dependencies 按 Q-3 不改）。
 - `--size`：改动前 53005 字节；c1 后 52874 字节（预算 49152，上限 65536；停止线 61440）。
 - c1 的本地测试、`--consistency`、`--registration`、`--assignment-diff` 与 hosted check 的结果在下一提交补记。
+
+### 2. c1 的 check 与 RES-23 T0 更正（c2）
+
+- c1 `ca38a32…` 推送 15:17:41–15:17:42；PR [#32](https://github.com/shchnk1103/kos-agent-kit/pull/32) 15:17:50；activity `branch_creation` 15:17:42。c1 的 check：GitGuardian `113196443014`、run `37742564290`（3.10 `113196439758`、3.12 `113196439546`），全部 success。
+- c1 本地：3 个解释器各 `Ran 362 tests` OK（`dirty=0`）；`--consistency` exit 1（仅 KOS3102 RES-23，预先披露）；`--assignment-diff`（辅助）exit 1，仅 3 条 KOS3308（Q-7）；`--registration` `registered_in_first_commit: true`，仅已知 RES-2 KOS3116。
+- c2：RES-23 `pr_ref` `{32, null, null, Q-6}` 与 `created_at` 一次更正为 2026-10-08T15:17:42+08:00（`platform_event`）。`--size`：c2 后 53061 字节。详见 Assignment History 2026-10-08 15:17 条目。
