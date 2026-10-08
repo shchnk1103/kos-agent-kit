@@ -9,7 +9,7 @@
   "lifecycle": "active",
   "current_phase": "R2 active: phase doc Rev 4 docs/design/kos-workspace-001-phase-R2.md (sha256 7e46d4411e407a3ef381417129dc21daf7f91cd11fc837152df44c78cc395b55, git blob 622aaf020763313bc68dc533be49d86a54561693) approved by PD-KOS-WORKSPACE-001-PHASE-R2 (scope of AUTH-KOS-WORKSPACE-001-R2 supplemented by its SUPP-1); AUTH-KOS-WORKSPACE-001-R2 (phase_execution) and AUTH-KOS-WORKSPACE-001-R2-BRANCH-DELETE active; AUTH-KOS-WORKSPACE-001-PLAN-2 consumed; S0b merged (PR #18, 0a81df671dd94bedfac5177b7f831484b1a19635); S1 merged (PR #19, 820ae420cacf6281c2af7c6dd51c95aab68fd418); S2 merged (PR #20, f503b67e6bda5fbf733cd01888b38a4c47aa43ce); S3 merged (PR #21, a10cad9a3dfc94bbd5363a55a27178c6ffb575a9); S4 merged (PR #22, 1b8aa1ce7e90777efed789f5c0f0a4aa01474161; AUTH-KOS-WORKSPACE-001-R2-S4-LEDGER-FIX consumed); S5 merged (PR #23, bc429c4e668ccf0caa24157044635e1ab63f7338); REC-1 record-only merged (PR #24, a2b5a18f54ba358b2dcb55ad2083a3b1bda7a258); S6 merged (PR #25, c2280de3ba399865e09aacfef35717f8d099ec26); PD-KOS-WORKSPACE-001-R2-E1-FIX accepted; FIX-1 merged (PR #26, 6878b9a13c1f84e9904044d059cd9473878ae7ef; AUTH-KOS-WORKSPACE-001-R2-E1-FIX consumed); S7 merged (PR #27, b0b560c8d313fc0be087e64bd5428a75617c7e8f); S8 merged (PR #28, e35d9fe371032006799a65fd8648a0bd3ffbf20f); S9 merged (PR #29, 19f61e25429f234c40819da3a939f27419d3afe5); PD-KOS-WORKSPACE-001-R2-FIX-2 accepted; FIX-2 (carried fix batch, AUTH-KOS-WORKSPACE-001-R2-FIX-2, branch kos-workspace-001/r2-fix-2-carried-batch) in progress",
   "authorization_action": "phase_execution",
-  "updated_at": "2026-10-05T11:10:00+08:00",
+  "updated_at": "2026-10-08T10:25:00+08:00",
   "revalidation_triggers": ["scope_changed", "baseline_changed", "authority_revoked", "resource_ledger_changed", "independent_review_findings"],
   "parent_refs": [],
   "authorization_refs": ["AUTH-KOS-WORKSPACE-001-R2"],
@@ -2675,6 +2675,26 @@ L-01 尚未采用；下表仅为自用示例，不触发 closeout hard gate，�
     （`reconcile-run2-branch.json`，sha256 `7efa370b0be865b2bb01a0d97b76c7c8e1d0b59afca40fdba4443aff625338dc`）；`--registration --default-branch origin/main --branch kos-workspace-001/r2-rec-2-fix2-t3` exit 1：`registered_in_first_commit: true`（首提交 `0e29dfb…`），唯一阻止项为已知 RES-2 KOS3116，
     `branch_rewrites` 为空（`registration-run2.json`，sha256 `28d51e33ab414c4bdf62edef07575cd2753923fa4f590bf14b6357df166dc3c3`）。`--size`：第一个提交 52863 字节，本提交后 53005 字节（预算 49152，上限 65536）。
   - **门：** open 15（270 个 ID），FIX-2 findings 处置待 Human 确认；本 PR 不合并。不删除任何分支。
+
+- `2026-10-08 10:21 Asia/Shanghai`（**Human 确认 FIX-2 findings 处置；open 0；T5 判定（无违反）；新一次 reconcile**）：
+  - **Human 确认原文（聊天时刻 2026-10-08 10:21 +08:00）：** “确认 FIX-2 findings 处置 2026-10-04-1705-FIX2-findings-disposition.md，sha256 4c1c51116c13d1d63bfae0df307e711430bc2a8b9b44320ea43f37ad84f9a316，全部按默认（G-1..G-7），本步不删除任何分支，RES-21/RES-22 保留”。
+    处置原文 box `/workspace/kw001/human-seen/2026-10-04-1705-FIX2-findings-disposition.md`：Orchestrator 10:20 重算 sha256 一致（40799 字节），Executor 10:22 再算 `4c1c51116c13d1d63bfae0df307e711430bc2a8b9b44320ea43f37ad84f9a316`、40799 字节，一致。处置原文与两份 FIX-2 报告不落库（不在 W 内）。
+  - **open 计数（§7.4 第 9 项）：** 255 + 15 = **270** 个 ID，**open 0**。新增 15 个按处置第 3 节默认去向结案：Architecture R2F2-01..07（R2F2-01 `accept`，已知限制、R5 修复、附补偿控制；R2F2-02 `accept` 残余 + 流程检查，并入 FIX2-Q-06；R2F2-03 预算裁定；
+    R2F2-04 明示 + 追认，并入 FIX2-Q-07；R2F2-05、R2F2-06、R2F2-07 fix）；Quality FIX2-Q-01..08（FIX2-Q-02、FIX2-Q-05 `accept`，承接 R5；FIX2-Q-01、FIX2-Q-03、FIX2-Q-04、FIX2-Q-08 fix；FIX2-Q-06、FIX2-Q-07 已并入）。fix 项按处置原文落点执行（记录只追加或流程；部分子项承接 R5），不在本提交内。
+  - **T5 判定（只读；依据 `main` `fe6cb9a` 上的条文）：无 T3 / T2 违反，不登记“24h 规则违反”。**
+    - 条文：本 phase 设计 §4.3 T3（`docs/design/kos-workspace-001-phase-R2.md:276`）“每次任务相关 PR 合并后 24 小时内执行 reconcile（D:220）；报告随下一个记录 PR 进入 History（D-1b）”；D-1b（同文件 :610）裁定读法 (i)“24h 内**执行** reconcile，报告随下一个记录 PR 落库”，
+      明确不采 (ii)“报告本身须在 24h 内进入 `main`”；T5（同文件 :281）只在“T2 或 T3 的期限被违反（含 record-only PR 本身逾期）”时触发；设计 D:220（`docs/design/kos-workspace-001-resource-ledger-lease-planning.md:220`）的时点为“任务相关 PR 合并后 24 小时内”，落点为 History 追加条目（:225）。
+      Human 本次确认的处置 G-1 默认（处置原文第 18–20、68、75 行）同样按 D-1b (i)。
+    - 事实：FIX-2 合并 2026-10-04 16:13:32（`fe6cb9a`），T3 期限 2026-10-05 16:13:32；reconcile 于 2026-10-05 11:03:32–11:03:47 在 `main` `fe6cb9a` 上执行，exit 0、21 行无漂移（上文 11:03 条目），早于期限 5 小时以上；按 [T5] F-6（R2 实施证据 REC-1 节 F-6）record-only PR #31 于 11:07:11 开出，早于 12:13:32。
+      REC-1 的违反是“合并后再没有执行过 reconcile”，与本次不同。RES-20 的 T2：删除 2026-10-04 14:08:12，`released` 写回随 FIX-2 合并于 16:13:32 进入 `main`，期限内。
+    - 现状（10:21–10:22 GET / `git ls-remote`）：`main` 仍为 `fe6cb9a8fcb2cb9233b65d58a0a58a3544e142c4`；2026-10-04 16:13:32 之后没有合并，没有新的 T3 在计时；open PR 只有 #31（head `87da879eeab7f67739e8ce6e9c15df1064055c58`）；远端分支只有 `main`、RES-21、RES-22。
+      下一次 T3 自本 PR 合并起算；按处置 G-1（第 75 行），该次 reconcile 在合并后 24 小时内执行，报告随 S10 记入 History。
+  - **新一次 reconcile（只读；Python 3.13.5 `-B`，`TMPDIR=/dev/shm/kw-f6/tmp`；命令同 11:03 条目；box `/workspace/kw001/f6-work/t3-run3.log`、`sha256-run3.txt`）：**
+    - 分支 head `87da879…`（`dirty=0`，10:22:20–10:22:34）exit 0：RES-1..22 共 22 行 `drift: none`（RES-1、RES-21、RES-22 `present` / `live`；RES-2..20 `absent` / `released`），无 `unregistered`；诊断只有 3 条 KOS3418；与 2026-10-05 的 `reconcile-run2-branch.json` 逐行相同（`observed_at` 除外），
+      自 10-05 起无漂移。原文 `reconcile-run3-branch.json`，sha256 `f20e1bb905ee48bc039ce9d71dd8064f0ec6dbbc18a9f71abb578e2015a5eeca`。
+    - `origin/main` `fe6cb9a…`（detached，`dirty=0`，10:22:05–10:22:20）exit 1：RES-1..21 共 21 行 `drift: none`；唯一阻止项为 KOS3115，`origin:kos-workspace-001/r2-rec-2-fix2-t3` `unregistered`——即 RES-22 本身，其登记只在本 PR 分支上，合并前 `main` 看不到，属预期，不是漂移。
+      原文 `reconcile-run3-main.json`，sha256 `ce1852e5d35d31dd1f87991d93de1ab58205a4d65499fc139346447c2e0f4e52`（失败的运行保留）。
+  - **门：** open 0。本 PR 的合并仍须 Human 按 `PD-KOS-WORKSPACE-001-PHASE-R2#M-REC` 明确授权；本提交不合并、不删除任何分支（RES-21、RES-22 保留）、不改 `CHANGELOG.md` / `README.md` / `docs/project-adaptation.md`、不在 GitHub 上回复。两项禁令持续有效。
 
 
 ## Related records
