@@ -1380,3 +1380,10 @@ check 与 CI 见 Assignment History 12:34、12:44–13:34、13:38–14:05 条目
 7. **未改的过时文字（不在 [FX2] 第 2.6 节清单内，如实列出）：** WR 第五节“raw sha 待 FIX-2 在 schema 允许时补”（约 WR:200）、WR 第 6.4 节“评估由 FIX-2 做”（约 WR:277–278）、PL 第五节“工具侧 FIX-2”（约 PL:89–90）、WR 第五节 T0“只能人工”；
    TP 中“defined after the __main__ guard”的注释（main guard 已移到末尾，[FX2] 只允许移动 guard 与追加断言）。由后续步骤更正。
 8. **最终 head 上的复跑与环境清单第二次检查**在 merge 前做，结果在 box，由下一个记录 PR 补记（与 S9 相同的做法）。
+
+### 9. 合并后 T3 与 F-6 record-only PR（REC-2；2026-10-05；分支 `kos-workspace-001/r2-rec-2-fix2-t3`，基准 `fe6cb9a8fcb2cb9233b65d58a0a58a3544e142c4`）
+
+- FIX-2 合并（squash `fe6cb9a…`，2026-10-04 16:13:32 +08:00）起算的 T3 期限 2026-10-05 16:13:32 +08:00。只读 reconcile 于 2026-10-05 11:03:32–11:03:47 在 `main` `fe6cb9a` 上执行：exit 0，RES-1..21 无漂移，无 `unregistered`
+  （box `/workspace/kw001/f6-work/reconcile-run1.json`，sha256 `8d663345b5f3ea813205998dc8e3ac155a61c60e7a36eb1c50f1c5954e141589`）。按 [T5] F-6 开出本 record-only PR（RES-22，`#M-REC`，只改 W）。
+- FIX-2 findings（270 个 ID，open 15）的处置原文待 Human 确认；确认前本 PR 不合并。合并后事实、Human 16:12 原话、RES-21 `pr_ref` 与 RES-22 登记见 Assignment History 2026-10-04 16:12–16:14 与 2026-10-05 11:03 条目。
+- `--size`：改动前 52225 字节；改动后 52863 字节（预算 49152，上限 65536；停止阈值 61440）。
