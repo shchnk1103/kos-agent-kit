@@ -1408,3 +1408,10 @@ R-b findings 处置（sha256 `6b22bfbab27997691adf0ec9ca0806efba4fd6cd74069988d9
 - c1 `ca38a32…` 推送 15:17:41–15:17:42；PR [#32](https://github.com/shchnk1103/kos-agent-kit/pull/32) 15:17:50；activity `branch_creation` 15:17:42。c1 的 check：GitGuardian `113196443014`、run `37742564290`（3.10 `113196439758`、3.12 `113196439546`），全部 success。
 - c1 本地：3 个解释器各 `Ran 362 tests` OK（`dirty=0`）；`--consistency` exit 1（仅 KOS3102 RES-23，预先披露）；`--assignment-diff`（辅助）exit 1，仅 3 条 KOS3308（Q-7）；`--registration` `registered_in_first_commit: true`，仅已知 RES-2 KOS3116。
 - c2：RES-23 `pr_ref` `{32, null, null, Q-6}` 与 `created_at` 一次更正为 2026-10-08T15:17:42+08:00（`platform_event`）。`--size`：c2 后 53061 字节。详见 Assignment History 2026-10-08 15:17 条目。
+
+### 3. 记录类核对、收尾确认、删除与写回（c3）
+
+- 两条 lane 的只读记录类核对（AR 通过；QR 按 merge 目的满足）由 `4866bd4` 记入 History（run `37744278789` success）；新增 3 个 ID 按 Human 2026-10-08 15:40 +08:00 确认的处置（sha256 `2117f893…c44b`）结案，291 个 ID 中 open 0。AR、QR 与处置原文不在 S10 落库（G-4 (3)）。
+- 同一确认中的 R2 收尾确认之后：RES-21（before `76bac97…`）15:42:34–15:42:35、RES-22（before `cd57f14…`）15:43:03–15:43:04 按 BDA 删除；谓词 1–6 人工核对通过，branches GET 404，activity `branch_deletion` 的 `before` 与原话一致。
+- 写回提交：两行 `released`（receipt）；BDA、CL-FIX AUTH 标 `consumed`；R2A 按 Human 2026-10-08 15:58 的 R2A 裁定（R-1 (b)）保持 `active` 至下一阶段 Entry（X7 偏离；validator 的 V-TPL-1 scratch 测试要求顶层引用的 AUTH 为 `active`）；phase exit reconcile RES-1..23 无漂移；`--timeliness` exit 1，唯一阻止项 KOS3106（PR #23 / T5-REC-1），按 R-b 处置 G-1 X6 视为满足；环境清单自 2026-10-04 16:13:06 起（含 10-06 平台 apt 事件与 10-07 `/home/box` 更新，单列）。
+- `--size`：写回提交 55009 字节（停止线 61440）。详见 Assignment History 2026-10-08 15:43 与 15:55 条目。

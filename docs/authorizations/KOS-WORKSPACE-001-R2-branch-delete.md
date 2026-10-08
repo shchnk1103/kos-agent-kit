@@ -6,8 +6,8 @@
   "record_id": "AUTH-KOS-WORKSPACE-001-R2-BRANCH-DELETE",
   "record_type": "authorization",
   "title": "KOS-WORKSPACE-001 R2 remote branch deletion authorization (delete_task_remote_branch, bounded R2 carrier branches)",
-  "status": "active",
-  "updated_at": "2026-09-30T14:36:00+08:00",
+  "status": "consumed",
+  "updated_at": "2026-10-08T15:50:00+08:00",
   "revalidation_triggers": ["scope_changed", "authority_revoked", "resource_ledger_changed", "phase_doc_digest_changed", "independent_review_findings"],
   "parent_refs": ["KOS-WORKSPACE-001", "PD-KOS-WORKSPACE-001-PHASE-R2"],
   "authorization": {
@@ -23,7 +23,7 @@
     "issued_at": "2026-09-30T14:36:00+08:00",
     "expires_at": "2026-12-31T23:59:59+08:00",
     "supersedes_ref": null,
-    "consumption_state": "unconsumed"
+    "consumption_state": "consumed"
   },
   "extensions": {
     "kos.resource-ledger": {
@@ -42,7 +42,7 @@
 
 | Field | Value |
 |---|---|
-| Status | active |
+| Status | consumed |
 
 ---
 
@@ -62,3 +62,6 @@
 - **`expires_at`：** `2026-12-31T23:59:59+08:00`，由 Human 逐字写出。先到期则剩余行按 D-1 (C) 另请 Human 授权。
 - **消费：** 保持 `unconsumed`；在删除最后一个覆盖行（S9 分支，于 S10 删除）的记录 PR 中标 `consumed`。
 - **签发：** 由 Executor 按批准 Decision 记录；Executor 未作出任何授权决定。
+- **消费（2026-10-08 追加；S10 PR [#32](https://github.com/shchnk1103/kos-agent-kit/pull/32) 写回提交）：** 最后两个覆盖行 RES-21（`kos-workspace-001/r2-fix-2-carried-batch`，`#M-S1..S9`，before `76bac97…`）与 RES-22（`kos-workspace-001/r2-rec-2-fix2-t3`，`#M-REC`，before `cd57f14…`）
+  已于 2026-10-08 15:42:34–15:43:04 +08:00 按本 AUTH 删除并在本提交写回（receipt 见 Assignment History 2026-10-08 15:43 条目）。上文“S9 分支”写于 FIX-2 / REC-2 两行登记之前；最后一个覆盖行为 RES-22（Human 2026-10-08 15:40 +08:00 的 R2 收尾确认（逐字见 Assignment History 2026-10-08 15:43 条目）；S10 执行草案 Rev 2 [`human-seen/2026-10-08-1455-S10-execution-draft-rev2.md`](../product-decisions/human-seen/2026-10-08-1455-S10-execution-draft-rev2.md) 第 3.6 节）。
+  故标 `status: consumed`、`consumption_state: consumed`（随 S10 合并进入 `main`）。有界类别共 15 行（RES-9..23，上限 15）；RES-23（S10 分支）不在覆盖范围内（上文“不覆盖”），按 T4 保持 `live`。上文各条描述签发时的状态，按 append-only 不改。

@@ -6,8 +6,8 @@
   "record_id": "AUTH-KOS-WORKSPACE-001-R2-CL-FIX",
   "record_type": "authorization",
   "title": "KOS-WORKSPACE-001 R2 CHANGELOG Unreleased correction and the R-b acceptance record in the S10 PR (phase_execution)",
-  "status": "active",
-  "updated_at": "2026-10-08T15:08:00+08:00",
+  "status": "consumed",
+  "updated_at": "2026-10-08T15:50:00+08:00",
   "revalidation_triggers": ["scope_changed", "authority_revoked", "baseline_changed", "phase_doc_digest_changed", "independent_review_findings"],
   "parent_refs": ["KOS-WORKSPACE-001", "PD-KOS-WORKSPACE-001-R2-CL-FIX"],
   "authorization": {
@@ -29,7 +29,7 @@
     "issued_at": "2026-10-08T15:08:00+08:00",
     "expires_at": "2026-10-31T23:59:59+08:00",
     "supersedes_ref": null,
-    "consumption_state": "unconsumed"
+    "consumption_state": "consumed"
   }
 }
 ```
@@ -38,7 +38,7 @@
 
 | Field | Value |
 |---|---|
-| Status | active |
+| Status | consumed |
 
 ---
 
@@ -60,3 +60,5 @@
 - **消费：** 只用于一个 PR（S10），只用于原文第 3 节 scope。S10 合并即用尽；按 C-4 默认在 S10 写回提交中标 `consumed`（随 S10 合并生效；S10 若不合并，此标记不进入 `main`）；不得以本 AUTH 再开第二个 PR；
   到 `expires_at` 仍未随 S10 合并即作废，CL 保持已知不准确（同时阻止任何 tag / Release）。
 - **签发：** 由 Executor 按 Human 确认的原文记录；Executor 未作出任何授权决定。
+- **消费（2026-10-08 追加；S10 PR [#32](https://github.com/shchnk1103/kos-agent-kit/pull/32) 写回提交）：** 原文第 3 节 scope 的各项（CL `Unreleased` 四处更正、CL-FIX Decision / AUTH、RB-ACCEPT 记录）已在 S10 第一个提交 `ca38a32` 完成，
+  按上文“消费”段与 Human 2026-10-08 15:40 +08:00 的 R2 收尾确认（逐字见 Assignment History 2026-10-08 15:43 条目）；S10 执行草案 Rev 2 [`human-seen/2026-10-08-1455-S10-execution-draft-rev2.md`](../product-decisions/human-seen/2026-10-08-1455-S10-execution-draft-rev2.md) 第 3.6 节（Q-8 默认）标 `status: consumed`、`consumption_state: consumed`；**随 S10 合并生效；S10 若不合并，此标记不进入 `main`**。上文各条描述签发时的状态，按 append-only 不改。
