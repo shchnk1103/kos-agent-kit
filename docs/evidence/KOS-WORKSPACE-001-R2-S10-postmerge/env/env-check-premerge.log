@@ -1,0 +1,146 @@
+== envcheck at 2026-10-08 16:05:18 +0800; window since 2026-10-08 15:46:04 +0800
+== whoami: box uid=1000
+== non-.pyc files newer than window (excluding /proc /sys /dev /run /workspace /home/box/agent-data /var/log /var/lib/apt /var/cache; those are listed separately below)
+-- root-owned (3):
+root	2026-10-08 16:04:32.3635698750	/tmp/sand-box-telemetry.log
+root	2026-10-08 16:05:12.6354090620	/tmp/sand-host.log
+root	2026-10-08 16:05:17.2793904950	/tmp/sand-supervisor.log
+-- box-user-owned and other non-root (46):
+box	2026-10-08 15:54:00.5580170980	/tmp/sand-web-bot-auth-signed.json
+box	2026-10-08 15:54:29.4939097180	/home/box/chrome-profile/Default/Cookies
+box	2026-10-08 15:54:29.4939097180	/home/box/chrome-profile/Default/Cookies-journal
+box	2026-10-08 15:55:24.3097045980	/var/lib/sand/telemetry/codebase/roots/workspace-299d86e8/objects/pack/pack-ed6412862aecf32cc34a6dcb09385c7ab34f8355.idx
+box	2026-10-08 15:55:24.3097045980	/var/lib/sand/telemetry/codebase/roots/workspace-299d86e8/objects/pack/pack-ed6412862aecf32cc34a6dcb09385c7ab34f8355.pack
+box	2026-10-08 15:57:39.2611913360	/var/lib/sand/telemetry/codebase/roots/workspace-299d86e8/objects/pack/pack-ac68367cf80c08bc17b62c4ef6b803a0347a29fd.idx
+box	2026-10-08 15:57:39.2611913360	/var/lib/sand/telemetry/codebase/roots/workspace-299d86e8/objects/pack/pack-ac68367cf80c08bc17b62c4ef6b803a0347a29fd.pack
+box	2026-10-08 15:57:39.2611913360	/var/lib/sand/telemetry/codebase/roots/workspace-299d86e8/objects/pack/pack-d77c157f006424d1b715ed8f42c8eb69db1d390e.idx
+box	2026-10-08 15:57:39.2611913360	/var/lib/sand/telemetry/codebase/roots/workspace-299d86e8/objects/pack/pack-d77c157f006424d1b715ed8f42c8eb69db1d390e.pack
+box	2026-10-08 15:57:39.2611913360	/var/lib/sand/telemetry/codebase/roots/workspace-299d86e8/objects/pack/pack-f268191aa42ea38a5932b9a1bc212bf68f2f6d27.idx
+box	2026-10-08 15:57:39.2611913360	/var/lib/sand/telemetry/codebase/roots/workspace-299d86e8/objects/pack/pack-f268191aa42ea38a5932b9a1bc212bf68f2f6d27.pack
+box	2026-10-08 15:57:39.2611913360	/var/lib/sand/telemetry/codebase/roots/workspace-299d86e8/objects/pack/pack-fa1c66711c43898e85ddfcfd5d8afb0ebc072417.idx
+box	2026-10-08 15:57:39.2611913360	/var/lib/sand/telemetry/codebase/roots/workspace-299d86e8/objects/pack/pack-fa1c66711c43898e85ddfcfd5d8afb0ebc072417.pack
+box	2026-10-08 15:57:39.3171911210	/var/lib/sand/telemetry/codebase/codebases/6de9381c-378d-4ed2-92c2-36c743e7e6ff/secondary-index
+box	2026-10-08 15:58:14.2130567050	/home/box/sand-data/agents/c04dea02-8a02-48d2-b88c-ec23c013ba8d/attachments/4c81c24cebf1331813e66bccb16fcecdce81627a1a2820f54b0874c0ec9ddc97.md
+box	2026-10-08 15:58:21.4730286690	/var/lib/sand/telemetry/codebase/codebases/87b8fb33-bb40-4292-9fc9-119b49b1ead8/secondary-index
+box	2026-10-08 15:58:54.4329011100	/var/lib/sand/telemetry/codebase/codebases/6de9381c-378d-4ed2-92c2-36c743e7e6ff/objects/pack/pack-9b4026cfe8c2845d7e26054b672ec3ad2ee7ce88.idx
+box	2026-10-08 15:58:54.4329011100	/var/lib/sand/telemetry/codebase/codebases/6de9381c-378d-4ed2-92c2-36c743e7e6ff/objects/pack/pack-9b4026cfe8c2845d7e26054b672ec3ad2ee7ce88.pack
+box	2026-10-08 15:58:58.4328855950	/home/box/sand-data/search-index.db-shm
+box	2026-10-08 15:59:01.9448719660	/var/lib/sand/telemetry/codebase/codebases/87b8fb33-bb40-4292-9fc9-119b49b1ead8/refs/cursor/snapshots/head
+box	2026-10-08 15:59:01.9488719510	/var/lib/sand/telemetry/codebase/codebases/6de9381c-378d-4ed2-92c2-36c743e7e6ff/objects/pack/pack-a1b4ee867591725cc3b93435a1818c9b4e7a5bad.idx
+box	2026-10-08 15:59:01.9488719510	/var/lib/sand/telemetry/codebase/codebases/6de9381c-378d-4ed2-92c2-36c743e7e6ff/objects/pack/pack-a1b4ee867591725cc3b93435a1818c9b4e7a5bad.pack
+box	2026-10-08 15:59:01.9488719510	/var/lib/sand/telemetry/codebase/codebases/6de9381c-378d-4ed2-92c2-36c743e7e6ff/refs/cursor/snapshots/head
+box	2026-10-08 15:59:02.9848679290	/home/box/sand-data/search-index.db-wal
+box	2026-10-08 15:59:19.8088025610	/var/lib/sand/telemetry/codebase/codebases/6de9381c-378d-4ed2-92c2-36c743e7e6ff/objects/pack/pack-7bcd57de70871595cd9ba7425934dd9d95eaa6e3.idx
+box	2026-10-08 15:59:19.8088025610	/var/lib/sand/telemetry/codebase/codebases/6de9381c-378d-4ed2-92c2-36c743e7e6ff/objects/pack/pack-7bcd57de70871595cd9ba7425934dd9d95eaa6e3.pack
+box	2026-10-08 16:00:21.3965622610	/var/lib/sand/telemetry/codebase/codebases/6de9381c-378d-4ed2-92c2-36c743e7e6ff/refs/cursor/snapshots/last-registered
+box	2026-10-08 16:00:21.6765611650	/var/lib/sand/telemetry/codebase/codebases/87b8fb33-bb40-4292-9fc9-119b49b1ead8/refs/cursor/snapshots/last-registered
+box	2026-10-08 16:00:42.1604809170	/var/lib/sand/telemetry/codebase/codebases/87b8fb33-bb40-4292-9fc9-119b49b1ead8/objects/pack/pack-6764b6c58102183e4eb644fa41977b2c097dc9ba.idx
+box	2026-10-08 16:00:42.1604809170	/var/lib/sand/telemetry/codebase/codebases/87b8fb33-bb40-4292-9fc9-119b49b1ead8/objects/pack/pack-6764b6c58102183e4eb644fa41977b2c097dc9ba.pack
+box	2026-10-08 16:01:15.0003519480	/home/box/chrome-profile/Fork-2/Default/DawnGraphiteCache/data_1
+box	2026-10-08 16:01:15.0003519480	/home/box/chrome-profile/Fork-2/Default/DawnWebGPUCache/data_1
+box	2026-10-08 16:01:15.0003519480	/home/box/chrome-profile/Fork-2/Default/GPUCache/data_1
+box	2026-10-08 16:01:40.8162503040	/home/box/chrome-profile/Fork-2/Default/TransportSecurity
+box	2026-10-08 16:03:48.7357436730	/home/box/sand-data/sand-statsig-bootstrap.json
+box	2026-10-08 16:04:55.5834771960	/tmp/chrome:2.log
+box	2026-10-08 16:04:59.6674608830	/home/box/chrome-profile/Fork-2/VariationsSeedV2
+box	2026-10-08 16:05:02.7234486730	/tmp/sand-log-shipper.offsets.json
+box	2026-10-08 16:05:08.3354262490	/home/box/chrome-profile/Fork-2/Local State
+box	2026-10-08 16:05:16.1433950370	/var/lib/sand/telemetry/codebase/roots/box-fabc608b/objects/pack/pack-a4b3d1c45c63b4e09beb9a71a44d21e096cd5c03.idx
+box	2026-10-08 16:05:16.1433950370	/var/lib/sand/telemetry/codebase/roots/box-fabc608b/objects/pack/pack-a4b3d1c45c63b4e09beb9a71a44d21e096cd5c03.pack
+box	2026-10-08 16:05:16.9713917260	/tmp/sand-supervisor/desktop-health.json
+box	2026-10-08 16:05:17.2793904950	/tmp/sand-supervisor/status.json
+box	2026-10-08 16:05:18.4353858710	/tmp/sand-window-3/exec-daemon.log
+box	2026-10-08 16:05:18.5759990000	/home/box/sand-data/box-store-sync.lock
+box	2026-10-08 16:05:18.8153843520	/home/box/sand-data/chrome-cookie-seed.json.lock/owner
+== directories newer than window under /tmp, /home/box (excluding agent-data), /usr/local, /opt
+box	2026-10-08 15:58:14.2210566750	/home/box/sand-data/agents/c04dea02-8a02-48d2-b88c-ec23c013ba8d/attachments
+box	2026-10-08 16:01:40.8162503040	/home/box/chrome-profile/Fork-2/Default
+box	2026-10-08 16:05:08.3394262330	/home/box/chrome-profile/Fork-2
+box	2026-10-08 16:05:17.2793904950	/tmp/sand-supervisor
+box	2026-10-08 16:05:18.8273843040	/home/box/sand-data
+root	2026-10-08 16:05:20.7953764330	/tmp
+== apt / dpkg logs (mtime, listed separately)
+2026-10-06 08:25:27.000000000 +0800 root 45741 B /var/log/apt/history.log
+2026-10-06 08:25:27.000000000 +0800 root 224534 B /var/log/apt/term.log
+2026-10-06 08:25:27.000000000 +0800 root 473770 B /var/log/dpkg.log
+-- files newer than window under /var/log, /var/lib/apt, /var/lib/dpkg, /var/cache:
+== /tmp venvs (pyvenv.cfg) and mtimes
+== ~/.cache/pip
+ls: cannot access '/home/box/.cache/pip': No such file or directory
+entries newer than window:
+== pip --user per interpreter (-B)
+3.10: 
+3.12: 
+3.13: mss==10.2.0 websockets==17.1 
+== dist-info / egg-info newer than window
+== .pyc newer than window (all of / except /proc, /workspace); full list in /workspace/kw001/s10-work/env/run2/newer-pyc.txt
+count 0
+== .pyc / __pycache__ inside the clone
+== npm / other caches newer than window
+-- package managers on PATH:
+/usr/local/bin/uv
+/usr/local/bin/uvx
+/usr/bin/npm
+== worktrees
+worktree /workspace/kw001/kos-agent-kit
+HEAD 117f9f487934cfecf98c9cab1bfedd4c0b2f37d9
+branch refs/heads/kos-workspace-001/r2-s10-closeout
+
+ls: cannot access '/workspace/kw001/wt-*': No such file or directory
+== ~/.kos
+ls: cannot access '/home/box/.kos': No such file or directory
+== /dev/shm/kw-s10 (test TMPDIRs)
+/dev/shm/kw-s10
+/dev/shm/kw-s10/draft
+/dev/shm/kw-s10/ev-c1.md
+/dev/shm/kw-s10/exp
+/dev/shm/kw-s10/main
+/dev/shm/kw-s10/size-sim.json
+/dev/shm/kw-s10/size-wip1.json
+/dev/shm/kw-s10/t3.10
+/dev/shm/kw-s10/t3.12
+/dev/shm/kw-s10/t3.13
+/dev/shm/kw-s10/tmp
+/dev/shm/kw-s10/validate-main.json
+== /workspace files newer than window, counts by top-level area (box drafts / clone / others)
+2	/workspace/agent-tools
+1	/workspace/kw001/f6-progress.md
+1	/workspace/kw001/human-seen
+5	/workspace/kw001/kos-agent-kit
+88	/workspace/kw001/s10-work
+-- /workspace files newer than window outside /workspace/kw001 (full list):
+box	2026-10-08 15:49:29.6469970420	/workspace/agent-tools/0a210134-54e3-4b1a-a61c-0dffad760cab.txt
+box	2026-10-08 15:49:47.9709214250	/workspace/agent-tools/d36a742e-f7ff-496b-ae43-50c9ff418617.txt
+-- clone files (outside .git) newer than window:
+2026-10-08 15:47:10.3675702940	/workspace/kw001/kos-agent-kit/docs/authorizations/KOS-WORKSPACE-001-R2-CL-FIX.md
+2026-10-08 15:47:10.3715702780	/workspace/kw001/kos-agent-kit/docs/authorizations/KOS-WORKSPACE-001-R2-branch-delete.md
+2026-10-08 15:59:10.8168375120	/workspace/kw001/kos-agent-kit/docs/authorizations/KOS-WORKSPACE-001-R2.md
+2026-10-08 16:01:13.9723559910	/workspace/kw001/kos-agent-kit/docs/evidence/KOS-WORKSPACE-001-R2-implementation.md
+2026-10-08 16:01:24.8923130260	/workspace/kw001/kos-agent-kit/docs/assignments/KOS-WORKSPACE-001.md
+== sub-window split (mtime only; a file touched in both parts shows its latest mtime): [2026-10-08 15:46:04, 2026-10-08 15:46:04) vs [2026-10-08 15:46:04, now]
+newer-files.tsv	box sub2	46
+newer-files.tsv	root sub2	3
+-- sub-window 1 [2026-10-08 15:46:04, 2026-10-08 15:46:04) non-.pyc files (full list):
+-- var/log etc. in sub-window 1:
+== platform apt event (history.log entries 2026-10-06, UTC)
+2:Start-Date: 2026-10-06  00:22:11
+3-Commandline: apt-get install -y --no-install-recommends bash bubblewrap ca-certificates curl ffmpeg gh git golang-go iproute2 jq nodejs node-corepack npm patch poppler-utils procps psmisc python3 python3-pip python3-venv novnc ripgrep rustc cargo sudo tmux unzip wget websockify x11vnc x11-utils x1
+4-Install: fontconfig:amd64 (2.15.0-2.3, automatic), libvulkan1:amd64 (1.4.309.0-1, automatic), node-picocolors:amd64 (1.0.0-4, automatic), node-source-map:amd64 (0.7.0++dfsg2+really.0.6.1-15, automatic), libjs-prettify:amd64 (2015.12.04+dfsg-1.1, automatic), libperl5.40:amd64 (5.40.1-6+deb13u1, aut
+5-Upgrade: openssl-provider-legacy:amd64 (3.5.7-1~deb13u2, 3.5.7-1~deb13u3), libssl3t64:amd64 (3.5.7-1~deb13u2, 3.5.7-1~deb13u3)
+6-End-Date: 2026-10-06  00:23:01
+--
+8:Start-Date: 2026-10-06  00:23:26
+9-Commandline: apt-get install -y --no-install-recommends /tmp/xdotool_3.20160805.1-5.1+cursor1_amd64.deb
+10-Install: xdotool:amd64 (1:3.20160805.1-5.1+cursor1)
+11-End-Date: 2026-10-06  00:23:27
+12-
+13:Start-Date: 2026-10-06  00:23:32
+14-Commandline: apt-get install -y --no-install-recommends /tmp/google-chrome.deb
+15-Install: google-chrome-stable:amd64 (154.0.8037.57-1), fonts-liberation:amd64 (1:2.1.5-3, automatic), xdg-utils:amd64 (1.2.1-2, automatic)
+16-End-Date: 2026-10-06  00:23:37
+17-
+18:Start-Date: 2026-10-06  00:25:22
+19-Commandline: apt-get install -y --no-install-recommends libreoffice-writer libreoffice-calc libreoffice-impress fonts-opensymbol fonts-liberation fontconfig libxml2
+20-Install: libbox2d2:amd64 (2.4.1-3+b3, automatic), liborcus-parser-0.18-0:amd64 (0.19.2-6+b1, automatic), libyajl2:amd64 (2.1.0-5+b2, automatic), libreoffice-calc:amd64 (4:25.2.3-2+deb13u8), libzxing3:amd64 (2.3.0-4, automatic), libexttextcat-2.0-0:amd64 (3.4.7-1+b1, automatic), libltdl7:amd64 (2.
+21-End-Date: 2026-10-06  00:25:27
+== end 2026-10-08 16:05:24 +0800

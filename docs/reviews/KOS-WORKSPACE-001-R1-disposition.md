@@ -1124,3 +1124,31 @@ FIX-1 不新增 finding ID；199 个 ID 中 open 仍为 **0**。上表中仍 car
 - 本节共 18 项（Architecture 10：Minor 5、Note 5；Quality 7：Low 3、Info 4；Orchestrator 披露 1：Info）。处置按 [RBD] 第 3 节：`accept`（Human 作为 risk acceptor）9 项（R2Rb-04、Rb-Q-03、R2Rb-05、Rb-Q-07、R2Rb-02、Rb-Q-04、R2Rb-06、R2Rb-07、R2Rb-08）；
   fix（S10 中只追加执行或流程）9 项（R2Rb-01、Rb-Q-01、R2Rb-03、Rb-Q-02、R2Rb-09、Rb-Q-05、R2Rb-10、Rb-Q-06、RB-ORC-01）；无 `tech_debt`。
 - **计数核对：** 270 + 18 = **288**；全部 **288** 个 ID 中未按 M-03 处置完毕的数目为 **0**，phase doc §7.4 第 9 项满足。
+
+## §6 追加 18：S10 记录类核对 finding 的处置（2026-10-09 追加；R5 S1 c1）
+
+> 本节在记录末尾**追加**（上文含“§6 追加 17”均未改）。依据：S10 记录类核对
+> [Architecture](R2-S10-record-check-architecture.md)（21998 B，sha256 `11072a82607faf72930d9825a8809fdb32180f949dc10bd6e108fd33f3f0ee1d`）与
+> [Quality](R2-S10-record-check-quality.md)（23518 B，sha256 `9ccf4b4f30cbb167c9087be675536d06bfeebd3333cf873f175a849f5b5fccf2`），以及 Human 2026-10-08 15:40 +08:00 确认的
+> [`human-seen/2026-10-08-1535-S10-record-check-findings-disposition.md`](../product-decisions/human-seen/2026-10-08-1535-S10-record-check-findings-disposition.md)
+> （7602 B，sha256 `2117f8938a926fe147630a93a2a20d47f98583b7e109ec73d35995b62fc0c44b`，G-1..G-4 按默认）。
+> 这三份原字节此前只在 box，按该处置 G-4 (3) 与 Assignment History 2026-10-08 15:43 条目，随本记录事件落库。处置结果已记入该 History 条目：R2S10-01 fix（记录），S10-Q-01 `accept`，S10-Q-02 fix（记录）。291 个 ID 中 open 0。本节不改写该处置原文的表格。
+
+## §6 追加 19：R5 起草各轮 finding 的关闭记录（2026-10-09 追加；R5 S1 c1）
+
+> 本节在记录末尾**追加**（上文含“§6 追加 18”均未改）。各轮处置均已由 Human 逐字确认，关闭记录引用报告 sha256。处置表格以落库原文为准，本节不改写。
+
+| 轮次 | ID 数 | 报告 sha256 | 处置原文 sha256 | Human 确认 |
+|---|---|---|---|---|
+| R-a | 27 | AR `82685293c09d96feabefbc0cd662eb13918859af9783167a718c078458945afb`；QR `7583ad6af53e39fb04954a744764608c331f708686e06f787da02ace60a2d5a4` | `95569139fe585b384a13e87c5acea2c8358fa92d340391f58914b7388a1d9258` | 2026-10-08 20:29 +08:00 |
+| Rev 2 增量复核 | 17 | AR2 `0d748d696b18d92a8d37851f02ede275a6bae0d0f64809bacc0195ff07790524`；QR2 `10404db702c4c5c20d5cc7cdc4aa392a22d47dcae532cd019e8a95aa1844430b` | `3d8ac7327ec51af29a52ba8e3fe79ef46cc3b3c7a77e004d0fca670169231720` | 2026-10-08 20:59 +08:00 |
+| Rev 3 差异核对 | 10 | AR3 `400c218d7c3063402d759bb28bb88009aaa19b245a1b50763b0e20017a37ed7e`；QR3 `a5e68c919f72289a3b82b3ca61cd5cf650d67009572282124800661092261410` | `7c461eea0105077269db7190b72fa17613a91dfbcc0d533be89bb37ebdc3ea12` | 2026-10-08 21:54 +08:00 |
+| Rev 4 差异核对 | 7 | AR4 `9aafa362141e10adad640207f52f1907156da3bba1e8b0c475b59581488b0e2a`；QR4 `613226c0f8c5cfa94ced864133a3296d96439c498ba32a520147232724b33fc6` | `b4640fbbf807878fe24691cf8d1ecfd4a8a74b160877562e3ac79fdb144aada7` | 2026-10-08 22:26 +08:00 |
+| Rev 5 差异核对 | 5 | AR5 `aca53850d54ed4ff6dd53006e3a725e704b9663c8a627c719fb47de4508a2916`；QR5 `67d9562bf91676820620a4590bf71b9db6bd2980030987c4745dc92121580e2c` | `2acc7cd5099b244d082c17b3d5867de40df3729aadfab0358b900900d65f13dd` | 2026-10-09 20:32 +08:00 |
+| Rev 6 差异核对 | 0 | AR6 `2f4279005b9eee61391a1827ff43999124061b88e820270212942ee2f22bed5e`；QR6 `6c2ea4feed525c525a2ee2d692a47d88f03bbef27643192f96c2e4cb6122e918` | 无新处置稿 | 无新 ID |
+
+- **J-9：** `docs/evidence/KOS-WORKSPACE-001-R2-S10-postmerge/tests-c3post-<v>.log` 即 Assignment History 2026-10-08 16:02 条目 AS:2942 所称的 `tests-c3-<v>.log`。
+- **K-4：** phase doc Rev 2 第 24 行、Rev 3 第 26 行、Rev 4 第 27 行的报告 sha 简写勘误，以落库的 Rev 5 / Rev 6 phase doc 与对应 change map 为准；报告原字节不改。
+- **L-6：** [`human-seen/2026-10-08-2220-R5-Rev4-diffcheck-disposition.md`](../product-decisions/human-seen/2026-10-08-2220-R5-Rev4-diffcheck-disposition.md) 第 23 行所写 “`diff -U3` … 31 个 hunk” 应为 `diff -U0` 31 个改动块（`-U3` 为 15）。该处置原文的字节不改。
+- **L-5：** KPC fast path（`scripts/kos_plan_check.py` 422–428 行）对存在 kos-record 围栏但提取失败的 `.md` 失败开放。这是已知限制。R5 S1 不改该判定（R5Ra5-Q-351）。
+- **计数：** 291 + 27 + 17 + 10 + 7 + 5 = **357**。上述 ID 均已按各自已确认的默认处置关闭。Rev 6 没有新 ID。357 个 ID 中 open 0。

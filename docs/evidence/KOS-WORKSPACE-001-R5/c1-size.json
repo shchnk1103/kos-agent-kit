@@ -1,0 +1,25 @@
+{
+  "as_of": "2026-10-09T13:35:53.358949+00:00",
+  "assignment_id": "KOS-WORKSPACE-001",
+  "size": {
+    "budget_bytes": 49152,
+    "envelope_bytes": 55851,
+    "max_envelope_bytes": 65536
+  },
+  "tool_result": {
+    "diagnostics": [
+      {
+        "code": "KOS3103",
+        "message": "55851 bytes >= 75% of 65536",
+        "path": "$.KOS-WORKSPACE-001",
+        "res_id": null,
+        "token": "envelope_size_budget"
+      }
+    ],
+    "exit_code": 1,
+    "mode": "size",
+    "non_authoritative": false,
+    "report_type": "tool_result",
+    "tool": "kos-ledger-check"
+  }
+}

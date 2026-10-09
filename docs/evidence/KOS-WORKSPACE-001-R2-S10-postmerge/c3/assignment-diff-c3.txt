@@ -1,0 +1,188 @@
+{
+  "as_of": "2026-10-08T08:02:23.095508+00:00",
+  "assignment_diff": {
+    "base": "303e4399e628e7bef7131211effa220703cf3269",
+    "envelope_fields": [
+      {
+        "field": "current_phase",
+        "rule": "S10"
+      },
+      {
+        "field": "extensions.kos.resource-ledger",
+        "rule": "W"
+      },
+      {
+        "field": "updated_at",
+        "rule": "W"
+      }
+    ],
+    "head": "HEAD",
+    "paths": [
+      {
+        "path": "CHANGELOG.md",
+        "rule": null,
+        "status": "M"
+      },
+      {
+        "path": "docs/assignments/KOS-WORKSPACE-001.md",
+        "rule": "W.assignment",
+        "status": "M"
+      },
+      {
+        "path": "docs/authorizations/KOS-WORKSPACE-001-R2-CL-FIX.md",
+        "rule": "S10.paths",
+        "status": "A"
+      },
+      {
+        "path": "docs/authorizations/KOS-WORKSPACE-001-R2-FIX-2.md",
+        "rule": "S10.paths",
+        "status": "M"
+      },
+      {
+        "path": "docs/authorizations/KOS-WORKSPACE-001-R2-branch-delete.md",
+        "rule": "S10.paths",
+        "status": "M"
+      },
+      {
+        "path": "docs/evidence/KOS-WORKSPACE-001-R2-implementation.md",
+        "rule": "W.evidence",
+        "status": "M"
+      },
+      {
+        "path": "docs/product-decisions/KOS-WORKSPACE-001-R2-CL-FIX.md",
+        "rule": null,
+        "status": "A"
+      },
+      {
+        "path": "docs/product-decisions/KOS-WORKSPACE-001-R2-RB-ACCEPT.md",
+        "rule": null,
+        "status": "A"
+      },
+      {
+        "path": "docs/product-decisions/human-seen/2026-10-02-2205-T5-S5-reconcile-overdue.md",
+        "rule": "SUPP-1 item 6",
+        "status": "A"
+      },
+      {
+        "path": "docs/product-decisions/human-seen/2026-10-04-1705-FIX2-findings-disposition.md",
+        "rule": "SUPP-1 item 6",
+        "status": "A"
+      },
+      {
+        "path": "docs/product-decisions/human-seen/2026-10-08-1450-Rb-findings-disposition.md",
+        "rule": "SUPP-1 item 6",
+        "status": "A"
+      },
+      {
+        "path": "docs/product-decisions/human-seen/2026-10-08-1455-CL-FIX-decision-auth-draft-rev2.md",
+        "rule": "SUPP-1 item 6",
+        "status": "A"
+      },
+      {
+        "path": "docs/product-decisions/human-seen/2026-10-08-1455-S10-execution-draft-rev2.md",
+        "rule": "SUPP-1 item 6",
+        "status": "A"
+      },
+      {
+        "path": "docs/reviews/KOS-WORKSPACE-001-R1-disposition.md",
+        "rule": "S10.paths",
+        "status": "M"
+      },
+      {
+        "path": "docs/reviews/KOS-WORKSPACE-001-R1-review-index.md",
+        "rule": "S10.paths",
+        "status": "M"
+      },
+      {
+        "path": "docs/reviews/KOS-WORKSPACE-001-R2-FIX-2-verification-architecture.md",
+        "rule": "S10.paths",
+        "status": "A"
+      },
+      {
+        "path": "docs/reviews/KOS-WORKSPACE-001-R2-FIX-2-verification-quality.md",
+        "rule": "S10.paths",
+        "status": "A"
+      },
+      {
+        "path": "docs/reviews/KOS-WORKSPACE-001-R2-Rb-verification-architecture.md",
+        "rule": "S10.paths",
+        "status": "A"
+      },
+      {
+        "path": "docs/reviews/KOS-WORKSPACE-001-R2-Rb-verification-quality.md",
+        "rule": "S10.paths",
+        "status": "A"
+      }
+    ],
+    "sections": [
+      {
+        "heading": "## Current Status",
+        "rule": "W"
+      },
+      {
+        "heading": "## History",
+        "rule": "W"
+      },
+      {
+        "heading": "## Resource Ledger（proposed L-01 format, not adopted）",
+        "rule": "W"
+      }
+    ],
+    "step": "S10",
+    "supplements": [
+      "SUPP-1"
+    ]
+  },
+  "assignment_id": "KOS-WORKSPACE-001",
+  "tool_result": {
+    "diagnostics": [
+      {
+        "code": "KOS3418",
+        "message": "",
+        "path": "$assignment.extensions['kos.environment-reservation'].version",
+        "res_id": null,
+        "token": "proposed_version_non_authoritative"
+      },
+      {
+        "code": "KOS3418",
+        "message": "",
+        "path": "$assignment.extensions['kos.planning'].version",
+        "res_id": null,
+        "token": "proposed_version_non_authoritative"
+      },
+      {
+        "code": "KOS3418",
+        "message": "",
+        "path": "$assignment.extensions['kos.resource-ledger'].version",
+        "res_id": null,
+        "token": "proposed_version_non_authoritative"
+      },
+      {
+        "code": "KOS3308",
+        "message": "not in the S10 allowlist or W; AUTH lifecycle check: not an authorization record at base and head",
+        "path": "CHANGELOG.md",
+        "res_id": null,
+        "token": "path_outside_allowlist"
+      },
+      {
+        "code": "KOS3308",
+        "message": "not in the S10 allowlist or W",
+        "path": "docs/product-decisions/KOS-WORKSPACE-001-R2-CL-FIX.md",
+        "res_id": null,
+        "token": "path_outside_allowlist"
+      },
+      {
+        "code": "KOS3308",
+        "message": "not in the S10 allowlist or W",
+        "path": "docs/product-decisions/KOS-WORKSPACE-001-R2-RB-ACCEPT.md",
+        "res_id": null,
+        "token": "path_outside_allowlist"
+      }
+    ],
+    "exit_code": 1,
+    "mode": "assignment_diff",
+    "non_authoritative": true,
+    "report_type": "tool_result",
+    "tool": "kos-plan-check"
+  }
+}

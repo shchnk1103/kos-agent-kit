@@ -1,0 +1,43 @@
+V-TPL-1 mutation for KOS-WORKSPACE-001 R5 S1 c1.
+Interpreter: Python 3.12.4. Command form: PYTHONDONTWRITEBYTECODE=1 python3 -B -m unittest.
+The c1 working tree is /Users/doubleshy0n/Dev/kw001/r5-s1-clone at parent 717d06eb40416abd714e2a26f68cf6f0834718c8.
+No kos-record fence is included in this file.
+
+A. New tests/test_kos_templates_scratch.py on the c1 tree. Exit 0.
+.....
+----------------------------------------------------------------------
+Ran 5 tests in 0.711s
+
+OK
+
+B. Same c1 records, test file replaced by the 717d06eb40416abd714e2a26f68cf6f0834718c8 blob, then restored with cmp. Exit 1.
+The issuer_role control still edits KOS-WORKSPACE-001-R2.md. Diagnostics were only KOS2006, so KOS2437 was absent.
+The other four tests passed, including the parametrized controls.
+....F
+======================================================================
+FAIL: test_scratch_root_negative_control_is_detected (tests.test_kos_templates_scratch.TemplatesScratchRootTests.test_scratch_root_negative_control_is_detected)
+V-TPL-1: control - the same scratch root with the R2 AUTH issuer_role changed reports KOS2437 in addition to KOS2006.
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/doubleshy0n/Dev/kw001/r5-s1-clone/tests/test_kos_templates_scratch.py", line 102, in test_scratch_root_negative_control_is_detected
+    self.assertIn("KOS2437", codes)
+AssertionError: 'KOS2437' not found in {'KOS2006'}
+
+----------------------------------------------------------------------
+Ran 5 tests in 0.658s
+
+FAILED (failures=1)
+
+C. git archive of 717d06eb40416abd714e2a26f68cf6f0834718c8 at /tmp/vtpl-717, with only the new test file copied in.
+Full module exit 0. The negative control asserts KOS2437 and passed, so the corrected control still detects KOS2437 on the 717d06e records.
+.....
+----------------------------------------------------------------------
+Ran 5 tests in 0.763s
+
+OK
+
+D. Full tests/run.sh after A–C, on the restored c1 tree.
+Python 3.12.4: exit 0, Ran 362 tests, OK (skipped=2). Log: c1-tests-3.12.4.log.
+Python 3.13.16: exit 0, Ran 362 tests, OK (skipped=2). Log: c1-tests-3.13.16.log.
+The two skips are the existing Linux-only cases (needs /proc/self/fd; Linux /proc only).
+Python 3.10 is not installed on this Mac, so this file does not claim the three-interpreter bar.
