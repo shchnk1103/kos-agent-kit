@@ -3010,6 +3010,11 @@ L-01 尚未采用；下表仅为自用示例，不触发 closeout hard gate，�
   - `tests/run.sh`：Python 3.10.22、3.12.4、3.13.16 各 exit 0，`Ran 377 tests`，OK（skipped=2，既有 Linux `/proc` 用例）。跑在本段写入之前、envelope 已改为 c3 的工作树上。日志 [`c3-tests-3.10.22.log`](../evidence/KOS-WORKSPACE-001-R5/c3-tests-3.10.22.log) sha256 `b5e81e664d098fea863d3a0e2e77af0482ad82e65573a586669695fa1a57104a`，[`c3-tests-3.12.4.log`](../evidence/KOS-WORKSPACE-001-R5/c3-tests-3.12.4.log) sha256 `a66179c79ad8ae6d338b3d1b0ddcc8590430385460e22e5098de5d007a085024`，[`c3-tests-3.13.16.log`](../evidence/KOS-WORKSPACE-001-R5/c3-tests-3.13.16.log) sha256 `e1277c082c59013d234a98eec38c97cce38c07efc8716f88195f9cccd926903d`。
   - **不做：** 不推送，不合并，不删除 RES-23，不对真实路径运行 `kos_cleanup --apply`，不做真实 lease / adapter 操作。`CHANGELOG.md` 仍冻结。
 
+- `2026-10-09 23:22 Asia/Shanghai`（**R5 S1 c3：V-ARC-2 不依赖完整 git 历史**；本段不改 envelope）：
+  - c3 `8de899b8a31a2f4630b62254c0cc6ab46de6efa4` 已推到 PR [#33](https://github.com/shchnk1103/kos-agent-kit/pull/33)。托管 run `37950474278`：`tests (3.10)` 与 `tests (3.12)` 都失败，唯一错误是 `test_v_arc_02_digest`。`actions/checkout` 默认深度为 1，工作区没有 `717d06e`，`git show` 退出 128。GitGuardian 通过。没有新的 `@codex review` 评论；已有回复是用量上限，不是审查结论。
+  - RES-8..22 的原行改由 [`kos_ledger_archive_res8_22_717d06e.json`](../../tests/fixtures/kos_ledger_archive_res8_22_717d06e.json) 提供（37054 B，sha256 `b564b591d45b9ed7de2be153eb17e3bb8fd2e68d2c1bfb3e784f64a2a95999c7`）。本机能看到该提交对象时，夹具必须与 `git show 717d06e:docs/assignments/KOS-WORKSPACE-001.md` 的对应行相等。字符串序摘要仍是 `e3f8ba4d5e69403d8155efa33b0cf74c56aaf4dc6ddf9c072bb737934d19868a`。深度 1 的克隆上这条测试通过。本机 `tests.test_kos_ledger_archive` 15 项 OK。没有重跑三个解释器的全套；托管 CI 会跑。
+  - 不改 `current_phase`、`updated_at`、台账行和 `archive`。不合并，不删除 RES-23。
+
 ## Related records
 
 - Design: [`kos-workspace-001-resource-ledger-lease-planning.md`](../design/kos-workspace-001-resource-ledger-lease-planning.md)

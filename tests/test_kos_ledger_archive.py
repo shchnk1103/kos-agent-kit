@@ -241,11 +241,20 @@ class ArchiveSchemaTests(unittest.TestCase):
 
 class ArchiveDigestTests(unittest.TestCase):
     def original_rows(self):
-        shown = subprocess.run(["git", "-C", str(ROOT), "show", f"{PIN}:docs/assignments/KOS-WORKSPACE-001.md"],
-                               capture_output=True, text=True, check=True).stdout
-        envelope = kw.record_envelope_text(shown)
-        wanted = {f"RES-{number}" for number in range(8, 23)}
-        return [row for row in envelope["extensions"]["kos.resource-ledger"]["rows"] if row["res_id"] in wanted]
+        """RES-8..22 as they were at 717d06e. The fixture is the source so a depth-1 checkout still runs.
+
+        When that commit object is present, the fixture must match ``git show`` of the assignment.
+        """
+        rows = json.loads((FIXTURES / "kos_ledger_archive_res8_22_717d06e.json").read_text(encoding="utf-8"))
+        probe = subprocess.run(["git", "-C", str(ROOT), "cat-file", "-e", f"{PIN}^{{commit}}"], capture_output=True)
+        if probe.returncode == 0:
+            shown = subprocess.run(["git", "-C", str(ROOT), "show", f"{PIN}:docs/assignments/KOS-WORKSPACE-001.md"],
+                                   capture_output=True, text=True, check=True).stdout
+            envelope = kw.record_envelope_text(shown)
+            wanted = {f"RES-{number}" for number in range(8, 23)}
+            live = [row for row in envelope["extensions"]["kos.resource-ledger"]["rows"] if row["res_id"] in wanted]
+            self.assertEqual(live, rows)
+        return rows
 
     def test_v_arc_02_digest(self):
         """V-ARC-2: RES-8..22 at 717d06e hash in res_id string order; numeric order is rejected."""
