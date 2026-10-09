@@ -2983,6 +2983,12 @@ L-01 尚未采用；下表仅为自用示例，不触发 closeout hard gate，�
     - **全套：** `tests/run.sh` 在 Python 3.12.4 与 3.13.16 各 `Ran 362 tests`，OK（skipped=2，均为既有的 Linux `/proc` 用例）。日志 [`c1-tests-3.12.4.log`](../evidence/KOS-WORKSPACE-001-R5/c1-tests-3.12.4.log) sha256 `496826fc1b0aedc605d9aa5b61027b8b1e75ad7c7561237c5ae5c60ae071db58`，[`c1-tests-3.13.16.log`](../evidence/KOS-WORKSPACE-001-R5/c1-tests-3.13.16.log) sha256 `a7665b63a82767f7202fe50c4318751b39353e3b03f0658f87880d57a7515985`。本机没有 Python 3.10，不声称三个解释器都绿。
     - 本句写入后复测 `--size` 的 envelope 为 55851 B；诊断码集合与上列三次运行相同。
 
+- `2026-10-09 22:00 Asia/Shanghai`（**R5 S1：补记 Python 3.10 测试日志**；跑在 c1 `9ab9a55252f70d495f7f0b398e45cb07146745b8` 上；本提交只新增该日志并追加本段；尚未推送）：
+  - Human 要求把 Python 3.10 的 `tests/run.sh` 日志补进记录。第一次运行的日志文件未留存。本文件是同一命令、同一提交上的重新运行，不是对已删除日志的重建。
+  - 解释器 `/opt/homebrew/bin/python3.10`，Python 3.10.22。`PYTHONDONTWRITEBYTECODE=1`，经 `tests/run.sh` 调用 `python3 -B`。exit 0，`Ran 362 tests`，OK（skipped=2，既有 Linux `/proc` 用例）。
+  - 原文 [`c1-tests-3.10.22.log`](../evidence/KOS-WORKSPACE-001-R5/c1-tests-3.10.22.log)，65821 B，sha256 `343583c8063e3a6ee282ca1567f7bbedd53f770374b81b15dd88174acb3b081a`。
+  - 上文 21:02 条目里“本机没有 Python 3.10”是 c1 写入时的事实，本段不改那一句。本提交不改 envelope。写入本段后 `--size` exit 1，envelope 55851 B，唯一诊断 KOS3103 `envelope_size_budget`。
+
 ## Related records
 
 - Design: [`kos-workspace-001-resource-ledger-lease-planning.md`](../design/kos-workspace-001-resource-ledger-lease-planning.md)
