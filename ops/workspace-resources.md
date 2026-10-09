@@ -70,6 +70,13 @@ Authorization。平台相关的示例只出现在文末的 non-normative 附录 
 `release_trigger` 语义：`assignment_close` 在 closeout 开始时触发（`reviewed` 之后、`closed` 之前）；`pr_merge` 在引用该分支的
 PR 合并时触发（分支类资源的推荐值）；`handoff` / `phase_exit` 在对应事件时触发。
 
+### 2.2a 信封级 `archive` 与行级 `archive_ref`
+
+`extensions["kos.resource-ledger"].archive` 是信封上的只追加批次数组（R5 S1，阶段文档第 3.4 节）。每一项含
+`seq`、`count`、`res_ids`、`rows_sha256`、`evidence_ref`、`archived_at`，指向仍保存原行的 evidence。它不是行字段。
+
+上表的 `archive_ref` 仍是行字段：`evidence-hold` 资源归档之后，指向归档台账行或 manifest。两个字段不同，不能互相代替。
+
 ### 2.3 状态转移
 
 | From | To | 条件 |

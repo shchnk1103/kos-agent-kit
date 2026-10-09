@@ -617,6 +617,51 @@
           "minItems": 0,
           "maxItems": 100,
           "uniqueItems": true
+        },
+        "archive": {
+          "type": "array",
+          "minItems": 0,
+          "maxItems": 1000,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "seq",
+              "count",
+              "res_ids",
+              "rows_sha256",
+              "evidence_ref",
+              "archived_at"
+            ],
+            "properties": {
+              "seq": {
+                "type": "integer",
+                "minimum": 1
+              },
+              "count": {
+                "type": "integer",
+                "minimum": 1
+              },
+              "res_ids": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/$defs/text"
+                },
+                "minItems": 1,
+                "maxItems": 1000,
+                "uniqueItems": true
+              },
+              "rows_sha256": {
+                "$ref": "#/$defs/sha256"
+              },
+              "evidence_ref": {
+                "$ref": "#/$defs/text"
+              },
+              "archived_at": {
+                "$ref": "#/$defs/datetime"
+              }
+            }
+          }
         }
       }
     },

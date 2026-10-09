@@ -495,6 +495,10 @@ class Cleanup:
         self.task_root = os.path.realpath(options.task_root)
         self.provider_roots: list[str] = []
         self.binding_failed = False
+        profile, profile_found = kw.read_profile(Path(options.project_root))
+        for item in profile_found:
+            self.add(item.token, item.path, item.message, item.res_id)
+        self.limits = kw.profile_limits(profile)
 
     # helpers ------------------------------------------------------------
     def add(self, token: str, path: str, message: str = "", res_id: str | None = None) -> None:
@@ -516,7 +520,7 @@ class Cleanup:
 
     # records ------------------------------------------------------------
     def load_working_tree(self) -> list[dict[str, Any]]:
-        records, found = kw.load_records_checked(Path(self.o.project_root), self.o.records_roots)
+        records, found = kw.load_records_checked(Path(self.o.project_root), self.o.records_roots, limits=self.limits)
         self.diagnostics.extend(found)
         return records
 
@@ -541,12 +545,12 @@ class Cleanup:
                 destination = Path(temp, path)
                 destination.parent.mkdir(parents=True, exist_ok=True)
                 destination.write_text(text, encoding="utf-8")
-                envelope = kw.record_envelope_text(text)
+                envelope = kw.record_envelope_text(text, limits=self.limits)
                 if isinstance(envelope, dict) and isinstance(envelope.get("record_id"), str):
                     blobs.setdefault(envelope["record_id"], (path, parts[2]))
             for root in self.o.records_roots:
                 Path(temp, root).mkdir(parents=True, exist_ok=True)
-            records, found = kw.load_records_checked(Path(temp), self.o.records_roots)
+            records, found = kw.load_records_checked(Path(temp), self.o.records_roots, limits=self.limits)
         self.diagnostics.extend(found)
         return records, blobs
 
@@ -584,7 +588,7 @@ class Cleanup:
             self.add("snapshot_digest_mismatch", "$snapshot", "no git repository or Assignment path for --snapshot-commit")
             return
         code, text, err = self.git(cmd_show(self.repo, self.o.snapshot_commit, assignment_path))
-        envelope = kw.record_envelope_text(text) if code == 0 else None
+        envelope = kw.record_envelope_text(text, limits=self.limits) if code == 0 else None
         try:
             snapshot_rows = envelope["extensions"][LEDGER]["rows"]  # type: ignore[index]
             digest = kw.rows_digest(snapshot_rows)
@@ -1020,6 +1024,9 @@ class Cleanup:
 
     def execute(self) -> dict[str, Any]:
         o = self.o
+        # Profile read failures are exit 2. Stop before any git command or host probe (phase doc 3.4 (6)).
+        if self.fatal:
+            return self.finish(o.as_of or datetime.now(timezone.utc))
         as_of = self.probes.now() if o.apply else (o.as_of or self.probes.now())
         if o.git_dir:
             code, out, _err = self.git(cmd_toplevel(o.git_dir))
@@ -1046,7 +1053,7 @@ class Cleanup:
             if self.repo is not None:
                 code, sha, _err = self.git(cmd_rev_parse(self.repo, f"refs/remotes/{o.remote}/{o.default_branch}^{{commit}}"))
                 self.default_commit = sha.strip() if code == 0 else None
-                found = kw_record_path(Path(o.project_root), o.records_roots, o.assignment_id)
+                found = kw_record_path(Path(o.project_root), o.records_roots, o.assignment_id, limits=self.limits)
                 if found is not None:
                     try:
                         assignment_path = found.resolve().relative_to(Path(self.repo).resolve()).as_posix()
@@ -1116,7 +1123,7 @@ class Cleanup:
         return self.output
 
 
-def kw_record_path(project_root: Path, roots: Iterable[str], record_id: str) -> Path | None:
+def kw_record_path(project_root: Path, roots: Iterable[str], record_id: str, limits: Mapping[str, int] | None = None) -> Path | None:
     for root in roots:
         base = project_root / root
         if not base.is_dir() or base.is_symlink():
@@ -1126,7 +1133,7 @@ def kw_record_path(project_root: Path, roots: Iterable[str], record_id: str) -> 
             for name in sorted(filenames):
                 path = Path(current) / name
                 if name.endswith(".md") and not path.is_symlink():
-                    envelope = kw.record_envelope_text(path.read_text(encoding="utf-8", errors="replace"))
+                    envelope = kw.record_envelope_text(path.read_text(encoding="utf-8", errors="replace"), limits=limits)
                     if isinstance(envelope, dict) and envelope.get("record_id") == record_id:
                         return path
     return None

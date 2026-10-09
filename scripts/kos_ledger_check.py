@@ -103,7 +103,7 @@ def record_roots(args: argparse.Namespace, profile: Mapping[str, Any] | None) ->
     raise UsageError("no --records-root given and no Profile record_roots found")
 
 
-def find_record_file(project_root: Path, roots: Iterable[str], record_id: str) -> Path | None:
+def find_record_file(project_root: Path, roots: Iterable[str], record_id: str, limits: Mapping[str, int] | None = None) -> Path | None:
     for root in roots:
         base = project_root / root
         if not base.is_dir() or base.is_symlink():
@@ -115,7 +115,7 @@ def find_record_file(project_root: Path, roots: Iterable[str], record_id: str) -
                 if not name.endswith(".md") or path.is_symlink():
                     continue
                 # FIX-2 R2S4-05: the shared line-by-line extraction; only a file with exactly one readable envelope counts
-                envelope = kw.record_envelope_text(path.read_text(encoding="utf-8", errors="replace"))
+                envelope = kw.record_envelope_text(path.read_text(encoding="utf-8", errors="replace"), limits=limits)
                 if isinstance(envelope, dict) and envelope.get("record_id") == record_id:
                     return path
     return None
@@ -136,7 +136,7 @@ class Context:
         self.diagnostics.extend(found)
         self.assignment = next((item for item in self.records if item.get("record_id") == args.assignment_id
                                 and item.get("record_type") == "assignment"), None)
-        self.path = find_record_file(self.project_root, self.roots, args.assignment_id)
+        self.path = find_record_file(self.project_root, self.roots, args.assignment_id, limits=self.limits())
         self.skipped: dict[str, str] | None = None
         self.non_authoritative = False
         self.values: dict[str, Any] = {}
@@ -161,9 +161,7 @@ class Context:
                                             message="the Assignment adopts kos.* contracts but has no resource ledger"))
 
     def limits(self) -> dict[str, int]:
-        envelopes = self.profile.get("record_envelopes") if self.profile and isinstance(self.profile.get("record_envelopes"), Mapping) else {}
-        limits = envelopes.get("limits") if isinstance(envelopes.get("limits"), Mapping) else {}
-        return {key: value for key, value in limits.items() if key in kw.DEFAULT_LIMITS and isinstance(value, int)}
+        return kw.profile_limits(self.profile)
 
     @property
     def fatal(self) -> bool:
@@ -257,6 +255,7 @@ def mode_closeout(ctx: Context, as_of: datetime) -> dict[str, Any]:
                 found.append(kw.diag("recent_write_24h", path, res_id, "written within 24h and not exempt at closeout"))
         ctx.diagnostics.extend(found)
         rows_out.append({"res_id": res_id, "state": state, "terminal": terminal, "closeout_24h_exempt": closeout_exempt(row)})
+    ctx.diagnostics.extend(archive_recompute(ctx))
     return {"rows": rows_out}
 
 
@@ -445,6 +444,270 @@ def envelope_display(value: Any, column: str) -> str | None:
     return str(value)
 
 
+PR_REF_KEYS = ("number", "head_sha", "merge_commit", "merge_authorization_ref")
+
+
+def json_fence_body(text: str) -> str | None:
+    """The single ```json fence body, or None when it is missing, unclosed or repeated."""
+    collecting = False
+    found = False
+    body: list[str] = []
+    for line in text.splitlines():
+        if not collecting and line.strip() == "```json":
+            if found:
+                return None
+            collecting = True
+            body = []
+            continue
+        if collecting and line.strip() == "```":
+            collecting = False
+            found = True
+            continue
+        if collecting:
+            body.append(line)
+    if collecting or not found:
+        return None
+    return "\n".join(body)
+
+
+def pr_ref_complete(row: Mapping[str, Any]) -> bool:
+    pr = row.get("pr_ref")
+    if not isinstance(pr, Mapping) or any(key not in pr or pr[key] is None for key in PR_REF_KEYS):
+        return False
+    number = pr.get("number")
+    if isinstance(number, bool) or not isinstance(number, int) or number < 1:
+        return False
+    head, merge = pr.get("head_sha"), pr.get("merge_commit")
+    if not (isinstance(head, str) and kw.SHA40.match(head) and isinstance(merge, str) and kw.SHA40.match(merge)):
+        return False
+    ref = pr.get("merge_authorization_ref")
+    return isinstance(ref, str) and bool(ref.strip())
+
+
+def writeback_on_main(ctx: Context, merge_commit: str) -> bool:
+    """The release write-back commit is an ancestor of the default branch (``--default-branch``, else HEAD)."""
+    git_dir = Path(ctx.args.git_dir or ctx.project_root)
+    ref = ctx.args.default_branch or "HEAD"
+    code, _out = run(["git", "-C", str(git_dir), "merge-base", "--is-ancestor", merge_commit, ref])
+    return code == 0
+
+
+def row_in_bounded_class(row: Mapping[str, Any], bounded: Mapping[str, Any]) -> bool:
+    parsed = split_locator(row.get("locator"))
+    prefix = bounded.get("ref_prefix")
+    return (parsed is not None and isinstance(prefix, str) and parsed[1].startswith(prefix)
+            and row.get("kind") == bounded.get("kind") and row.get("owner") == bounded.get("owner")
+            and row.get("release_trigger") == bounded.get("release_trigger"))
+
+
+def unconsumed_auth_cites(ctx: Context, row: Mapping[str, Any]) -> bool:
+    res_id = row.get("res_id")
+    for record in ctx.records:
+        if record.get("record_type") != "authorization" or record.get("status") != "active":
+            continue
+        body = record.get("authorization") if isinstance(record.get("authorization"), Mapping) else {}
+        if body.get("consumption_state") != "unconsumed":
+            continue
+        extensions = record.get("extensions") if isinstance(record.get("extensions"), Mapping) else {}
+        ext = extensions.get(LEDGER)
+        if not isinstance(ext, Mapping):
+            continue
+        named = [item for item in list(ext.get("res_id_whitelist") or []) + list(ext.get("res_ids") or [])]
+        if res_id in named:
+            return True
+        bounded = ext.get("bounded_class")
+        if isinstance(bounded, Mapping) and row_in_bounded_class(row, bounded):
+            return True
+    return False
+
+
+def finding_still_open(finding: Mapping[str, Any]) -> bool:
+    """M-03: a finding stays open until disposition is accept, tech_debt:<ID>, or fix with rereview closed."""
+    disposition = finding.get("disposition")
+    if not isinstance(disposition, str) or not disposition.strip():
+        return True
+    if disposition == "accept":
+        return False
+    if disposition.startswith("tech_debt:") and disposition.removeprefix("tech_debt:").strip():
+        return False
+    if disposition == "fix":
+        return finding.get("rereview_status") != "closed"
+    return True
+
+
+def open_finding_cites(ctx: Context, res_id: str) -> bool:
+    pattern = re.compile(rf"(?<![A-Za-z0-9_-]){re.escape(res_id)}(?![A-Za-z0-9_-])")
+    for record in ctx.records:
+        review = record.get("review") if isinstance(record.get("review"), Mapping) else {}
+        findings = review.get("findings") if isinstance(review, Mapping) and isinstance(review.get("findings"), list) else []
+        for finding in findings:
+            if not isinstance(finding, Mapping) or not finding_still_open(finding):
+                continue
+            if pattern.search(json.dumps(finding, ensure_ascii=False, sort_keys=True)):
+                return True
+    return False
+
+
+def archive_row_eligible(ctx: Context, row: Mapping[str, Any]) -> bool:
+    """A-3: released, write-back on main, pr_ref complete, not named by an unconsumed AUTH, not cited by an open finding."""
+    if row.get("state") != "released" or not pr_ref_complete(row):
+        return False
+    if not writeback_on_main(ctx, row["pr_ref"]["merge_commit"]):
+        return False
+    if unconsumed_auth_cites(ctx, row) or open_finding_cites(ctx, str(row.get("res_id"))):
+        return False
+    return True
+
+
+def read_archive_evidence(ctx: Context, evidence_ref: Any) -> tuple[list[Any] | None, Mapping[str, Any] | None]:
+    if not isinstance(evidence_ref, str) or not evidence_ref or evidence_ref.startswith("/"):
+        return None, None
+    path = ctx.project_root / evidence_ref
+    try:
+        path.resolve().relative_to(ctx.project_root)
+    except ValueError:
+        return None, None
+    if path.is_symlink() or not path.is_file():
+        return None, None
+    try:
+        text = path.read_text(encoding="utf-8")
+    except (OSError, UnicodeError):
+        return None, None
+    envelope, _codes = envelope_from_text(text, evidence_ref, limits=ctx.limits())
+    raw = json_fence_body(text)
+    if not isinstance(envelope, dict) or raw is None:
+        return None, envelope if isinstance(envelope, dict) else None
+    try:
+        parsed = json.loads(raw)
+    except ValueError:
+        return None, envelope
+    if not isinstance(parsed, list):
+        return None, envelope
+    return parsed, envelope
+
+
+def evidence_binds_digest(envelope: Mapping[str, Any] | None, digest: str) -> bool:
+    if not isinstance(envelope, Mapping) or envelope.get("record_type") != "evidence":
+        return False
+    evidence = envelope.get("evidence")
+    return isinstance(evidence, Mapping) and evidence.get("rows_sha256") == digest
+
+
+def cleanup_auth_blocks_archive(ctx: Context, rows: list[Mapping[str, Any]]) -> bool:
+    """A-2 (5): an unconsumed cleanup_task_resources AUTH whose snapshot_sha256 is the current rows digest."""
+    try:
+        digest = kw.rows_digest(rows)
+    except ValueError:
+        return False
+    for record in ctx.records:
+        if record.get("record_type") != "authorization" or record.get("status") != "active":
+            continue
+        body = record.get("authorization") if isinstance(record.get("authorization"), Mapping) else {}
+        if body.get("action") != "cleanup_task_resources" or body.get("consumption_state") != "unconsumed":
+            continue
+        extensions = record.get("extensions") if isinstance(record.get("extensions"), Mapping) else {}
+        ext = extensions.get(LEDGER)
+        if isinstance(ext, Mapping) and ext.get("snapshot_sha256") == digest:
+            return True
+    return False
+
+
+def archive_pointer(ctx: Context) -> list[Any] | None:
+    """The ledger ``archive`` array, or None when the extension is absent. An absent key is not an archive."""
+    ledger = ctx.values.get(LEDGER)
+    if not isinstance(ledger, Mapping) or "archive" not in ledger:
+        return None
+    archive = ledger.get("archive")
+    return archive if isinstance(archive, list) else []
+
+
+def archived_rows_from_evidence(ctx: Context) -> tuple[list[dict[str, Any]], list[kw.Diagnostic]]:
+    """Validated original rows from every archive batch. Any batch failure returns no rows (no partial archive)."""
+    archive = archive_pointer(ctx)
+    if not archive:
+        return [], []
+    found: list[kw.Diagnostic] = []
+    loaded: list[dict[str, Any]] = []
+    seen: list[str] = []
+    live = {row.get("res_id") for row in ctx.rows}
+    for index, batch in enumerate(archive):
+        path = f"$.archive[{index}]"
+        if not isinstance(batch, Mapping):
+            found.append(kw.diag("archive_digest_mismatch", path, message="archive batch is not an object"))
+            continue
+        rows, envelope = read_archive_evidence(ctx, batch.get("evidence_ref"))
+        if rows is None or not isinstance(envelope, dict):
+            found.append(kw.diag("archive_evidence_unreadable", path + ".evidence_ref", message="archive evidence is missing or unreadable"))
+            continue
+        try:
+            digest = kw.rows_digest(rows)
+        except ValueError as error:
+            found.append(kw.diag("archive_digest_mismatch", path, message=str(error)))
+            continue
+        ids = sorted((row["res_id"] for row in rows), key=str)
+        listed = batch.get("res_ids")
+        # res_ids in the pointer are the evidence ids in string order, the same order as the digest.
+        ids_ok = isinstance(listed, list) and list(listed) == ids
+        if (batch.get("count") != len(rows) or not ids_ok or batch.get("rows_sha256") != digest
+                or not evidence_binds_digest(envelope, digest)):
+            found.append(kw.diag("archive_digest_mismatch", path, message="archive count, res_ids, digest or evidence binding does not match"))
+            continue
+        for row in rows:
+            if not isinstance(row, Mapping):
+                found.append(kw.diag("archive_row_ineligible", path, message="archived row is not an object"))
+                continue
+            res_id = row.get("res_id")
+            if res_id in live or res_id in seen:
+                found.append(kw.diag("archive_res_id_reused", path, res_id, "archived res_id is in rows or in another batch"))
+            elif not archive_row_eligible(ctx, row):
+                found.append(kw.diag("archive_row_ineligible", path, res_id, "archived row does not meet A-3"))
+            else:
+                loaded.append(dict(row))
+            if isinstance(res_id, str):
+                seen.append(res_id)
+    if found:
+        return [], found
+    if cleanup_auth_blocks_archive(ctx, ctx.rows):
+        found.append(kw.diag("archive_blocked_by_cleanup_auth", "$.archive", message="unconsumed cleanup_task_resources AUTH is bound to the current rows digest"))
+        return [], found
+    return loaded, found
+
+
+def archive_base_unchanged(ctx: Context, archive: list[Any]) -> list[kw.Diagnostic]:
+    ref = getattr(ctx.args, "archive_base", None)
+    if not ref:
+        return []
+    if ctx.path is None:
+        return [kw.diag("archive_not_append_only", "$.archive", message="assignment path is unknown")]
+    relative = ctx.path.relative_to(ctx.project_root).as_posix()
+    git_dir = Path(ctx.args.git_dir or ctx.project_root)
+    text = git_show(git_dir, ref, relative)
+    if text is None:
+        return [kw.diag("archive_not_append_only", "$.archive", message=f"assignment at {ref} is unreadable")]
+    envelope, _codes = envelope_from_text(text, f"{ref}:{relative}", limits=ctx.limits())
+    extensions = envelope.get("extensions") if isinstance(envelope, Mapping) and isinstance(envelope.get("extensions"), Mapping) else {}
+    base_ledger = extensions.get(LEDGER) if isinstance(extensions.get(LEDGER), Mapping) else {}
+    base = base_ledger.get("archive") if isinstance(base_ledger, Mapping) and "archive" in base_ledger else []
+    if not isinstance(base, list) or archive[:len(base)] != base:
+        return [kw.diag("archive_not_append_only", "$.archive", message="existing archive batches changed or were removed")]
+    prior = {res_id for batch in base if isinstance(batch, Mapping) for res_id in (batch.get("res_ids") or [])}
+    later = {res_id for batch in archive[len(base):] if isinstance(batch, Mapping) for res_id in (batch.get("res_ids") or [])}
+    live = {row.get("res_id") for row in ctx.rows}
+    if prior & later or prior & live:
+        return [kw.diag("archive_not_append_only", "$.archive", message="an archived res_id was reused after the archive base")]
+    return []
+
+
+def archive_recompute(ctx: Context) -> list[kw.Diagnostic]:
+    """Consistency and closeout archive recompute (phase doc 3.4 (3)). No archive key → no archive diagnostics."""
+    archive = archive_pointer(ctx)
+    if archive is None:
+        return []
+    _rows, found = archived_rows_from_evidence(ctx)
+    found.extend(archive_base_unchanged(ctx, archive))
+    return found
+
+
 def mode_consistency(ctx: Context, as_of: datetime) -> dict[str, Any]:
     if ctx.path is None:
         ctx.diagnostics.append(kw.diag("record_unreadable", f"$.{ctx.args.assignment_id}", message="assignment file not found"))
@@ -488,6 +751,7 @@ def mode_consistency(ctx: Context, as_of: datetime) -> dict[str, Any]:
         if key not in header and key not in omitted:
             ctx.diagnostics.append(kw.diag("ledger_column_undeclared", f"## Resource Ledger.{key}", None,
                                            "non-null envelope field has no column and is not declared omitted"))
+    ctx.diagnostics.extend(archive_recompute(ctx))
     return {"columns": header, "declared_omitted": sorted(omitted), "rows_compared": len(set(table_rows) & set(envelope_rows))}
 
 
@@ -508,7 +772,7 @@ def mode_digest(ctx: Context, as_of: datetime) -> dict[str, Any]:
             return {}
         relative = ctx.path.relative_to(ctx.project_root).as_posix()
         text = git_show(Path(ctx.args.git_dir or ctx.project_root), ctx.args.at_commit, relative)
-        envelope, _codes = envelope_from_text(text, f"{ctx.args.at_commit}:{relative}") if text is not None else (None, [])
+        envelope, _codes = envelope_from_text(text, f"{ctx.args.at_commit}:{relative}", limits=ctx.limits()) if text is not None else (None, [])
         if not isinstance(envelope, dict):
             ctx.diagnostics.append(kw.diag("record_unreadable", f"{ctx.args.at_commit}:{relative}", message="no readable kos-record envelope"))
             return {}
@@ -600,22 +864,31 @@ def mode_timeliness(ctx: Context, as_of: datetime) -> dict[str, Any]:
                            "done": done.isoformat() if done else None, "overdue": overdue})
             if overdue:
                 ctx.diagnostics.append(kw.diag("reconcile_overdue", f"$events[pr_merge {pr}]"))
-    return {"timeliness": checks}
+    payload: dict[str, Any] = {"timeliness": checks}
+    archived, archive_found = archived_rows_from_evidence(ctx)
+    if not archive_found:
+        ids = [row.get("res_id") for row in archived if isinstance(row.get("res_id"), str)]
+        if ids:
+            payload["archive_res_ids"] = ids
+    return payload
 
 
 # --------------------------------------------------------------------------
 # --registration (T0, local git only)
 # --------------------------------------------------------------------------
-def envelope_from_text(text: str, label: str) -> tuple[dict[str, Any] | None, list[str]]:
+def envelope_from_text(text: str, label: str, limits: Mapping[str, int] | None = None) -> tuple[dict[str, Any] | None, list[str]]:
     """The kos-record envelope of a Markdown blob, extracted by ``kw.extract_kos_record`` (the public line-by-line
     extraction equivalent to ``kos_validate.py``'s; FIX-2 R2F1-08: no private validator function is called). Returns
     ``(envelope, codes)``: ``envelope`` is ``None`` unless exactly one readable envelope exists (unclosed, repeated,
     missing, malformed, not an object, too large or too deep); ``codes`` lists the validator codes (e.g. KOS2111 /
-    KOS2112). FIX-1 R2S4-05 (klc part); ``label`` is kept for callers."""
-    limit = kw.DEFAULT_LIMITS["max_document_bytes"]
-    if len(text.encode("utf-8")) > limit:
+    KOS2112). FIX-1 R2S4-05 (klc part); ``label`` is kept for callers.
+
+    The document-size check uses the passed Profile ``max_document_bytes`` (phase doc 3.4 (6)); a missing key falls back
+    to ``DEFAULT_LIMITS``."""
+    merged = dict(kw.DEFAULT_LIMITS, **(limits or {}))
+    if len(text.encode("utf-8")) > merged["max_document_bytes"]:
         return None, ["KOS2108"]
-    result = kw.extract_kos_record(text)
+    result = kw.extract_kos_record(text, limits=limits)
     return (result.envelope if result.ok else None), ([result.code] if result.code else [])
 
 
@@ -628,14 +901,14 @@ def path_in_tree(git_dir: Path, rev: str, path: str) -> bool | None:
     return bool(out.strip())
 
 
-def ledger_rows_at(git_dir: Path, rev: str, path: str) -> dict[str, dict[str, Any]] | None:
+def ledger_rows_at(git_dir: Path, rev: str, path: str, limits: Mapping[str, int] | None = None) -> dict[str, dict[str, Any]] | None:
     text = git_show(git_dir, rev, path)
     if text is None:
         # fail closed (S3-Q-02 / R2S3-06; AUTH-KOS-WORKSPACE-001-R2-S4-LEDGER-FIX): no rows only when git ls-tree proves the
         # path is absent from that commit's tree; any other failure is unreadable (None). FIX-1 R2S4-01: --full-tree.
         return {} if path_in_tree(git_dir, rev, path) is False else None
     # FIX-1 R2S4-05: the file exists, so an unclosed, repeated or missing envelope is unreadable (never "no rows")
-    envelope, _codes = envelope_from_text(text, f"{rev}:{path}")
+    envelope, _codes = envelope_from_text(text, f"{rev}:{path}", limits=limits)
     if envelope is None:
         return None
     ledger = (envelope.get("extensions") or {}).get(LEDGER) if isinstance(envelope.get("extensions"), Mapping) else None
@@ -685,7 +958,7 @@ def mode_registration(ctx: Context, as_of: datetime) -> dict[str, Any]:
     rewrites: list[dict[str, Any]] = []
     present_somewhere = False
     for commit in history.split():
-        rows = ledger_rows_at(git_dir, commit, path)
+        rows = ledger_rows_at(git_dir, commit, path, limits=ctx.limits())
         if rows is None:
             ctx.diagnostics.append(kw.diag("record_unreadable", f"{commit}:{path}", message="envelope not readable"))
             present_somewhere = True
@@ -726,8 +999,8 @@ def mode_registration(ctx: Context, as_of: datetime) -> dict[str, Any]:
         if first is None:  # nothing committed after the merge-base yet: T0 is not yet due
             result.update({"branch": branch, "merge_base": base.strip(), "first_commit": None, "locator": locator, "registered_in_first_commit": None})
             return result
-        head_rows = ledger_rows_at(git_dir, branch, path)
-        first_rows = ledger_rows_at(git_dir, first, path)
+        head_rows = ledger_rows_at(git_dir, branch, path, limits=ctx.limits())
+        first_rows = ledger_rows_at(git_dir, first, path, limits=ctx.limits())
         if head_rows is None or first_rows is None:
             # FIX-1 R2S4-01: None is unreadable, never "no rows"
             for rev, rows in ((branch, head_rows), (first, first_rows)):
@@ -750,14 +1023,14 @@ def branch_rewrites(ctx: Context, git_dir: Path, path: str, merge_base: str, com
     is classified ``t0_correction`` when it is the only change of a row registered inside the branch and goes from
     ``executor_clock`` to ``platform_event`` (the single T0 correction of section 4.3); every other change is
     ``rewrite``. A commit whose envelope cannot be read is ``record_unreadable`` (exit 2)."""
-    base_rows = ledger_rows_at(git_dir, merge_base, path)
+    base_rows = ledger_rows_at(git_dir, merge_base, path, limits=ctx.limits())
     if base_rows is None:
         ctx.diagnostics.append(kw.diag("record_unreadable", f"{merge_base}:{path}", message="envelope not readable"))
         return []
     seen = {res_id: (row.get("created_at"), row.get("created_at_source")) for res_id, row in base_rows.items()}
     changes: list[dict[str, Any]] = []
     for commit in commits:
-        rows = ledger_rows_at(git_dir, commit, path)
+        rows = ledger_rows_at(git_dir, commit, path, limits=ctx.limits())
         if rows is None:
             ctx.diagnostics.append(kw.diag("record_unreadable", f"{commit}:{path}", message="envelope not readable"))
             continue
@@ -912,8 +1185,14 @@ def mode_branch_delete_check(ctx: Context, as_of: datetime) -> dict[str, Any]:
         observer: kw.Observer = InjectedObserver(data)
     else:
         observer = LiveObserver(ctx.project_root)
+    archived, archive_found = archived_rows_from_evidence(ctx)
+    if archive_pointer(ctx) is not None:
+        archive_found = list(archive_found)
+        archive_found.extend(archive_base_unchanged(ctx, archive_pointer(ctx) or []))
+        ctx.diagnostics.extend(archive_found)
     receipt = kw.evaluate_branch_delete_checked(ctx.records, ctx.assignment, auth_id, res_id, observer, as_of=as_of,
-                                                accept_proposed=ctx.args.accept_proposed, ref=ctx.args.ref)
+                                                accept_proposed=ctx.args.accept_proposed, ref=ctx.args.ref,
+                                                archived_rows=archived)
     predicate3 = receipt["predicates"][2] if len(receipt.get("predicates", [])) > 2 else {}
     observed3 = predicate3.get("observed") if isinstance(predicate3.get("observed"), dict) else None
     if observed3 is not None and str(observed3.get("n1_item3", "")).startswith("failed"):
@@ -999,6 +1278,7 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--ref")
     parser.add_argument("--activity")
     parser.add_argument("--deleted-at")
+    parser.add_argument("--archive-base", metavar="REF", help="git ref whose archive batches must be an unchanged prefix")
     parser.add_argument("--discover-remote")
     parser.add_argument("--discover-prefix")
     return parser

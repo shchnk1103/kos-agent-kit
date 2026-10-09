@@ -121,6 +121,14 @@ CODES: dict[str, tuple[str, int]] = {
     "KOS3116": ("registration_rewritten", EXIT_BLOCKED),
     "KOS3117": ("profile_mode_unsupported", EXIT_UNKNOWN),
     "KOS3118": ("observation_input_invalid", EXIT_UNKNOWN),
+    # R5 S1 c3 ledger archive. Not part of S3_CODES: the registry source column for codes outside
+    # S3_CODES–S6_CODES stays S2 (tests/test_kos_contract_registry.py).
+    "KOS3119": ("archive_digest_mismatch", EXIT_BLOCKED),
+    "KOS3120": ("archive_evidence_unreadable", EXIT_BLOCKED),
+    "KOS3121": ("archive_res_id_reused", EXIT_BLOCKED),
+    "KOS3122": ("archive_not_append_only", EXIT_BLOCKED),
+    "KOS3123": ("archive_row_ineligible", EXIT_BLOCKED),
+    "KOS3124": ("archive_blocked_by_cleanup_auth", EXIT_BLOCKED),
     # S4 (kos-plan-check)
     "KOS3303": ("pre_approval_action_not_plan_only", EXIT_BLOCKED),
     "KOS3304": ("source_change_exclusion_missing", EXIT_BLOCKED),
@@ -722,7 +730,7 @@ def evaluate_resource_ledger(value: Any, form: str | None = None, path: str = "$
 
 def _ledger_assignment(value: Any, path: str) -> list[str]:
     errors = _Errors()
-    if not _obj(errors, value, path, ["version", "rows"], ["version", "rows", "authorization_refs"]):
+    if not _obj(errors, value, path, ["version", "rows"], ["version", "rows", "authorization_refs", "archive"]):
         return errors
     if "version" in value:
         _version(errors, value["version"], path + ".version")
@@ -730,7 +738,28 @@ def _ledger_assignment(value: Any, path: str) -> list[str]:
         _array(errors, value["rows"], path + ".rows", lambda v, p: errors.extend(evaluate_ledger_row(v, p)), max_items=1000)
     if "authorization_refs" in value:
         _array(errors, value["authorization_refs"], path + ".authorization_refs", lambda v, p: _pat(errors, v, p, RECORD_ID, max_length=1024), max_items=100, unique=True)
+    if "archive" in value:
+        _array(errors, value["archive"], path + ".archive", lambda v, p: _archive_batch(errors, v, p), max_items=1000)
     return errors
+
+
+def _archive_batch(errors: _Errors, value: Any, path: str) -> None:
+    """One append-only ledger archive pointer. count is not required to equal len(res_ids) here; the recompute reports that."""
+    keys = ["seq", "count", "res_ids", "rows_sha256", "evidence_ref", "archived_at"]
+    if not _obj(errors, value, path, keys, keys):
+        return
+    if "seq" in value:
+        _int(errors, value["seq"], path + ".seq", 1)
+    if "count" in value:
+        _int(errors, value["count"], path + ".count", 1)
+    if "res_ids" in value:
+        _array(errors, value["res_ids"], path + ".res_ids", lambda v, p: _text(errors, v, p), min_items=1, unique=True)
+    if "rows_sha256" in value:
+        _pat(errors, value["rows_sha256"], path + ".rows_sha256", SHA256)
+    if "evidence_ref" in value:
+        _text(errors, value["evidence_ref"], path + ".evidence_ref")
+    if "archived_at" in value:
+        _dt(errors, value["archived_at"], path + ".archived_at")
 
 
 def _ledger_cleanup(value: Any, path: str) -> list[str]:
@@ -1561,7 +1590,7 @@ def _merge_auth_resolves(index: Mapping[str, Mapping[str, Any]], ref: Any, liste
 
 def evaluate_branch_delete(records: Iterable[Mapping[str, Any]], assignment: Mapping[str, Any], auth_id: str, res_id: str,
                            observer: Observer, *, as_of: datetime, accept_proposed: bool = False,
-                           ref: str | None = None) -> dict[str, Any]:
+                           ref: str | None = None, archived_rows: Iterable[Mapping[str, Any]] | None = None) -> dict[str, Any]:
     """Evaluate predicates 1-6 for one ledger row and return a ``branch_delete_receipt`` (executed: false).
 
     The evaluator never deletes. Exit code in the receipt: 0 all predicates pass, 1 a blocking token, 2 UNKNOWN."""
@@ -1620,7 +1649,10 @@ def evaluate_branch_delete(records: Iterable[Mapping[str, Any]], assignment: Map
             bounded = auth_ext.get("bounded_class")
             in_class = False
             if isinstance(bounded, Mapping) and not whitelisted:
-                members = [item for item in rows if item.get("kind") == "branch" and item.get("res_id") not in auth_ext.get("res_id_whitelist", [])
+                # R5 archive: rows already moved out of the ledger still count toward the bounded class (phase doc 3.4 (8)).
+                counted = list(rows)
+                counted.extend(item for item in (archived_rows or []) if isinstance(item, Mapping))
+                members = [item for item in counted if item.get("kind") == "branch" and item.get("res_id") not in auth_ext.get("res_id_whitelist", [])
                            and (_split_locator(item.get("locator")) or ("", ""))[1].startswith(bounded["ref_prefix"])
                            and item.get("owner") == bounded["owner"] and item.get("release_trigger") == "pr_merge"]
                 in_class = (branch.startswith(bounded["ref_prefix"]) and owner == bounded["owner"] and len(members) <= bounded["max_rows"])
@@ -1751,6 +1783,34 @@ def verify_deletion_activity(activities: Any, ref: str, head_sha: str) -> dict[s
 # its private helpers are no longer called by any tool).
 # --------------------------------------------------------------------------
 DEFAULT_LIMITS = {"max_files": 5000, "max_records": 1000, "max_document_bytes": 1048576, "max_envelope_bytes": 65536, "max_json_depth": 24}
+
+
+def profile_limits(profile: Mapping[str, Any] | None) -> dict[str, int]:
+    """Integer ``record_envelopes.limits`` keys that exist on ``DEFAULT_LIMITS``. ``None`` yields ``{}`` so callers fall back per key.
+
+    A missing Profile is ``{}``, not a copy of the defaults: ``extract_kos_record`` still merges ``DEFAULT_LIMITS``.
+    Booleans are rejected (``bool`` is an ``int`` subclass)."""
+    if not isinstance(profile, Mapping):
+        return {}
+    envelopes = profile.get("record_envelopes") if isinstance(profile.get("record_envelopes"), Mapping) else {}
+    limits = envelopes.get("limits") if isinstance(envelopes, Mapping) and isinstance(envelopes.get("limits"), Mapping) else {}
+    return {key: value for key, value in limits.items() if key in DEFAULT_LIMITS and isinstance(value, int) and not isinstance(value, bool)}
+
+
+def read_profile(project_root: Path) -> tuple[dict[str, Any] | None, list[Diagnostic]]:
+    """``<project_root>/.kos/project.json`` for tools that have no ``--profile`` (kos-cleanup).
+
+    Missing file → ``(None, [])``. Unreadable or not a JSON object → ``observation_input_invalid`` and no silent fallback."""
+    path = Path(project_root) / ".kos" / "project.json"
+    if not path.exists():
+        return None, []
+    try:
+        data = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, UnicodeError, ValueError) as error:
+        return None, [diag("observation_input_invalid", str(path), message=f"cannot read JSON input: {error}")]
+    if not isinstance(data, dict):
+        return None, [diag("observation_input_invalid", str(path), message="profile must be a JSON object")]
+    return data, []
 
 
 def _validator_module() -> Any:
@@ -1993,7 +2053,7 @@ def _receipt_exit(predicates: list[Mapping[str, Any]]) -> int:
 
 def evaluate_branch_delete_checked(records: Iterable[Mapping[str, Any]], assignment: Mapping[str, Any], auth_id: str, res_id: str,
                                    observer: Observer, *, as_of: datetime, accept_proposed: bool = False,
-                                   ref: str | None = None) -> dict[str, Any]:
+                                   ref: str | None = None, archived_rows: Iterable[Mapping[str, Any]] | None = None) -> dict[str, Any]:
     """Predicates 1-6 as ``evaluate_branch_delete`` plus N-1 item 3 and N-1 item 5 (R2S2-01).
 
     * Predicate 3 accepts the exact plan-unavailable 403 only when the same evaluation observed the repository
@@ -2003,7 +2063,7 @@ def evaluate_branch_delete_checked(records: Iterable[Mapping[str, Any]], assignm
     The receipt still validates against ``kos-workspace-reports-v1`` and is never ``executed``."""
     recorder = RecordingObserver(observer)
     receipt = evaluate_branch_delete(records, assignment, auth_id, res_id, recorder, as_of=as_of,
-                                     accept_proposed=accept_proposed, ref=ref)
+                                     accept_proposed=accept_proposed, ref=ref, archived_rows=archived_rows)
     predicate = receipt["predicates"][2]
     observed = predicate["observed"]
     for name, key in (("repository", "repository_body"), ("branch", "branch_body"), ("branch_rules", "rules_body")):
@@ -2162,10 +2222,12 @@ def path_matches(path: str, pattern: str) -> bool:
     return path == pattern
 
 
-def record_envelope_text(text: str) -> Any:
+def record_envelope_text(text: str, limits: Mapping[str, int] | None = None) -> Any:
     """The ``kos-record`` envelope of a Markdown document, or ``None`` unless ``extract_kos_record`` finds exactly one
-    readable envelope (FIX-2 R2S4-05: an unclosed, repeated, nested-only, malformed or too-deep envelope is ``None``)."""
-    result = extract_kos_record(text)
+    readable envelope (FIX-2 R2S4-05: an unclosed, repeated, nested-only, malformed or too-deep envelope is ``None``).
+
+    ``limits`` is forwarded. ``None`` keeps ``DEFAULT_LIMITS`` inside ``extract_kos_record``."""
+    result = extract_kos_record(text, limits=limits)
     return result.envelope if result.ok else None
 
 

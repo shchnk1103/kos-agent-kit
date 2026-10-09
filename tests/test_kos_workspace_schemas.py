@@ -662,9 +662,11 @@ class CodeTableFix2Tests(unittest.TestCase):
         the pre-fold table of 19f61e2 except KOS3527 (exit 0 -> 2, code and token kept); the step views equal it."""
         import hashlib
 
-        rows = sorted([code, token, 0 if code == "KOS3527" else exit_code] for code, (token, exit_code) in kw.CODES.items())
+        # R5 S1 c3 adds KOS3119–KOS3124. They stay out of this hash so the 19f61e2 pre-fold pin does not move.
+        rows = sorted([code, token, 0 if code == "KOS3527" else exit_code] for code, (token, exit_code) in kw.CODES.items()
+                      if not token.startswith("archive_"))
         self.assertEqual(hashlib.sha256(json.dumps(rows, separators=(",", ":")).encode()).hexdigest(), FIX2_PRE_FOLD_TABLE_SHA256)
-        self.assertEqual(len(kw.CODES), 92)
+        self.assertEqual(len(kw.CODES), 98)
         self.assertEqual(kw.CODES["KOS3527"], ("remote_head_unverifiable", 2))
         self.assertEqual(kw.UNVERIFIABLE_EXIT0_EXCEPTIONS, frozenset())
         self.assertEqual(kw.TOKEN_TO_CODE, {token: code for code, (token, _exit) in kw.CODES.items()})
