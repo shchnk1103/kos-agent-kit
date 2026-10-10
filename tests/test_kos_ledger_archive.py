@@ -367,7 +367,11 @@ class ArchiveDigestTests(unittest.TestCase):
             self.assertIn("archive_res_id_reused", tokens_of(data))
 
     def test_v_arc_06_append_only(self):
-        """V-ARC-6: changing only archived_at against --archive-base is archive_not_append_only and nothing else."""
+        """V-ARC-6: an archived_at edit, a deleted archive key, or an unreadable base envelope is archive_not_append_only.
+
+        Appending a later batch, or a first batch against a readable base with no archive key, is not.
+        A missing archive key without --archive-base still produces no archive diagnostic.
+        """
         with tempfile.TemporaryDirectory() as tmp:
             merge = init_repo(tmp)
             w, row, digest = prepared_world(merge)
@@ -397,6 +401,59 @@ class ArchiveDigestTests(unittest.TestCase):
             code, data = run_ledger(tmp, "--consistency", "--archive-base", base)
             self.assertNotIn("archive_not_append_only", tokens_of(data))
             self.assertFalse([item for item in tokens_of(data) if item.startswith("archive_")], data)
+        with self.subTest(case="deleted_key"):
+            with tempfile.TemporaryDirectory() as tmp:
+                merge = init_repo(tmp)
+                w, row, digest = prepared_world(merge)
+                write_project(tmp, w)
+                write_evidence(tmp, [row], digest)
+                git(tmp, "add", "docs")
+                git(tmp, "commit", "-q", "-m", "archive")
+                base = git(tmp, "rev-parse", "HEAD").strip()
+                w["assignment"]["extensions"]["kos.resource-ledger"].pop("archive")
+                write_project(tmp, w)
+                code, data = run_ledger(tmp, "--consistency", "--archive-base", base)
+                self.assertEqual(code, 1, data)
+                self.assertEqual([item for item in tokens_of(data) if item.startswith("archive_")], ["archive_not_append_only"])
+        with self.subTest(case="unreadable_base"):
+            with tempfile.TemporaryDirectory() as tmp:
+                merge = init_repo(tmp)
+                path = Path(tmp) / "docs" / "assignments" / "KOS-T-1.md"
+                path.parent.mkdir(parents=True)
+                path.write_text("# KOS-T-1\n\nno kos-record fence\n", encoding="utf-8")
+                git(tmp, "add", "docs")
+                git(tmp, "commit", "-q", "-m", "unreadable")
+                base = git(tmp, "rev-parse", "HEAD").strip()
+                w, row, digest = prepared_world(merge)
+                write_project(tmp, w)
+                write_evidence(tmp, [row], digest)
+                code, data = run_ledger(tmp, "--consistency", "--archive-base", base)
+                self.assertEqual(code, 1, data)
+                self.assertEqual([item for item in tokens_of(data) if item.startswith("archive_")], ["archive_not_append_only"])
+        with self.subTest(case="first_batch_on_empty_base"):
+            with tempfile.TemporaryDirectory() as tmp:
+                merge = init_repo(tmp)
+                w = consume_delete_auth(copy.deepcopy(WORLD))
+                row = released_row("RES-9", merge)
+                write_project(tmp, w)
+                git(tmp, "add", "docs")
+                git(tmp, "commit", "-q", "-m", "before archive")
+                base = git(tmp, "rev-parse", "HEAD").strip()
+                _batch, digest = install_archive(w, [row])
+                write_project(tmp, w)
+                write_evidence(tmp, [row], digest)
+                code, data = run_ledger(tmp, "--consistency", "--archive-base", base)
+                self.assertFalse([item for item in tokens_of(data) if item.startswith("archive_")], data)
+                self.assertNotEqual(code, 2, data)
+        with self.subTest(case="missing_key_without_base"):
+            with tempfile.TemporaryDirectory() as tmp:
+                merge = init_repo(tmp)
+                w, row, digest = prepared_world(merge)
+                w["assignment"]["extensions"]["kos.resource-ledger"].pop("archive")
+                write_project(tmp, w)
+                write_evidence(tmp, [row], digest)
+                _code, data = run_ledger(tmp, "--consistency")
+                self.assertFalse([item for item in tokens_of(data) if item.startswith("archive_")], data)
 
 
 class ArchiveEligibilityTests(unittest.TestCase):

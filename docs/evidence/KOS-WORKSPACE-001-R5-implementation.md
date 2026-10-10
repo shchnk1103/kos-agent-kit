@@ -48,3 +48,17 @@ A-3：15 行都是 `released`，`pr_ref` 四键齐全。每个 `merge_commit` �
 `tests/test_kos_ledger_archive.py` 不在 cA 的文件列里。活动 Assignment 写入 `archive` 之后，原来的 V-ARC-12 把检查器指到没有对象库的临时目录，15 行都会因为写回无法证明而不合格。本步改了这个测试：`717d06e` 对象存在时，用本仓库和该提交核对第 3.4 节 (3) 的通过定义；深度 1 没有该对象时，断言失败关闭，即这 15 个 `archive_row_ineligible`。`.github/` 仍冻结，没有改 checkout 深度。
 
 本步不推送，不合并，不删除 RES-23，不对真实路径运行 `kos_cleanup --apply`，不做真实 lease / adapter 操作。
+
+## S1 R 处置与失败关闭修复
+
+Human 原话：「授权按 sha 确认 M-03 处置并落 DS；若处置含修复，则在同一 PR 修（限于 c3 起的文件）」。两条 lane 报告按原字节落入 `docs/reviews/R5-S1R-architecture.md` 与 `docs/reviews/R5-S1R-quality.md`。处置在 `docs/reviews/KOS-WORKSPACE-001-R1-disposition.md` 的“§6 追加 20”，只追加。
+
+`accept`：R5S1A-01 与 R5S1Q-02（c3 改了 allowlist 外的两份计数钉；不宣称 merge 条件 (2) 已满足；不改阶段文档，不改 allowlist fixture，不撤回新码，不削弱 V-REG-1）；R5S1A-03（H-2 所指的 post-head 原文仍在 box；本机没有 `/workspace/kw001/s10-work/`，第 11 项的 `cmp` 未做）。Codex comment `4236395666` 不采纳：A-3 仍用 `merge_commit` 是默认分支祖先来证明写回。
+
+`fix`：R5S1A-02 / R5S1Q-01 / Codex `4236395663`，以及 R5S1A-04 / R5S1Q-03 / Codex `4236395668`。`archive_recompute` 在 `--archive-base` 已设置而 `archive` 键不存在时，仍用空 archive 调用 `archive_base_unchanged`。`git show` 成功但提取结果不是对象时，发 `archive_not_append_only`（envelope at ref is unreadable）。可读且没有 `archive` 键的基线仍是空 archive。没有 `--archive-base` 时，缺键仍不产生归档诊断。
+
+这四项 `fix` 已写进代码。复审把 `rereview_status` 标成 closed 之前，它们对 §7.4 第 9 项仍 open。本步不推送，不合并，不删除 RES-23，不开始 cW。
+
+V-ARC-6 的新断言在修复前的检查器上存活：Python 3.10.22，`tests.test_kos_ledger_archive.ArchiveDigestTests.test_v_arc_06_append_only`，`deleted_key` 与 `unreadable_base` 都是 exit 0、归档诊断为空。原文 [`s1r-varc6-survive-3.10.22.txt`](KOS-WORKSPACE-001-R5/s1r-varc6-survive-3.10.22.txt)，2389 B，sha256 `356455e437a18a09d33c2ca0d9d12b96c407437f7e28c0c5515245c53944c531`。修复后同一模块 15 项 OK，原文 [`s1r-archive-module-after-fix-3.10.22.txt`](KOS-WORKSPACE-001-R5/s1r-archive-module-after-fix-3.10.22.txt)，2996 B，sha256 `0e3f9064ab06fa2135801fafae3f4e64bf8b1eada54e3c4af26357c28a876f0d`。
+
+`tests/run.sh`：Python 3.10.22、3.12.4、3.13.16 各 exit 0，`Ran 377 tests`，OK（skipped=2，既有 Linux `/proc` 用例）。跑在本段写入之前，Assignment envelope 未改。日志 [`s1r-fix-tests-3.10.22.log`](KOS-WORKSPACE-001-R5/s1r-fix-tests-3.10.22.log)、[`s1r-fix-tests-3.12.4.log`](KOS-WORKSPACE-001-R5/s1r-fix-tests-3.12.4.log)、[`s1r-fix-tests-3.13.16.log`](KOS-WORKSPACE-001-R5/s1r-fix-tests-3.13.16.log)。字节与 sha256 见 Assignment History 本步条目。

@@ -535,3 +535,21 @@ Human 2026-10-08 14:54 Asia/Shanghai 逐字确认的 R-b findings 处置原文�
 ### 非声明
 
 - 落库不新增 Decision，也不额外签发 AUTH。AUTH-R5 与 BDA-R5 的签发见本提交的 Authorization 记录。
+
+## R5 S1 R 审阅记录（2026-10-10 追加；S1 R 修复）
+
+两条 lane 对冻结 head H `6db657c285e0674c1c5017e7ad33e3b5b99170d0` 的只读审阅，按接收字节落库，未做编辑。SHA-256 为源文件与仓库文件的共同 digest（`cmp` 一致）。落库依据：阶段文档 S1 R 行（`docs/reviews/`；处置经 Human 按 sha 确认后落 DS）与 Human 原话「授权按 sha 确认 M-03 处置并落 DS；若处置含修复，则在同一 PR 修（限于 c3 起的文件）」。上文各节不变。审阅者是本机 Grok 子代理，不是固定 agent。本索引不认定 required-independent。
+
+| Lane | 仓库文件 | 接收源文件 | 字节 | SHA-256 | git blob | 源文件 mtime | 对象 | 结论 |
+|---|---|---|---|---|---|---|---|---|
+| Architecture | [`R5-S1R-architecture.md`](R5-S1R-architecture.md) | `/tmp/kw001-s1r-arch/R5-S1R-architecture.md` | 22223 | `815fca606809081356d0d4f2ac1898ad36b2ffd4a1ee95611258abe90faccd55` | `6115db66638b391450c3da67aa55287ee7a964e9` | 2026-10-10 12:47:54 Asia/Shanghai | H `6db657c`；本机替代 lane，不是 agent fcb4dac4-3537-48b6-9d1b-1659f0fe9f9e | Pass with conditions；R5S1A-01..04 |
+| Quality | [`R5-S1R-quality.md`](R5-S1R-quality.md) | `/tmp/kw001-s1r-qual/R5-S1R-quality.md` | 23203 | `c156272cd0ed9eb3f8df4b8e6f9d0d3ba185e8b1d53eb1183742732e14caf439` | `7213f4483c852a007fd628160b009b48b45a8490` | 2026-10-10 12:52:14 Asia/Shanghai | H `6db657c`；本机替代 lane，不是 agent a5c8e452-45a6-436f-bd24-be2a3668c72d | Pass with conditions；R5S1Q-01..03 |
+
+### 阅读说明
+
+- M-03 处置见[处置记录](KOS-WORKSPACE-001-R1-disposition.md)“§6 追加 20”。`accept` 3 项由该句关闭。`fix` 4 项在本提交实现，复审前对 §7.4 第 9 项仍 open。
+- 仍不写 `kos-record` review envelope。
+
+### 非声明
+
+- 落库不接受、不修改、不取代任何 Decision，不签发或消费任何 AUTH，不授权 merge 或分支删除。

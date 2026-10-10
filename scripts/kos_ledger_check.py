@@ -685,7 +685,10 @@ def archive_base_unchanged(ctx: Context, archive: list[Any]) -> list[kw.Diagnost
     if text is None:
         return [kw.diag("archive_not_append_only", "$.archive", message=f"assignment at {ref} is unreadable")]
     envelope, _codes = envelope_from_text(text, f"{ref}:{relative}", limits=ctx.limits())
-    extensions = envelope.get("extensions") if isinstance(envelope, Mapping) and isinstance(envelope.get("extensions"), Mapping) else {}
+    # A readable assignment with no archive key is an empty base. A blob that is not one envelope object is not.
+    if not isinstance(envelope, Mapping):
+        return [kw.diag("archive_not_append_only", "$.archive", message=f"envelope at {ref} is unreadable")]
+    extensions = envelope.get("extensions") if isinstance(envelope.get("extensions"), Mapping) else {}
     base_ledger = extensions.get(LEDGER) if isinstance(extensions.get(LEDGER), Mapping) else {}
     base = base_ledger.get("archive") if isinstance(base_ledger, Mapping) and "archive" in base_ledger else []
     if not isinstance(base, list) or archive[:len(base)] != base:
@@ -699,10 +702,16 @@ def archive_base_unchanged(ctx: Context, archive: list[Any]) -> list[kw.Diagnost
 
 
 def archive_recompute(ctx: Context) -> list[kw.Diagnostic]:
-    """Consistency and closeout archive recompute (phase doc 3.4 (3)). No archive key → no archive diagnostics."""
+    """Consistency and closeout archive recompute (phase doc 3.4 (3)).
+
+    No archive key and no ``--archive-base`` means there is no archive to recompute.
+    With ``--archive-base`` set, a missing key is an empty archive and is still compared, so deleting the key cannot skip the append-only check.
+    """
     archive = archive_pointer(ctx)
     if archive is None:
-        return []
+        if not getattr(ctx.args, "archive_base", None):
+            return []
+        return archive_base_unchanged(ctx, [])
     _rows, found = archived_rows_from_evidence(ctx)
     found.extend(archive_base_unchanged(ctx, archive))
     return found

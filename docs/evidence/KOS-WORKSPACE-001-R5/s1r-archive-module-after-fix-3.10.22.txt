@@ -1,0 +1,35 @@
+test_v_arc_02_digest (tests.test_kos_ledger_archive.ArchiveDigestTests)
+V-ARC-2: RES-8..22 at 717d06e hash in res_id string order; numeric order is rejected. ... ok
+test_v_arc_03_tamper (tests.test_kos_ledger_archive.ArchiveDigestTests)
+V-ARC-3: tampering count, res_ids or the digest is archive_digest_mismatch, and the object stays schema-valid. ... ok
+test_v_arc_04_evidence (tests.test_kos_ledger_archive.ArchiveDigestTests)
+V-ARC-4: a missing, escaping, absolute, symlinked, unclosed or repeated evidence file is archive_evidence_unreadable. ... ok
+test_v_arc_05_reuse (tests.test_kos_ledger_archive.ArchiveDigestTests)
+V-ARC-5: an archived res_id that is still in rows, or listed by two batches, is archive_res_id_reused. ... ok
+test_v_arc_06_append_only (tests.test_kos_ledger_archive.ArchiveDigestTests)
+V-ARC-6: an archived_at edit, a deleted archive key, or an unreadable base envelope is archive_not_append_only. ... ok
+test_v_arc_07_ineligible (tests.test_kos_ledger_archive.ArchiveEligibilityTests)
+V-ARC-7: a live row, a row without pr_ref, an unconsumed AUTH name or class, or an open finding is archive_row_ineligible. ... ok
+test_v_arc_08_cleanup_auth (tests.test_kos_ledger_archive.ArchiveEligibilityTests)
+V-ARC-8: an unconsumed cleanup_task_resources AUTH bound to the current rows digest blocks the archive. ... ok
+test_v_arc_09_bounded_class_counts_archived_rows (tests.test_kos_ledger_archive.ArchiveEligibilityTests)
+V-ARC-9: rows already archived still count toward the bounded class, so predicate 1 is row_outside_snapshot_or_bounds. ... ok
+test_v_arc_10_limits (tests.test_kos_ledger_archive.ArchiveLimitTests)
+V-ARC-10: KC, KPC and KLC pass profile limits, and e1/e2 reject the large record on the documented entries. ... ok
+test_v_arc_11_boundary (tests.test_kos_ledger_archive.ArchiveLimitTests)
+V-ARC-11: an envelope of exactly the limit passes, and one byte more returns no envelope, for the default and a Profile limit. ... ok
+test_v_arc_12_known_remainder (tests.test_kos_ledger_archive.ArchiveLiveTreeTests)
+V-ARC-12: live docs meet the section 3.4 (3) pass definition when git can prove write-back. ... ok
+test_v_arc_13_timeliness_keeps_archived_ids (tests.test_kos_ledger_archive.ArchiveLiveTreeTests)
+V-ARC-13: a deletion and its write-back for a res_id that exists only in archive evidence are not dropped. ... ok
+test_v_arc_14_res23_form (tests.test_kos_ledger_archive.ArchiveLiveTreeTests)
+V-ARC-14: the c2 RES-23 branch-delete form stays predicate 4 unknown and adds no archive diagnostic. ... ok
+test_r5_allowlist_fixture_matches_phase_section (tests.test_kos_ledger_archive.ArchiveSchemaTests)
+The c3 allowlist fixture is semantically the phase doc section 3.6 object. ... ok
+test_v_arc_01_schema (tests.test_kos_ledger_archive.ArchiveSchemaTests)
+V-ARC-1: the ledger schema and the structural evaluator accept archive and reject an unknown key. ... ok
+
+----------------------------------------------------------------------
+Ran 15 tests in 4.035s
+
+OK

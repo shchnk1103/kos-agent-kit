@@ -1,0 +1,24 @@
+test_v_arc_06_append_only (tests.test_kos_ledger_archive.ArchiveDigestTests)
+V-ARC-6: an archived_at edit, a deleted archive key, or an unreadable base envelope is archive_not_append_only. ... 
+======================================================================
+FAIL: test_v_arc_06_append_only (tests.test_kos_ledger_archive.ArchiveDigestTests) (case='deleted_key')
+V-ARC-6: an archived_at edit, a deleted archive key, or an unreadable base envelope is archive_not_append_only.
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/doubleshy0n/Dev/kw001/r5-s1-clone/tests/test_kos_ledger_archive.py", line 416, in test_v_arc_06_append_only
+    self.assertEqual(code, 1, data)
+AssertionError: 0 != 1 : {'as_of': '2026-10-09T12:00:00+08:00', 'assignment_id': 'KOS-T-1', 'columns': ['res_id', 'kind', 'host', 'locator', 'owner_lane', 'owner', 'created_at', 'baseline', 'retention', 'release_trigger', 'state'], 'declared_omitted': ['created_at_source', 'pr_ref', 'release_evidence'], 'rows_compared': 3, 'tool_result': {'diagnostics': [], 'exit_code': 0, 'mode': 'consistency', 'non_authoritative': False, 'report_type': 'tool_result', 'tool': 'kos-ledger-check'}}
+
+======================================================================
+FAIL: test_v_arc_06_append_only (tests.test_kos_ledger_archive.ArchiveDigestTests) (case='unreadable_base')
+V-ARC-6: an archived_at edit, a deleted archive key, or an unreadable base envelope is archive_not_append_only.
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/doubleshy0n/Dev/kw001/r5-s1-clone/tests/test_kos_ledger_archive.py", line 431, in test_v_arc_06_append_only
+    self.assertEqual(code, 1, data)
+AssertionError: 0 != 1 : {'as_of': '2026-10-09T12:00:00+08:00', 'assignment_id': 'KOS-T-1', 'columns': ['res_id', 'kind', 'host', 'locator', 'owner_lane', 'owner', 'created_at', 'baseline', 'retention', 'release_trigger', 'state'], 'declared_omitted': ['created_at_source', 'pr_ref', 'release_evidence'], 'rows_compared': 3, 'tool_result': {'diagnostics': [], 'exit_code': 0, 'mode': 'consistency', 'non_authoritative': False, 'report_type': 'tool_result', 'tool': 'kos-ledger-check'}}
+
+----------------------------------------------------------------------
+Ran 1 test in 0.873s
+
+FAILED (failures=2)
