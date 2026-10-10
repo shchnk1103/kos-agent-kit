@@ -1,0 +1,332 @@
+{
+  "archive_res_ids": [
+    "RES-10",
+    "RES-11",
+    "RES-12",
+    "RES-13",
+    "RES-14",
+    "RES-15",
+    "RES-16",
+    "RES-17",
+    "RES-18",
+    "RES-19",
+    "RES-20",
+    "RES-21",
+    "RES-22",
+    "RES-8",
+    "RES-9"
+  ],
+  "as_of": "2026-10-10T14:42:11+08:00",
+  "assignment_id": "KOS-WORKSPACE-001",
+  "timeliness": [
+    {
+      "deadline": "2026-10-01T14:19:52+08:00",
+      "done": "2026-09-30T14:33:28+08:00",
+      "from": "2026-09-30T14:19:52+08:00",
+      "overdue": false,
+      "pr": 17,
+      "rule": "T3"
+    },
+    {
+      "deadline": "2026-10-01T14:49:27+08:00",
+      "done": "2026-10-01T09:42:22+08:00",
+      "from": "2026-09-30T14:49:27+08:00",
+      "overdue": false,
+      "pr": 18,
+      "rule": "T3"
+    },
+    {
+      "deadline": "2026-10-02T09:56:29+08:00",
+      "done": "2026-10-01T10:11:27+08:00",
+      "from": "2026-10-01T09:56:29+08:00",
+      "overdue": false,
+      "pr": 19,
+      "rule": "T3"
+    },
+    {
+      "deadline": "2026-10-02T10:48:32+08:00",
+      "done": "2026-10-01T11:28:09+08:00",
+      "from": "2026-10-01T10:48:32+08:00",
+      "overdue": false,
+      "pr": 20,
+      "rule": "T3"
+    },
+    {
+      "deadline": "2026-10-02T11:48:05+08:00",
+      "done": "2026-10-01T12:33:29+08:00",
+      "from": "2026-10-01T11:48:05+08:00",
+      "overdue": false,
+      "pr": 21,
+      "rule": "T3"
+    },
+    {
+      "deadline": "2026-10-02T14:16:43+08:00",
+      "done": "2026-10-01T15:35:25+08:00",
+      "from": "2026-10-01T14:16:43+08:00",
+      "overdue": false,
+      "pr": 22,
+      "rule": "T3"
+    },
+    {
+      "deadline": "2026-10-02T15:39:30+08:00",
+      "done": "2026-10-02T22:04:45+08:00",
+      "from": "2026-10-01T15:39:30+08:00",
+      "overdue": true,
+      "pr": 23,
+      "rule": "T3"
+    },
+    {
+      "deadline": "2026-10-03T22:26:24+08:00",
+      "done": "2026-10-02T23:02:22+08:00",
+      "from": "2026-10-02T22:26:24+08:00",
+      "overdue": false,
+      "pr": 24,
+      "rule": "T3"
+    },
+    {
+      "deadline": "2026-10-03T23:06:43+08:00",
+      "done": "2026-10-03T12:51:53+08:00",
+      "from": "2026-10-02T23:06:43+08:00",
+      "overdue": false,
+      "pr": 25,
+      "rule": "T3"
+    },
+    {
+      "deadline": "2026-10-04T12:55:49+08:00",
+      "done": "2026-10-03T15:20:44+08:00",
+      "from": "2026-10-03T12:55:49+08:00",
+      "overdue": false,
+      "pr": 26,
+      "rule": "T3"
+    },
+    {
+      "deadline": "2026-10-04T15:53:13+08:00",
+      "done": "2026-10-03T23:02:30+08:00",
+      "from": "2026-10-03T15:53:13+08:00",
+      "overdue": false,
+      "pr": 27,
+      "rule": "T3"
+    },
+    {
+      "deadline": "2026-10-04T23:10:08+08:00",
+      "done": "2026-10-04T12:19:46+08:00",
+      "from": "2026-10-03T23:10:08+08:00",
+      "overdue": false,
+      "pr": 28,
+      "rule": "T3"
+    },
+    {
+      "deadline": "2026-10-05T12:24:40+08:00",
+      "done": "2026-10-04T14:05:06+08:00",
+      "from": "2026-10-04T12:24:40+08:00",
+      "overdue": false,
+      "pr": 29,
+      "rule": "T3"
+    },
+    {
+      "deadline": "2026-10-05T16:13:32+08:00",
+      "done": "2026-10-05T11:03:32+08:00",
+      "from": "2026-10-04T16:13:32+08:00",
+      "overdue": false,
+      "pr": 30,
+      "rule": "T3"
+    },
+    {
+      "deadline": "2026-10-09T10:27:50+08:00",
+      "done": "2026-10-08T10:29:25+08:00",
+      "from": "2026-10-08T10:27:50+08:00",
+      "overdue": false,
+      "pr": 31,
+      "rule": "T3"
+    },
+    {
+      "deadline": "2026-10-09T16:05:38+08:00",
+      "done": "2026-10-08T16:07:24+08:00",
+      "from": "2026-10-08T16:05:38+08:00",
+      "overdue": false,
+      "pr": 32,
+      "rule": "T3"
+    },
+    {
+      "deadline": "2026-10-01T14:42:16+08:00",
+      "done": "2026-09-30T14:49:27+08:00",
+      "from": "2026-09-30T14:42:16+08:00",
+      "overdue": false,
+      "res_id": "RES-8",
+      "rule": "T2"
+    },
+    {
+      "deadline": "2026-10-02T09:52:59+08:00",
+      "done": "2026-10-01T09:56:29+08:00",
+      "from": "2026-10-01T09:52:59+08:00",
+      "overdue": false,
+      "res_id": "RES-9",
+      "rule": "T2"
+    },
+    {
+      "deadline": "2026-10-02T10:42:59+08:00",
+      "done": "2026-10-01T10:48:32+08:00",
+      "from": "2026-10-01T10:42:59+08:00",
+      "overdue": false,
+      "res_id": "RES-10",
+      "rule": "T2"
+    },
+    {
+      "deadline": "2026-10-02T11:37:19+08:00",
+      "done": "2026-10-01T11:48:05+08:00",
+      "from": "2026-10-01T11:37:19+08:00",
+      "overdue": false,
+      "res_id": "RES-11",
+      "rule": "T2"
+    },
+    {
+      "deadline": "2026-10-02T14:10:03+08:00",
+      "done": "2026-10-01T14:16:43+08:00",
+      "from": "2026-10-01T14:10:03+08:00",
+      "overdue": false,
+      "res_id": "RES-12",
+      "rule": "T2"
+    },
+    {
+      "deadline": "2026-10-02T15:33:34+08:00",
+      "done": "2026-10-01T15:39:30+08:00",
+      "from": "2026-10-01T15:33:34+08:00",
+      "overdue": false,
+      "res_id": "RES-13",
+      "rule": "T2"
+    },
+    {
+      "deadline": "2026-10-03T22:56:15+08:00",
+      "done": "2026-10-02T23:06:43+08:00",
+      "from": "2026-10-02T22:56:15+08:00",
+      "overdue": false,
+      "res_id": "RES-14",
+      "rule": "T2"
+    },
+    {
+      "deadline": "2026-10-03T22:57:00+08:00",
+      "done": "2026-10-02T23:06:43+08:00",
+      "from": "2026-10-02T22:57:00+08:00",
+      "overdue": false,
+      "res_id": "RES-15",
+      "rule": "T2"
+    },
+    {
+      "deadline": "2026-10-04T12:12:05+08:00",
+      "done": "2026-10-03T12:55:49+08:00",
+      "from": "2026-10-03T12:12:05+08:00",
+      "overdue": false,
+      "res_id": "RES-16",
+      "rule": "T2"
+    },
+    {
+      "deadline": "2026-10-04T14:59:58+08:00",
+      "done": "2026-10-03T15:53:13+08:00",
+      "from": "2026-10-03T14:59:58+08:00",
+      "overdue": false,
+      "res_id": "RES-17",
+      "rule": "T2"
+    },
+    {
+      "deadline": "2026-10-04T22:40:18+08:00",
+      "done": "2026-10-03T23:10:08+08:00",
+      "from": "2026-10-03T22:40:18+08:00",
+      "overdue": false,
+      "res_id": "RES-18",
+      "rule": "T2"
+    },
+    {
+      "deadline": "2026-10-05T12:16:29+08:00",
+      "done": "2026-10-04T12:24:40+08:00",
+      "from": "2026-10-04T12:16:29+08:00",
+      "overdue": false,
+      "res_id": "RES-19",
+      "rule": "T2"
+    },
+    {
+      "deadline": "2026-10-05T14:08:11+08:00",
+      "done": "2026-10-04T16:13:32+08:00",
+      "from": "2026-10-04T14:08:11+08:00",
+      "overdue": false,
+      "res_id": "RES-20",
+      "rule": "T2"
+    },
+    {
+      "deadline": "2026-10-09T15:42:34+08:00",
+      "done": "2026-10-08T16:05:38+08:00",
+      "from": "2026-10-08T15:42:34+08:00",
+      "overdue": false,
+      "res_id": "RES-21",
+      "rule": "T2"
+    },
+    {
+      "deadline": "2026-10-09T15:43:03+08:00",
+      "done": "2026-10-08T16:05:38+08:00",
+      "from": "2026-10-08T15:43:03+08:00",
+      "overdue": false,
+      "res_id": "RES-22",
+      "rule": "T2"
+    },
+    {
+      "deadline": "2026-10-11T14:27:28+08:00",
+      "done": "2026-10-10T14:42:11+08:00",
+      "from": "2026-10-10T14:27:28+08:00",
+      "overdue": false,
+      "pr": 33,
+      "rule": "T3"
+    },
+    {
+      "deadline": "2026-10-11T13:54:43+08:00",
+      "done": "2026-10-10T14:27:28+08:00",
+      "from": "2026-10-10T13:54:43+08:00",
+      "overdue": false,
+      "res_id": "RES-23",
+      "rule": "T2"
+    },
+    {
+      "deadline": "2026-10-11T14:40:45+08:00",
+      "done": null,
+      "from": "2026-10-10T14:40:45+08:00",
+      "overdue": false,
+      "res_id": "RES-24",
+      "rule": "T2"
+    }
+  ],
+  "tool_result": {
+    "diagnostics": [
+      {
+        "code": "KOS3418",
+        "message": "",
+        "path": "$assignment.extensions['kos.environment-reservation'].version",
+        "res_id": null,
+        "token": "proposed_version_non_authoritative"
+      },
+      {
+        "code": "KOS3418",
+        "message": "",
+        "path": "$assignment.extensions['kos.planning'].version",
+        "res_id": null,
+        "token": "proposed_version_non_authoritative"
+      },
+      {
+        "code": "KOS3418",
+        "message": "",
+        "path": "$assignment.extensions['kos.resource-ledger'].version",
+        "res_id": null,
+        "token": "proposed_version_non_authoritative"
+      },
+      {
+        "code": "KOS3106",
+        "message": "",
+        "path": "$events[pr_merge 23]",
+        "res_id": null,
+        "token": "reconcile_overdue"
+      }
+    ],
+    "exit_code": 1,
+    "mode": "timeliness",
+    "non_authoritative": true,
+    "report_type": "tool_result",
+    "tool": "kos-ledger-check"
+  }
+}
