@@ -1,0 +1,53 @@
+{
+  "as_of": "2026-10-10T05:56:25.450187+00:00",
+  "assignment_id": "KOS-WORKSPACE-001",
+  "columns": [
+    "res_id",
+    "kind",
+    "host",
+    "locator",
+    "owner_lane",
+    "owner",
+    "created_at",
+    "baseline",
+    "retention",
+    "release_trigger",
+    "state"
+  ],
+  "declared_omitted": [
+    "created_at_source",
+    "pr_ref",
+    "release_evidence"
+  ],
+  "rows_compared": 9,
+  "tool_result": {
+    "diagnostics": [
+      {
+        "code": "KOS3418",
+        "message": "",
+        "path": "$assignment.extensions['kos.environment-reservation'].version",
+        "res_id": null,
+        "token": "proposed_version_non_authoritative"
+      },
+      {
+        "code": "KOS3418",
+        "message": "",
+        "path": "$assignment.extensions['kos.planning'].version",
+        "res_id": null,
+        "token": "proposed_version_non_authoritative"
+      },
+      {
+        "code": "KOS3418",
+        "message": "",
+        "path": "$assignment.extensions['kos.resource-ledger'].version",
+        "res_id": null,
+        "token": "proposed_version_non_authoritative"
+      }
+    ],
+    "exit_code": 0,
+    "mode": "consistency",
+    "non_authoritative": true,
+    "report_type": "tool_result",
+    "tool": "kos-ledger-check"
+  }
+}

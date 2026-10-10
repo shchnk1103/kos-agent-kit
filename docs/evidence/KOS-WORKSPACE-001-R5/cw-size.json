@@ -1,0 +1,17 @@
+{
+  "as_of": "2026-10-10T05:56:25.299307+00:00",
+  "assignment_id": "KOS-WORKSPACE-001",
+  "size": {
+    "budget_bytes": 49152,
+    "envelope_bytes": 16548,
+    "max_envelope_bytes": 65536
+  },
+  "tool_result": {
+    "diagnostics": [],
+    "exit_code": 0,
+    "mode": "size",
+    "non_authoritative": false,
+    "report_type": "tool_result",
+    "tool": "kos-ledger-check"
+  }
+}

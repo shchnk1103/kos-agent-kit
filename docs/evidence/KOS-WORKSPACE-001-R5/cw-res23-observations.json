@@ -1,0 +1,43 @@
+{
+  "remote_url": "https://github.com/shchnk1103/kos-agent-kit.git",
+  "repository": [
+    200,
+    {
+      "private": true,
+      "owner": {
+        "type": "User"
+      },
+      "default_branch": "main"
+    }
+  ],
+  "branch": [
+    200,
+    {
+      "protected": false,
+      "name": "kos-workspace-001/r2-s10-closeout",
+      "commit": {
+        "sha": "117f9f487934cfecf98c9cab1bfedd4c0b2f37d9"
+      }
+    }
+  ],
+  "branch_rules": [
+    403,
+    {
+      "message": "Upgrade to GitHub Pro or make this repository public to enable this feature.",
+      "documentation_url": "https://docs.github.com/rest/repos/rules#get-rules-for-a-branch"
+    }
+  ],
+  "pull": [
+    200,
+    {
+      "number": 32,
+      "merged": true,
+      "merge_commit_sha": "717d06eb40416abd714e2a26f68cf6f0834718c8",
+      "head": {
+        "sha": "117f9f487934cfecf98c9cab1bfedd4c0b2f37d9"
+      },
+      "state": "closed"
+    }
+  ],
+  "ls_remote": "117f9f487934cfecf98c9cab1bfedd4c0b2f37d9"
+}

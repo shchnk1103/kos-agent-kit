@@ -69,3 +69,11 @@ Human 原话：「授权你继续吧，直到可以合并 PR 的时候再停下�
 V-ARC-6 的新断言在修复前的检查器上存活：Python 3.10.22，`tests.test_kos_ledger_archive.ArchiveDigestTests.test_v_arc_06_append_only`，`deleted_key` 与 `unreadable_base` 都是 exit 0、归档诊断为空。原文 [`s1r-varc6-survive-3.10.22.txt`](KOS-WORKSPACE-001-R5/s1r-varc6-survive-3.10.22.txt)，2389 B，sha256 `356455e437a18a09d33c2ca0d9d12b96c407437f7e28c0c5515245c53944c531`。修复后同一模块 15 项 OK，原文 [`s1r-archive-module-after-fix-3.10.22.txt`](KOS-WORKSPACE-001-R5/s1r-archive-module-after-fix-3.10.22.txt)，2996 B，sha256 `0e3f9064ab06fa2135801fafae3f4e64bf8b1eada54e3c4af26357c28a876f0d`。
 
 `tests/run.sh`：Python 3.10.22、3.12.4、3.13.16 各 exit 0，`Ran 377 tests`，OK（skipped=2，既有 Linux `/proc` 用例）。跑在本段写入之前，Assignment envelope 未改。日志 [`s1r-fix-tests-3.10.22.log`](KOS-WORKSPACE-001-R5/s1r-fix-tests-3.10.22.log)、[`s1r-fix-tests-3.12.4.log`](KOS-WORKSPACE-001-R5/s1r-fix-tests-3.12.4.log)、[`s1r-fix-tests-3.13.16.log`](KOS-WORKSPACE-001-R5/s1r-fix-tests-3.13.16.log)。字节与 sha256 见 Assignment History 本步条目。
+
+## S1 cW：RES-23 写回
+
+Human 的逐字 merge 确认授权 parent 为 H `564225da92c69642a444f71161a274c086b172a8` 的写回提交。删除命令是 `git push github --delete refs/heads/kos-workspace-001/r2-s10-closeout`（exit 0，无 force 类参数）。activity `46033860946` 的 `before` 是 `117f9f487934cfecf98c9cab1bfedd4c0b2f37d9`。RES-23 改为 `released`，`method` 为 `receipt`。RES-24 仍 `live`。BDA-R5 仍 `unconsumed`。
+
+merge 条件 (2) 的豁免只覆盖 `tests/test_kos_contract_registry.py` 与 `tests/test_kos_workspace_schemas.py` 的已知偏差。本步不改这两份文件，不改 allowlist fixture，不改阶段文档。`@codex review` 按已记录的豁免不发。本步不重跑 `tests/run.sh`。
+
+删除前检查、GET、activity 与本段写入前的 `--size` / `--consistency` / `--closeout` 原文在 `docs/evidence/KOS-WORKSPACE-001-R5/cw-*`。字节与 sha256 见 Assignment History。没有 kos-record 围栏。envelope 在写入 History 之前是 16548 B。
