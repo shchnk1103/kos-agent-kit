@@ -1,0 +1,46 @@
+PASS
+
+对象 cW `8a7d1d2b55457eba5d2d018357ce10bf4a17a72e`，单父，parent 为 H `564225da92c69642a444f71161a274c086b172a8`。`H..cW` 的 `git rev-list --count` 为 1，仅此提交，说明为 `KOS-WORKSPACE-001 R5 S1 cW: write back RES-23 as released`。工作树在重跑前后均为干净，HEAD 即 cW。未 commit、未 push、未改仓库、未跑 `tests/run.sh`、未建议再发 `@codex review`。`tests/test_kos_contract_registry.py` 与 `tests/test_kos_workspace_schemas.py` 不在本 diff 中，不记为 cW 缺陷。
+
+## diff
+
+`git diff --name-status H..cW` 共 18 个路径，状态只有 `M` 与 `A`，无 `D`、无 `R`。
+
+- `M`：`docs/assignments/KOS-WORKSPACE-001.md`、`docs/evidence/KOS-WORKSPACE-001-R5-implementation.md`（后者相对 H 是字节前缀，只在文末追加 1006 B，节为 `## S1 cW：RES-23 写回`）。
+- `A`：`docs/evidence/KOS-WORKSPACE-001-R5/` 下 16 个 `cw-*` 文件。该前缀没有 `M`/`D`/`R`。16 个新文件都不是 `.md`。`grep -nE '^[[:space:]]*```[[:space:]]*kos-record'` 对这 16 个文件无匹配。
+
+diff 中没有顶层以外路径上的阶段文档、`CHANGELOG`、`.github/`、`docs/reviews/`、`scripts/`、`tests/`、`docs/design/`、`docs/authorizations/`、`docs/product-decisions/`。
+
+## Assignment 限于 W5
+
+envelope JSON 相对 H 只有 4 处差异：
+
+- `current_phase`：`cA` 改为 `cW`；RES-23 由 `live` 改为 `released`；仍 live 的列举删去 `, RES-23`，成为 `RES-1 and RES-24 remain live`。其余文字不变。`## Current Status` 的 Current Phase 行与该 JSON 字符串逐字相同。
+- `updated_at`：`2026-10-10T12:16:22+08:00` 改为 `2026-10-10T13:54:46+08:00`。
+- `extensions["kos.resource-ledger"].rows` 中仅 RES-23：`state` 由 `live` 改为 `released`，并新增 `release_evidence`。`method` 为 `receipt`。`executor_statement.command` 为 `git push github --delete refs/heads/kos-workspace-001/r2-s10-closeout`，`stated_at` 为 `2026-10-10T13:54:43+08:00`，`evidence_ref` 为 `docs/assignments/KOS-WORKSPACE-001.md#history`。
+- RES-23 `pr_ref` 四键未改：`number` 32，`head_sha` `117f9f487934cfecf98c9cab1bfedd4c0b2f37d9`，`merge_commit` `717d06eb40416abd714e2a26f68cf6f0834718c8`，`merge_authorization_ref` 仍是 `Human R2 closeout confirmation (phase doc section 3.2 S10 row; not a D-2 clause)`。
+
+RES-24 仍为 `live`。`pr_ref` 仍是 `{"number": 33, "head_sha": null, "merge_commit": null, "merge_authorization_ref": null}`，且该行相对 H 无差异。行集合仍是 RES-1、RES-2..RES-7、RES-23、RES-24。
+
+未改：顶层 `authorization_refs`（仍为 `["AUTH-KOS-WORKSPACE-001-R5"]`）、ledger `authorization_refs`、`archive`、`kos.planning`、`lifecycle`（`active`）、`authorization_action`（`phase_execution`）。行级 diff 无 `## Stage dependencies` 段。
+
+派生表在 `## Resource Ledger（proposed L-01 format, not adopted）` 只改 RES-23 的 state 单元格：`live` 改为 `released`。`## History` 只在 Related records 之前追加 cW 条目（10 行），不是改写旧条目。
+
+`## Current Status` 另有一行 Next handoff，在句末插入 `cW：RES-23 已按 BDA-R5 删除并在本提交写回为 released；RES-24 仍 live；本提交尚未合并。`。这属于 W5 的 Current Status 镜像，不是禁止字段，不构成必须修正的缺陷。
+
+History 所记 16 个 `cw-*` 原文的字节数与 sha256 与工作树文件一致，0 个不匹配。其中 `cw-res23-ls-remote-after.txt` 为 0 B，sha256 `e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855`。
+
+## 本地重跑
+
+目录 `/Users/doubleshy0n/Dev/kw001/r5-s1-clone`。解释器 `/opt/homebrew/bin/python3.10 -B`，`PYTHONDONTWRITEBYTECODE=1`。四次均为 `scripts/kos_ledger_check.py KOS-WORKSPACE-001 --records-root docs`，未使用 `origin/main`。stderr 皆空。重跑 JSON 与提交内对应原文在去掉 `as_of` 后结构相同。
+
+- `--size --accept-proposed`：进程退出码 0。`envelope_bytes` 16548，`budget_bytes` 49152，诊断空，无 KOS3103。
+- `--consistency --accept-proposed --git-dir . --default-branch 717d06eb40416abd714e2a26f68cf6f0834718c8`：进程退出码 0。诊断恰 3 条 KOS3418（`kos.environment-reservation`、`kos.planning`、`kos.resource-ledger` 的 `proposed_version_non_authoritative`）。无归档诊断。
+- 同一 consistency 命令再加 `--archive-base 717d06eb40416abd714e2a26f68cf6f0834718c8`：进程退出码 0。同样恰 3 条 KOS3418，无归档诊断。
+- `--closeout --accept-proposed --git-dir . --default-branch 717d06eb40416abd714e2a26f68cf6f0834718c8`：进程退出码 1。诊断只有 KOS3101 `row_not_terminal`（RES-1、RES-24）加 3 条 KOS3418，无其他代码，无归档诊断。
+
+## 度量
+
+下面两行是本文件在写入度量节之前的正文字节数与 sha256，不含这两行，避免自指。整文件度量以最终回复里写入完成后的 `wc -c` 与 `shasum -a 256` 为准。
+bytes: 4931
+sha256: 52fc9637ad344b4fb4c0e11b4f35561e469e6e26929ed31902a9fac99c605fce
