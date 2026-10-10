@@ -93,7 +93,8 @@ class PortableOpsContractTests(unittest.TestCase):
 
 
 
-# S8 (phase doc section 3.2 S8 row, append-only): defined after the __main__ guard so the file stays a pure append;
+# S8 (phase doc section 3.2 S8 row, append-only): WorkspaceTemplateTests is defined here, before the
+# `if __name__ == "__main__"` guard at the end of this file. The class is not inside that guard.
 # tests/run.sh and CI collect it through unittest discovery.
 class WorkspaceTemplateTests(unittest.TestCase):
     """KOS-WORKSPACE-001 R2 S8: template fields for the optional L-01 / L-02 / F-01 contracts (phase doc section 3.2 S8 row)."""

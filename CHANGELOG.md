@@ -27,8 +27,10 @@ Source of Truth 为准。
   [`templates/docs/plans/_phase_template.md`](templates/docs/plans/_phase_template.md)。
 - CI：新增 `.github/workflows/tests.yml`（相对 `v0.9.0` 为新文件）：action 以 commit SHA 固定，含 `actions/setup-python`，在 Python 3.10 与 3.12 上运行。
 - 已知限制与后续：以 FIX-2 合并后的已知限制表（[`ops/workspace-resources.md`](ops/workspace-resources.md) 第七节与
-  [`ops/planning-lifecycle.md`](ops/planning-lifecycle.md) 第十一节）为准；其中 `ops/workspace-resources.md` 第七节的导语与部分
-  “已满足”的措辞早于 FIX-2 合并后的复核，其更新承接后续阶段。参考实现中 FIX-2 未修复、或只部分修复的项：
+  [`ops/planning-lifecycle.md`](ops/planning-lifecycle.md) 第十一节）为准。第七节导语已按 FIX-2 合并后的事实改写。
+  FIX1-Q-01 行的“已满足”指向 Assignment History 2026-10-08 的 R2F2-06 (1)，以及
+  [`docs/reviews/KOS-WORKSPACE-001-R2-FIX-2-verification-quality.md`](docs/reviews/KOS-WORKSPACE-001-R2-FIX-2-verification-quality.md)
+  第 2.2 节的 Quality 复跑。该来源仍受 `kos-cleanup --apply` 禁令约束。参考实现中 FIX-2 未修复、或只部分修复的项：
   - `kos-cleanup` 的 `--trigger` / `--closeout` 只回显，不从记录推出，也不 fail-closed；receipt 不记录 task root、trigger、closeout 与
     host（R2F1-01 / R2S5-02 剩余部分）；
   - clone 守卫不以 `ls-remote` 核对过期的 remote-tracking 引用，也不逐个子模块递归核对未推送提交（R2F1-02 未修部分）；
@@ -38,6 +40,7 @@ Source of Truth 为准。
   - `kos-plan-check --fast-path` 遇到两份、嵌套、过深或过大的 authority 记录时，在 docs-only 路径上由退出 1 变为 `docs_only` 退出 0
     （R2F2-01，已知放宽）。
   对真实路径执行 `kos-cleanup --apply` 与任何真实 lease / adapter 操作，在这些前置条件满足并另行授权之前不应使用。
+- Ledger archive：第一批已归档 RES-8..22。生效时刻 `2026-10-10T14:42:11+08:00`。生效后的 envelope 预算仍是 49152 字节，硬上限仍是 65536 字节。
 - Upgrade impact：兼容的 minor 候选。新合同、schema 与工具只在 adopter 自己的 Upgrade Review / Upgrade Assignment 明确采用后生效；
   不自动迁移既有 adopter 或 Active Assignment；不改冻结 KOS 2.0 `core/`、`schemas/kos-record-v1.schema.json`、Project Profile schema、
   `scripts/kos_validate.py` / `scripts/validate-kos.sh` 的默认行为或 `required`；不新增 Assignment lifecycle 状态，不产生 Product、

@@ -23,7 +23,6 @@ S3-S6 only append constants and functions; existing signatures do not change.
 from __future__ import annotations
 
 import hashlib
-import importlib.util
 import json
 import re
 import sys
@@ -1811,16 +1810,6 @@ def read_profile(project_root: Path) -> tuple[dict[str, Any] | None, list[Diagno
     if not isinstance(data, dict):
         return None, [diag("observation_input_invalid", str(path), message="profile must be a JSON object")]
     return data, []
-
-
-def _validator_module() -> Any:
-    spec = importlib.util.spec_from_file_location("kos_validate_for_workspace", ROOT / "scripts" / "kos_validate.py")
-    if spec is None or spec.loader is None:
-        raise ImportError("kos_validate.py not found")
-    module = importlib.util.module_from_spec(spec)
-    sys.modules.setdefault(spec.name, module)
-    spec.loader.exec_module(module)
-    return module
 
 
 KOS_RECORD_OPEN = "```kos-record"

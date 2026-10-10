@@ -86,8 +86,8 @@ plan 必须声明各 review lane 的 verdict 如何相互映射并映射为 Gate
   “消费”段落，写明消费时刻、所在 PR 与依据）；其余字节（scope、exclusions、bindings、`expires_at` 等）不得改动；
 - **writer：** 所在 Assignment 的记录 writer；
 - **所在 PR：** 消费事件之后的第一个记录 PR（通常是下一个子步骤的 PR，或 record-only PR），并在该 PR 的 History 中记录；
-- **核对：** `kos-plan-check --assignment-diff` 目前把该 AUTH 文件报为 `path_outside_allowlist`（工具侧的字段级核对由 FIX-2
-  承接），因此以人工 diff 核对为准：逐行确认只有上述字段与追加段落变化。
+- **核对：** `kos-plan-check --assignment-diff` 对该 AUTH 文件做字段级核对：允许的字段迁移通过，其余仍报
+  `path_outside_allowlist`。人工仍逐行确认只有上述字段与追加段落变化。允许字段仍是上面列出的那些。
 
 ## 六、Fast path
 
@@ -142,6 +142,8 @@ G-4 追认为偏差（D-13 (a)）；今后此类推广先列入 Decision。
 4. `required` 最后，并且只能由 adopter 自己的 Upgrade Assignment 启用。
 
 ## 十一、已知限制
+
+行首编号用来对照既有复核记录。规范要求是内容列与承接方列。本表仍是规范正文。两项禁令不在本表改写。
 
 | ID | 内容 | 承接方 |
 |---|---|---|
