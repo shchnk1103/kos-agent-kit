@@ -1,7 +1,9 @@
 """KOS-WORKSPACE-001 R5 S1 c3: ledger archive recompute and profile-limit plumbing.
 
 Each test method names its V-ARC id. Records are rendered into a temporary directory.
-Git runs only in those directories. Standard library only; no network.
+Git mutations run only in those directories. V-ARC-12 may run a read-only
+``merge-base --is-ancestor`` in this repository when the pinned commit object is present.
+Standard library only; no network.
 """
 
 import argparse
@@ -747,18 +749,34 @@ class ArchiveLimitTests(unittest.TestCase):
 
 class ArchiveLiveTreeTests(unittest.TestCase):
     def test_v_arc_12_known_remainder(self):
-        """V-ARC-12: before the first archive batch, consistency is exactly three KOS3418 and closeout adds KOS3101 for RES-1, RES-23 and RES-24."""
+        """V-ARC-12: live docs meet the section 3.4 (3) pass definition when git can prove write-back.
+
+        ``--git-dir`` is this repository and ``--default-branch`` is ``717d06e`` when that commit object is present.
+        Every RES-8..22 ``merge_commit`` is an ancestor of it, so archive diagnostics stay empty.
+        A depth-1 checkout has no such object. The same check then fails closed with ``archive_row_ineligible``
+        for those fifteen ids, because ``merge-base --is-ancestor`` cannot succeed. Both results are asserted.
+        """
+        wanted = {f"RES-{number}" for number in range(8, 23)}
         with tempfile.TemporaryDirectory() as tmp:
             shutil.copytree(ROOT / "docs", Path(tmp) / "docs")
-            code, data = run_ledger(tmp, "--consistency", "--accept-proposed", assignment="KOS-WORKSPACE-001")
-            self.assertEqual(code, 0, data)
-            self.assertEqual(sorted(item["code"] for item in data["tool_result"]["diagnostics"]), ["KOS3418", "KOS3418", "KOS3418"])
-            self.assertFalse([item for item in data["tool_result"]["diagnostics"] if item["token"].startswith("archive_")])
-            code, data = run_ledger(tmp, "--closeout", "--accept-proposed", assignment="KOS-WORKSPACE-001")
+            probe = subprocess.run(["git", "-C", str(ROOT), "cat-file", "-e", f"{PIN}^{{commit}}"], capture_output=True)
+            git_args = ["--git-dir", str(ROOT), "--default-branch", PIN] if probe.returncode == 0 else []
+            code, data = run_ledger(tmp, "--consistency", "--accept-proposed", *git_args, assignment="KOS-WORKSPACE-001")
+            self.assertEqual(code, 0 if probe.returncode == 0 else 1, data)
+            codes = sorted((item["code"], item.get("res_id")) for item in data["tool_result"]["diagnostics"])
+            known = [("KOS3418", None), ("KOS3418", None), ("KOS3418", None)]
+            if probe.returncode == 0:
+                self.assertEqual(codes, known)
+            else:
+                self.assertEqual(codes, sorted(known + [("KOS3123", res_id) for res_id in wanted]))
+            code, data = run_ledger(tmp, "--closeout", "--accept-proposed", *git_args, assignment="KOS-WORKSPACE-001")
             self.assertEqual(code, 1, data)
             codes = sorted((item["code"], item.get("res_id")) for item in data["tool_result"]["diagnostics"])
-            self.assertEqual(codes, [("KOS3101", "RES-1"), ("KOS3101", "RES-23"), ("KOS3101", "RES-24"),
-                                     ("KOS3418", None), ("KOS3418", None), ("KOS3418", None)])
+            base = [("KOS3101", "RES-1"), ("KOS3101", "RES-23"), ("KOS3101", "RES-24"), *known]
+            if probe.returncode == 0:
+                self.assertEqual(codes, sorted(base))
+            else:
+                self.assertEqual(codes, sorted(base + [("KOS3123", res_id) for res_id in wanted]))
 
     def test_v_arc_13_timeliness_keeps_archived_ids(self):
         """V-ARC-13: a deletion and its write-back for a res_id that exists only in archive evidence are not dropped."""
