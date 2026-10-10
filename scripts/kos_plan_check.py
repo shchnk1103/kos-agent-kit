@@ -420,9 +420,13 @@ def mode_fast_path(ctx: Context, as_of: datetime) -> dict[str, Any]:
                 ctx.add("record_unreadable", path, "changed file cannot be read")
                 verdict = "unreadable"
             else:
-                # G33-E: a docs-only .md whose only kos-record failure is malformed JSON (KOS2114) or an
-                # unclosed fence (KOS2111) is record_unreadable, exit 2. Other extraction codes stay on the
-                # previous path so a missing fence remains docs_only and G33-J still owns its four codes.
+                # G33-E owns KOS2114 and KOS2111. G33-J owns KOS2112, KOS2113, KOS2115, and KOS2116.
+                # code is None is not a failure: a missing fence stays docs_only. A kos-record fence nested
+                # inside a generic fence is also code None, and this path does not try to tell them apart.
+                # J does not use a carried envelope (KOS2116 must not become authority_bearing_record). On a
+                # docs_only path the verdict is unreadable. A path that is already outside docs_only_paths
+                # keeps that verdict, so V-ARC-10 still sees outside_docs_only_paths, and still gets the
+                # record_unreadable diagnostic.
                 failed_extraction = False
                 envelope = None
                 if path.endswith(".md"):
@@ -431,6 +435,11 @@ def mode_fast_path(ctx: Context, as_of: datetime) -> dict[str, Any]:
                         ctx.add("record_unreadable", path, extracted.message)
                         verdict = "unreadable"
                         failed_extraction = True
+                    elif extracted.code in ("KOS2112", "KOS2113", "KOS2115", "KOS2116"):
+                        ctx.add("record_unreadable", path, extracted.message)
+                        if any(kw.path_matches(path, pattern) for pattern in allowed):
+                            verdict = "unreadable"
+                            failed_extraction = True
                     elif extracted.code is None:
                         envelope = extracted.envelope
                 if not failed_extraction:

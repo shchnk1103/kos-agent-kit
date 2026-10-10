@@ -369,8 +369,7 @@ class FastPathTests(unittest.TestCase):
 
     def test_fast_path_malformed_or_unclosed_record_is_unreadable(self):
         """G33-E: on a docs_only path, malformed JSON (KOS2114) and an unclosed fence (KOS2111) are record_unreadable
-        (KOS3419, exit 2), not docs_only. No fence stays docs_only. A non-object, repeated fences, an oversized
-        envelope and a too-deep envelope stay docs_only; those codes belong to G33-J."""
+        (KOS3419, exit 2), not docs_only. No fence stays docs_only."""
         guide = self.base / "docs" / "guides"
         cases = {
             "malformed": "```kos-record\n{not json\n```\n",
@@ -386,19 +385,44 @@ class FastPathTests(unittest.TestCase):
         (guide / "howto.md").write_text("# How to\n", encoding="utf-8")
         code, data = self.fast("docs/guides/howto.md")
         self.assertEqual((code, data["fast_path"]["paths"][0]["verdict"], blocking(data)), (0, "docs_only", []), data)
-        left_for_j = {
+
+    def test_fast_path_other_extraction_failures_are_unreadable(self):
+        """G33-J: multiple fences (KOS2112), an oversized envelope (KOS2113), a non-object (KOS2115) and a too-deep
+        object (KOS2116) are record_unreadable. code None stays docs_only, including a kos-record line nested in a
+        generic fence and a readable object that is not an authority record."""
+        guide = self.base / "docs" / "guides"
+        failures = {
             "array": "```kos-record\n[]\n```\n",
             "null": "```kos-record\nnull\n```\n",
             "multiple": "```kos-record\n{}\n```\n\n```kos-record\n{}\n```\n",
             "too-big": "```kos-record\n{\"k\":\"" + ("x" * 65537) + "\"}\n```\n",
             "too-deep": "```kos-record\n" + ('{"a":' * 30) + "0" + ("}" * 30) + "\n```\n",
         }
-        for name, body in left_for_j.items():
+        for name, body in failures.items():
             with self.subTest(case=name):
                 (guide / "later.md").write_text(body, encoding="utf-8")
                 code, data = self.fast("docs/guides/later.md")
-                self.assertEqual((code, data["fast_path"]["paths"][0]["verdict"]), (0, "docs_only"), data)
+                self.assertEqual((code, blocking(data)), (2, ["record_unreadable"]), data)
+                self.assertEqual(data["fast_path"]["paths"][0]["verdict"], "unreadable")
+                self.assertIn(("KOS3419", "record_unreadable"), [(item["code"], item["token"]) for item in data["tool_result"]["diagnostics"]])
+        readable = {
+            "no-fence": "# How to\n",
+            "object": "```kos-record\n{}\n```\n",
+            "nested": "```text\n```kos-record\n{\"a\": 1}\n```\n```\n",
+        }
+        for name, body in readable.items():
+            with self.subTest(case=name):
+                (guide / "later.md").write_text(body, encoding="utf-8")
+                code, data = self.fast("docs/guides/later.md")
+                self.assertEqual((code, data["fast_path"]["paths"][0]["verdict"], blocking(data)), (0, "docs_only", []), data)
                 self.assertNotIn("record_unreadable", tokens_of(data))
+        outside = self.base / "docs" / "plans"
+        outside.mkdir(parents=True, exist_ok=True)
+        (outside / "big.md").write_text("```kos-record\n[]\n```\n", encoding="utf-8")
+        code, data = self.fast("docs/plans/big.md")
+        self.assertEqual(data["fast_path"]["paths"][0]["verdict"], "outside_docs_only_paths")
+        self.assertEqual(blocking(data), ["fast_path_path_out_of_bounds", "record_unreadable"])
+        self.assertEqual(code, 2, data)
 
 
 class AssignmentDiffTests(unittest.TestCase):
