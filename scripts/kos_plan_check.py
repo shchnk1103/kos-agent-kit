@@ -420,13 +420,26 @@ def mode_fast_path(ctx: Context, as_of: datetime) -> dict[str, Any]:
                 ctx.add("record_unreadable", path, "changed file cannot be read")
                 verdict = "unreadable"
             else:
-                envelope = kw.record_envelope_text(text, limits=ctx.limits) if path.endswith(".md") else None
-                if isinstance(envelope, Mapping) and envelope.get("record_type") in kw.AUTHORITY_RECORD_TYPES:
-                    verdict = "authority_bearing_record"
-                elif any(kw.path_matches(path, pattern) for pattern in allowed):
-                    verdict = "docs_only"
-                else:
-                    verdict = "outside_docs_only_paths"
+                # G33-E: a docs-only .md whose only kos-record failure is malformed JSON (KOS2114) or an
+                # unclosed fence (KOS2111) is record_unreadable, exit 2. Other extraction codes stay on the
+                # previous path so a missing fence remains docs_only and G33-J still owns its four codes.
+                failed_extraction = False
+                envelope = None
+                if path.endswith(".md"):
+                    extracted = kw.extract_kos_record(text, limits=ctx.limits)
+                    if extracted.code in ("KOS2111", "KOS2114"):
+                        ctx.add("record_unreadable", path, extracted.message)
+                        verdict = "unreadable"
+                        failed_extraction = True
+                    elif extracted.code is None:
+                        envelope = extracted.envelope
+                if not failed_extraction:
+                    if isinstance(envelope, Mapping) and envelope.get("record_type") in kw.AUTHORITY_RECORD_TYPES:
+                        verdict = "authority_bearing_record"
+                    elif any(kw.path_matches(path, pattern) for pattern in allowed):
+                        verdict = "docs_only"
+                    else:
+                        verdict = "outside_docs_only_paths"
         if verdict in ("authority_bearing_path", "authority_bearing_record", "outside_docs_only_paths"):
             ctx.add("fast_path_path_out_of_bounds", path, verdict)
         rows.append({"path": path, "status": status, "verdict": verdict})
