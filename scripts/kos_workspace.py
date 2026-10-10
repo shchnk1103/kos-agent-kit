@@ -128,6 +128,9 @@ CODES: dict[str, tuple[str, int]] = {
     "KOS3122": ("archive_not_append_only", EXIT_BLOCKED),
     "KOS3123": ("archive_row_ineligible", EXIT_BLOCKED),
     "KOS3124": ("archive_blocked_by_cleanup_auth", EXIT_BLOCKED),
+    # G33-B: info only. A live pr_merge branch row whose pr_ref key is absent on the checked-out branch.
+    # Source stays S2 (outside S3_CODES–S6_CODES). Exit 0 so it does not turn a clean consistency run into exit 1.
+    "KOS3125": ("pr_ref_awaiting_number", EXIT_PASS),
     # S4 (kos-plan-check)
     "KOS3303": ("pre_approval_action_not_plan_only", EXIT_BLOCKED),
     "KOS3304": ("source_change_exclusion_missing", EXIT_BLOCKED),

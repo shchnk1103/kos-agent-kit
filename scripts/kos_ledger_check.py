@@ -717,6 +717,50 @@ def archive_recompute(ctx: Context) -> list[kw.Diagnostic]:
     return found
 
 
+def checked_out_branch(git_dir: Path) -> str | None:
+    """Branch checked out in a worktree at ``git_dir``.
+
+    ``git rev-parse --is-inside-work-tree`` must print ``true``. A bare repository and a
+    common ``.git`` directory still have a symbolic HEAD, but no branch is checked out there
+    (PR #37 Codex P2). Detached HEAD prints ``HEAD``. An empty name, a failed probe, or that
+    literal is not a branch.
+    """
+    code, inside = run(["git", "-C", str(git_dir), "rev-parse", "--is-inside-work-tree"])
+    if code != 0 or inside.strip() != "true":
+        return None
+    code, out = run(["git", "-C", str(git_dir), "rev-parse", "--abbrev-ref", "HEAD"])
+    name = out.strip()
+    if code != 0 or not name or name == "HEAD" or "\n" in name:
+        return None
+    return name
+
+
+def pr_ref_number_present(row: Mapping[str, Any]) -> bool:
+    """True only when ``pr_ref.number`` is an int and not a bool.
+
+    ``bool`` is a subclass of ``int``. A bool must not count as a written PR number.
+    """
+    pr = row.get("pr_ref")
+    if not isinstance(pr, Mapping):
+        return False
+    number = pr.get("number")
+    return isinstance(number, int) and not isinstance(number, bool)
+
+
+def awaiting_pr_number_on_this_branch(row: Mapping[str, Any], git_dir: Path) -> bool:
+    """G33-B: the whole ``pr_ref`` key is absent, and this row's locator ref is the checked-out branch.
+
+    ``pr_ref: null``, a missing ``number``, or ``number`` that is not an int (including ``None`` and bool) do not qualify.
+    Those stay ``row_unresolved_field`` when they reach this layer. Schema still rejects a present invalid object first.
+    """
+    if "pr_ref" in row:
+        return False
+    split = split_locator(row.get("locator"))
+    if split is None:
+        return False
+    return split[1] == checked_out_branch(git_dir)
+
+
 def mode_consistency(ctx: Context, as_of: datetime) -> dict[str, Any]:
     if ctx.path is None:
         ctx.diagnostics.append(kw.diag("record_unreadable", f"$.{ctx.args.assignment_id}", message="assignment file not found"))
@@ -747,14 +791,21 @@ def mode_consistency(ctx: Context, as_of: datetime) -> dict[str, Any]:
             if cell_value(cells.get(column, "")) != envelope_display(row.get(column), column):
                 ctx.diagnostics.append(kw.diag("ledger_table_mismatch", f"## Resource Ledger[{res_id}].{column}", res_id,
                                                f"table {cells.get(column)!r} != envelope {envelope_display(row.get(column), column)!r}"))
+    git_dir = Path(ctx.args.git_dir or ctx.project_root)
     for row in ctx.rows:
         # FIX-1 (R2S5-03 / S5-Q-03 / R2S6-07): a non-terminal pr_merge branch row must carry pr_ref (at least the PR
         # number, written inside the PR). Terminal released / transferred rows are not re-checked: RES-3..RES-7 were
         # released in R1, before the R2 "T0 registration incl. pr_ref" rule (known limitation, FIX-1 evidence).
+        # G33-B: the whole key absent on the checked-out branch is info KOS3125 (exit 0), not KOS3102.
+        # Any other live pr_merge branch row that still has no integer number stays KOS3102.
         if row.get("kind") == "branch" and row.get("release_trigger") == "pr_merge" and row.get("state") not in ("released", "transferred") \
-                and not (isinstance(row.get("pr_ref"), Mapping) and isinstance(row["pr_ref"].get("number"), int)):
-            ctx.diagnostics.append(kw.diag("row_unresolved_field", f"$.rows[{row.get('res_id')}].pr_ref", row.get("res_id"),
-                                           "pr_merge branch row without pr_ref.number"))
+                and not pr_ref_number_present(row):
+            if awaiting_pr_number_on_this_branch(row, git_dir):
+                ctx.diagnostics.append(kw.diag("pr_ref_awaiting_number", f"$.rows[{row.get('res_id')}].pr_ref", row.get("res_id"),
+                                               "current branch first commit has not written pr_ref"))
+            else:
+                ctx.diagnostics.append(kw.diag("row_unresolved_field", f"$.rows[{row.get('res_id')}].pr_ref", row.get("res_id"),
+                                               "pr_merge branch row without pr_ref.number"))
     used = sorted({key for row in ctx.rows for key, value in row.items() if value is not None})
     for key in used:
         if key not in header and key not in omitted:
