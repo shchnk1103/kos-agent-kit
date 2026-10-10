@@ -553,3 +553,21 @@ Human 2026-10-08 14:54 Asia/Shanghai 逐字确认的 R-b findings 处置原文�
 ### 非声明
 
 - 落库不接受、不修改、不取代任何 Decision，不签发或消费任何 AUTH，不授权 merge 或分支删除。
+
+## R5 S1 R 复审记录（2026-10-10 追加）
+
+两条 lane 对 `8ae0d4da7a44f2cb3e5bf6e888b7a493e5dda250` 的只读复审，按接收字节落库。SHA-256 为源文件与仓库文件的共同 digest。Human 原话：「授权你继续吧，直到可以合并 PR 的时候再停下来。」上文各节不变。本索引不认定 required-independent。
+
+| Lane | 仓库文件 | 接收源文件 | 字节 | SHA-256 | git blob | 源文件 mtime | 对象 | 结论 |
+|---|---|---|---|---|---|---|---|---|
+| Architecture | [`R5-S1RR-architecture.md`](R5-S1RR-architecture.md) | `/tmp/kw001-s1rr-arch/R5-S1RR-architecture.md` | 11973 | `42028d54ad4992ef1f4f365d186bcd863e51e8153c22c801415538d04775248f` | `b8815e1bc7733d2640225b8b584a20266d5219f8` | 2026-10-10 13:31:59 Asia/Shanghai | `8ae0d4d`；本机替代 lane，不是 agent fcb4dac4-3537-48b6-9d1b-1659f0fe9f9e | Pass；R5S1A-02、R5S1A-04 closed |
+| Quality | [`R5-S1RR-quality.md`](R5-S1RR-quality.md) | `/tmp/kw001-s1rr-qual/R5-S1RR-quality.md` | 11821 | `350c59a5af3e0ad2657e2335889126b701a4805bbc395271e75aaa561f17ceb7` | `941011f2051e75541549aac1851ea59a6314bb03` | 2026-10-10 13:28:36 Asia/Shanghai | `8ae0d4d`；本机替代 lane，不是 agent a5c8e452-45a6-436f-bd24-be2a3668c72d | Pass；R5S1Q-01、R5S1Q-03 closed |
+
+### 阅读说明
+
+- 四项 `fix` 的关闭见[处置记录](KOS-WORKSPACE-001-R1-disposition.md)“§6 追加 21”。
+- 仍不写 `kos-record` review envelope。
+
+### 非声明
+
+- 落库不授权 merge、cW 或分支删除。

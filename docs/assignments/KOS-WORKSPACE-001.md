@@ -2710,6 +2710,14 @@ L-01 尚未采用；下表仅为自用示例，不触发 closeout hard gate，�
   - 写入本段后 `--size` 的 envelope 仍为 15292 B。
   - 不推送，不合并，不删除 RES-23，不开始 cW，不在 GitHub 回复 Codex。
 
+- `2026-10-10 13:38 Asia/Shanghai`（**R5 S1 R 复审：四项 fix 关闭**；本段不改 envelope）：
+  - Human 原话：「授权你继续吧，直到可以合并 PR 的时候再停下来。」关闭所依据的复审是 Architecture [`R5-S1RR-architecture.md`](../reviews/R5-S1RR-architecture.md) 11973 B，sha256 `42028d54ad4992ef1f4f365d186bcd863e51e8153c22c801415538d04775248f`；Quality [`R5-S1RR-quality.md`](../reviews/R5-S1RR-quality.md) 11821 B，sha256 `350c59a5af3e0ad2657e2335889126b701a4805bbc395271e75aaa561f17ceb7`。两份按原字节落库。对象是 `8ae0d4da7a44f2cb3e5bf6e888b7a493e5dda250`。结论都是 Pass。R5S1A-02、R5S1A-04、R5S1Q-01、R5S1Q-03 在 DS“§6 追加 21”记为 closed。
+  - 同对话中 Human 说明不必每次推送都发 `@codex review`，并要求不要发。本段把这句记为对该请求评论的豁免。`8ae0d4d` 与本提交不另发该评论，也没有新的 Codex Completed 行。
+  - `accept` 项不变。merge 条件 (2) 仍未满足。第 11 项 `cmp` 仍未做。本段不删除 RES-23，不写 cW，不合并。第 4.1 节的逐字 merge 确认还没有出现。
+  - 不改 `current_phase`、`updated_at`、台账行、`archive`、授权引用、`kos.planning`、Stage dependencies、lifecycle、`authorization_action`、RES-24 `pr_ref`。阶段文档与 allowlist fixture 不改。
+  - 实施记录追加 S1 R 复审小节，11128 B，sha256 `bbbb09e312dc5518d4651b3e9520b64f2b82ab13fbb4f9f14d32c8ad9e90c5f5`。
+  - 写入本段后 `--size` 的 envelope 仍为 15292 B。
+
 ## Related records
 
 - Design: [`kos-workspace-001-resource-ledger-lease-planning.md`](../design/kos-workspace-001-resource-ledger-lease-planning.md)

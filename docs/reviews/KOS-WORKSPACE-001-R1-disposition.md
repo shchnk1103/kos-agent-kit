@@ -1192,3 +1192,22 @@ FIX-1 不新增 finding ID；199 个 ID 中 open 仍为 **0**。上表中仍 car
 - 本节 lane ID 共 7 个。`accept` 3 项（R5S1A-01、R5S1A-03、R5S1Q-02），由本句关闭。`fix` 4 项（R5S1A-02、R5S1A-04、R5S1Q-01、R5S1Q-03），实现在本提交，复审前对 §7.4 第 9 项仍 open。无 `tech_debt`。
 - Codex 三条并入上述缺陷，或记为不采纳（`4236395666`）。不把 7 个 ID 加进上文 357 后再写成 open 0。上文 357 的关闭记录不改。
 - 不宣称 merge 条件 (2)、第 11 项、条件 (8)，也不宣称本提交可合并。
+
+## §6 追加 21：R5 S1 R 复审关闭四项 fix（2026-10-10 追加）
+
+> 本节在记录末尾**追加**（上文含“§6 追加 20”均未改）。依据：对 `8ae0d4da7a44f2cb3e5bf6e888b7a493e5dda250` 的两条复审，按接收字节落库，未做编辑。
+> Architecture [`R5-S1RR-architecture.md`](R5-S1RR-architecture.md)（11973 B，sha256 `42028d54ad4992ef1f4f365d186bcd863e51e8153c22c801415538d04775248f`，源 `/tmp/kw001-s1rr-arch/R5-S1RR-architecture.md`）。结论 Pass。R5S1A-02、R5S1A-04 为 closed。
+> Quality [`R5-S1RR-quality.md`](R5-S1RR-quality.md)（11821 B，sha256 `350c59a5af3e0ad2657e2335889126b701a4805bbc395271e75aaa561f17ceb7`，源 `/tmp/kw001-s1rr-qual/R5-S1RR-quality.md`）。结论 Pass。R5S1Q-01、R5S1Q-03 为 closed。
+> Human 原话：「授权你继续吧，直到可以合并 PR 的时候再停下来。」该句接在上一轮已出示的上述两个 sha256 之后，确认把这四项 `fix` 按复审结果关闭并继续到合并门。没有另存处置稿。
+> 审阅者是本机 Grok 子代理，不是固定 agent。本节不把这写成 required-independent 已经满足。
+> 这些 ID 不在 review kos-record 的 `findings` 里。关闭记在本 Markdown：四项 `fix` 的复审状态为 closed。`accept` 三项维持「§6 追加 20」。
+
+| ID | 复审 | 状态 |
+|---|---|---|
+| R5S1A-02 | Architecture，同一缺陷含 R5S1Q-01、Codex `4236395663` | closed |
+| R5S1A-04 | Architecture，同一缺陷含 R5S1Q-03、Codex `4236395668` | closed |
+| R5S1Q-01 | Quality | closed |
+| R5S1Q-03 | Quality | closed |
+
+- R5S1A-01、R5S1Q-02、R5S1A-03 与 Codex `4236395666` 维持 `accept`。merge 条件 (2) 仍未满足：allowlist 外的两份计数钉还在 `base..head` 里。第 11 项的 `cmp` 仍未做。
+- 本节不授权删除 RES-23，不授权 cW，也不授权 squash-merge。

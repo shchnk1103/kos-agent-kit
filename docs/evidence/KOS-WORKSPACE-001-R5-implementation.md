@@ -59,6 +59,13 @@ Human 原话：「授权按 sha 确认 M-03 处置并落 DS；若处置含修复
 
 这四项 `fix` 已写进代码。复审把 `rereview_status` 标成 closed 之前，它们对 §7.4 第 9 项仍 open。本步不推送，不合并，不删除 RES-23，不开始 cW。
 
+## S1 R 复审关闭
+
+Human 原话：「授权你继续吧，直到可以合并 PR 的时候再停下来。」两条复审按原字节落入 `docs/reviews/R5-S1RR-architecture.md` 与 `docs/reviews/R5-S1RR-quality.md`。关闭记录在 DS“§6 追加 21”。R5S1A-02、R5S1A-04、R5S1Q-01、R5S1Q-03 记为 closed。`accept` 项不变。merge 条件 (2) 仍未满足。本段不删除 RES-23，不写 cW，不合并。
+
+同一次 Human 对话里已说明不必每次推送都发 `@codex review`，并要求这次不要发。本记录把这句当作对该请求评论的豁免。`8ae0d4d` 与本提交都没有新的 Codex Completed 行。
+
+
 V-ARC-6 的新断言在修复前的检查器上存活：Python 3.10.22，`tests.test_kos_ledger_archive.ArchiveDigestTests.test_v_arc_06_append_only`，`deleted_key` 与 `unreadable_base` 都是 exit 0、归档诊断为空。原文 [`s1r-varc6-survive-3.10.22.txt`](KOS-WORKSPACE-001-R5/s1r-varc6-survive-3.10.22.txt)，2389 B，sha256 `356455e437a18a09d33c2ca0d9d12b96c407437f7e28c0c5515245c53944c531`。修复后同一模块 15 项 OK，原文 [`s1r-archive-module-after-fix-3.10.22.txt`](KOS-WORKSPACE-001-R5/s1r-archive-module-after-fix-3.10.22.txt)，2996 B，sha256 `0e3f9064ab06fa2135801fafae3f4e64bf8b1eada54e3c4af26357c28a876f0d`。
 
 `tests/run.sh`：Python 3.10.22、3.12.4、3.13.16 各 exit 0，`Ran 377 tests`，OK（skipped=2，既有 Linux `/proc` 用例）。跑在本段写入之前，Assignment envelope 未改。日志 [`s1r-fix-tests-3.10.22.log`](KOS-WORKSPACE-001-R5/s1r-fix-tests-3.10.22.log)、[`s1r-fix-tests-3.12.4.log`](KOS-WORKSPACE-001-R5/s1r-fix-tests-3.12.4.log)、[`s1r-fix-tests-3.13.16.log`](KOS-WORKSPACE-001-R5/s1r-fix-tests-3.13.16.log)。字节与 sha256 见 Assignment History 本步条目。
