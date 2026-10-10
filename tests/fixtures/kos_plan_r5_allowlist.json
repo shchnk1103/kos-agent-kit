@@ -1,0 +1,58 @@
+{
+  "version": 1,
+  "source": {
+    "phase_doc": "docs/design/kos-workspace-001-phase-R5.md",
+    "sections": ["3.1", "3.2", "3.6"]
+  },
+  "w": {
+    "assignment_path": "docs/assignments/KOS-WORKSPACE-001.md",
+    "evidence_path": "docs/evidence/KOS-WORKSPACE-001-R5-implementation.md",
+    "envelope_fields": ["extensions.kos.resource-ledger", "updated_at", "current_phase"],
+    "sections": ["## Resource Ledger", "## Current Status", "## History"],
+    "append_only_sections": ["## History"],
+    "append_only_paths": [
+      "docs/evidence/KOS-WORKSPACE-001-R5-implementation.md",
+      "docs/reviews/KOS-WORKSPACE-001-R1-review-index.md",
+      "docs/reviews/KOS-WORKSPACE-001-R1-disposition.md"
+    ]
+  },
+  "steps": {
+    "S1": {
+      "paths": [
+        "docs/design/kos-workspace-001-phase-R5.md",
+        "docs/product-decisions/KOS-WORKSPACE-001-phase-R5-approval.md",
+        "docs/product-decisions/KOS-WORKSPACE-001-LEDGER-ARCHIVE.md",
+        "docs/authorizations/KOS-WORKSPACE-001-R5.md",
+        "docs/authorizations/KOS-WORKSPACE-001-R5-branch-delete.md",
+        "docs/authorizations/KOS-WORKSPACE-001-R2.md",
+        "docs/product-decisions/human-seen/",
+        "docs/reviews/",
+        "docs/evidence/KOS-WORKSPACE-001-R2-S10-postmerge/",
+        "docs/evidence/KOS-WORKSPACE-001-R5/",
+        "docs/evidence/KOS-WORKSPACE-001-ledger-archive-001.md",
+        "scripts/kos_workspace.py",
+        "scripts/kos_ledger_check.py",
+        "scripts/kos_cleanup.py",
+        "scripts/kos_plan_check.py",
+        "schemas/kos-resource-ledger-v1.schema.json",
+        "tests/test_kos_ledger_archive.py",
+        "tests/fixtures/kos_ledger_archive_*.json",
+        "tests/test_kos_cleanup.py",
+        "tests/test_kos_plan_check.py",
+        "tests/test_kos_templates_scratch.py",
+        "tests/fixtures/kos_workspace_vrows.json",
+        "tests/fixtures/kos_plan_r5_allowlist.json",
+        "ops/workspace-resources.md",
+        "ops/contract-registry.md"
+      ],
+      "envelope_fields": ["authorization_refs", "extensions.kos.planning"],
+      "sections": ["## Stage dependencies"],
+      "lifecycle": []
+    },
+    "S-REC": {
+      "paths": ["docs/evidence/KOS-WORKSPACE-001-R5/"],
+      "envelope_fields": [],
+      "lifecycle": []
+    }
+  }
+}

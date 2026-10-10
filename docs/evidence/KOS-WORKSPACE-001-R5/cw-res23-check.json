@@ -1,0 +1,138 @@
+{
+  "as_of": "2026-10-10T05:53:42.851152+00:00",
+  "assignment_id": "KOS-WORKSPACE-001",
+  "branch_delete_receipt": {
+    "authorization_source": {
+      "kind": "authorization",
+      "ref": "AUTH-KOS-WORKSPACE-001-R5-BRANCH-DELETE"
+    },
+    "evaluated_at": "2026-10-10T05:53:42.851152+00:00",
+    "executed": false,
+    "exit_code": 2,
+    "non_authoritative": true,
+    "predicates": [
+      {
+        "observed": {
+          "in_bounded_class": false,
+          "kind": "branch",
+          "owner": "KOS-WORKSPACE-001/executor",
+          "release_trigger": "pr_merge",
+          "res_id": "RES-23",
+          "state": "live",
+          "whitelisted": true
+        },
+        "predicate": 1,
+        "result": "pass",
+        "token": null
+      },
+      {
+        "observed": {
+          "auth_repository": "github.com/shchnk1103/kos-agent-kit",
+          "locator": "origin:kos-workspace-001/r2-s10-closeout",
+          "normalized": "github.com/shchnk1103/kos-agent-kit",
+          "ref": "kos-workspace-001/r2-s10-closeout",
+          "remote_url": "https://github.com/shchnk1103/kos-agent-kit.git"
+        },
+        "predicate": 2,
+        "result": "pass",
+        "token": null
+      },
+      {
+        "observed": {
+          "branch": "kos-workspace-001/r2-s10-closeout",
+          "branch_body": "{\"commit\":{\"sha\":\"117f9f487934cfecf98c9cab1bfedd4c0b2f37d9\"},\"name\":\"kos-workspace-001/r2-s10-closeout\",\"protected\":false}",
+          "branch_status": 200,
+          "default_branch": "main",
+          "n1_item3": "passed",
+          "protected": false,
+          "raw_body_sha256": "unavailable: injected observations carry parsed JSON bodies, not the response bytes",
+          "repository_body": "{\"default_branch\":\"main\",\"owner\":{\"type\":\"User\"},\"private\":true}",
+          "repository_owner_type": "User",
+          "repository_private": true,
+          "repository_status": 200,
+          "rules_body": "{\"documentation_url\":\"https://docs.github.com/rest/repos/rules#get-rules-for-a-branch\",\"message\":\"Upgrade to GitHub Pro or make this repository public to enable this feature.\"}",
+          "rules_message": "Upgrade to GitHub Pro or make this repository public to enable this feature.",
+          "rules_status": 403
+        },
+        "predicate": 3,
+        "result": "pass",
+        "token": null
+      },
+      {
+        "observed": {
+          "head_sha": "117f9f487934cfecf98c9cab1bfedd4c0b2f37d9",
+          "merge_authorization_ref": "Human R2 closeout confirmation (phase doc section 3.2 S10 row; not a D-2 clause)",
+          "merge_commit": "717d06eb40416abd714e2a26f68cf6f0834718c8",
+          "merged": true,
+          "number": 32,
+          "observed_head_sha": "117f9f487934cfecf98c9cab1bfedd4c0b2f37d9",
+          "observed_merge_commit": "717d06eb40416abd714e2a26f68cf6f0834718c8",
+          "pull_status": 200
+        },
+        "predicate": 4,
+        "result": "unknown",
+        "token": "merge_authorization_unresolved"
+      },
+      {
+        "observed": {
+          "expected": "117f9f487934cfecf98c9cab1bfedd4c0b2f37d9",
+          "ls_remote": "117f9f487934cfecf98c9cab1bfedd4c0b2f37d9",
+          "ref": "refs/heads/kos-workspace-001/r2-s10-closeout"
+        },
+        "predicate": 5,
+        "result": "pass",
+        "token": null
+      },
+      {
+        "observed": {
+          "auth_id": "AUTH-KOS-WORKSPACE-001-R5-BRANCH-DELETE",
+          "chain_length": 0
+        },
+        "predicate": 6,
+        "result": "pass",
+        "token": null
+      }
+    ],
+    "ref": "refs/heads/kos-workspace-001/r2-s10-closeout",
+    "report_type": "branch_delete_receipt",
+    "repository": "github.com/shchnk1103/kos-agent-kit",
+    "res_id": "RES-23"
+  },
+  "tool_result": {
+    "diagnostics": [
+      {
+        "code": "KOS3415",
+        "message": "",
+        "path": "$.predicates[4]",
+        "res_id": "RES-23",
+        "token": "merge_authorization_unresolved"
+      },
+      {
+        "code": "KOS3418",
+        "message": "",
+        "path": "$assignment.extensions['kos.environment-reservation'].version",
+        "res_id": null,
+        "token": "proposed_version_non_authoritative"
+      },
+      {
+        "code": "KOS3418",
+        "message": "",
+        "path": "$assignment.extensions['kos.planning'].version",
+        "res_id": null,
+        "token": "proposed_version_non_authoritative"
+      },
+      {
+        "code": "KOS3418",
+        "message": "",
+        "path": "$assignment.extensions['kos.resource-ledger'].version",
+        "res_id": null,
+        "token": "proposed_version_non_authoritative"
+      }
+    ],
+    "exit_code": 2,
+    "mode": "branch_delete_check",
+    "non_authoritative": true,
+    "report_type": "tool_result",
+    "tool": "kos-ledger-check"
+  }
+}

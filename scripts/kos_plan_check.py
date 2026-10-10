@@ -93,7 +93,7 @@ def record_roots(args: argparse.Namespace, profile: Mapping[str, Any] | None) ->
     raise UsageError("no --records-root given and no Profile record_roots found")
 
 
-def record_files(project_root: Path, roots: Iterable[str]) -> dict[str, Path]:
+def record_files(project_root: Path, roots: Iterable[str], limits: Mapping[str, int] | None = None) -> dict[str, Path]:
     """record_id -> file, walking the records roots without following symlinks (symlinks are reported by
     ``kw.load_records_checked``)."""
     found: dict[str, Path] = {}
@@ -107,7 +107,7 @@ def record_files(project_root: Path, roots: Iterable[str]) -> dict[str, Path]:
                 path = Path(current) / name
                 if not name.endswith(".md") or path.is_symlink():
                     continue
-                envelope = kw.record_envelope_text(path.read_text(encoding="utf-8", errors="replace"))
+                envelope = kw.record_envelope_text(path.read_text(encoding="utf-8", errors="replace"), limits=limits)
                 if isinstance(envelope, dict) and isinstance(envelope.get("record_id"), str):
                     found.setdefault(envelope["record_id"], path)
     return found
@@ -167,10 +167,11 @@ class Context:
         self.diagnostics.extend(found)
         self.diagnostics.extend(profile_checks(self.profile))
         self.roots = record_roots(args, self.profile)
-        self.records, found = kw.load_records_checked(self.project_root, self.roots)
+        self.limits = kw.profile_limits(self.profile)
+        self.records, found = kw.load_records_checked(self.project_root, self.roots, limits=self.limits)
         self.diagnostics.extend(found)
         self.index = {item["record_id"]: item for item in reversed(self.records) if isinstance(item.get("record_id"), str)}
-        self.files = record_files(self.project_root, self.roots)
+        self.files = record_files(self.project_root, self.roots, limits=self.limits)
         self.assignment = next((item for item in self.records if item.get("record_id") == args.assignment_id
                                 and item.get("record_type") == "assignment"), None)
         self.skipped: dict[str, str] | None = None
@@ -419,7 +420,7 @@ def mode_fast_path(ctx: Context, as_of: datetime) -> dict[str, Any]:
                 ctx.add("record_unreadable", path, "changed file cannot be read")
                 verdict = "unreadable"
             else:
-                envelope = kw.record_envelope_text(text) if path.endswith(".md") else None
+                envelope = kw.record_envelope_text(text, limits=ctx.limits) if path.endswith(".md") else None
                 if isinstance(envelope, Mapping) and envelope.get("record_type") in kw.AUTHORITY_RECORD_TYPES:
                     verdict = "authority_bearing_record"
                 elif any(kw.path_matches(path, pattern) for pattern in allowed):
@@ -536,7 +537,7 @@ def check_assignment(ctx: Context, rules: Mapping[str, Any], path: str, status: 
         ctx.add("assignment_change_out_of_bounds" if (status in ("A", "D")) else "record_unreadable", path,
                 "the Assignment was added or deleted" if status in ("A", "D") else "git show failed")
         return
-    old, new = kw.record_envelope_text(before), kw.record_envelope_text(after)
+    old, new = kw.record_envelope_text(before, limits=ctx.limits), kw.record_envelope_text(after, limits=ctx.limits)
     if not isinstance(old, dict) or not isinstance(new, dict):
         ctx.add("record_unreadable", path, "kos-record envelope not readable at base or head")
         return
@@ -625,7 +626,7 @@ AUTH_MIRROR_ROW_PREFIXES: tuple[str, ...] = ("| Status |", "| Consumption state 
 AUTH_LIFECYCLE_RULE = "PL section 5 AUTH lifecycle transition (field-level)"
 
 
-def auth_lifecycle_change(before: str | None, after: str | None) -> str | None:
+def auth_lifecycle_change(before: str | None, after: str | None, limits: Mapping[str, int] | None = None) -> str | None:
     """``None`` when ``before`` -> ``after`` is an allowed AUTH lifecycle transition, else the reason. Allowed: the envelope
     differs only in ``status``, ``updated_at`` and ``authorization.consumption_state`` along an allowed transition (active ->
     consumed with unconsumed -> consumed, or active -> superseded); outside the envelope only Current Status mirror rows
@@ -634,7 +635,7 @@ def auth_lifecycle_change(before: str | None, after: str | None) -> str | None:
 
     if before is None or after is None:
         return "not readable at base or head"
-    old, new = kw.record_envelope_text(before), kw.record_envelope_text(after)
+    old, new = kw.record_envelope_text(before, limits=limits), kw.record_envelope_text(after, limits=limits)
     if not isinstance(old, dict) or not isinstance(new, dict) or old.get("record_type") != "authorization" or new.get("record_type") != "authorization":
         return "not an authorization record at base and head"
     if old.get("record_id") != new.get("record_id"):
@@ -699,7 +700,7 @@ def mode_assignment_diff(ctx: Context, as_of: datetime) -> dict[str, Any]:
             rule = next((label for prefix, label in rules["new_file_prefixes"] if path.startswith(prefix)), None)
         reason = None
         if rule is None and status == "M" and path.endswith(".md"):
-            reason = auth_lifecycle_change(ctx.git.show(args.base, path), ctx.git.show(args.head, path))
+            reason = auth_lifecycle_change(ctx.git.show(args.base, path), ctx.git.show(args.head, path), limits=ctx.limits)
             rule = AUTH_LIFECYCLE_RULE if reason is None else None
         if rule is None:
             ctx.add("path_outside_allowlist", path, f"not in the {args.step} allowlist or W" + (f"; AUTH lifecycle check: {reason}" if reason else ""))

@@ -86,6 +86,12 @@ S3–S6 的码已并入 `CODES` 码表正文（码、token、顺序与退出码�
 | KOS3116 | `registration_rewritten` | 1 | L-01 台账 | S3 |  |
 | KOS3117 | `profile_mode_unsupported` | 2 | L-01 台账 | S3 | 读取类：Profile 模式不受支持时 fail-closed |
 | KOS3118 | `observation_input_invalid` | 2 | L-01 台账 | S3 | 读取类：注入的观测输入不合格式 |
+| KOS3119 | `archive_digest_mismatch` | 1 | L-01 台账 | S2 | 归档批次的 count、res_ids、rows_sha256 或 evidence 绑定与重算不一致 |
+| KOS3120 | `archive_evidence_unreadable` | 1 | L-01 台账 | S2 | 归档 evidence 缺失、越界、符号链接或围栏不可读 |
+| KOS3121 | `archive_res_id_reused` | 1 | L-01 台账 | S2 | 已归档 res_id 重现于 rows 或另一批次 |
+| KOS3122 | `archive_not_append_only` | 1 | L-01 台账 | S2 | 相对 --archive-base，既有批次被改、被删，或 res_id 被复用 |
+| KOS3123 | `archive_row_ineligible` | 1 | L-01 台账 | S2 | 归档行不满足 A-3 |
+| KOS3124 | `archive_blocked_by_cleanup_auth` | 1 | L-01 台账 | S2 | 未消费的 cleanup_task_resources AUTH 绑定了当前 rows 摘要 |
 | KOS3201 | `reservation_unresolved` | 1 | L-02 reservation / lease | S2 |  |
 | KOS3202 | `operate_non_leased_resource` | 1 | L-02 reservation / lease | S2 |  |
 | KOS3203 | `erase_or_delete_base_device` | 1 | L-02 reservation / lease | S2 |  |
@@ -162,7 +168,7 @@ S3–S6 的码已并入 `CODES` 码表正文（码、token、顺序与退出码�
 | KOS3532 | `future_rows_bound_exceeded` | 1 | L-01 cleanup 与分支删除守卫 | S5 |  |
 <!-- registry:codes:end -->
 
-计数：92 个码；退出码 `1` 59 个、`2` 31 个、`0` 2 个（KOS3418、KOS3518 为 info token；KOS3527 为死表项，退出 2）。
+计数：98 个码；退出码 `1` 65 个、`2` 31 个、`0` 2 个（KOS3418、KOS3518 为 info token；KOS3527 为死表项，退出 2）。
 
 **工具逻辑名：** `kos-ledger-check` → `scripts/kos_ledger_check.py`；`kos-plan-check` → `scripts/kos_plan_check.py`；
 `kos-cleanup` → `scripts/kos_cleanup.py`；`kos-sim` → `scripts/kos_lease.py`。共享库为 `scripts/kos_workspace.py`。

@@ -505,3 +505,69 @@ Human 2026-10-08 14:54 Asia/Shanghai 逐字确认的 R-b findings 处置原文�
 ### R2 Exit 审阅记录非声明
 
 - 落库不接受、不修改、不取代任何 Decision，不签发或消费任何 AUTH，不授权任何 merge 或分支删除。
+
+## S10 记录类核对与 R5 起草审阅（2026-10-09 追加；R5 S1 c1）
+
+下列报告按接收字节落库，未做编辑。SHA-256 为仓库文件 digest。Rev 6 的两份报告由本机 Grok 子代理写成，固定审阅 agent 没有参加；共享主机与账号的限制已由 Human 在 2026-10-09 21:02 的确认句中记录。上文各节不变。
+
+| Lane | 仓库文件 | 接收源文件 | 字节 | SHA-256 | git blob | 对象 | 结论 |
+|---|---|---|---|---|---|---|---|
+| Architecture | [`R2-S10-record-check-architecture.md`](R2-S10-record-check-architecture.md) | `/workspace/kos-ws-001-review/R2-S10-record-check-architecture.md` | 21998 | `11072a82607faf72930d9825a8809fdb32180f949dc10bd6e108fd33f3f0ee1d` | `5cd64fba0e8575c8fcf9f9bda44aadeda28ee737` | S10 记录类核对 | 见报告 |
+| Quality | [`R2-S10-record-check-quality.md`](R2-S10-record-check-quality.md) | `/workspace/kos-ws-001-review/R2-S10-record-check-quality.md` | 23518 | `9ccf4b4f30cbb167c9087be675536d06bfeebd3333cf873f175a849f5b5fccf2` | `3e4f0ccb241a89a3005be775c631efeb54317032` | S10 记录类核对 | 见报告 |
+| Architecture | [`R5-Ra-architecture.md`](R5-Ra-architecture.md) | `/workspace/kos-ws-001-review/R5-Ra-architecture.md` | 31834 | `82685293c09d96feabefbc0cd662eb13918859af9783167a718c078458945afb` | `d1f32c2da97510e2b569892c4b494f03e0e73627` | R5 R-a | 见报告 |
+| Quality | [`R5-Ra-quality.md`](R5-Ra-quality.md) | `/workspace/kos-ws-001-review/R5-Ra-quality.md` | 38173 | `7583ad6af53e39fb04954a744764608c331f708686e06f787da02ace60a2d5a4` | `c5c9d38292a1e63edb3c9d3c3914c0a5767e644b` | R5 R-a | 见报告 |
+| Architecture | [`R5-Ra-rev2-architecture.md`](R5-Ra-rev2-architecture.md) | `/workspace/kos-ws-001-review/R5-Ra-rev2-architecture.md` | 31243 | `0d748d696b18d92a8d37851f02ede275a6bae0d0f64809bacc0195ff07790524` | `0f1a1a121f34672142f1db79d1e5a7dd8a53b149` | R5 Rev 2 | 见报告 |
+| Quality | [`R5-Ra-rev2-quality.md`](R5-Ra-rev2-quality.md) | `/workspace/kos-ws-001-review/R5-Ra-rev2-quality.md` | 21245 | `10404db702c4c5c20d5cc7cdc4aa392a22d47dcae532cd019e8a95aa1844430b` | `1cf002407324010af844107de6ee84d1618ecb29` | R5 Rev 2 | 见报告 |
+| Architecture | [`R5-Ra-rev3-architecture.md`](R5-Ra-rev3-architecture.md) | `/workspace/kos-ws-001-review/R5-Ra-rev3-architecture.md` | 26079 | `400c218d7c3063402d759bb28bb88009aaa19b245a1b50763b0e20017a37ed7e` | `0ad0b43e4a147e7366812d017ebbf603d17647b8` | R5 Rev 3 | 见报告 |
+| Quality | [`R5-Ra-rev3-quality.md`](R5-Ra-rev3-quality.md) | `/workspace/kos-ws-001-review/R5-Ra-rev3-quality.md` | 19241 | `a5e68c919f72289a3b82b3ca61cd5cf650d67009572282124800661092261410` | `eb022e709bb53b3a264156f96d61b4f5f33a35fd` | R5 Rev 3 | 见报告 |
+| Architecture | [`R5-Ra-rev4-architecture.md`](R5-Ra-rev4-architecture.md) | `/workspace/kos-ws-001-review/R5-Ra-rev4-architecture.md` | 25223 | `9aafa362141e10adad640207f52f1907156da3bba1e8b0c475b59581488b0e2a` | `ebab9c15a01fe39f86577d60bcc39e68a4319feb` | R5 Rev 4 | 见报告 |
+| Quality | [`R5-Ra-rev4-quality.md`](R5-Ra-rev4-quality.md) | `/workspace/kos-ws-001-review/R5-Ra-rev4-quality.md` | 23594 | `613226c0f8c5cfa94ced864133a3296d96439c498ba32a520147232724b33fc6` | `3727dc4d75d1fa665239398f71196661b19a4bea` | R5 Rev 4 | 见报告 |
+| Architecture | [`R5-Ra-rev5-architecture.md`](R5-Ra-rev5-architecture.md) | `/workspace/kos-ws-001-review/R5-Ra-rev5-architecture.md` | 24909 | `aca53850d54ed4ff6dd53006e3a725e704b9663c8a627c719fb47de4508a2916` | `7cc09d87d55e2011a9647d497d0e367ac3e7eb17` | R5 Rev 5 | 见报告 |
+| Quality | [`R5-Ra-rev5-quality.md`](R5-Ra-rev5-quality.md) | `/workspace/kos-ws-001-review/R5-Ra-rev5-quality.md` | 28497 | `67d9562bf91676820620a4590bf71b9db6bd2980030987c4745dc92121580e2c` | `16ea7b25ee2b40ff8d38ab4dc58253da2e33fb51` | R5 Rev 5 | 见报告 |
+| Architecture | [`R5-Ra-rev6-architecture.md`](R5-Ra-rev6-architecture.md) | `/Users/doubleshy0n/Dev/kw001/kos-ws-001-review/R5-Ra-rev6-architecture.md` | 19784 | `2f4279005b9eee61391a1827ff43999124061b88e820270212942ee2f22bed5e` | `ba87cb4ee35b949088b454a16a9248a81331b691` | R5 Rev 6；本机替代 lane，不是 agent fcb4dac4-3537-48b6-9d1b-1659f0fe9f9e | Pass，0 finding |
+| Quality | [`R5-Ra-rev6-quality.md`](R5-Ra-rev6-quality.md) | `/Users/doubleshy0n/Dev/kw001/kos-ws-001-review/R5-Ra-rev6-quality.md` | 20537 | `6c2ea4feed525c525a2ee2d692a47d88f03bbef27643192f96c2e4cb6122e918` | `4a7d989aed39a85ba8365c6030fadc8de715cf6e` | R5 Rev 6；本机替代 lane，不是 agent a5c8e452-45a6-436f-bd24-be2a3668c72d | Pass，无条件 |
+
+### 阅读说明
+
+- S10 记录类核对的 M-03 处置见[处置记录](KOS-WORKSPACE-001-R1-disposition.md)“§6 追加 18”。R5 各轮的关闭记录见“§6 追加 19”。
+- 仍不写 `kos-record` review envelope。
+
+### 非声明
+
+- 落库不新增 Decision，也不额外签发 AUTH。AUTH-R5 与 BDA-R5 的签发见本提交的 Authorization 记录。
+
+## R5 S1 R 审阅记录（2026-10-10 追加；S1 R 修复）
+
+两条 lane 对冻结 head H `6db657c285e0674c1c5017e7ad33e3b5b99170d0` 的只读审阅，按接收字节落库，未做编辑。SHA-256 为源文件与仓库文件的共同 digest（`cmp` 一致）。落库依据：阶段文档 S1 R 行（`docs/reviews/`；处置经 Human 按 sha 确认后落 DS）与 Human 原话「授权按 sha 确认 M-03 处置并落 DS；若处置含修复，则在同一 PR 修（限于 c3 起的文件）」。上文各节不变。审阅者是本机 Grok 子代理，不是固定 agent。本索引不认定 required-independent。
+
+| Lane | 仓库文件 | 接收源文件 | 字节 | SHA-256 | git blob | 源文件 mtime | 对象 | 结论 |
+|---|---|---|---|---|---|---|---|---|
+| Architecture | [`R5-S1R-architecture.md`](R5-S1R-architecture.md) | `/tmp/kw001-s1r-arch/R5-S1R-architecture.md` | 22223 | `815fca606809081356d0d4f2ac1898ad36b2ffd4a1ee95611258abe90faccd55` | `6115db66638b391450c3da67aa55287ee7a964e9` | 2026-10-10 12:47:54 Asia/Shanghai | H `6db657c`；本机替代 lane，不是 agent fcb4dac4-3537-48b6-9d1b-1659f0fe9f9e | Pass with conditions；R5S1A-01..04 |
+| Quality | [`R5-S1R-quality.md`](R5-S1R-quality.md) | `/tmp/kw001-s1r-qual/R5-S1R-quality.md` | 23203 | `c156272cd0ed9eb3f8df4b8e6f9d0d3ba185e8b1d53eb1183742732e14caf439` | `7213f4483c852a007fd628160b009b48b45a8490` | 2026-10-10 12:52:14 Asia/Shanghai | H `6db657c`；本机替代 lane，不是 agent a5c8e452-45a6-436f-bd24-be2a3668c72d | Pass with conditions；R5S1Q-01..03 |
+
+### 阅读说明
+
+- M-03 处置见[处置记录](KOS-WORKSPACE-001-R1-disposition.md)“§6 追加 20”。`accept` 3 项由该句关闭。`fix` 4 项在本提交实现，复审前对 §7.4 第 9 项仍 open。
+- 仍不写 `kos-record` review envelope。
+
+### 非声明
+
+- 落库不接受、不修改、不取代任何 Decision，不签发或消费任何 AUTH，不授权 merge 或分支删除。
+
+## R5 S1 R 复审记录（2026-10-10 追加）
+
+两条 lane 对 `8ae0d4da7a44f2cb3e5bf6e888b7a493e5dda250` 的只读复审，按接收字节落库。SHA-256 为源文件与仓库文件的共同 digest。Human 原话：「授权你继续吧，直到可以合并 PR 的时候再停下来。」上文各节不变。本索引不认定 required-independent。
+
+| Lane | 仓库文件 | 接收源文件 | 字节 | SHA-256 | git blob | 源文件 mtime | 对象 | 结论 |
+|---|---|---|---|---|---|---|---|---|
+| Architecture | [`R5-S1RR-architecture.md`](R5-S1RR-architecture.md) | `/tmp/kw001-s1rr-arch/R5-S1RR-architecture.md` | 11973 | `42028d54ad4992ef1f4f365d186bcd863e51e8153c22c801415538d04775248f` | `b8815e1bc7733d2640225b8b584a20266d5219f8` | 2026-10-10 13:31:59 Asia/Shanghai | `8ae0d4d`；本机替代 lane，不是 agent fcb4dac4-3537-48b6-9d1b-1659f0fe9f9e | Pass；R5S1A-02、R5S1A-04 closed |
+| Quality | [`R5-S1RR-quality.md`](R5-S1RR-quality.md) | `/tmp/kw001-s1rr-qual/R5-S1RR-quality.md` | 11821 | `350c59a5af3e0ad2657e2335889126b701a4805bbc395271e75aaa561f17ceb7` | `941011f2051e75541549aac1851ea59a6314bb03` | 2026-10-10 13:28:36 Asia/Shanghai | `8ae0d4d`；本机替代 lane，不是 agent a5c8e452-45a6-436f-bd24-be2a3668c72d | Pass；R5S1Q-01、R5S1Q-03 closed |
+
+### 阅读说明
+
+- 四项 `fix` 的关闭见[处置记录](KOS-WORKSPACE-001-R1-disposition.md)“§6 追加 21”。
+- 仍不写 `kos-record` review envelope。
+
+### 非声明
+
+- 落库不授权 merge、cW 或分支删除。

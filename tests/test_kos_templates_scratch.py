@@ -5,6 +5,9 @@ The scratch root is a temporary directory holding a copy of ``templates/`` plus 
 Authorization (``docs/authorizations/``). ``scripts/kos_validate.py`` must report ``structural_result: pass`` and exactly one
 diagnostic, ``KOS2006`` (the template Profile keeps its TODO placeholders). The ``--as-of`` instant is the latest ``updated_at``
 among the copied records, so the result does not depend on the wall clock. The repository tree is never modified.
+
+The negative controls target the single AUTH named by the Assignment envelope's top-level ``authorization_refs``.
+The lookup glob is limited to ``KOS-WORKSPACE-001-*.md``. The KOS2293 ``--as-of`` instant is that AUTH's ``expires_at`` plus one year.
 """
 
 import json
@@ -41,6 +44,25 @@ def build_scratch(target):
             shutil.copyfile(path, target / "docs" / folder / path.name)
             copied[folder].append(target / "docs" / folder / path.name)
     return copied
+
+
+
+def top_level_auth_path(root):
+    """Return the AUTH file named by the Assignment top-level authorization_refs.
+
+    The glob is limited to KOS-WORKSPACE-001-*.md under docs/authorizations.
+    """
+    assignment = envelope(root / "docs" / "assignments" / "KOS-WORKSPACE-001.md")
+    refs = assignment["authorization_refs"]
+    if len(refs) != 1:
+        raise AssertionError(refs)
+    matches = []
+    for path in sorted((root / "docs" / "authorizations").glob("KOS-WORKSPACE-001-*.md")):
+        if envelope(path)["record_id"] == refs[0]:
+            matches.append(path)
+    if len(matches) != 1:
+        raise AssertionError((refs[0], [item.name for item in matches]))
+    return matches[0]
 
 
 def latest_updated_at(copied):
@@ -89,8 +111,8 @@ class TemplatesScratchRootTests(unittest.TestCase):
         self.assertEqual(report["diagnostics"][0]["path"], ".kos/project.json")
 
     def test_scratch_root_negative_control_is_detected(self):
-        """V-TPL-1: control - the same scratch root with the R2 AUTH issuer_role changed reports KOS2437 in addition to KOS2006."""
-        path = self.root / "docs" / "authorizations" / "KOS-WORKSPACE-001-R2.md"
+        """V-TPL-1: control - changing issuer_role on the top-level AUTH reports KOS2437 in addition to KOS2006."""
+        path = top_level_auth_path(self.root)
         text = path.read_text(encoding="utf-8")
         record = envelope(path)
         old = json.dumps(record["authorization"]["issuer_role"], ensure_ascii=False)
@@ -113,22 +135,22 @@ class TemplatesScratchRootTests(unittest.TestCase):
 
 class TemplatesScratchNegativeControlsFix2Tests(unittest.TestCase):
     """FIX-2 (AUTH-KOS-WORKSPACE-001-R2-FIX-2 section 2.7, S8-Q-03): parametrized negative controls on the same scratch root
-    (supersedes KOS2436, --as-of after expires_at KOS2293, sha placeholder KOS2290); the issuer_role control above is kept."""
+    (supersedes KOS2436, --as-of after expires_at KOS2293, sha placeholder KOS2290); the issuer_role control above is kept.
+    The target is the AUTH named by the Assignment top-level authorization_refs, and the KOS2293 as-of is that AUTH's expires_at plus one year."""
 
-    R2_AUTH = "KOS-WORKSPACE-001-R2.md"
     setUp = TemplatesScratchRootTests.setUp  # borrowed, not inherited, so the base tests do not run twice
     tearDown = TemplatesScratchRootTests.tearDown
 
     def edit(self, old, new):
-        path = self.root / "docs" / "authorizations" / self.R2_AUTH
+        path = top_level_auth_path(self.root)
         text = path.read_text(encoding="utf-8")
         self.assertEqual(text.count(old), 1, old)
         path.write_text(text.replace(old, new), encoding="utf-8")
 
     def test_parametrized_negative_controls_are_detected(self):
         """V-TPL-1 / S8-Q-03: each control alone adds its validator code to KOS2006 (supersedes -> KOS2436; --as-of later than
-        the R2 AUTH expires_at -> KOS2293; an artifact_bindings sha256 placeholder -> KOS2290), each on a fresh scratch root."""
-        record = envelope(self.root / "docs" / "authorizations" / self.R2_AUTH)
+        the top-level AUTH expires_at -> KOS2293; an artifact_bindings sha256 placeholder -> KOS2290), each on a fresh scratch root."""
+        record = envelope(top_level_auth_path(self.root))
         sha = record["authorization"]["artifact_bindings"][0]["sha256"]
         expires = record["authorization"]["expires_at"]
         later = datetime.fromisoformat(expires).replace(year=datetime.fromisoformat(expires).year + 1).isoformat()

@@ -6,8 +6,8 @@
   "record_id": "AUTH-KOS-WORKSPACE-001-R2",
   "record_type": "authorization",
   "title": "KOS-WORKSPACE-001 phase R2 authorization (phase_execution, phase doc Rev 4)",
-  "status": "active",
-  "updated_at": "2026-09-30T14:36:00+08:00",
+  "status": "consumed",
+  "updated_at": "2026-10-09T21:02:00+08:00",
   "revalidation_triggers": ["scope_changed", "authority_revoked", "baseline_changed", "phase_doc_digest_changed", "plan_digest_changed", "design_digest_changed", "plan_revision_substantive", "independent_review_findings"],
   "parent_refs": ["KOS-WORKSPACE-001", "PD-KOS-WORKSPACE-001-PHASE-R2"],
   "authorization": {
@@ -25,7 +25,7 @@
     "issued_at": "2026-09-30T14:36:00+08:00",
     "expires_at": "2026-12-31T23:59:59+08:00",
     "supersedes_ref": null,
-    "consumption_state": "unconsumed"
+    "consumption_state": "consumed"
   }
 }
 ```
@@ -34,7 +34,7 @@
 
 | Field | Value |
 |---|---|
-| Status | active |
+| Status | consumed |
 
 ---
 
@@ -55,3 +55,5 @@
   finding 类 trigger 对本 AUTH 的效果按 phase doc §6.3（D-13）。
 - **消费：** 保持 `unconsumed`，在 S10 标 `consumed`（phase doc X7）。
 - **签发：** 由 Executor 按批准 Decision 记录；Executor 未作出任何授权决定。
+
+- **消费（2026-10-09 追加；R5 S1 c1，尚未推送）：** Human 2026-10-08 15:58 的 R2A 裁定把消费推迟到下一阶段 Entry。本提交同时写入 [`AUTH-KOS-WORKSPACE-001-R5`](KOS-WORKSPACE-001-R5.md)、把 Assignment 顶层 `authorization_refs` 改为该 AUTH，并把本记录标为 `consumed`。消费不早于这次切换。依据：`PD-KOS-WORKSPACE-001-PHASE-R5` 与 [`human-seen/2026-10-08-1600-S10-R2A-ruling-draft.md`](../product-decisions/human-seen/2026-10-08-1600-S10-R2A-ruling-draft.md)。上文各条描述签发时的状态，按 append-only 不改。

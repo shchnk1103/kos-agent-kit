@@ -1124,3 +1124,90 @@ FIX-1 不新增 finding ID；199 个 ID 中 open 仍为 **0**。上表中仍 car
 - 本节共 18 项（Architecture 10：Minor 5、Note 5；Quality 7：Low 3、Info 4；Orchestrator 披露 1：Info）。处置按 [RBD] 第 3 节：`accept`（Human 作为 risk acceptor）9 项（R2Rb-04、Rb-Q-03、R2Rb-05、Rb-Q-07、R2Rb-02、Rb-Q-04、R2Rb-06、R2Rb-07、R2Rb-08）；
   fix（S10 中只追加执行或流程）9 项（R2Rb-01、Rb-Q-01、R2Rb-03、Rb-Q-02、R2Rb-09、Rb-Q-05、R2Rb-10、Rb-Q-06、RB-ORC-01）；无 `tech_debt`。
 - **计数核对：** 270 + 18 = **288**；全部 **288** 个 ID 中未按 M-03 处置完毕的数目为 **0**，phase doc §7.4 第 9 项满足。
+
+## §6 追加 18：S10 记录类核对 finding 的处置（2026-10-09 追加；R5 S1 c1）
+
+> 本节在记录末尾**追加**（上文含“§6 追加 17”均未改）。依据：S10 记录类核对
+> [Architecture](R2-S10-record-check-architecture.md)（21998 B，sha256 `11072a82607faf72930d9825a8809fdb32180f949dc10bd6e108fd33f3f0ee1d`）与
+> [Quality](R2-S10-record-check-quality.md)（23518 B，sha256 `9ccf4b4f30cbb167c9087be675536d06bfeebd3333cf873f175a849f5b5fccf2`），以及 Human 2026-10-08 15:40 +08:00 确认的
+> [`human-seen/2026-10-08-1535-S10-record-check-findings-disposition.md`](../product-decisions/human-seen/2026-10-08-1535-S10-record-check-findings-disposition.md)
+> （7602 B，sha256 `2117f8938a926fe147630a93a2a20d47f98583b7e109ec73d35995b62fc0c44b`，G-1..G-4 按默认）。
+> 这三份原字节此前只在 box，按该处置 G-4 (3) 与 Assignment History 2026-10-08 15:43 条目，随本记录事件落库。处置结果已记入该 History 条目：R2S10-01 fix（记录），S10-Q-01 `accept`，S10-Q-02 fix（记录）。291 个 ID 中 open 0。本节不改写该处置原文的表格。
+
+## §6 追加 19：R5 起草各轮 finding 的关闭记录（2026-10-09 追加；R5 S1 c1）
+
+> 本节在记录末尾**追加**（上文含“§6 追加 18”均未改）。各轮处置均已由 Human 逐字确认，关闭记录引用报告 sha256。处置表格以落库原文为准，本节不改写。
+
+| 轮次 | ID 数 | 报告 sha256 | 处置原文 sha256 | Human 确认 |
+|---|---|---|---|---|
+| R-a | 27 | AR `82685293c09d96feabefbc0cd662eb13918859af9783167a718c078458945afb`；QR `7583ad6af53e39fb04954a744764608c331f708686e06f787da02ace60a2d5a4` | `95569139fe585b384a13e87c5acea2c8358fa92d340391f58914b7388a1d9258` | 2026-10-08 20:29 +08:00 |
+| Rev 2 增量复核 | 17 | AR2 `0d748d696b18d92a8d37851f02ede275a6bae0d0f64809bacc0195ff07790524`；QR2 `10404db702c4c5c20d5cc7cdc4aa392a22d47dcae532cd019e8a95aa1844430b` | `3d8ac7327ec51af29a52ba8e3fe79ef46cc3b3c7a77e004d0fca670169231720` | 2026-10-08 20:59 +08:00 |
+| Rev 3 差异核对 | 10 | AR3 `400c218d7c3063402d759bb28bb88009aaa19b245a1b50763b0e20017a37ed7e`；QR3 `a5e68c919f72289a3b82b3ca61cd5cf650d67009572282124800661092261410` | `7c461eea0105077269db7190b72fa17613a91dfbcc0d533be89bb37ebdc3ea12` | 2026-10-08 21:54 +08:00 |
+| Rev 4 差异核对 | 7 | AR4 `9aafa362141e10adad640207f52f1907156da3bba1e8b0c475b59581488b0e2a`；QR4 `613226c0f8c5cfa94ced864133a3296d96439c498ba32a520147232724b33fc6` | `b4640fbbf807878fe24691cf8d1ecfd4a8a74b160877562e3ac79fdb144aada7` | 2026-10-08 22:26 +08:00 |
+| Rev 5 差异核对 | 5 | AR5 `aca53850d54ed4ff6dd53006e3a725e704b9663c8a627c719fb47de4508a2916`；QR5 `67d9562bf91676820620a4590bf71b9db6bd2980030987c4745dc92121580e2c` | `2acc7cd5099b244d082c17b3d5867de40df3729aadfab0358b900900d65f13dd` | 2026-10-09 20:32 +08:00 |
+| Rev 6 差异核对 | 0 | AR6 `2f4279005b9eee61391a1827ff43999124061b88e820270212942ee2f22bed5e`；QR6 `6c2ea4feed525c525a2ee2d692a47d88f03bbef27643192f96c2e4cb6122e918` | 无新处置稿 | 无新 ID |
+
+- **J-9：** `docs/evidence/KOS-WORKSPACE-001-R2-S10-postmerge/tests-c3post-<v>.log` 即 Assignment History 2026-10-08 16:02 条目 AS:2942 所称的 `tests-c3-<v>.log`。
+- **K-4：** phase doc Rev 2 第 24 行、Rev 3 第 26 行、Rev 4 第 27 行的报告 sha 简写勘误，以落库的 Rev 5 / Rev 6 phase doc 与对应 change map 为准；报告原字节不改。
+- **L-6：** [`human-seen/2026-10-08-2220-R5-Rev4-diffcheck-disposition.md`](../product-decisions/human-seen/2026-10-08-2220-R5-Rev4-diffcheck-disposition.md) 第 23 行所写 “`diff -U3` … 31 个 hunk” 应为 `diff -U0` 31 个改动块（`-U3` 为 15）。该处置原文的字节不改。
+- **L-5：** KPC fast path（`scripts/kos_plan_check.py` 422–428 行）对存在 kos-record 围栏但提取失败的 `.md` 失败开放。这是已知限制。R5 S1 不改该判定（R5Ra5-Q-351）。
+- **计数：** 291 + 27 + 17 + 10 + 7 + 5 = **357**。上述 ID 均已按各自已确认的默认处置关闭。Rev 6 没有新 ID。357 个 ID 中 open 0。
+
+## §6 追加 20：R5 S1 R finding 的处置（2026-10-10 追加；S1 R 修复）
+
+> 本节在记录末尾**追加**（上文含“§6 追加 19”均未改）。依据：冻结 head H `6db657c285e0674c1c5017e7ad33e3b5b99170d0` 上的两条 lane 报告，按接收字节落库，未做编辑。
+> Architecture [`R5-S1R-architecture.md`](R5-S1R-architecture.md)（22223 B，sha256 `815fca606809081356d0d4f2ac1898ad36b2ffd4a1ee95611258abe90faccd55`，源 `/tmp/kw001-s1r-arch/R5-S1R-architecture.md`）。
+> Quality [`R5-S1R-quality.md`](R5-S1R-quality.md)（23203 B，sha256 `c156272cd0ed9eb3f8df4b8e6f9d0d3ba185e8b1d53eb1183742732e14caf439`，源 `/tmp/kw001-s1r-qual/R5-S1R-quality.md`）。
+> Human 原话：「授权按 sha 确认 M-03 处置并落 DS；若处置含修复，则在同一 PR 修（限于 c3 起的文件）」。该句按上述两个 sha256 确认本节处置。没有另存一份处置稿，所以本节不引用处置稿 sha。报告字节不改。
+> 两份报告都是 Pass with conditions。审阅者是本机 Grok 子代理，不是固定 agent；与执行线共用主机和 gh 账号 `shchnk1103`。本节不把这写成 required-independent 已经满足。
+> `fix` 在本提交落地。检查器对 `fix` 要等 `rereview_status == closed` 才算关闭。这些 ID 不在 review kos-record 的 `findings` 里，本 Markdown 不会被 `finding_still_open` 读到。复审之前，不把 §7.4 第 9 项对 `fix` 项写成 0，也不把本提交写成可合并。
+
+### Architecture
+
+| ID | 严重度 | 摘要 | 处置 | 落点 |
+|---|---|---|---|---|
+| R5S1A-01 | Major | c3 改了第 3.6 节 allowlist 外的 `tests/test_kos_contract_registry.py` 与 `tests/test_kos_workspace_schemas.py`（计数钉 92→98、exit-1 59→65，FIX2 预折叠哈希排除 `archive_` token） | `accept` | Human 本句接受该已知偏差，risk acceptor 为 Human Product Owner。阶段文档与 allowlist fixture 在 S1 不能改；撤回新码或削弱 V-REG-1 会让套件变红，不采用。不宣称第 3.1 节 merge 条件 (2) 已满足。`kos_plan_check --assignment-diff --step S1` 对这两条路径仍是 KOS3308 `path_outside_allowlist` |
+| R5S1A-02 | Major | 删除整个 `archive` 键时 `archive_recompute` 直接返回，`--archive-base` 不报 `archive_not_append_only`。Codex review comment `4236395663`（P1，H）是同一缺口 | `fix` | 本 PR：`scripts/kos_ledger_check.py` 的 `archive_recompute`。`--archive-base` 已设置且指针为 None 时，把空 archive 交给 `archive_base_unchanged`。没有 `--archive-base` 时，缺键仍无归档诊断。V-ARC-6 增加整键删除负例。复审把该项标 closed 之前，对 §7.4 第 9 项仍 open |
+| R5S1A-03 | Minor | H-11 planning JSON diff、§4.2 与 Codex 的 GET 原文、c1 与 H 的 RES-23 删除检查原文未入 `docs/evidence/KOS-WORKSPACE-001-R5/`。Quality 复算了 planning JSON，未另立 ID | `accept` | H-2：对已提交 head 的 lane、Codex 与 check-run 原文在该 head 与 cW 之间留在 box。两条 lane 都复算过 base→c1 只追加 `phase_docs` 与 `authorization_history` 各一项，c1..H 其余键逐字节相同。§7.4 第 11 项对 17 个第 3.7 节文件与 `/workspace/kw001/s10-work/` 的 `cmp` 在本机未做（路径不存在），不发明结果，不宣称第 11 项或 merge 条件 (8) 已完全满足。本提交不新打 GitHub GET |
+| R5S1A-04 | Minor | `git show` 成功但信封不是对象时，`archive_base_unchanged` 把基线当成空 archive。Codex review comment `4236395668`（P2，H）是同一缺口 | `fix` | 本 PR：同一函数。提取结果不是 mapping 时发 `archive_not_append_only`，消息为 envelope at ref is unreadable。可读信封没有 `archive` 键仍是空基线。V-ARC-6 增加该负例，并锁住“可读空基线上的第一批”不是反归档。复审前对 §7.4 第 9 项仍 open |
+
+### Quality
+
+| ID | 严重度 | 摘要 | 处置 | 落点 |
+|---|---|---|---|---|
+| R5S1Q-01 | Major | 与 R5S1A-02 同一缺陷 | `fix` | 同 R5S1A-02 |
+| R5S1Q-02 | Major | 与 R5S1A-01 同一缺陷 | `accept` | 同 R5S1A-01。不宣称 merge 条件 (2) 已满足 |
+| R5S1Q-03 | Minor | 与 R5S1A-04 同一缺陷 | `fix` | 同 R5S1A-04 |
+
+### Codex 建议（不在 GitHub 回复）
+
+| comment | 严重度 | 摘要 | 处置 | 落点 |
+|---|---|---|---|---|
+| `4236395663` | P1 | 删除整个可选 `archive` 键会跳过 `archive_base_unchanged` | `fix` | 同 R5S1A-02。不另计 lane ID |
+| `4236395666` | P1 | 用写回提交而不是 `pr_ref.merge_commit` 证明写回 | `accept`（不采纳） | 已批准的 A-3 是：`merge_commit` 为默认分支的祖先。RES-8..22 的 15 个 `merge_commit` 都是 `717d06eb40416abd714e2a26f68cf6f0834718c8` 的祖先。不改 A-3，不改代码 |
+| `4236395668` | P2 | `git show` 成功但历史信封提不出时，基线被当成空 archive | `fix` | 同 R5S1A-04。不另计 lane ID |
+
+### 计数
+
+- 本节 lane ID 共 7 个。`accept` 3 项（R5S1A-01、R5S1A-03、R5S1Q-02），由本句关闭。`fix` 4 项（R5S1A-02、R5S1A-04、R5S1Q-01、R5S1Q-03），实现在本提交，复审前对 §7.4 第 9 项仍 open。无 `tech_debt`。
+- Codex 三条并入上述缺陷，或记为不采纳（`4236395666`）。不把 7 个 ID 加进上文 357 后再写成 open 0。上文 357 的关闭记录不改。
+- 不宣称 merge 条件 (2)、第 11 项、条件 (8)，也不宣称本提交可合并。
+
+## §6 追加 21：R5 S1 R 复审关闭四项 fix（2026-10-10 追加）
+
+> 本节在记录末尾**追加**（上文含“§6 追加 20”均未改）。依据：对 `8ae0d4da7a44f2cb3e5bf6e888b7a493e5dda250` 的两条复审，按接收字节落库，未做编辑。
+> Architecture [`R5-S1RR-architecture.md`](R5-S1RR-architecture.md)（11973 B，sha256 `42028d54ad4992ef1f4f365d186bcd863e51e8153c22c801415538d04775248f`，源 `/tmp/kw001-s1rr-arch/R5-S1RR-architecture.md`）。结论 Pass。R5S1A-02、R5S1A-04 为 closed。
+> Quality [`R5-S1RR-quality.md`](R5-S1RR-quality.md)（11821 B，sha256 `350c59a5af3e0ad2657e2335889126b701a4805bbc395271e75aaa561f17ceb7`，源 `/tmp/kw001-s1rr-qual/R5-S1RR-quality.md`）。结论 Pass。R5S1Q-01、R5S1Q-03 为 closed。
+> Human 原话：「授权你继续吧，直到可以合并 PR 的时候再停下来。」该句接在上一轮已出示的上述两个 sha256 之后，确认把这四项 `fix` 按复审结果关闭并继续到合并门。没有另存处置稿。
+> 审阅者是本机 Grok 子代理，不是固定 agent。本节不把这写成 required-independent 已经满足。
+> 这些 ID 不在 review kos-record 的 `findings` 里。关闭记在本 Markdown：四项 `fix` 的复审状态为 closed。`accept` 三项维持「§6 追加 20」。
+
+| ID | 复审 | 状态 |
+|---|---|---|
+| R5S1A-02 | Architecture，同一缺陷含 R5S1Q-01、Codex `4236395663` | closed |
+| R5S1A-04 | Architecture，同一缺陷含 R5S1Q-03、Codex `4236395668` | closed |
+| R5S1Q-01 | Quality | closed |
+| R5S1Q-03 | Quality | closed |
+
+- R5S1A-01、R5S1Q-02、R5S1A-03 与 Codex `4236395666` 维持 `accept`。merge 条件 (2) 仍未满足：allowlist 外的两份计数钉还在 `base..head` 里。第 11 项的 `cmp` 仍未做。
+- 本节不授权删除 RES-23，不授权 cW，也不授权 squash-merge。

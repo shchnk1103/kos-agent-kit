@@ -1,0 +1,117 @@
+V-ARC mutation for KOS-WORKSPACE-001 R5 S1 c3.
+Interpreter: Python 3.12.4 (/Users/doubleshy0n/.pyenv/versions/3.12.4/bin/python3).
+Command form: PYTHONDONTWRITEBYTECODE=1 python3 -B -m unittest.
+The c3 working tree was not mutated. Kills ran in a shared clone at /tmp/kw001-c3-mut-tree, parent cbdd2d43e8a380c780c244732f86725e62608da0, with the c3 working files copied over.
+No kos-record fence is included in this file.
+
+Survival on the pre-implementation commit:
+- tests/test_kos_ledger_archive.py is absent from cbdd2d43e8a380c780c244732f86725e62608da0 (git cat-file exit 128).
+- That commit's own suite is the c2 logs: Python 3.10.22, 3.12.4 and 3.13.16 each Ran 362 tests, OK (skipped=2). Those assertions do not exist there, so each defect below survives that suite.
+- The same new tests, run against that commit's scripts and schema (new test file kept), do not pass: Ran 15, FAILED (failures=18, errors=3). V-ARC-1 through V-ARC-8 and V-ARC-13 FAIL. V-ARC-9, V-ARC-10 and V-ARC-11 ERROR (archived_rows, profile_limits and the limits keyword are absent). V-ARC-12 and V-ARC-14 pass, because the c2 tree has no archive key and therefore already emits no archive diagnostic. The allowlist comparison passes; it does not execute the archive code.
+
+Killed on the c3 copy:
+Control first: tests.test_kos_ledger_archive, Ran 15, OK.
+Each mutation was applied alone and the other files were restored before the next one. All 14 were killed. The runner printed the failing assertion tail.
+
+refresh
+CONTROL exit 0
+Ran 15 tests in 2.351s
+OK
+
+V-ARC-1 KILLED exit 1
+FAIL: test_v_arc_01_schema (tests.test_kos_ledger_archive.ArchiveSchemaTests.test_v_arc_01_schema)
+AssertionError: Lists differ: ['$.archive: not allowed'] != []
+Ran 1 test in 0.001s
+FAILED (failures=1)
+
+V-ARC-2 KILLED exit 1
+FAIL: test_v_arc_02_digest (tests.test_kos_ledger_archive.ArchiveDigestTests.test_v_arc_02_digest)
+AssertionError: 'e9c5dc5ad37e41bfc4c43ddb7b4feb25719505313bffc63d147c8864e2f59cab' != 'e3f8ba4d5e69403d8155efa33b0cf74c56aaf4dc6ddf9c072bb737934d19868a'
+Ran 1 test in 0.017s
+FAILED (failures=1)
+
+V-ARC-3 KILLED exit 1
+FAIL: test_v_arc_03_tamper (tests.test_kos_ledger_archive.ArchiveDigestTests.test_v_arc_03_tamper) (case='count')
+AssertionError: 0 != 1 : {'as_of': '2026-10-09T12:00:00+08:00', 'assignment_id': 'KOS-T-1', 'columns': ['res_id', 'kind', 'host', 'locator', 'owner_lane', 'owner', 'created_at', 'baseline', 'retention', 'release_trigger', 'state'], 'declared_omitted': ['created_at_source', 'pr_ref', 'release_evidence'], 'rows_compared': 3, 'tool_result': {'diagnostics': [], 'exit_code': 0, 'mode': 'consistency', 'non_authoritative': False, 'report_type': 'tool_result', 'tool': 'kos-ledger-check'}}
+FAIL: test_v_arc_03_tamper (tests.test_kos_ledger_archive.ArchiveDigestTests.test_v_arc_03_tamper) (case='res_ids')
+AssertionError: 0 != 1 : {'as_of': '2026-10-09T12:00:00+08:00', 'assignment_id': 'KOS-T-1', 'columns': ['res_id', 'kind', 'host', 'locator', 'owner_lane', 'owner', 'created_at', 'baseline', 'retention', 'release_trigger', 'state'], 'declared_omitted': ['created_at_source', 'pr_ref', 'release_evidence'], 'rows_compared': 3, 'tool_result': {'diagnostics': [], 'exit_code': 0, 'mode': 'consistency', 'non_authoritative': False, 'report_type': 'tool_result', 'tool': 'kos-ledger-check'}}
+FAIL: test_v_arc_03_tamper (tests.test_kos_ledger_archive.ArchiveDigestTests.test_v_arc_03_tamper) (case='digest')
+AssertionError: 0 != 1 : {'as_of': '2026-10-09T12:00:00+08:00', 'assignment_id': 'KOS-T-1', 'columns': ['res_id', 'kind', 'host', 'locator', 'owner_lane', 'owner', 'created_at', 'baseline', 'retention', 'release_trigger', 'state'], 'declared_omitted': ['created_at_source', 'pr_ref', 'release_evidence'], 'rows_compared': 3, 'tool_result': {'diagnostics': [], 'exit_code': 0, 'mode': 'consistency', 'non_authoritative': False, 'report_type': 'tool_result', 'tool': 'kos-ledger-check'}}
+Ran 1 test in 0.208s
+FAILED (failures=3)
+
+V-ARC-4 KILLED exit 1
+FAIL: test_v_arc_04_evidence (tests.test_kos_ledger_archive.ArchiveDigestTests.test_v_arc_04_evidence) (case='symlink')
+AssertionError: 0 != 1 : {'as_of': '2026-10-09T12:00:00+08:00', 'assignment_id': 'KOS-T-1', 'columns': ['res_id', 'kind', 'host', 'locator', 'owner_lane', 'owner', 'created_at', 'baseline', 'retention', 'release_trigger', 'state'], 'declared_omitted': ['created_at_source', 'pr_ref', 'release_evidence'], 'rows_compared': 3, 'tool_result': {'diagnostics': [], 'exit_code': 0, 'mode': 'consistency', 'non_authoritative': False, 'report_type': 'tool_result', 'tool': 'kos-ledger-check'}}
+FAIL: test_v_arc_04_evidence (tests.test_kos_ledger_archive.ArchiveDigestTests.test_v_arc_04_evidence) (case='unclosed')
+AssertionError: 0 != 1 : {'as_of': '2026-10-09T12:00:00+08:00', 'assignment_id': 'KOS-T-1', 'columns': ['res_id', 'kind', 'host', 'locator', 'owner_lane', 'owner', 'created_at', 'baseline', 'retention', 'release_trigger', 'state'], 'declared_omitted': ['created_at_source', 'pr_ref', 'release_evidence'], 'rows_compared': 3, 'tool_result': {'diagnostics': [], 'exit_code': 0, 'mode': 'consistency', 'non_authoritative': False, 'report_type': 'tool_result', 'tool': 'kos-ledger-check'}}
+FAIL: test_v_arc_04_evidence (tests.test_kos_ledger_archive.ArchiveDigestTests.test_v_arc_04_evidence) (case='repeated')
+AssertionError: 0 != 1 : {'as_of': '2026-10-09T12:00:00+08:00', 'assignment_id': 'KOS-T-1', 'columns': ['res_id', 'kind', 'host', 'locator', 'owner_lane', 'owner', 'created_at', 'baseline', 'retention', 'release_trigger', 'state'], 'declared_omitted': ['created_at_source', 'pr_ref', 'release_evidence'], 'rows_compared': 3, 'tool_result': {'diagnostics': [], 'exit_code': 0, 'mode': 'consistency', 'non_authoritative': False, 'report_type': 'tool_result', 'tool': 'kos-ledger-check'}}
+Ran 1 test in 0.340s
+FAILED (failures=6)
+
+V-ARC-5 KILLED exit 1
+FAIL: test_v_arc_05_reuse (tests.test_kos_ledger_archive.ArchiveDigestTests.test_v_arc_05_reuse)
+AssertionError: 0 != 1 : {'as_of': '2026-10-09T12:00:00+08:00', 'assignment_id': 'KOS-T-1', 'columns': ['res_id', 'kind', 'host', 'locator', 'owner_lane', 'owner', 'created_at', 'baseline', 'retention', 'release_trigger', 'state'], 'declared_omitted': ['created_at_source', 'pr_ref', 'release_evidence'], 'rows_compared': 4, 'tool_result': {'diagnostics': [], 'exit_code': 0, 'mode': 'consistency', 'non_authoritative': False, 'report_type': 'tool_result', 'tool': 'kos-ledger-check'}}
+Ran 1 test in 0.069s
+FAILED (failures=1)
+
+V-ARC-6 KILLED exit 1
+FAIL: test_v_arc_06_append_only (tests.test_kos_ledger_archive.ArchiveDigestTests.test_v_arc_06_append_only)
+AssertionError: 0 != 1 : {'as_of': '2026-10-09T12:00:00+08:00', 'assignment_id': 'KOS-T-1', 'columns': ['res_id', 'kind', 'host', 'locator', 'owner_lane', 'owner', 'created_at', 'baseline', 'retention', 'release_trigger', 'state'], 'declared_omitted': ['created_at_source', 'pr_ref', 'release_evidence'], 'rows_compared': 3, 'tool_result': {'diagnostics': [], 'exit_code': 0, 'mode': 'consistency', 'non_authoritative': False, 'report_type': 'tool_result', 'tool': 'kos-ledger-check'}}
+Ran 1 test in 0.123s
+FAILED (failures=1)
+
+V-ARC-7 KILLED exit 1
+FAIL: test_v_arc_07_ineligible (tests.test_kos_ledger_archive.ArchiveEligibilityTests.test_v_arc_07_ineligible) (case='live')
+AssertionError: 0 != 1 : {'as_of': '2026-10-09T12:00:00+08:00', 'assignment_id': 'KOS-T-1', 'columns': ['res_id', 'kind', 'host', 'locator', 'owner_lane', 'owner', 'created_at', 'baseline', 'retention', 'release_trigger', 'state'], 'declared_omitted': ['created_at_source', 'pr_ref', 'release_evidence'], 'rows_compared': 3, 'tool_result': {'diagnostics': [], 'exit_code': 0, 'mode': 'consistency', 'non_authoritative': False, 'report_type': 'tool_result', 'tool': 'kos-ledger-check'}}
+FAIL: test_v_arc_07_ineligible (tests.test_kos_ledger_archive.ArchiveEligibilityTests.test_v_arc_07_ineligible) (case='no_pr_ref')
+AssertionError: 0 != 1 : {'as_of': '2026-10-09T12:00:00+08:00', 'assignment_id': 'KOS-T-1', 'columns': ['res_id', 'kind', 'host', 'locator', 'owner_lane', 'owner', 'created_at', 'baseline', 'retention', 'release_trigger', 'state'], 'declared_omitted': ['created_at_source', 'pr_ref', 'release_evidence'], 'rows_compared': 3, 'tool_result': {'diagnostics': [], 'exit_code': 0, 'mode': 'consistency', 'non_authoritative': False, 'report_type': 'tool_result', 'tool': 'kos-ledger-check'}}
+FAIL: test_v_arc_07_ineligible (tests.test_kos_ledger_archive.ArchiveEligibilityTests.test_v_arc_07_ineligible)
+AssertionError: 'archive_row_ineligible' not found in []
+Ran 1 test in 0.129s
+FAILED (failures=3)
+
+V-ARC-8 KILLED exit 1
+FAIL: test_v_arc_08_cleanup_auth (tests.test_kos_ledger_archive.ArchiveEligibilityTests.test_v_arc_08_cleanup_auth)
+AssertionError: 0 != 1 : {'as_of': '2026-10-09T12:00:00+08:00', 'assignment_id': 'KOS-T-1', 'columns': ['res_id', 'kind', 'host', 'locator', 'owner_lane', 'owner', 'created_at', 'baseline', 'retention', 'release_trigger', 'state'], 'declared_omitted': ['created_at_source', 'pr_ref', 'release_evidence'], 'rows_compared': 3, 'tool_result': {'diagnostics': [], 'exit_code': 0, 'mode': 'consistency', 'non_authoritative': False, 'report_type': 'tool_result', 'tool': 'kos-ledger-check'}}
+Ran 1 test in 0.074s
+FAILED (failures=1)
+
+V-ARC-9 KILLED exit 1
+FAIL: test_v_arc_09_bounded_class_counts_archived_rows (tests.test_kos_ledger_archive.ArchiveEligibilityTests.test_v_arc_09_bounded_class_counts_archived_rows)
+AssertionError: Tuples differ: ('pass', None) != ('fail', 'row_outside_snapshot_or_bounds')
+Ran 1 test in 0.070s
+FAILED (failures=1)
+
+V-ARC-10 KILLED exit 1
+FAIL: test_v_arc_10_limits (tests.test_kos_ledger_archive.ArchiveLimitTests.test_v_arc_10_limits)
+AssertionError: {} != {'max_json_depth': 7}
+Ran 1 test in 0.028s
+FAILED (failures=1)
+
+V-ARC-11 KILLED exit 1
+FAIL: test_v_arc_11_boundary (tests.test_kos_ledger_archive.ArchiveLimitTests.test_v_arc_11_boundary)
+AssertionError: unexpectedly None
+Ran 1 test in 0.000s
+FAILED (failures=1)
+
+V-ARC-12 KILLED exit 1
+FAIL: test_v_arc_12_known_remainder (tests.test_kos_ledger_archive.ArchiveLiveTreeTests.test_v_arc_12_known_remainder)
+AssertionError: 1 != 0 : {'as_of': '2026-10-09T12:00:00+08:00', 'assignment_id': 'KOS-WORKSPACE-001', 'columns': ['res_id', 'kind', 'host', 'locator', 'owner_lane', 'owner', 'created_at', 'baseline', 'retention', 'release_trigger', 'state'], 'declared_omitted': ['created_at_source', 'pr_ref', 'release_evidence'], 'rows_compared': 24, 'tool_result': {'diagnostics': [{'code': 'KOS3119', 'message': 'mutation', 'path': '$.archive', 'res_id': None, 'token': 'archive_digest_mismatch'}, {'code': 'KOS3418', 'message': '', 'path': "$assignment.extensions['kos.environment-reservation'].version", 'res_id': None, 'token': 'proposed_version_non_authoritative'}, {'code': 'KOS3418', 'message': '', 'path': "$assignment.extensions['kos.planning'].version", 'res_id': None, 'token': 'proposed_version_non_authoritative'}, {'code': 'KOS3418', 'message': '', 'path': "$assignment.extensions['kos.resource-ledger'].version", 'res_id': None, 'token': 'proposed_version_non_authoritative'}], 'exit_code': 1, 'mode': 'consistency', 'non_authoritative': True, 'report_type': 'tool_result', 'tool': 'kos-ledger-check'}}
+Ran 1 test in 0.113s
+FAILED (failures=1)
+
+V-ARC-13 KILLED exit 1
+ERROR: test_v_arc_13_timeliness_keeps_archived_ids (tests.test_kos_ledger_archive.ArchiveLiveTreeTests.test_v_arc_13_timeliness_keeps_archived_ids)
+KeyError: 'archive_res_ids'
+Ran 1 test in 0.069s
+FAILED (errors=1)
+
+V-ARC-14 KILLED exit 1
+FAIL: test_v_arc_14_res23_form (tests.test_kos_ledger_archive.ArchiveLiveTreeTests.test_v_arc_14_res23_form)
+AssertionError: Items in the first set but not the second:
+Ran 1 test in 0.100s
+FAILED (failures=1)
+
+DONE all-killed

@@ -1,0 +1,682 @@
+PASS  H-01 structure, cross-binding, digest, state invariants and optional-absence fixtures
+test_checkout_and_setup_python_are_present (test_ci_workflow_pins.CIWorkflowPinTests.test_checkout_and_setup_python_are_present) ... ok
+test_every_uses_is_pinned_to_full_commit_sha (test_ci_workflow_pins.CIWorkflowPinTests.test_every_uses_is_pinned_to_full_commit_sha) ... ok
+test_pin_checker_rejects_tags_and_short_shas (test_ci_workflow_pins.CIWorkflowPinTests.test_pin_checker_rejects_tags_and_short_shas) ... ok
+test_python_matrix_contains_3_10_and_3_12 (test_ci_workflow_pins.CIWorkflowPinTests.test_python_matrix_contains_3_10_and_3_12) ... ok
+test_runs_on_ubuntu_24_04 (test_ci_workflow_pins.CIWorkflowPinTests.test_runs_on_ubuntu_24_04) ... ok
+test_setup_python_uses_matrix_value (test_ci_workflow_pins.CIWorkflowPinTests.test_setup_python_uses_matrix_value) ... ok
+test_apply_exit_zero_when_every_due_row_releases (test_kos_cleanup.ApplyTests.test_apply_exit_zero_when_every_due_row_releases)
+V-L01-20, V-L01-11: with only releasable rows the run exits 0; an unregistered file under the task root is reported ... ok
+test_apply_releases_and_emits_receipt_auth_stays_unconsumed (test_kos_cleanup.ApplyTests.test_apply_releases_and_emits_receipt_auth_stays_unconsumed)
+V-L01-20, V-L01-15: --apply deletes the due snapshot rows that pass every guard (directories, an ancestor local ... ok
+test_dry_run_reads_only_and_matches_apply (test_kos_cleanup.ApplyTests.test_dry_run_reads_only_and_matches_apply)
+V-L01-6, V-L01-11: the default dry-run leaves the whole temporary world ((path, size, mtime_ns, mode) of the task ... ok
+test_dry_run_without_auth_and_without_trigger (test_kos_cleanup.ApplyTests.test_dry_run_without_auth_and_without_trigger)
+V-L01-6: dry-run needs no AUTH (coverage is then not evaluated and reported as null) and evaluates every live row. ... ok
+test_fix1_b10_dry_run_uses_the_remote_default_branch (test_kos_cleanup.CleanupFix1Tests.test_fix1_b10_dry_run_uses_the_remote_default_branch)
+S5-Q-01 B10: the dry run judges ancestry against refs/remotes/origin/main, not the local main: a branch merged only ... ok
+test_fix1_b3_b4_b6_branch_probe_failures (test_kos_cleanup.CleanupFix1Tests.test_fix1_b3_b4_b6_branch_probe_failures)
+S5-Q-01 B3, B4, B6: a failed symbolic-ref, a failed worktree list in the branch guards and a merge-base error (rc ... ok
+test_fix1_b9_only_archive_tags_count (test_kos_cleanup.CleanupFix1Tests.test_fix1_b9_only_archive_tags_count)
+S5-Q-01 B9: a pushed tag outside refs/tags/archive/ at the branch head does not make a squash-merged branch ... ok
+test_fix1_branch_rechecked_right_before_update_ref (test_kos_cleanup.CleanupFix1Tests.test_fix1_branch_rechecked_right_before_update_ref)
+S5-Q-02: a branch that becomes checked out (worktree list or HEAD) between the guards and update-ref -d is ... ok
+test_fix1_cleanup_script_is_executable (test_kos_cleanup.CleanupFix1Tests.test_fix1_cleanup_script_is_executable)
+S5-Q-06: scripts/kos_cleanup.py is executable (git mode 100755) like the other entry points. ... ok
+test_fix1_clone_rows_require_clean_git_state (test_kos_cleanup.CleanupFix1Tests.test_fix1_clone_rows_require_clean_git_state)
+R2S5-01: a clone row is deleted only when git proves it clean; uncommitted / untracked changes, unpushed commits ... ok
+test_fix1_clone_without_git_answers_is_not_clean (test_kos_cleanup.CleanupFix1Tests.test_fix1_clone_without_git_answers_is_not_clean)
+R2S5-01: a clone directory that is not a git work tree is never treated as clean (real git, no fake answers). ... ok
+test_fix1_d13_one_bad_mountinfo_line_voids_the_table (test_kos_cleanup.CleanupFix1Tests.test_fix1_d13_one_bad_mountinfo_line_voids_the_table)
+S5-Q-01 D13: a mountinfo table with one malformed line among good ones is unparsable (None), not partially used. ... ok
+test_fix1_d14_symlink_into_the_root_is_refused (test_kos_cleanup.CleanupFix1Tests.test_fix1_d14_symlink_into_the_root_is_refused)
+S5-Q-01 D14: a target that is a symlink is refused even when it points inside the task root; the destination ... ok
+test_fix1_d16_deep_mount_point (test_kos_cleanup.CleanupFix1Tests.test_fix1_d16_deep_mount_point)
+S5-Q-01 D16: a mount point three levels below the target is virtual_or_foreign_mount (the whole tree is checked). ... ok
+test_fix1_d19_orphan_scan_failure (test_kos_cleanup.CleanupFix1Tests.test_fix1_d19_orphan_scan_failure)
+S5-Q-01 D19: a failed task-root scan for orphans is tool_unavailable, never an empty orphan list. ... ok
+test_fix1_d1_ctime_counts_as_a_write (test_kos_cleanup.CleanupFix1Tests.test_fix1_d1_ctime_counts_as_a_write)
+S5-Q-01 D1: a write is judged by max(mtime, ctime): back-dating mtime does not bypass recent_write_24h. ... ok
+test_fix1_d4_closeout_exemption_is_kind_limited (test_kos_cleanup.CleanupFix1Tests.test_fix1_d4_closeout_exemption_is_kind_limited)
+S5-Q-01 D4: --closeout exempts only derived_data / cache; another ephemeral path kind written recently stays ... ok
+test_fix1_descriptor_delete_does_not_follow_inner_symlinks (test_kos_cleanup.CleanupFix1Tests.test_fix1_descriptor_delete_does_not_follow_inner_symlinks)
+R2S5-09: the descriptor-based walk unlinks a symlink inside the target and never removes what it points to; a file ... ok
+test_fix1_descriptor_walk_refuses_another_device (test_kos_cleanup.CleanupFix1Tests.test_fix1_descriptor_walk_refuses_another_device)
+R2S5-09: the descriptor walk never enters a directory on another device (a mount point reports the mounted root, ... ok
+test_fix1_g14_row_on_another_host (test_kos_cleanup.CleanupFix1Tests.test_fix1_g14_row_on_another_host)
+S5-Q-01 G14: a snapshot row whose host is another AUTH host (not --host) is row_outside_snapshot_or_bounds. ... ok
+test_fix1_g16_future_rows_max_bytes (test_kos_cleanup.CleanupFix1Tests.test_fix1_g16_future_rows_max_bytes)
+S5-Q-01 G16: future rows within max_rows but over max_bytes are future_rows_bound_exceeded. ... ok
+test_fix1_g17_future_row_equal_to_prefix (test_kos_cleanup.CleanupFix1Tests.test_fix1_g17_future_row_equal_to_prefix)
+S5-Q-01 G17: a future row whose locator is the task_root_prefix itself is not in the bounded class. ... ok
+test_fix1_g3_apply_without_trigger_is_usage (test_kos_cleanup.CleanupFix1Tests.test_fix1_g3_apply_without_trigger_is_usage)
+S5-Q-01 G3: --apply without any --trigger is a usage error (64) and deletes nothing. ... ok
+test_fix1_hermetic_device_numbers (test_kos_cleanup.CleanupFix1Tests.test_fix1_hermetic_device_numbers)
+S6-Q-04, R2S6-08: FakeProbes reports one fixed st_dev unless a test maps the path, so the default apply result ... ok
+test_fix1_host_and_task_root_bound_to_the_auth (test_kos_cleanup.CleanupFix1Tests.test_fix1_host_and_task_root_bound_to_the_auth)
+R2S5-02: with an AUTH, --host must be one of its hosts and --task-root must equal its future_rows.task_root_prefix; ... ok
+test_fix1_missing_receipt_is_reported (test_kos_cleanup.CleanupFix1Tests.test_fix1_missing_receipt_is_reported)
+S5-Q-05: an --apply run that produces no cleanup_receipt says so (receipt_status) and exits 2; a run with a receipt ... ok
+test_fix1_replacement_after_last_check_is_inventory_changed (test_kos_cleanup.CleanupFix1Tests.test_fix1_replacement_after_last_check_is_inventory_changed)
+R2S5-09: a directory replaced after the last lstat check (right before the descriptor-based delete) is detected on ... ok
+test_fix1_w3_w5_w6_w9_worktree_probes (test_kos_cleanup.CleanupFix1Tests.test_fix1_w3_w5_w6_w9_worktree_probes)
+S5-Q-01 W3, W5, W6, W9: `locked <reason>` is main_or_locked_worktree; a failed git status / status --ignored and a ... ok
+test_fix2_git_subprocesses_run_without_inherited_git_variables (test_kos_cleanup.CleanupFix2Tests.test_fix2_git_subprocesses_run_without_inherited_git_variables)
+R2F1-02: an inherited GIT_DIR / GIT_WORK_TREE / GIT_INDEX_FILE / GIT_CONFIG_* never reaches a subprocess started by ... ok
+test_fix2_qb4c_branch_checked_out_in_a_later_worktree_in_the_dry_run (test_kos_cleanup.CleanupFix2Tests.test_fix2_qb4c_branch_checked_out_in_a_later_worktree_in_the_dry_run)
+QB4c: the dry-run plan reads every block of `git worktree list`: a branch checked out in the second (or a later) ... ok
+test_fix2_qd16c_whole_tree_is_walked (test_kos_cleanup.CleanupFix2Tests.test_fix2_qd16c_whole_tree_is_walked)
+QD16c: the inventory walks the whole tree: an entry six levels below the target on another device is ... ok
+test_fix2_qd1b_future_ctime_is_clock_skew (test_kos_cleanup.CleanupFix2Tests.test_fix2_qd1b_future_ctime_is_clock_skew)
+QD1b: a ctime later than now + 300 s is clock_skew even when every mtime is old. ... ok
+test_fix2_qdel1_worktree_identity_rechecked_before_worktree_remove (test_kos_cleanup.CleanupFix2Tests.test_fix2_qdel1_worktree_identity_rechecked_before_worktree_remove)
+QDEL1: a worktree directory replaced between inventory and delete is inventory_changed and `git worktree remove` ... ok
+test_fix2_qg16b_max_bytes_boundary (test_kos_cleanup.CleanupFix2Tests.test_fix2_qg16b_max_bytes_boundary)
+QG16b: the future-row byte bound is exact: a total equal to max_bytes is released, one byte more is ... ok
+test_fix2_qh6_task_root_must_equal_the_prefix (test_kos_cleanup.CleanupFix2Tests.test_fix2_qh6_task_root_must_equal_the_prefix)
+QH6: --task-root must equal the AUTH task_root_prefix; a task root below the prefix (prefix match) is ... ok
+test_fix2_qmnt2_device_baseline_is_the_root (test_kos_cleanup.CleanupFix2Tests.test_fix2_qmnt2_device_baseline_is_the_root)
+QMNT2: the device baseline is the task / provider root, not the target: a target that is itself on another device ... ok
+test_fix2_qq5_receipt_status_names_exactly_what_is_missing (test_kos_cleanup.CleanupFix2Tests.test_fix2_qq5_receipt_status_names_exactly_what_is_missing)
+QQ5: receipt_status.missing lists exactly the receipt inputs that were not established, in order: all three when ... ok
+test_fix2_qr8_child_identity_checked_after_open (test_kos_cleanup.CleanupFix2Tests.test_fix2_qr8_child_identity_checked_after_open)
+QR8: the fd-based delete compares each opened sub-directory with the entry it inspected; a sub-directory whose ... skipped 'needs /proc/self/fd to map a descriptor to its path'
+test_fix2_status_probes_do_not_ignore_submodules (test_kos_cleanup.CleanupFix2Tests.test_fix2_status_probes_do_not_ignore_submodules)
+R2F1-02 (submodule part): both git status probes of clone and worktree rows run with --ignore-submodules=none, so a ... ok
+test_fix2_unpushed_probe_counts_tag_and_notes_commits (test_kos_cleanup.CleanupFix2Tests.test_fix2_unpushed_probe_counts_tag_and_notes_commits)
+R2F1-02: the unpushed-commit probe of a clone also enumerates commits reachable only from tags, notes or other ... ok
+test_cli_usage_and_output (test_kos_cleanup.CommandTests.test_cli_usage_and_output)
+V-L01-6, V-L01-9: the CLI prints deterministic JSON with a schema-valid tool_result; a missing --task-root or ... ok
+test_command_builders_carry_no_force_arguments (test_kos_cleanup.CommandTests.test_command_builders_carry_no_force_arguments)
+V-L01-12: every command builder's output is free of force-type arguments (--force, -f, -D, -rf, +refspec ...); ... ok
+test_fixture_world_is_schema_valid (test_kos_cleanup.FixtureTests.test_fixture_world_is_schema_valid)
+V-L01-8: the fixture Assignment ledger and the cleanup AUTH extension interpret cleanly at version 1.0, and the AUTH ... ok
+test_apply_reads_records_at_the_fetched_default_commit (test_kos_cleanup.GuardTests.test_apply_reads_records_at_the_fetched_default_commit)
+V-L01-9, V-L01-8: --apply fetches <remote>/<default> and resolves A-01 there: a working-tree AUTH that is not on ... ok
+test_evidence_hold_and_keep_rows_are_never_touched (test_kos_cleanup.GuardTests.test_evidence_hold_and_keep_rows_are_never_touched)
+V-L01-5: an evidence-hold original and a keep row are skipped (evidence_hold_original / keep_row) and their files ... ok
+test_inventory_changed_between_inventory_and_delete (test_kos_cleanup.GuardTests.test_inventory_changed_between_inventory_and_delete)
+V-L01-13: replacing a target by a symlink, or by a new directory (other st_ino), between inventory and delete is ... ok
+test_linux_proc_scan_visibility_and_holders (test_kos_cleanup.GuardTests.test_linux_proc_scan_visibility_and_holders)
+V-L01-14, V-L01-4: the Linux /proc scan finds holders by fd and cwd, includes every pid, and any PermissionError ... ok
+test_local_branch_ancestor_squash_archive_tag_and_checked_out (test_kos_cleanup.GuardTests.test_local_branch_ancestor_squash_archive_tag_and_checked_out)
+V-L01-15, V-L01-3: an ancestor of the fetched default commit is deleted with update-ref -d <expected-sha>; a ... ok
+test_lsof_exit_codes_and_visibility (test_kos_cleanup.GuardTests.test_lsof_exit_codes_and_visibility)
+V-L01-14: lsof exit 1 counts as "no match" only with empty stdout and stderr; exit 1 with output, other exit codes ... ok
+test_mount_table_parsing (test_kos_cleanup.GuardTests.test_mount_table_parsing)
+V-L01-10, V-L01-14: mountinfo is parsed (escaped mount points, longest prefix wins); an unparsable or missing ... ok
+test_no_valid_a01_chain_refuses (test_kos_cleanup.GuardTests.test_no_valid_a01_chain_refuses)
+V-L01-9: a missing AUTH, an AUTH outside the ledger slot, a consumed / expired / wrong-action AUTH, an unaccepted ... ok
+test_open_files_and_caller_cwd (test_kos_cleanup.GuardTests.test_open_files_and_caller_cwd)
+V-L01-4: a process holding a file inside the target, or the caller's cwd inside it, is open_files. ... ok
+test_other_task_env_clone_and_trigger (test_kos_cleanup.GuardTests.test_other_task_env_clone_and_trigger)
+V-L01-3, V-L01-8: a row owned by another task is other_task; env_clone / lease rows are never operated ... ok
+test_probe_unavailable_is_tool_unavailable (test_kos_cleanup.GuardTests.test_probe_unavailable_is_tool_unavailable)
+V-L01-14: a missing file-system type probe, a failed open-file probe, partial visibility and a missing git are ... ok
+test_proposed_versions_and_unknown_namespaces_are_refused_by_apply (test_kos_cleanup.GuardTests.test_proposed_versions_and_unknown_namespaces_are_refused_by_apply)
+V-X-1, V-L01-9: an unknown kos.* namespace or a "1.0-proposed" version on the AUTH or the Assignment is exit 2 for ... ok
+test_recent_write_clock_skew_and_closeout_exemption (test_kos_cleanup.GuardTests.test_recent_write_clock_skew_and_closeout_exemption)
+V-L01-4: a write within 24 h is recent_write_24h; a timestamp later than now + 300 s is clock_skew; --closeout ... ok
+test_remote_branch_rows_are_skipped_without_network_write (test_kos_cleanup.GuardTests.test_remote_branch_rows_are_skipped_without_network_write)
+V-L01-16: a remote locator row is skip + remote_branch_delete; no push, no ls-remote / delete of that ref, and no ... ok
+test_rmtree_requires_symlink_attack_protection (test_kos_cleanup.GuardTests.test_rmtree_requires_symlink_attack_protection)
+V-L01-13: recursive delete requires shutil.rmtree.avoids_symlink_attacks; without it the row is tool_unavailable. ... ok
+test_rows_outside_snapshot_bounds_and_digest (test_kos_cleanup.GuardTests.test_rows_outside_snapshot_bounds_and_digest)
+V-L01-8: a row neither in the snapshot nor in the bounded future class is skipped; a host outside the AUTH hosts ... ok
+test_symlink_root_escape_and_provider_roots (test_kos_cleanup.GuardTests.test_symlink_root_escape_and_provider_roots)
+V-L01-3: a target that is a symlink, a realpath outside the task root, the task root itself and an unregistered ... ok
+test_virtual_or_foreign_mount (test_kos_cleanup.GuardTests.test_virtual_or_foreign_mount)
+V-L01-10: a mount point inside the target, a descendant on another st_dev, a file-system type outside the allowlist ... ok
+test_worktree_guards (test_kos_cleanup.GuardTests.test_worktree_guards)
+V-L01-3: dirty, ignored files, main worktree and locked worktree are refused; a clean, unlocked linked worktree is ... ok
+test_kos_cleanup_tool_guard (test_kos_cleanup.ToolGuardTests.test_kos_cleanup_tool_guard)
+V-L01-12, V-X-1: kos_cleanup.py is under the R2S3-01 / R2S3-02 tool guard (Architecture S4 R2S4-10): it uses no ... ok
+test_appended_step_tables_are_merged_and_registered (test_kos_contract_registry.CodeRegistryTests.test_appended_step_tables_are_merged_and_registered)
+V-REG-1: the S3-S6 append tables (merged at import) are inside CODES and all registered (R2S5-05). ... ok
+test_every_tool_code_is_registered_and_vice_versa (test_kos_contract_registry.CodeRegistryTests.test_every_tool_code_is_registered_and_vice_versa)
+V-REG-1: the code set of the registry equals CODES (read after import), in both directions. ... ok
+test_every_tool_token_is_registered_and_vice_versa (test_kos_contract_registry.CodeRegistryTests.test_every_tool_token_is_registered_and_vice_versa)
+V-REG-1: the token set of the registry equals TOKEN_TO_CODE, both directions, with the same code. ... ok
+test_exit_code_tally_and_exit_zero_codes (test_kos_contract_registry.CodeRegistryTests.test_exit_code_tally_and_exit_zero_codes)
+V-REG-1: exit codes are only 0, 1 or 2; the exit-0 codes are exactly the info tokens KOS3418 and KOS3518; the dead ... ok
+test_forwarded_record_loading_tokens_are_named (test_kos_contract_registry.CodeRegistryTests.test_forwarded_record_loading_tokens_are_named)
+V-REG-1: the kos-sim forwarded record-loading tokens (FIX1-Q-03; FIX-2 R2F1-06: four, KOS3418 is filtered) are ... ok
+test_stated_counts_match_the_table (test_kos_contract_registry.CodeRegistryTests.test_stated_counts_match_the_table)
+V-REG-1: the count sentence under the code table states the actual totals. ... ok
+test_token_and_exit_code_of_every_code_match (test_kos_contract_registry.CodeRegistryTests.test_token_and_exit_code_of_every_code_match)
+V-REG-1: each registered code carries exactly the token and exit code of CODES. ... ok
+test_exit_code_cells_are_exactly_one_digit (test_kos_contract_registry.RegistryColumnFix2Tests.test_exit_code_cells_are_exactly_one_digit)
+V-REG-1 / S7-Q-03 (R20): the 退出码 cell is exactly one of 0 / 1 / 2 (no int() tolerance such as 02) and equals CODES. ... ok
+test_lease_file_invalid_note_records_the_r2f1_05_evaluation (test_kos_contract_registry.RegistryColumnFix2Tests.test_lease_file_invalid_note_records_the_r2f1_05_evaluation)
+V-REG-1 / R2F1-05: the KOS3204 row keeps one token for the three sources and records the FIX-2 evaluation. ... ok
+test_section_column_follows_the_code_range (test_kos_contract_registry.RegistryColumnFix2Tests.test_section_column_follows_the_code_range)
+V-REG-1 / S7-Q-03 (R19): the 区段 column of every code row is the contract of its code range. ... ok
+test_source_column_equals_the_step_tables (test_kos_contract_registry.RegistryColumnFix2Tests.test_source_column_equals_the_step_tables)
+V-REG-1 / S7-Q-03 (R18): the 来源 column is S3-S6 exactly for the codes of S3_CODES-S6_CODES and S2 otherwise. ... ok
+test_action_and_exclusion_columns_overlap_only_in_the_dual_use_set (test_kos_contract_registry.VocabularyRegistryTests.test_action_and_exclusion_columns_overlap_only_in_the_dual_use_set)
+V-REG-2: actions and exclusion tokens are separate columns; they intersect only inside the explicit ... ok
+test_action_vocabulary_equals_actions (test_kos_contract_registry.VocabularyRegistryTests.test_action_vocabulary_equals_actions)
+V-REG-2: the action column lists exactly kos_workspace.ACTIONS, in both directions. ... ok
+test_both_fixed_floors_are_listed_exactly (test_kos_contract_registry.VocabularyRegistryTests.test_both_fixed_floors_are_listed_exactly)
+V-REG-2: the floor columns mark exactly CLEANUP_FLOOR (18) and DELETE_FLOOR (11), both directions. ... ok
+test_dual_use_tokens_act_only_in_their_own_kind_of_auth (test_kos_contract_registry.VocabularyRegistryTests.test_dual_use_tokens_act_only_in_their_own_kind_of_auth)
+V-REG-2: a dual-use token is an action only in its own kind of AUTH (rule text present and the ... ok
+test_ledger_vocabulary_equals_shared_library (test_kos_contract_registry.VocabularyRegistryTests.test_ledger_vocabulary_equals_shared_library)
+V-REG-1 (S2-Q-04 carried): the ledger and lease vocabularies of the registry equal the shared-library sets. ... ok
+test_namespace_and_contract_identifier_columns_are_separate (test_kos_contract_registry.VocabularyRegistryTests.test_namespace_and_contract_identifier_columns_are_separate)
+V-REG-2: extension namespaces equal NAMESPACES and are listed apart from contract identifiers; ... ok
+test_phase_exclusions_column_matches (test_kos_contract_registry.VocabularyRegistryTests.test_phase_exclusions_column_matches)
+V-REG-2: the phase-AUTH column marks exactly PHASE_EXCLUSIONS (13). ... ok
+test_triggers_equal_phase_doc_section_6_3_and_tool_table (test_kos_contract_registry.VocabularyRegistryTests.test_triggers_equal_phase_doc_section_6_3_and_tool_table)
+V-REG-2: the trigger table lists all section 6.3 triggers of the phase doc and equals TRIGGERS. ... ok
+test_acquire_without_observable_identity_writes_nothing (test_kos_lease.AcquireTests.test_acquire_without_observable_identity_writes_nothing)
+V-L02-13: when pid_start_time or boot_id of the owner pid cannot be observed, acquire refuses with ... ok
+test_acquire_writes_a_valid_lease_file_atomically (test_kos_lease.AcquireTests.test_acquire_writes_a_valid_lease_file_atomically)
+V-L02-10, V-L02-12: acquire writes <root>/<kind>/<lease_id>.json matching kos-lease-file-v1 (default TTL 900, ... ok
+test_concurrent_acquire_exactly_one_wins (test_kos_lease.AcquireTests.test_concurrent_acquire_exactly_one_wins)
+V-L02-1: eight owners acquiring the same simulator at the same moment (threads released by a barrier) -> exactly ... ok
+test_concurrent_acquire_two_processes (test_kos_lease.AcquireTests.test_concurrent_acquire_two_processes)
+V-L02-1: two real kos_lease.py processes started together against one temporary --lease-root (real read-only ... ok
+test_mode_compatibility (test_kos_lease.AcquireTests.test_mode_compatibility)
+V-L02-6: several shared-read leases coexist; exclusive after shared-read, shared-read after exclusive and exclusive ... ok
+test_audit_events_are_complete (test_kos_lease.AuditTests.test_audit_events_are_complete)
+V-L02-12: acquire, renew, transfer (offer and accept), release and reclaim each emit one kos-workspace-reports-v1 ... ok
+test_default_lease_root (test_kos_lease.AuditTests.test_default_lease_root)
+V-L02-9: without --lease-root the root is ~/.kos/leases (parsed only; the tests never use it). ... ok
+test_status_is_read_only (test_kos_lease.AuditTests.test_status_is_read_only)
+V-L02-12, V-L02-2: status lists leases with expired / owner_state and never creates the lease root or rewrites a file. ... ok
+test_base_set_is_resolved_from_the_records (test_kos_lease.BaseSetFix1Tests.test_base_set_is_resolved_from_the_records)
+V-L02-5 / R2S6-01: the base set comes from the Assignment's kos.environment-reservation base_env_id: erase / delete of ... ok
+test_destructive_op_without_a_resolvable_base_set_is_refused (test_kos_lease.BaseSetFix1Tests.test_destructive_op_without_a_resolvable_base_set_is_refused)
+V-L02-5 / R2S6-01: a destructive operation is refused with record_unreadable (exit 2) and never reaches the adapter when ... ok
+test_read_op_on_a_base_device_needs_a_lease (test_kos_lease.BaseSetFix1Tests.test_read_op_on_a_base_device_needs_a_lease)
+V-L02-5 / S6-Q-02 O9: a read operation on a base device is allowed only under the caller's lease; without one it is ... ok
+test_lease_id_and_kind_are_validated (test_kos_lease.CliAndTransferFix1Tests.test_lease_id_and_kind_are_validated)
+V-L02-9 / S6-Q-02 P1, P2, P4: a --lease-id with "/" or a leading "." and a --kind that is not a known or adopter kind ... ok
+test_main_registers_sigterm_so_hold_releases (test_kos_lease.CliAndTransferFix1Tests.test_main_registers_sigterm_so_hold_releases)
+V-L02-10 / S6-Q-02 X4: main installs the SIGTERM handler that turns termination into KeyboardInterrupt, so a ... ok
+test_only_the_named_receiver_lane_accepts (test_kos_lease.CliAndTransferFix1Tests.test_only_the_named_receiver_lane_accepts)
+V-L02-11 / S6-Q-02 O5: an offer names {task, lane}; the same task in another lane cannot accept it ... ok
+test_hold_releases_on_clock_rollback (test_kos_lease.ClockRollbackFix1Tests.test_hold_releases_on_clock_rollback)
+V-L02-10, V-L02-12 / R2S6-02: when the clock moves back during hold the renewal is refused (lease_file_invalid, exit ... ok
+test_internal_errors_end_with_a_tool_result (test_kos_lease.ClockRollbackFix1Tests.test_internal_errors_end_with_a_tool_result)
+V-L02-10 / R2S6-02 / S6-Q-03: an internal error inside a command (here an OSError from the store) is caught by ... ok
+test_rollback_in_renew_transfer_and_op (test_kos_lease.ClockRollbackFix1Tests.test_rollback_in_renew_transfer_and_op)
+V-L02-10 / R2S6-02 / S6-Q-03: a clock earlier than heartbeat_at / acquired_at (or offered_at) gives a deterministic ... ok
+test_invalid_or_unknown_version_lease_files_are_refused (test_kos_lease.InvalidFileTests.test_invalid_or_unknown_version_lease_files_are_refused)
+V-L02-9: a lease file that does not match kos-lease-file-v1 (unknown or proposed version, missing / extra field, ... ok
+test_symlinked_lease_root_is_refused (test_kos_lease.InvalidFileTests.test_symlinked_lease_root_is_refused)
+V-L02-9: a kind directory that is a symlink is a usage error (64); nothing is followed or written. ... ok
+test_fix2_absolute_records_root_inside_the_project_is_still_refused (test_kos_lease.LeaseFix2Tests.test_fix2_absolute_records_root_inside_the_project_is_still_refused)
+R2F1-03 (record-root part), relaxation guard: an absolute --records-root is a usage error (64) even when it ... ok
+test_fix2_decide_before_call (test_kos_lease.LeaseFix2Tests.test_fix2_decide_before_call)
+QL14 / QL15 (code): an UNKNOWN diagnostic recorded before the adapter call stops the operation; the adapter is ... ok
+test_fix2_guard_covers_the_tokens_actually_emitted (test_kos_lease.LeaseFix2Tests.test_fix2_guard_covers_the_tokens_actually_emitted)
+R2F1-06 / FIX1-Q-03: the tokens kos-sim actually emits are its own literals plus exactly the four forwarded ... ok
+test_fix2_ql14_record_loading_error_never_reaches_the_adapter (test_kos_lease.LeaseFix2Tests.test_fix2_ql14_record_loading_error_never_reaches_the_adapter)
+QL14: an unreadable record under the records root makes the base set unresolvable (record_unreadable, exit 2); ... ok
+test_fix2_ql15_blocking_extension_diagnostic_never_reaches_the_adapter (test_kos_lease.LeaseFix2Tests.test_fix2_ql15_blocking_extension_diagnostic_never_reaches_the_adapter)
+QL15: a blocking diagnostic of the Assignment's extensions (here an invalid kos.resource-ledger next to a valid ... ok
+test_fix2_ql17_clone_destruction_resolves_the_base_set (test_kos_lease.LeaseFix2Tests.test_fix2_ql17_clone_destruction_resolves_the_base_set)
+QL17: erase_clone / delete_clone resolve the base set like erase / delete: without --assignment-id they are ... ok
+test_fix2_ql8_rollback_before_heartbeat_is_detected (test_kos_lease.LeaseFix2Tests.test_fix2_ql8_rollback_before_heartbeat_is_detected)
+QL8: a clock between acquired_at and a later heartbeat_at is a rollback (lease_file_invalid, exit 2): renew writes ... ok
+test_fix2_qo5b_receiver_task_is_checked (test_kos_lease.LeaseFix2Tests.test_fix2_qo5b_receiver_task_is_checked)
+QO5b: accept-transfer checks the receiver's task as well as its lane: the named lane of another task cannot accept ... ok
+test_fix2_qp1b_lease_id_must_not_start_with_a_dash (test_kos_lease.LeaseFix2Tests.test_fix2_qp1b_lease_id_must_not_start_with_a_dash)
+QP1b: a --lease-id starting with "-" (given as --lease-id=-x so argparse passes it) is a usage error (64) and ... ok
+test_fix2_records_root_is_bound_to_the_project (test_kos_lease.LeaseFix2Tests.test_fix2_records_root_is_bound_to_the_project)
+R2F1-03 / FIX1-Q-04 (record-root part): an absolute --records-root, one that escapes --project-root, or one the ... ok
+test_base_device_and_non_leased_operations_are_refused (test_kos_lease.OpGuardTests.test_base_device_and_non_leased_operations_are_refused)
+V-L02-5: through the fake adapter, erase / delete (and erase_clone / delete_clone) of a base device are refused ... ok
+test_linux_proc_identity_probe (test_kos_lease.ProbeTests.test_linux_proc_identity_probe)
+V-L02-8, V-L02-13: pid_start_time is /proc/<pid>/stat field 22 (after a comm containing spaces and parentheses) ... ok
+test_macos_identity_probe_commands (test_kos_lease.ProbeTests.test_macos_identity_probe_commands)
+V-L02-8, V-L02-13: on macOS pid_start_time is ``ps -o lstart= -p <pid>`` and boot_id ``sysctl -n kern.boottime`` ... ok
+test_real_proc_probe_is_stable (test_kos_lease.ProbeTests.test_real_proc_probe_is_stable)
+V-L02-8: the real read-only /proc probe returns a stable start time for this process and a boot ID. ... skipped 'Linux /proc only'
+test_identity_unavailable_never_reclaims (test_kos_lease.ReclaimTests.test_identity_unavailable_never_reclaims)
+V-L02-13: owner on another host, pid liveness unknown, start time unobservable for a live pid, or boot_id missing -> ... ok
+test_no_reclaim_when_expired_but_alive_or_unexpired_but_gone (test_kos_lease.ReclaimTests.test_no_reclaim_when_expired_but_alive_or_unexpired_but_gone)
+V-L02-2: an expired lease whose owner still exists and an unexpired lease whose owner is gone are both refused with ... ok
+test_pid_reuse_counts_as_owner_gone (test_kos_lease.ReclaimTests.test_pid_reuse_counts_as_owner_gone)
+V-L02-8: expired lease whose pid is alive but with a different pid_start_time, or whose boot_id differs -> the ... ok
+test_reclaim_writes_a_record (test_kos_lease.ReclaimTests.test_reclaim_writes_a_record)
+V-L02-3, V-L02-12: expired and owner gone -> the reclaim record <kind>/_reclaimed/<lease_id>.<UTC>.json is written ... ok
+test_hold_heartbeat_interval_bound (test_kos_lease.RenewTests.test_hold_heartbeat_interval_bound)
+V-L02-10, V-L02-12: hold renews every --heartbeat-interval seconds, which must be within [1, ttl_seconds / 3] ... ok
+test_hold_stops_when_the_lease_is_lost_and_releases_on_interrupt (test_kos_lease.RenewTests.test_hold_stops_when_the_lease_is_lost_and_releases_on_interrupt)
+V-L02-10, V-L02-12: a hold whose lease disappears stops renewing (lease_absent, exit 1); an interrupted hold releases ... ok
+test_non_owner_renew_is_rejected (test_kos_lease.RenewTests.test_non_owner_renew_is_rejected)
+V-L02-7: renew or release by anyone whose owner tuple differs in any single field (task, lane, runtime_instance, ... ok
+test_ttl_and_heartbeat_boundaries (test_kos_lease.RenewTests.test_ttl_and_heartbeat_boundaries)
+V-L02-10: --ttl-seconds accepts exactly [60, 3600] (59, 3601, 0, -1, non-integers -> usage 64); renew one second ... ok
+test_default_lease_ids_are_unique (test_kos_lease.StoreHardeningFix1Tests.test_default_lease_ids_are_unique)
+V-L02-1 / S6-Q-02 A11: acquire without --lease-id generates a fresh lease_id each time, so two leases on different ... ok
+test_lock_file_symlink_is_not_followed (test_kos_lease.StoreHardeningFix1Tests.test_lock_file_symlink_is_not_followed)
+V-L02-9 / S6-Q-02 A6: a .lock that is a symlink is not followed (O_NOFOLLOW): acquire fails closed (exit 2, a ... ok
+test_oversized_lease_file_is_invalid (test_kos_lease.StoreHardeningFix1Tests.test_oversized_lease_file_is_invalid)
+V-L02-2 / S6-Q-02 A10: a lease file above 64 KiB is lease_file_invalid (exit 2) even when it is otherwise valid JSON. ... ok
+test_release_without_kind_directory_reports_lease_absent (test_kos_lease.StoreHardeningFix1Tests.test_release_without_kind_directory_reports_lease_absent)
+V-L02-7 / S6-Q-02 R4: release when the kind directory does not exist reports lease_absent (exit 1), never a silent ... ok
+test_renew_and_transfer_replace_the_file_atomically (test_kos_lease.StoreHardeningFix1Tests.test_renew_and_transfer_replace_the_file_atomically)
+V-L02-10 / S6-Q-02 A7: renew and offer-transfer write a new file and rename it over the lease (a new inode; the ... ok
+test_symlinked_lease_file_is_refused (test_kos_lease.StoreHardeningFix1Tests.test_symlinked_lease_file_is_refused)
+V-L02-2 / S6-Q-01 M26: a lease file that is a symlink to a valid lease elsewhere (same lease_id and kind) is not ... ok
+test_symlinked_root_and_reclaimed_dir_are_refused (test_kos_lease.StoreHardeningFix1Tests.test_symlinked_root_and_reclaimed_dir_are_refused)
+V-L02-9 / S6-Q-02 A4, A5: a lease root that is itself a symlink, or a _reclaimed directory that is a symlink, is a usage ... ok
+test_fix1_token_set (test_kos_lease.ToolGuardFix1Tests.test_fix1_token_set)
+V-L02-9, V-L02-13 (code table) / R2S6-01: every token kos-sim reports (Lease.add literals plus the FIX-1 base-set token ... ok
+test_kos_lease_tool_guard (test_kos_lease.ToolGuardTests.test_kos_lease_tool_guard)
+V-L02-9, V-L02-13 (code table): kos_lease.py is under the R2S3-01 / R2S3-02 tool guard (R2S5-10 carry-over): it uses ... ok
+test_expired_lease_is_not_transferred (test_kos_lease.TransferTests.test_expired_lease_is_not_transferred)
+V-L02-11, V-L02-10: an expired lease cannot be offered or accepted (lease_expired); it follows the reclaim rule. ... ok
+test_transfer_requires_receiver_confirmation (test_kos_lease.TransferTests.test_transfer_requires_receiver_confirmation)
+V-L02-11: the owner offers a transfer to {task, lane}; only that receiver confirms and takes over atomically, ... ok
+test_v_arc_02_digest (test_kos_ledger_archive.ArchiveDigestTests.test_v_arc_02_digest)
+V-ARC-2: RES-8..22 at 717d06e hash in res_id string order; numeric order is rejected. ... ok
+test_v_arc_03_tamper (test_kos_ledger_archive.ArchiveDigestTests.test_v_arc_03_tamper)
+V-ARC-3: tampering count, res_ids or the digest is archive_digest_mismatch, and the object stays schema-valid. ... ok
+test_v_arc_04_evidence (test_kos_ledger_archive.ArchiveDigestTests.test_v_arc_04_evidence)
+V-ARC-4: a missing, escaping, absolute, symlinked, unclosed or repeated evidence file is archive_evidence_unreadable. ... ok
+test_v_arc_05_reuse (test_kos_ledger_archive.ArchiveDigestTests.test_v_arc_05_reuse)
+V-ARC-5: an archived res_id that is still in rows, or listed by two batches, is archive_res_id_reused. ... ok
+test_v_arc_06_append_only (test_kos_ledger_archive.ArchiveDigestTests.test_v_arc_06_append_only)
+V-ARC-6: an archived_at edit, a deleted archive key, or an unreadable base envelope is archive_not_append_only. ... ok
+test_v_arc_07_ineligible (test_kos_ledger_archive.ArchiveEligibilityTests.test_v_arc_07_ineligible)
+V-ARC-7: a live row, a row without pr_ref, an unconsumed AUTH name or class, or an open finding is archive_row_ineligible. ... ok
+test_v_arc_08_cleanup_auth (test_kos_ledger_archive.ArchiveEligibilityTests.test_v_arc_08_cleanup_auth)
+V-ARC-8: an unconsumed cleanup_task_resources AUTH bound to the current rows digest blocks the archive. ... ok
+test_v_arc_09_bounded_class_counts_archived_rows (test_kos_ledger_archive.ArchiveEligibilityTests.test_v_arc_09_bounded_class_counts_archived_rows)
+V-ARC-9: rows already archived still count toward the bounded class, so predicate 1 is row_outside_snapshot_or_bounds. ... ok
+test_v_arc_10_limits (test_kos_ledger_archive.ArchiveLimitTests.test_v_arc_10_limits)
+V-ARC-10: KC, KPC and KLC pass profile limits, and e1/e2 reject the large record on the documented entries. ... ok
+test_v_arc_11_boundary (test_kos_ledger_archive.ArchiveLimitTests.test_v_arc_11_boundary)
+V-ARC-11: an envelope of exactly the limit passes, and one byte more returns no envelope, for the default and a Profile limit. ... ok
+test_v_arc_12_known_remainder (test_kos_ledger_archive.ArchiveLiveTreeTests.test_v_arc_12_known_remainder)
+V-ARC-12: live docs meet the section 3.4 (3) pass definition when git can prove write-back. ... ok
+test_v_arc_13_timeliness_keeps_archived_ids (test_kos_ledger_archive.ArchiveLiveTreeTests.test_v_arc_13_timeliness_keeps_archived_ids)
+V-ARC-13: a deletion and its write-back for a res_id that exists only in archive evidence are not dropped. ... ok
+test_v_arc_14_res23_form (test_kos_ledger_archive.ArchiveLiveTreeTests.test_v_arc_14_res23_form)
+V-ARC-14: the c2 RES-23 branch-delete form stays predicate 4 unknown and adds no archive diagnostic. ... ok
+test_r5_allowlist_fixture_matches_phase_section (test_kos_ledger_archive.ArchiveSchemaTests.test_r5_allowlist_fixture_matches_phase_section)
+The c3 allowlist fixture is semantically the phase doc section 3.6 object. ... ok
+test_v_arc_01_schema (test_kos_ledger_archive.ArchiveSchemaTests.test_v_arc_01_schema)
+V-ARC-1: the ledger schema and the structural evaluator accept archive and reject an unknown key. ... ok
+test_activity_check_uses_earliest_record_at_or_after_deletion (test_kos_ledger_check.BranchDeleteCheckCliTests.test_activity_check_uses_earliest_record_at_or_after_deletion)
+V-L01-25 (CLI) / R2S2-02 / S2-Q-04: with two deletions of the same ref the check takes the earliest branch_deletion ... ok
+test_live_observer_parses_gh_include_and_reads_only (test_kos_ledger_check.BranchDeleteCheckCliTests.test_live_observer_parses_gh_include_and_reads_only)
+V-L01-25 (CLI): the live observer issues only GET reads (gh api --include, git remote get-url, git ls-remote) and parses ... ok
+test_n1_item3_requires_private_user_repository (test_kos_ledger_check.BranchDeleteCheckCliTests.test_n1_item3_requires_private_user_repository)
+V-L01-25 (CLI) / R2S2-01: the exact plan-unavailable 403 on a public repository, an Organization-owned repository, or a ... ok
+test_positive_receipt_keeps_full_bodies (test_kos_ledger_check.BranchDeleteCheckCliTests.test_positive_receipt_keeps_full_bodies)
+V-L01-25 (CLI) / R2S2-01: with a private User-owned repository the exact plan-unavailable 403 passes predicate 3; the ... ok
+test_s2q02_negatives_through_checked_evaluator (test_kos_ledger_check.BranchDeleteCheckCliTests.test_s2q02_negatives_through_checked_evaluator)
+V-L01-25 / V-X-2 / S2-Q-02: issuer_role differing only in case or surrounding whitespace -> exit 2; a supersedes ... ok
+test_unverifiable_ruleset_and_failed_ls_remote_exit_2 (test_kos_ledger_check.BranchDeleteCheckCliTests.test_unverifiable_ruleset_and_failed_ls_remote_exit_2)
+V-L01-25 (CLI) / S2-Q-03 (end to end): any other 403 / 404 / 5xx from the rules endpoint and a failed git ls-remote exit 2; ... ok
+test_closeout_24h_rule_and_exemption (test_kos_ledger_check.CloseoutTests.test_closeout_24h_rule_and_exemption)
+V-L01-23: a non-exempt row written within 24h blocks (recent_write_24h); an ephemeral derived_data / cache row ... ok
+test_closeout_blocks_every_non_terminal_state (test_kos_ledger_check.CloseoutTests.test_closeout_blocks_every_non_terminal_state)
+V-L01-2: live, observed_absent, release-failed, an unresolved field, keep retention and evidence-hold for another ... ok
+test_closeout_passes_when_every_row_is_terminal (test_kos_ledger_check.CloseoutTests.test_closeout_passes_when_every_row_is_terminal)
+V-L01-1: released (with release_evidence), transferred (complete receiver) and retained inside this Assignment's ... ok
+test_enums_match_schema_and_resolution_state_parity (test_kos_ledger_check.CodeTableTests.test_enums_match_schema_and_resolution_state_parity)
+V-L01-24 / S2-Q-04: EVIDENCE_METHODS and CREATED_AT_SOURCES equal the schema enums; resolution_state "resolved" is ... ok
+test_s3_codes_and_unverifiable_tokens (test_kos_ledger_check.CodeTableTests.test_s3_codes_and_unverifiable_tokens)
+V-L01-25 / S2-Q-03: the S3 codes are appended without collisions; no unverifiable / unavailable token maps to exit 0 ... ok
+test_vrow_tests_contain_assertions (test_kos_ledger_check.CodeTableTests.test_vrow_tests_contain_assertions)
+V-COV-1 / S2-Q-05: every test method whose docstring cites a V-ID contains at least one assert* call. ... ok
+test_consistency_table_versus_envelope (test_kos_ledger_check.ConsistencyDigestSizeTests.test_consistency_table_versus_envelope)
+V-L01-18: a table that matches the envelope (retention shown as retention.class, omitted columns declared) exits 0; ... ok
+test_digest_at_commit_reads_git_history (test_kos_ledger_check.ConsistencyDigestSizeTests.test_digest_at_commit_reads_git_history)
+V-L01-17: --digest --at-commit reads the Assignment of that commit with git show (read-only). ... ok
+test_digest_reproduces_snapshot_and_is_canonical (test_kos_ledger_check.ConsistencyDigestSizeTests.test_digest_reproduces_snapshot_and_is_canonical)
+V-L01-17: --digest over the 2c19376 snapshot rows reproduces 16382c62…; key order and whitespace do not change the ... ok
+test_size_budget (test_kos_ledger_check.ConsistencyDigestSizeTests.test_size_budget)
+V-L01-19: an envelope at or above 75% of the Profile max_envelope_bytes -> envelope_size_budget (exit 1); below passes. ... ok
+test_fixture_world_is_schema_valid (test_kos_ledger_check.FixtureTests.test_fixture_world_is_schema_valid)
+V-L01-1 / V-L01-25: the fixture Assignment ledger, its AUTH extension and the terminal variant are valid ... ok
+test_branch_submode_treats_unreadable_as_unreadable (test_kos_ledger_check.LedgerFixFix1Tests.test_branch_submode_treats_unreadable_as_unreadable)
+V-L01-26 / R2S4-01: in the --branch sub-mode an unreadable envelope at the branch head or at its first commit is ... ok
+test_consistency_requires_pr_ref_on_live_pr_merge_branch_rows (test_kos_ledger_check.LedgerFixFix1Tests.test_consistency_requires_pr_ref_on_live_pr_merge_branch_rows)
+V-L01-18 / R2S5-03 / S5-Q-03 / R2S6-07 (tool part): --consistency reports row_unresolved_field (exit 1) for a ... ok
+test_full_tree_absence_proof_from_a_subdirectory (test_kos_ledger_check.LedgerFixFix1Tests.test_full_tree_absence_proof_from_a_subdirectory)
+V-L01-26 / R2S4-01 / S4-Q-02: the absence proof uses git ls-tree --full-tree, so --git-dir pointing at a subdirectory ... ok
+test_live_observer_pull_path (test_kos_ledger_check.LedgerFixFix1Tests.test_live_observer_pull_path)
+V-L01-25 (CLI) / S4-Q-04 U8: LiveObserver.pull requests repos/<owner>/<repo>/pulls/<number> through gh api --include ... ok
+test_main_guard_is_the_last_statement (test_kos_ledger_check.LedgerFixFix1Tests.test_main_guard_is_the_last_statement)
+V-COV-1 / R2S4-09 / S4-Q-07: the main guard is the last top-level statement, so running the file directly runs every ... ok
+test_path_absent_from_the_whole_history_is_unreadable (test_kos_ledger_check.LedgerFixFix1Tests.test_path_absent_from_the_whole_history_is_unreadable)
+V-L01-26 / R2S4-01: an --assignment-path that no default-branch commit contains is record_unreadable (exit 2), never ... ok
+test_prior_predicate3_token_is_kept_at_the_call_site (test_kos_ledger_check.LedgerFixFix1Tests.test_prior_predicate3_token_is_kept_at_the_call_site)
+V-L01-25 (CLI) / S3-Q-04: a protected branch on a public repository with the exact plan-unavailable 403: predicate 3 ... ok
+test_registration_without_git_is_unreadable (test_kos_ledger_check.LedgerFixFix1Tests.test_registration_without_git_is_unreadable)
+V-L01-26 / R2S4-06 (klc part): with no git on PATH --registration reports tool_unavailable and record_unreadable and ... ok
+test_remote_tracking_branch_names_and_default_branch (test_kos_ledger_check.LedgerFixFix1Tests.test_remote_tracking_branch_names_and_default_branch)
+V-L01-26 / S5-Q-08 / S6-Q-05: --branch origin/<b> without --branch-ref derives the locator ref <b> (no false ... ok
+test_unclosed_repeated_missing_and_nested_envelopes_are_unreadable (test_kos_ledger_check.LedgerFixFix1Tests.test_unclosed_repeated_missing_and_nested_envelopes_are_unreadable)
+V-L01-26 / R2S4-05 (klc part): ledger_rows_at extracts the envelope with kos_validate.py's line-by-line extraction; a ... ok
+test_branch_rewrites_reverse_direction_and_default_rows_are_rewrites (test_kos_ledger_check.LedgerFixFix2Tests.test_branch_rewrites_reverse_direction_and_default_rows_are_rewrites)
+V-L01-26 / FIX1-Q-07 / S8-Q-02: a platform_event -> executor_clock change is a rewrite (after a correction or on ... ok
+test_branch_rewrites_single_change_from_another_source_to_platform_event_is_a_rewrite (test_kos_ledger_check.LedgerFixFix2Tests.test_branch_rewrites_single_change_from_another_source_to_platform_event_is_a_rewrite)
+V-L01-26 / FIX1-Q-07 / S8-Q-02, relaxation guard: only executor_clock -> platform_event is the T0 correction; a ... ok
+test_branch_rewrites_single_t0_correction (test_kos_ledger_check.LedgerFixFix2Tests.test_branch_rewrites_single_t0_correction)
+V-L01-26 / FIX1-Q-07 / S7-Q-05 / S8-Q-02: --registration --branch reports an in-branch created_at / ... ok
+test_branch_rewrites_two_corrections_are_rewrites (test_kos_ledger_check.LedgerFixFix2Tests.test_branch_rewrites_two_corrections_are_rewrites)
+V-L01-26 / FIX1-Q-07 / S7-Q-05: two created_at changes of the same row inside the branch are both rewrite (only a ... ok
+test_branch_rewrites_unreadable_intermediate_commit (test_kos_ledger_check.LedgerFixFix2Tests.test_branch_rewrites_unreadable_intermediate_commit)
+V-L01-26 / FIX1-Q-07, relaxation guard: when a commit between the branch's first commit and its readable head has ... ok
+test_consistency_pr_ref_number_must_be_an_integer (test_kos_ledger_check.LedgerFixFix2Tests.test_consistency_pr_ref_number_must_be_an_integer)
+V-L01-18 / FIX1-Q-01 QK14 (evaluated): a pr_ref whose number is not an integer never reaches the consistency ... ok
+test_git_probes_ignore_inherited_git_environment (test_kos_ledger_check.LedgerFixFix2Tests.test_git_probes_ignore_inherited_git_environment)
+V-L01-26 / R2F1-02 (klc part): run() drops every GIT_* variable, so an inherited GIT_DIR pointing at another ... ok
+test_predicate3_raw_body_digests (test_kos_ledger_check.LedgerFixFix2Tests.test_predicate3_raw_body_digests)
+V-L01-25 (CLI) / FIX-2 [S7R] (b): with live observations predicate 3 keeps the sha256 of each raw response body ... ok
+test_prior_token_when_protected_is_unknown (test_kos_ledger_check.LedgerFixFix2Tests.test_prior_token_when_protected_is_unknown)
+V-L01-25 / FIX1-Q-01 QK19: with N-1 item 3 failed and protected unknown (None), the prior predicate-3 token is ... ok
+test_rows_that_are_not_a_list_are_unreadable (test_kos_ledger_check.LedgerFixFix2Tests.test_rows_that_are_not_a_list_are_unreadable)
+V-L01-26 / FIX1-Q-01 QK12: a ledger whose rows is not a list is unreadable (None, record_unreadable, exit 2), never ... ok
+test_unreadable_first_branch_commit_with_readable_head (test_kos_ledger_check.LedgerFixFix2Tests.test_unreadable_first_branch_commit_with_readable_head)
+V-L01-26 / FIX1-Q-01 QK15: the branch head is readable but the branch's first commit is not -> record_unreadable, ... ok
+test_live_observer_url_encodes_branch_names (test_kos_ledger_check.LedgerFixS4Tests.test_live_observer_url_encodes_branch_names)
+V-L01-25 (CLI) / R2S3-05: branch() and branch_rules() URL-encode the branch name (urllib.parse.quote, safe="/"), so a ... ok
+test_registration_fails_closed_when_git_show_fails (test_kos_ledger_check.LedgerFixS4Tests.test_registration_fails_closed_when_git_show_fails)
+V-L01-26 / S3-Q-02 / R2S3-06: ledger_rows_at returns no rows only when git ls-tree proves the path is absent from the ... ok
+test_migration_combinations (test_kos_ledger_check.ReadyMigrationTests.test_migration_combinations)
+V-MIG-1: (1) an Assignment without any kos.* extension is skipped and noted, no diagnostics, exit 0; (2) one that adopts ... ok
+test_ready_gate_reservation_policy (test_kos_ledger_check.ReadyMigrationTests.test_ready_gate_reservation_policy)
+V-L02-4: needs non-empty with env_policy none or null -> reservation_unresolved (exit 1); a resolved policy with a ... ok
+test_live_reconcile_ls_remote_failure_exits_2 (test_kos_ledger_check.ReconcileTests.test_live_reconcile_ls_remote_failure_exits_2)
+V-L01-7 / S2-Q-03 (end to end): live observation with a remote that git ls-remote cannot reach is unobservable and ... ok
+test_reconcile_rejects_malformed_observations (test_kos_ledger_check.ReconcileTests.test_reconcile_rejects_malformed_observations)
+V-L01-7 / S2-Q-03: observations without observer / observed_at / method, or with an unknown observed value, exit 2. ... ok
+test_reconcile_reports_out_of_ledger_deletion (test_kos_ledger_check.ReconcileTests.test_reconcile_reports_out_of_ledger_deletion)
+V-L01-7: a live row observed absent -> ledger_drift (exit 1), suggested_state observed_absent (never released), ... ok
+test_reconcile_reports_unregistered_resource (test_kos_ledger_check.ReconcileTests.test_reconcile_reports_unregistered_resource)
+V-L01-21: a resource present but not in the ledger -> resource_unregistered (exit 1) with recorded_state null and ... ok
+test_t0_first_commit_registration_and_immutable_created_at (test_kos_ledger_check.RegistrationTests.test_t0_first_commit_registration_and_immutable_created_at)
+V-L01-26: a branch whose first commit after the merge-base lacks its row -> registered_late (exit 1); registered in the ... ok
+test_every_mode_leaves_the_record_tree_unchanged (test_kos_ledger_check.SafetyTests.test_every_mode_leaves_the_record_tree_unchanged)
+V-X-5: every kos-ledger-check mode only reads; the record tree is byte-identical before and after each run. ... ok
+test_symlinked_records_are_reported (test_kos_ledger_check.SafetyTests.test_symlinked_records_are_reported)
+V-X-5 / R2S2-05: a symlinked record file or directory is not skipped silently: record_unreadable (exit 2) with KOS2107, ... ok
+test_usage_errors_exit_64 (test_kos_ledger_check.SafetyTests.test_usage_errors_exit_64)
+V-L01-25 (CLI): no mode, two modes, an unknown option or a bad --as-of are usage errors (exit 64). ... ok
+test_t2_t3_deadlines (test_kos_ledger_check.TimelinessTests.test_t2_t3_deadlines)
+V-L01-22: write-back exactly 24h after the deletion and a reconcile exactly 24h after the PR merge pass; one second ... ok
+test_unknown_deletion_time (test_kos_ledger_check.TimelinessTests.test_unknown_deletion_time)
+V-L01-22: an out-of-ledger deletion whose time cannot be observed reports deletion_time_unknown and counts the T2 ... ok
+test_fix2_invalid_references_exit_2 (test_kos_plan_check.AllowlistAuthorizationFix2Tests.test_fix2_invalid_references_exit_2)
+A-01: a reference that is missing, not active, consumed, expired, of another target, issuer or action, or whose ... ok
+test_fix2_qp4c_supplement_item_without_steps_applies_to_no_step (test_kos_plan_check.AllowlistAuthorizationFix2Tests.test_fix2_qp4c_supplement_item_without_steps_applies_to_no_step)
+QP4c: a supplement item without 'steps' applies to no step (an empty list is already allowlist_invalid); only 'all' ... ok
+test_fix2_row_level_and_named_supplement_references (test_kos_plan_check.AllowlistAuthorizationFix2Tests.test_fix2_row_level_and_named_supplement_references)
+A-01 also covers a step row's own authorization_ref (FIX-1 / FIX-2 rows) and a supplement whose name is an AUTH id; ... ok
+test_fix2_supplement_prefixes_are_not_duplicated (test_kos_plan_check.AllowlistAuthorizationFix2Tests.test_fix2_supplement_prefixes_are_not_duplicated)
+De-duplication: no new_file_prefixes entry of a supplement is already covered by another supplement item that ... ok
+test_fix2_valid_references_resolve (test_kos_plan_check.AllowlistAuthorizationFix2Tests.test_fix2_valid_references_resolve)
+A-01: the S4 authorized_paths references and the AUTH-named supplement resolve against an active, unconsumed, ... ok
+test_allowlist_mirrors_phase_doc_section_3_2 (test_kos_plan_check.AllowlistFixtureTests.test_allowlist_mirrors_phase_doc_section_3_2)
+V-F01-7: tests/fixtures/kos_plan_r2_allowlist.json mirrors the phase doc section 3.2 file column of S0b-S10 (every ... ok
+test_changes_inside_w_and_the_step_pass (test_kos_plan_check.AssignmentDiffTests.test_changes_inside_w_and_the_step_pass)
+V-F01-7: an S4 head that changes only W (updated_at, History appended, Current Status mirror, evidence appended) and ... ok
+test_lifecycle_and_supplement_rules (test_kos_plan_check.AssignmentDiffTests.test_lifecycle_and_supplement_rules)
+V-F01-7: S1 may change lifecycle only ready -> active; with --supplement SUPP-1 an S1-S9 step may sync current_phase and the ... ok
+test_out_of_bounds_changes_block (test_kos_plan_check.AssignmentDiffTests.test_out_of_bounds_changes_block)
+V-F01-7: a path outside the step allowlist and W -> exit 1 path_outside_allowlist; a lifecycle change outside S0b / S1 / ... ok
+test_paths_added_by_a_separate_authorization (test_kos_plan_check.AssignmentDiffTests.test_paths_added_by_a_separate_authorization)
+V-F01-7: a path added to a step by a separate AUTH (steps.<S>.authorized_paths) is allowed with a rule that names the ... ok
+test_updated_at_git_failures_and_bad_allowlist (test_kos_plan_check.AssignmentDiffTests.test_updated_at_git_failures_and_bad_allowlist)
+V-F01-7 / R2S3-07: an updated_at later than the head commit time -> exit 1 updated_at_after_commit; an unreadable base ... ok
+test_fix2_allowed_transitions (test_kos_plan_check.AuthLifecycleFix2Tests.test_fix2_allowed_transitions)
+active -> consumed (unconsumed -> consumed) and active -> superseded, with updated_at, the Current Status mirror rows ... ok
+test_fix2_disallowed_changes_stay_outside (test_kos_plan_check.AuthLifecycleFix2Tests.test_fix2_disallowed_changes_stay_outside)
+Any other change of an AUTH record -> exit 1 path_outside_allowlist naming the reason: scope or bindings edited, ... ok
+test_fast_path_needs_profile_and_readable_git (test_kos_plan_check.FastPathTests.test_fast_path_needs_profile_and_readable_git)
+V-F01-6: without a Profile kos.planning.docs_only_paths the fast path is UNKNOWN (exit 2 docs_only_paths_unresolved); in ... ok
+test_fast_path_paths (test_kos_plan_check.FastPathTests.test_fast_path_paths)
+V-F01-6: docs-only paths from the fixture Profile pass; a path outside docs_only_paths, an authority-bearing path ... ok
+test_fixture_digests_and_planning_extension (test_kos_plan_check.FixtureTests.test_fixture_digests_and_planning_extension)
+V-F01-2 / V-F01-5: the fixture's plan and phase doc digests equal the bytes written; kos.planning on the Assignment and ... ok
+test_closeout_unresolved_state_and_24h_boundary (test_kos_plan_check.LedgerCheckGapTests.test_closeout_unresolved_state_and_24h_boundary)
+V-L01-2 / V-L01-23 / S3-Q-01 ④ ⑧: a row whose only unresolved marker is resolution_state "unresolved" -> row_unresolved_field; ... ok
+test_discover_failure_and_symlinked_records_root_exit_2 (test_kos_plan_check.LedgerCheckGapTests.test_discover_failure_and_symlinked_records_root_exit_2)
+V-L01-21 / R2S2-05 / S3-Q-01 ⑤ ⑥: a live --reconcile --discover-remote against a remote git cannot list -> exit 2 ... ok
+test_receipt_exit_code_and_activity_usage (test_kos_plan_check.LedgerCheckGapTests.test_receipt_exit_code_and_activity_usage)
+V-L01-25 (CLI) / S3-Q-01 ⑦ ⑩: an N-1 negative receipt carries exit_code 2 itself (not only the tool result); --activity ... ok
+test_registration_reports_created_at_source_only_change (test_kos_plan_check.LedgerCheckGapTests.test_registration_reports_created_at_source_only_change)
+V-L01-26 / S3-Q-01 ①: a default-branch commit that changes only created_at_source -> registration_rewritten (exit 1). ... ok
+test_size_budget_exact_75_percent (test_kos_plan_check.LedgerCheckGapTests.test_size_budget_exact_75_percent)
+V-L01-19 / S3-Q-01 ②: an envelope of exactly 75% of max_envelope_bytes -> envelope_size_budget (exit 1). ... ok
+test_timeliness_missing_reconcile_and_early_writeback (test_kos_plan_check.LedgerCheckGapTests.test_timeliness_missing_reconcile_and_early_writeback)
+V-L01-22 / S3-Q-01 ③ ⑨: a merge never followed by a reconcile is reconcile_overdue once as-of passes merge + 24h; a ... ok
+test_before_plan_approval_only_plan_only_and_source_change_excluded (test_kos_plan_check.LifecycleTests.test_before_plan_approval_only_plan_only_and_source_change_excluded)
+V-F01-1: before Plan Approval (plan_ref not an accepted Decision) an action other than plan_only -> exit 1 ... ok
+test_binding_mismatch_is_unknown (test_kos_plan_check.LifecycleTests.test_binding_mismatch_is_unknown)
+V-F01-2: the phase doc entry, the approving Decision's scope, the AUTH sha256 binding and the file bytes must agree; ... ok
+test_cross_action_supersedes (test_kos_plan_check.LifecycleTests.test_cross_action_supersedes)
+V-F01-4: an AUTH whose supersedes_ref names an AUTH with another action -> exit 1 cross_action_supersedes (reported ... ok
+test_decision_source_must_be_accepted (test_kos_plan_check.LifecycleTests.test_decision_source_must_be_accepted)
+V-F01-5: an AUTH whose authorization.decision_source does not exist or is not an accepted Decision -> exit 2 ... ok
+test_unconfirmed_revision_is_substantive (test_kos_plan_check.LifecycleTests.test_unconfirmed_revision_is_substantive)
+V-F01-3: phase doc bytes that differ from the binding are treated as substantive (exit 2 revision_treated_substantive) ... ok
+test_unknown_extension_on_authorization_is_unknown (test_kos_plan_check.LifecycleTests.test_unknown_extension_on_authorization_is_unknown)
+V-X-1: an Authorization carrying an unknown kos.* namespace, or a known namespace with an unknown version -> exit 2. ... ok
+test_message_variants_through_checked_path (test_kos_plan_check.PredicateThreeCaseTests.test_message_variants_through_checked_path)
+V-L01-25 (CLI) / R2S3-04: a 403 whose message is a substring, has a suffix, differs in case, or has surrounding ... ok
+test_protected_public_and_exact_403_still_blocks (test_kos_plan_check.PredicateThreeCaseTests.test_protected_public_and_exact_403_still_blocks)
+V-L01-25 (CLI) / S3-Q-04: a protected branch in a public repository with the exact 403 is still blocked (exit 2); the ... ok
+test_typed_visibility_owner_case_and_failed_repository_get (test_kos_plan_check.PredicateThreeCaseTests.test_typed_visibility_owner_case_and_failed_repository_get)
+V-L01-25 (CLI) / R2S3-04: with the exact plan-unavailable 403, private as the string "true", owner.type "user" or "USER", ... ok
+test_every_mode_leaves_the_record_tree_unchanged (test_kos_plan_check.SafetyMigrationTests.test_every_mode_leaves_the_record_tree_unchanged)
+V-X-5: --lifecycle, --fast-path and --assignment-diff leave the records tree and the git index unchanged. ... ok
+test_migration_combinations (test_kos_plan_check.SafetyMigrationTests.test_migration_combinations)
+V-MIG-1: legacy Assignment (no kos.*) with an advisory Profile -> skipped, exit 0, no diagnostics; adopted and complete ... ok
+test_fix1_p4_supplement_steps_filter (test_kos_plan_check.SupplementFix1Tests.test_fix1_p4_supplement_steps_filter)
+S4-Q-04 P4: a supplement item limited to some steps applies to those steps only: the S4-only LEDGER-FIX record ... ok
+test_fix1_p5_new_file_prefixes_admit_new_files_only (test_kos_plan_check.SupplementFix1Tests.test_fix1_p5_new_file_prefixes_admit_new_files_only)
+S4-Q-04 P5: SUPP-1 item 6 new_file_prefixes admit new files only; modifying an existing verbatim human-seen text or ... ok
+test_scanner_sees_every_import_form (test_kos_plan_check.ToolGuardTests.test_scanner_sees_every_import_form)
+R2S3-01: the guard recognises kw.<name>, an aliased module import, from-import (with and without alias, and *), ... ok
+test_tools_never_use_superseded_s2_functions_or_kos3527 (test_kos_plan_check.ToolGuardTests.test_tools_never_use_superseded_s2_functions_or_kos3527)
+R2S3-01 / R2S3-02 (C-2): neither kos-plan-check nor kos-ledger-check uses evaluate_branch_delete, ... ok
+test_parametrized_negative_controls_are_detected (test_kos_templates_scratch.TemplatesScratchNegativeControlsFix2Tests.test_parametrized_negative_controls_are_detected)
+V-TPL-1 / S8-Q-03: each control alone adds its validator code to KOS2006 (supersedes -> KOS2436; --as-of later than ... ok
+test_repository_tree_is_not_modified (test_kos_templates_scratch.TemplatesScratchRootTests.test_repository_tree_is_not_modified)
+V-TPL-1: building and validating the scratch root leaves the repository templates and records unchanged. ... ok
+test_scratch_root_diagnostics_are_exactly_kos2006 (test_kos_templates_scratch.TemplatesScratchRootTests.test_scratch_root_diagnostics_are_exactly_kos2006)
+V-TPL-1: kos_validate.py on the scratch root -> structural_result pass and diagnostics exactly [KOS2006]. ... ok
+test_scratch_root_has_templates_and_all_records (test_kos_templates_scratch.TemplatesScratchRootTests.test_scratch_root_has_templates_and_all_records)
+V-TPL-1: the scratch root holds templates/ plus the Assignment, every KOS-WORKSPACE-001 Decision and Authorization. ... ok
+test_scratch_root_negative_control_is_detected (test_kos_templates_scratch.TemplatesScratchRootTests.test_scratch_root_negative_control_is_detected)
+V-TPL-1: control - changing issuer_role on the top-level AUTH reports KOS2437 in addition to KOS2006. ... ok
+test_advisory_reports_record_defects_without_failure (test_kos_validate.ValidatorTests.test_advisory_reports_record_defects_without_failure) ... ok
+test_assignment_authorization_must_match_action_target_and_issuer (test_kos_validate.ValidatorTests.test_assignment_authorization_must_match_action_target_and_issuer) ... ok
+test_authorization_supersession_cycle_is_rejected (test_kos_validate.ValidatorTests.test_authorization_supersession_cycle_is_rejected) ... ok
+test_boolean_schema_major_is_rejected (test_kos_validate.ValidatorTests.test_boolean_schema_major_is_rejected) ... ok
+test_closed_gate_rejects_invalidated_evidence_and_rejected_decision (test_kos_validate.ValidatorTests.test_closed_gate_rejects_invalidated_evidence_and_rejected_decision) ... ok
+test_closed_gate_requirements_cannot_be_empty (test_kos_validate.ValidatorTests.test_closed_gate_requirements_cannot_be_empty) ... ok
+test_debt_supersession_and_substitution_refs_are_semantic (test_kos_validate.ValidatorTests.test_debt_supersession_and_substitution_refs_are_semantic) ... ok
+test_deep_record_extensions_are_stable_diagnostics (test_kos_validate.ValidatorTests.test_deep_record_extensions_are_stable_diagnostics) ... ok
+test_duplicate_id_and_parent_cycle_fail_in_stable_order (test_kos_validate.ValidatorTests.test_duplicate_id_and_parent_cycle_fail_in_stable_order) ... ok
+test_empty_artifact_binding_and_review_conclusion_mismatch_fail (test_kos_validate.ValidatorTests.test_empty_artifact_binding_and_review_conclusion_mismatch_fail) ... ok
+test_empty_supersession_and_record_id_are_stable_diagnostics (test_kos_validate.ValidatorTests.test_empty_supersession_and_record_id_are_stable_diagnostics) ... ok
+test_expired_evidence_and_closed_gate_without_decision_fail (test_kos_validate.ValidatorTests.test_expired_evidence_and_closed_gate_without_decision_fail) ... ok
+test_file_limit_is_enforced_before_unbounded_scan (test_kos_validate.ValidatorTests.test_file_limit_is_enforced_before_unbounded_scan) ... ok
+test_finding_support_must_match_assignment_and_frozen_input (test_kos_validate.ValidatorTests.test_finding_support_must_match_assignment_and_frozen_input) ... ok
+test_fix_finding_commit_and_identity_are_review_bound (test_kos_validate.ValidatorTests.test_fix_finding_commit_and_identity_are_review_bound) ... ok
+test_future_evidence_cannot_close_current_gate (test_kos_validate.ValidatorTests.test_future_evidence_cannot_close_current_gate) ... ok
+test_gate_closure_authority_must_match_decision (test_kos_validate.ValidatorTests.test_gate_closure_authority_must_match_decision) ... ok
+test_gate_rejects_conflicting_claim_evidence (test_kos_validate.ValidatorTests.test_gate_rejects_conflicting_claim_evidence) ... ok
+test_json_schema_parity_for_enums_and_top_level_fields (test_kos_validate.ValidatorTests.test_json_schema_parity_for_enums_and_top_level_fields) ... ok
+test_legacy_wrapper_routes_without_v2_runtime (test_kos_validate.ValidatorTests.test_legacy_wrapper_routes_without_v2_runtime) ... ok
+test_long_parent_graph_is_iterative_and_stable (test_kos_validate.ValidatorTests.test_long_parent_graph_is_iterative_and_stable) ... ok
+test_long_rereview_graph_is_iterative_and_stable (test_kos_validate.ValidatorTests.test_long_rereview_graph_is_iterative_and_stable) ... ok
+test_malformed_parent_refs_is_diagnostic_not_crash (test_kos_validate.ValidatorTests.test_malformed_parent_refs_is_diagnostic_not_crash) ... ok
+test_malformed_profile_config_is_diagnostic_not_crash (test_kos_validate.ValidatorTests.test_malformed_profile_config_is_diagnostic_not_crash) ... ok
+test_non_assignment_status_mirror_is_mandatory_and_exact (test_kos_validate.ValidatorTests.test_non_assignment_status_mirror_is_mandatory_and_exact) ... ok
+test_off_mode_skips_record_scanning (test_kos_validate.ValidatorTests.test_off_mode_skips_record_scanning) ... ok
+test_p0_risk_acceptance_requires_evidence_authority_and_independence (test_kos_validate.ValidatorTests.test_p0_risk_acceptance_requires_evidence_authority_and_independence) ... ok
+test_path_escape_and_duplicate_envelope_fail (test_kos_validate.ValidatorTests.test_path_escape_and_duplicate_envelope_fail) ... ok
+test_profile_extensions_obey_json_depth_limit (test_kos_validate.ValidatorTests.test_profile_extensions_obey_json_depth_limit) ... ok
+test_profile_minor_and_legacy_policy_fail_closed (test_kos_validate.ValidatorTests.test_profile_minor_and_legacy_policy_fail_closed) ... ok
+test_profile_symlink_is_rejected_before_read (test_kos_validate.ValidatorTests.test_profile_symlink_is_rejected_before_read) ... ok
+test_quoted_and_nested_examples_are_not_canonical_envelopes (test_kos_validate.ValidatorTests.test_quoted_and_nested_examples_are_not_canonical_envelopes) ... ok
+test_ready_assignment_with_unknown_fails (test_kos_validate.ValidatorTests.test_ready_assignment_with_unknown_fails) ... ok
+test_rereview_records_cannot_cyclically_attest_each_other (test_kos_validate.ValidatorTests.test_rereview_records_cannot_cyclically_attest_each_other) ... ok
+test_review_must_bind_assignment_and_remain_independent (test_kos_validate.ValidatorTests.test_review_must_bind_assignment_and_remain_independent) ... ok
+test_review_only_cannot_satisfy_gate_evidence_dimensions (test_kos_validate.ValidatorTests.test_review_only_cannot_satisfy_gate_evidence_dimensions) ... ok
+test_symlinked_record_cannot_escape_or_be_trusted (test_kos_validate.ValidatorTests.test_symlinked_record_cannot_escape_or_be_trusted) ... ok
+test_template_profile_includes_complete_record_roots (test_kos_validate.ValidatorTests.test_template_profile_includes_complete_record_roots) ... ok
+test_three_record_rereview_cycle_is_rejected (test_kos_validate.ValidatorTests.test_three_record_rereview_cycle_is_rejected) ... ok
+test_v2_wrapper_does_not_read_ignored_legacy_yaml (test_kos_validate.ValidatorTests.test_v2_wrapper_does_not_read_ignored_legacy_yaml) ... ok
+test_v2_wrapper_routes_to_strict_validator (test_kos_validate.ValidatorTests.test_v2_wrapper_routes_to_strict_validator) ... ok
+test_valid_fix_finding_requires_independent_commit_rereview (test_kos_validate.ValidatorTests.test_valid_fix_finding_requires_independent_commit_rereview) ... ok
+test_valid_required_project_passes_and_is_read_only (test_kos_validate.ValidatorTests.test_valid_required_project_passes_and_is_read_only) ... ok
+test_valid_substitution_authorization_is_bounded (test_kos_validate.ValidatorTests.test_valid_substitution_authorization_is_bounded) ... ok
+test_every_test_module_ends_with_its_only_main_guard (test_kos_vrow_coverage.VRowCoverageFix2Tests.test_every_test_module_ends_with_its_only_main_guard)
+V-COV-1 / R2S8-02 / S8-Q-04: every tests/test_*.py has exactly one __main__ guard and it is the last top-level ... ok
+test_fixture_steps_equal_the_phase_doc_step_column (test_kos_vrow_coverage.VRowCoverageFix2Tests.test_fixture_steps_equal_the_phase_doc_step_column)
+V-COV-1 / S8-Q-01: each V-ID is listed in the fixture under the first step of its phase doc section 6.1 row (rows ... ok
+test_reference_needs_a_boundary_after_the_number (test_kos_vrow_coverage.VRowCoverageFix2Tests.test_reference_needs_a_boundary_after_the_number)
+V-COV-1 / S8-Q-07: a V-ID followed by a hyphen or letter (V-CI-X, V-X-4b, V-L01-2-a) is not a reference. ... ok
+test_every_listed_vrow_is_referenced_by_a_test (test_kos_vrow_coverage.VRowCoverageTests.test_every_listed_vrow_is_referenced_by_a_test)
+V-COV-1: each listed V-ID appears in at least one test method docstring. ... ok
+test_expected_vrows_match_phase_doc_table (test_kos_vrow_coverage.VRowCoverageTests.test_expected_vrows_match_phase_doc_table)
+V-COV-1: the 60-ID constant equals the first column of the phase doc section 6.1 table, expanded. ... ok
+test_module_docstring_counts_only_in_modules_with_tests (test_kos_vrow_coverage.VRowCoverageTests.test_module_docstring_counts_only_in_modules_with_tests)
+V-COV-1: a module docstring counts as a reference only when the module defines a test_* method of a unittest.TestCase ... ok
+test_reference_matching_is_whole_token (test_kos_vrow_coverage.VRowCoverageTests.test_reference_matching_is_whole_token)
+V-COV-1: V-L01-2 does not count as a reference to V-L01-24 and vice versa. ... ok
+test_vrow_list_equals_all_phase_doc_vrows (test_kos_vrow_coverage.VRowCoverageTests.test_vrow_list_equals_all_phase_doc_vrows)
+V-COV-1: full equality - the listed V-IDs are exactly the 60 V-IDs of phase doc section 6.1, no more and no fewer. ... ok
+test_vrow_list_is_well_formed (test_kos_vrow_coverage.VRowCoverageTests.test_vrow_list_is_well_formed)
+V-COV-1: the V-ID list is versioned, per step, without duplicates and in V-ID syntax. ... ok
+test_deletion_activity_check (test_kos_workspace_schemas.BranchDeletePredicateTests.test_deletion_activity_check)
+V-L01-25: the post-delete activity record's before must equal head_sha; absent records are unverifiable. ... ok
+test_evaluator_reads_only (test_kos_workspace_schemas.BranchDeletePredicateTests.test_evaluator_reads_only)
+V-L01-25: evaluation leaves the input records unchanged (the evaluator never deletes or writes). ... ok
+test_positive_receipt (test_kos_workspace_schemas.BranchDeletePredicateTests.test_positive_receipt)
+V-L01-25: all predicates pass -> exit 0 and the receipt validates against kos-workspace-reports-v1. ... ok
+test_predicate_1_counterexamples (test_kos_workspace_schemas.BranchDeletePredicateTests.test_predicate_1_counterexamples)
+V-L01-25: predicate 1 -> path_not_in_ledger / other_task / row_outside_snapshot_or_bounds, exit 1. ... ok
+test_predicate_2_repo_mismatch (test_kos_workspace_schemas.BranchDeletePredicateTests.test_predicate_2_repo_mismatch)
+V-L01-25: predicate 2 -> repo_mismatch (exit 1) for another remote URL or a ref that differs from the locator. ... ok
+test_predicate_3_default_protected_and_rules (test_kos_workspace_schemas.BranchDeletePredicateTests.test_predicate_3_default_protected_and_rules)
+V-L01-25: predicate 3 -> default_or_protected_branch / branch_rules_present exit 1; the exact plan-unavailable 403 passes ... ok
+test_predicate_4_pr_and_merge_authorization (test_kos_workspace_schemas.BranchDeletePredicateTests.test_predicate_4_pr_and_merge_authorization)
+V-L01-25: predicate 4 -> pr_not_merged exit 1 (not merged, head or merge commit differ); merge_authorization_unresolved exit 2; ... ok
+test_predicate_5_remote_head (test_kos_workspace_schemas.BranchDeletePredicateTests.test_predicate_5_remote_head)
+V-L01-25: predicate 5 -> remote_head_mismatch exit 1 when ls-remote differs or the ref is gone; a failed ls-remote exits 2. ... ok
+test_predicate_6_resolution_and_floor (test_kos_workspace_schemas.BranchDeletePredicateTests.test_predicate_6_resolution_and_floor)
+V-L01-25 / V-L01-27: predicate 6 -> A-01 failure or a missing floor token exits 2 (delete_auth_floor_missing). ... ok
+test_proposed_records_are_non_authoritative (test_kos_workspace_schemas.BranchDeletePredicateTests.test_proposed_records_are_non_authoritative)
+V-L01-25: with "1.0-proposed" records the evaluation needs accept_proposed and is marked non_authoritative. ... ok
+test_folded_table_equals_the_pre_fold_table_except_kos3527 (test_kos_workspace_schemas.CodeTableFix2Tests.test_folded_table_equals_the_pre_fold_table_except_kos3527)
+V-REG-1 (FIX-2 S3-Q-05 / S5-Q-09): the folded CODES table has the same codes, tokens, order and exit codes as ... ok
+test_kos3517_stays_exit_1_after_the_call_site_evaluation (test_kos_workspace_schemas.CodeTableFix2Tests.test_kos3517_stays_exit_1_after_the_call_site_evaluation)
+V-REG-1 (FIX-2 R2S4-06 KW part, evaluated): KOS3517 tool_unavailable keeps exit 1; mapping it to 2 changes the ... ok
+test_main_guard_is_the_last_top_level_statement (test_kos_workspace_schemas.CodeTableFix2Tests.test_main_guard_is_the_last_top_level_statement)
+V-REG-1 (FIX-2 S3-Q-05 guard): in scripts/kos_workspace.py the only main guard is the last top-level statement and ... ok
+test_code_table_is_well_formed (test_kos_workspace_schemas.DigestAndCodeTableTests.test_code_table_is_well_formed)
+Section 3.3 code table: codes are KOS31xx-KOS35xx, tokens are unique snake_case, and the section 3.3 minimum tokens exist. ... ok
+test_digest_is_order_invariant_and_value_sensitive (test_kos_workspace_schemas.DigestAndCodeTableTests.test_digest_is_order_invariant_and_value_sensitive)
+Section 3.3 item 1 (S2 library): row order and key order do not change the digest; any value change does; floats are rejected. ... ok
+test_snapshot_digest_matches_authorization_binding (test_kos_workspace_schemas.DigestAndCodeTableTests.test_snapshot_digest_matches_authorization_binding)
+Section 3.3 item 1 (S2 library; the --digest CLI row belongs to S3): the canonical digest of the 2c19376 ledger rows equals the AUTH artifact binding. ... ok
+test_cleanup_floor (test_kos_workspace_schemas.ExclusionFloorTests.test_cleanup_floor)
+V-L01-24: a cleanup AUTH missing any one of the 18 fixed-floor tokens exits 2; exactly 18 passes; adding tag passes. ... ok
+test_delete_floor (test_kos_workspace_schemas.ExclusionFloorTests.test_delete_floor)
+V-L01-27: a branch-delete AUTH missing any one of the 11 fixed-floor tokens exits 2 with delete_auth_floor_missing; ... ok
+test_floor_applies_through_resolution (test_kos_workspace_schemas.ExclusionFloorTests.test_floor_applies_through_resolution)
+V-L01-24 / V-L01-27: the resolved cleanup and delete AUTHs of the fixture world satisfy their floors. ... ok
+test_extraction_equals_kos_validate_on_the_same_input (test_kos_workspace_schemas.RecordExtractionFix2Tests.test_extraction_equals_kos_validate_on_the_same_input)
+V-X-3 (FIX-2 R2S4-05 KW part, R2F1-08): extract_kos_record gives the same envelope, code and message as ... ok
+test_load_records_checked_reports_unclosed_and_repeated_envelopes (test_kos_workspace_schemas.RecordExtractionFix2Tests.test_load_records_checked_reports_unclosed_and_repeated_envelopes)
+V-X-3 (FIX-2 R2S4-05): load_records_checked and load_records report the validator codes for truncated and ... ok
+test_markdown_sections_masks_only_the_real_envelope (test_kos_workspace_schemas.RecordExtractionFix2Tests.test_markdown_sections_masks_only_the_real_envelope)
+V-F01-5 (FIX-2 R2S4-05): markdown_sections masks the body of the single real kos-record fence and leaves a ... ok
+test_public_extraction_signature_and_no_private_validator_calls (test_kos_workspace_schemas.RecordExtractionFix2Tests.test_public_extraction_signature_and_no_private_validator_calls)
+V-X-3 (FIX-2 R2F1-08 signature guard): the public extraction keeps its signature; no tool or the shared ... ok
+test_unclosed_repeated_nested_or_missing_fences_are_unreadable (test_kos_workspace_schemas.RecordExtractionFix2Tests.test_unclosed_repeated_nested_or_missing_fences_are_unreadable)
+V-X-3 (FIX-2 R2S4-05): record_envelope_text returns an envelope only for exactly one readable kos-record fence; ... ok
+test_load_records_reuses_validator_extraction (test_kos_workspace_schemas.RecordLoadingTests.test_load_records_reuses_validator_extraction)
+V-X-3: records are read through kos_validate's kos-record fence extraction; an unreadable envelope is reported (exit 2). ... ok
+test_decision_source_resolution (test_kos_workspace_schemas.ResolutionTests.test_decision_source_resolution)
+V-F01-5: authorization.decision_source that does not exist, is not a Decision, or is not accepted exits 2. ... ok
+test_each_resolution_failure_is_unknown (test_kos_workspace_schemas.ResolutionTests.test_each_resolution_failure_is_unknown)
+V-X-2: missing / not active / action not matching the slot / target / issuer (not verbatim responsibilities.product_approver) / ... ok
+test_expiry_boundary (test_kos_workspace_schemas.ResolutionTests.test_expiry_boundary)
+V-X-2: as_of equal to expires_at is expired; one second earlier resolves. ... ok
+test_extension_slot_requires_extension_action (test_kos_workspace_schemas.ResolutionTests.test_extension_slot_requires_extension_action)
+V-X-2: the kos.resource-ledger slot only carries cleanup_task_resources or delete_task_remote_branch. ... ok
+test_positive_resolution_top_and_extension_slots (test_kos_workspace_schemas.ResolutionTests.test_positive_resolution_top_and_extension_slots)
+V-X-2: a complete AUTH resolves in the top slot and in the kos.resource-ledger slot (exit 0). ... ok
+test_proposed_version_is_non_authoritative (test_kos_workspace_schemas.ResolutionTests.test_proposed_version_is_non_authoritative)
+V-X-1 / V-X-3: "1.0-proposed" is read only with accept_proposed, as an info token, and marks the result non_authoritative. ... ok
+test_supersedes_chain (test_kos_workspace_schemas.ResolutionTests.test_supersedes_chain)
+V-X-2: a same-action superseded predecessor is a valid chain; a cross-action or cyclic chain is UNKNOWN. ... ok
+test_uninterpretable_assignment_extension (test_kos_workspace_schemas.ResolutionTests.test_uninterpretable_assignment_extension)
+V-X-3: a kos.* extension on the Assignment that takes part in resolution and cannot be interpreted exits 2. ... ok
+test_unknown_namespace_or_version_on_authorization (test_kos_workspace_schemas.ResolutionTests.test_unknown_namespace_or_version_on_authorization)
+V-X-1: an Authorization carrying an unknown kos.* namespace or version exits 2; adopter namespaces are ignored. ... ok
+test_interpreter_rejects_unknown_keywords (test_kos_workspace_schemas.SchemaFileTests.test_interpreter_rejects_unknown_keywords)
+V-SCH-1: a schema relying on an unimplemented keyword fails loudly instead of passing silently. ... ok
+test_lease_file_semantic_rules (test_kos_workspace_schemas.SchemaFileTests.test_lease_file_semantic_rules)
+V-SCH-1: lease-file cross-field rules (expires_at = heartbeat_at + ttl_seconds; heartbeat_at >= acquired_at) are evaluator-only. ... ok
+test_parity_cases_cover_both_verdicts_for_each_vrow (test_kos_workspace_schemas.SchemaFileTests.test_parity_cases_cover_both_verdicts_for_each_vrow)
+V-SCH-1 / V-SCH-2: the fixture holds both accepted and rejected cases for each schema V row. ... ok
+test_reservation_readiness (test_kos_workspace_schemas.SchemaFileTests.test_reservation_readiness)
+V-SCH-1: non-empty needs with env_policy null / none, or a needed kind without a reservation, is reservation_unresolved. ... ok
+test_schema_evaluator_parity (test_kos_workspace_schemas.SchemaFileTests.test_schema_evaluator_parity)
+V-SCH-1 / V-SCH-2: each fixture case gets the same verdict from the schema and from the independent reference evaluator ... ok
+test_schema_files_use_supported_keywords_and_local_refs (test_kos_workspace_schemas.SchemaFileTests.test_schema_files_use_supported_keywords_and_local_refs)
+V-SCH-1 / V-SCH-2: every schema loads, is draft 2020-12, has a stable $id and only uses keywords the interpreter implements. ... ok
+test_a01_and_p01_fixture_cases (test_portable_ops_contracts.PortableOpsContractTests.test_a01_and_p01_fixture_cases) ... ok
+test_approval_briefing_cannot_create_authority (test_portable_ops_contracts.PortableOpsContractTests.test_approval_briefing_cannot_create_authority) ... ok
+test_authorization_presentation_fails_closed_in_owner_and_templates (test_portable_ops_contracts.PortableOpsContractTests.test_authorization_presentation_fails_closed_in_owner_and_templates) ... ok
+test_b01_fixture_requires_all_briefing_fields (test_portable_ops_contracts.PortableOpsContractTests.test_b01_fixture_requires_all_briefing_fields) ... ok
+test_d01_requires_receipt_for_final_content (test_portable_ops_contracts.PortableOpsContractTests.test_d01_requires_receipt_for_final_content) ... ok
+test_e01_fixture_cases (test_portable_ops_contracts.PortableOpsContractTests.test_e01_fixture_cases) ... ok
+test_evidence_owner_and_template_keep_required_observation_fields (test_portable_ops_contracts.PortableOpsContractTests.test_evidence_owner_and_template_keep_required_observation_fields) ... ok
+test_handoff_template_binds_candidate_and_final_documentation_receipts (test_portable_ops_contracts.PortableOpsContractTests.test_handoff_template_binds_candidate_and_final_documentation_receipts) ... ok
+test_assignment_skeletons_pass_the_shared_library_evaluators (test_portable_ops_contracts.TemplateFix2Tests.test_assignment_skeletons_pass_the_shared_library_evaluators)
+V-TPL-1 / V-X-4 / R2S8-01: with the placeholders replaced, the L-02 / L-01 / F-01 skeletons of the Assignment template ... ok
+test_handoff_lease_line_is_a_pointer_and_a_count (test_portable_ops_contracts.TemplateFix2Tests.test_handoff_lease_line_is_a_pointer_and_a_count)
+V-X-4 / R2S8-04 (1): the Environment leases line of the handoff snapshot gives a lease pointer and the number held, ... ok
+test_assignment_template_extension_skeletons (test_portable_ops_contracts.WorkspaceTemplateTests.test_assignment_template_extension_skeletons)
+Assignment template: L-02 / L-01 / F-01 extension skeletons carry the schema-required keys, version 1.0 and no unknown/todo literal. ... ok
+test_authorization_template_examples_carry_the_fixed_exclusion_floors (test_portable_ops_contracts.WorkspaceTemplateTests.test_authorization_template_examples_carry_the_fixed_exclusion_floors)
+Authorization template: the cleanup example has the 18-token floor plus tag (D-10 (a)); the branch-delete example has the 11-token floor. ... ok
+test_handoff_snapshot_has_ledger_pointer_and_per_state_counts (test_portable_ops_contracts.WorkspaceTemplateTests.test_handoff_snapshot_has_ledger_pointer_and_per_state_counts)
+V-X-4: Environment state carries a ledger pointer and per-state counts, without copying rows. ... ok
+test_handoff_snapshot_lists_extension_referenced_authorizations (test_portable_ops_contracts.WorkspaceTemplateTests.test_handoff_snapshot_lists_extension_referenced_authorizations)
+V-X-4: one row per AUTH referenced from extensions["kos.resource-ledger"].authorization_refs, pointer only, UNKNOWN when unresolvable. ... ok
+test_plan_and_phase_templates_have_revision_log_and_no_status_header (test_portable_ops_contracts.WorkspaceTemplateTests.test_plan_and_phase_templates_have_revision_log_and_no_status_header)
+Plan / phase templates: Revision log columns per ops/planning-lifecycle.md 4.2, no mutable status header, verdict mapping declared in the plan. ... ok
+test_all_unknown_sentinel_variants_are_fail_closed (test_release_evidence.ReleaseEvidenceTests.test_all_unknown_sentinel_variants_are_fail_closed) ... ok
+test_boolean_version_and_exit_code_are_not_integers (test_release_evidence.ReleaseEvidenceTests.test_boolean_version_and_exit_code_are_not_integers) ... ok
+test_cli_rejects_duplicate_keys_and_unsafe_paths (test_release_evidence.ReleaseEvidenceTests.test_cli_rejects_duplicate_keys_and_unsafe_paths) ... ok
+test_cli_rejects_fifo_and_oversized_input (test_release_evidence.ReleaseEvidenceTests.test_cli_rejects_fifo_and_oversized_input) ... ok
+test_current_proof_output_is_derived_only (test_release_evidence.ReleaseEvidenceTests.test_current_proof_output_is_derived_only) ... ok
+test_current_proof_requires_delivery_and_final_validation_binding (test_release_evidence.ReleaseEvidenceTests.test_current_proof_requires_delivery_and_final_validation_binding) ... ok
+test_duplicate_observation_and_claim_ids_are_invalid (test_release_evidence.ReleaseEvidenceTests.test_duplicate_observation_and_claim_ids_are_invalid) ... ok
+test_enum_values_with_wrong_types_are_invalid_and_cli_returns_two (test_release_evidence.ReleaseEvidenceTests.test_enum_values_with_wrong_types_are_invalid_and_cli_returns_two) ... ok
+test_fixture_classifications (test_release_evidence.ReleaseEvidenceTests.test_fixture_classifications) ... ok
+test_identity_key_limit_is_shared_by_schema_and_evaluator (test_release_evidence.ReleaseEvidenceTests.test_identity_key_limit_is_shared_by_schema_and_evaluator) ... ok
+test_invalid_as_of_is_nonzero (test_release_evidence.ReleaseEvidenceTests.test_invalid_as_of_is_nonzero) ... ok
+test_missing_required_claim_is_not_current_proof (test_release_evidence.ReleaseEvidenceTests.test_missing_required_claim_is_not_current_proof) ... ok
+test_non_not_run_unknown_evidence_is_invalid (test_release_evidence.ReleaseEvidenceTests.test_non_not_run_unknown_evidence_is_invalid) ... ok
+test_not_run_may_use_unknown_evidence_but_cannot_pass (test_release_evidence.ReleaseEvidenceTests.test_not_run_may_use_unknown_evidence_but_cannot_pass) ... ok
+test_promotion_pending_reports_all_missing_blockers (test_release_evidence.ReleaseEvidenceTests.test_promotion_pending_reports_all_missing_blockers) ... ok
+test_promotion_stage_unknown_is_not_current_proof (test_release_evidence.ReleaseEvidenceTests.test_promotion_stage_unknown_is_not_current_proof) ... ok
+test_resource_bounds_are_fail_closed (test_release_evidence.ReleaseEvidenceTests.test_resource_bounds_are_fail_closed) ... ok
+test_schema_is_standalone_and_semantic_fields_are_explicit (test_release_evidence.ReleaseEvidenceTests.test_schema_is_standalone_and_semantic_fields_are_explicit) ... ok
+test_unknown_observation_reference_cannot_support_current_proof (test_release_evidence.ReleaseEvidenceTests.test_unknown_observation_reference_cannot_support_current_proof) ... ok
+test_unknown_or_missing_top_level_contract_is_invalid (test_release_evidence.ReleaseEvidenceTests.test_unknown_or_missing_top_level_contract_is_invalid) ... ok
+
+----------------------------------------------------------------------
+Ran 377 tests in 100.566s
+
+OK (skipped=2)
