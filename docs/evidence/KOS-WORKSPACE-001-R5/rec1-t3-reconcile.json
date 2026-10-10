@@ -1,0 +1,150 @@
+{
+  "as_of": "2026-10-10T14:42:11+08:00",
+  "assignment_id": "KOS-WORKSPACE-001",
+  "reconcile_report": {
+    "assignment_id": "KOS-WORKSPACE-001",
+    "non_authoritative": true,
+    "observed_at": "2026-10-10T14:27:28+08:00",
+    "report_type": "reconcile_report",
+    "rows": [
+      {
+        "drift": "unobservable",
+        "locator": "/workspace/kw001/kos-agent-kit",
+        "method": "git ls-remote github before RES-24 deletion (read-only)",
+        "observed": "unobservable",
+        "observed_at": "2026-10-10T14:27:28+08:00",
+        "observer": "executor injected ls-remote",
+        "recorded_state": "live",
+        "res_id": "RES-1",
+        "tokens": [
+          "hosting_observation_unavailable"
+        ]
+      },
+      {
+        "drift": "none",
+        "locator": "origin:docs/kos-workspace-001-design",
+        "method": "git ls-remote github before RES-24 deletion (read-only)",
+        "observed": "absent",
+        "observed_at": "2026-10-10T14:27:28+08:00",
+        "observer": "executor injected ls-remote",
+        "recorded_state": "released",
+        "res_id": "RES-2",
+        "tokens": []
+      },
+      {
+        "drift": "none",
+        "locator": "origin:docs/kos-workspace-001-reviewers",
+        "method": "git ls-remote github before RES-24 deletion (read-only)",
+        "observed": "absent",
+        "observed_at": "2026-10-10T14:27:28+08:00",
+        "observer": "executor injected ls-remote",
+        "recorded_state": "released",
+        "res_id": "RES-3",
+        "tokens": []
+      },
+      {
+        "drift": "none",
+        "locator": "origin:docs/kos-workspace-001-r1-reviews",
+        "method": "git ls-remote github before RES-24 deletion (read-only)",
+        "observed": "absent",
+        "observed_at": "2026-10-10T14:27:28+08:00",
+        "observer": "executor injected ls-remote",
+        "recorded_state": "released",
+        "res_id": "RES-4",
+        "tokens": []
+      },
+      {
+        "drift": "none",
+        "locator": "origin:docs/kos-workspace-001-r1-revision",
+        "method": "git ls-remote github before RES-24 deletion (read-only)",
+        "observed": "absent",
+        "observed_at": "2026-10-10T14:27:28+08:00",
+        "observer": "executor injected ls-remote",
+        "recorded_state": "released",
+        "res_id": "RES-5",
+        "tokens": []
+      },
+      {
+        "drift": "none",
+        "locator": "origin:docs/kos-workspace-001-r1-record-correction",
+        "method": "git ls-remote github before RES-24 deletion (read-only)",
+        "observed": "absent",
+        "observed_at": "2026-10-10T14:27:28+08:00",
+        "observer": "executor injected ls-remote",
+        "recorded_state": "released",
+        "res_id": "RES-6",
+        "tokens": []
+      },
+      {
+        "drift": "none",
+        "locator": "origin:docs/kos-workspace-001-r1-closeout",
+        "method": "git ls-remote github before RES-24 deletion (read-only)",
+        "observed": "absent",
+        "observed_at": "2026-10-10T14:27:28+08:00",
+        "observer": "executor injected ls-remote",
+        "recorded_state": "released",
+        "res_id": "RES-7",
+        "tokens": []
+      },
+      {
+        "drift": "none",
+        "locator": "origin:kos-workspace-001/r2-s10-closeout",
+        "method": "git ls-remote github before RES-24 deletion (read-only)",
+        "observed": "absent",
+        "observed_at": "2026-10-10T14:27:28+08:00",
+        "observer": "executor injected ls-remote",
+        "recorded_state": "released",
+        "res_id": "RES-23",
+        "tokens": []
+      },
+      {
+        "drift": "none",
+        "locator": "origin:kos-workspace-001/r5-s1-ledger-archive",
+        "method": "git ls-remote github before RES-24 deletion (read-only)",
+        "observed": "present",
+        "observed_at": "2026-10-10T14:27:28+08:00",
+        "observer": "executor injected ls-remote",
+        "recorded_state": "live",
+        "res_id": "RES-24",
+        "tokens": []
+      }
+    ]
+  },
+  "tool_result": {
+    "diagnostics": [
+      {
+        "code": "KOS3526",
+        "message": "recorded live, observed unobservable",
+        "path": "$.rows[RES-1]",
+        "res_id": "RES-1",
+        "token": "hosting_observation_unavailable"
+      },
+      {
+        "code": "KOS3418",
+        "message": "",
+        "path": "$assignment.extensions['kos.environment-reservation'].version",
+        "res_id": null,
+        "token": "proposed_version_non_authoritative"
+      },
+      {
+        "code": "KOS3418",
+        "message": "",
+        "path": "$assignment.extensions['kos.planning'].version",
+        "res_id": null,
+        "token": "proposed_version_non_authoritative"
+      },
+      {
+        "code": "KOS3418",
+        "message": "",
+        "path": "$assignment.extensions['kos.resource-ledger'].version",
+        "res_id": null,
+        "token": "proposed_version_non_authoritative"
+      }
+    ],
+    "exit_code": 2,
+    "mode": "reconcile",
+    "non_authoritative": true,
+    "report_type": "tool_result",
+    "tool": "kos-ledger-check"
+  }
+}

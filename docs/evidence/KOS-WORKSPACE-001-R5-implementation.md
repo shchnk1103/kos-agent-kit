@@ -77,3 +77,13 @@ Human 的逐字 merge 确认授权 parent 为 H `564225da92c69642a444f71161a274c
 merge 条件 (2) 的豁免只覆盖 `tests/test_kos_contract_registry.py` 与 `tests/test_kos_workspace_schemas.py` 的已知偏差。本步不改这两份文件，不改 allowlist fixture，不改阶段文档。`@codex review` 按已记录的豁免不发。本步不重跑 `tests/run.sh`。
 
 删除前检查、GET、activity 与本段写入前的 `--size` / `--consistency` / `--closeout` 原文在 `docs/evidence/KOS-WORKSPACE-001-R5/cw-*`。字节与 sha256 见 Assignment History。没有 kos-record 围栏。envelope 在写入 History 之前是 16548 B。
+
+## REC-1：archive 生效与 RES-24 写回
+
+Human 于 2026-10-10 逐字确认「archive 生效」。S1 squash 是 `1bc67b178c6eb25610a8989aa4da94f0e1d5b077`。RES-24 已删除并写为 `released`。RES-25 是第 2 个 `r5-` 行，登记为 `live`。envelope 17834 B。`--closeout` 的已知项是 RES-1 与 RES-25。机器输出在 `docs/evidence/KOS-WORKSPACE-001-R5/rec1-*`。sha256 见 Assignment History。
+
+cW 的两次托管 run、两条 lane 核对原字节，以及 PR #34 第一个推送提交的 success run，补记在同一目录的 `rec1-cw-*` 与 `rec1-pr34-run-38032662204.json`。lane 原文用 `.txt` 保存，目录内仍没有 `.md`。
+
+Codex 在 PR #34 对 `eae6cc5` 给出 P1：`tests/test_kos_ledger_archive.py` 不在 REC-1 路径内。该文件已恢复为 S1 squash 的内容。评论原文是 `rec1-codex-review-comment.json`。
+
+Human 于 2026-10-10 逐字确认「V-ARC-12 已知项改回 RES-1 与 RES-25」。本 PR 因此把该测试的 closeout 已知项改回 RES-1 与 RES-25。allowlist 文件未改。

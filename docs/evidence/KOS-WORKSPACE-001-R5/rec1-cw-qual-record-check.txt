@@ -1,0 +1,66 @@
+PASS
+
+# cW 记录类核对（Quality，只读）
+
+- 对象：cW `8a7d1d2b55457eba5d2d018357ce10bf4a17a72e`
+- parent：`564225da92c69642a444f71161a274c086b172a8`（H），单父提交
+- `H..cW`：恰 1 个提交（`git rev-list --count` = 1）
+- 工作树：HEAD 即 cW，核对前后 `git status --porcelain` 为空。未 commit、未 push、未改仓库、未跑 `tests/run.sh`、未删分支。未使用 `origin/main`。
+- Human 已豁免的 `tests/test_kos_contract_registry.py` 与 `tests/test_kos_workspace_schemas.py` 不在该 diff 中，不记为 cW 缺陷。
+
+## diff
+
+`git diff --name-status H..cW`：2 个 `M`、16 个 `A`，无其他状态。
+
+- `M` `docs/assignments/KOS-WORKSPACE-001.md`
+- `M` `docs/evidence/KOS-WORKSPACE-001-R5-implementation.md`（`numstat` 8 行新增、0 行删除，只在文末追加 `## S1 cW：RES-23 写回`）
+- `A` `docs/evidence/KOS-WORKSPACE-001-R5/` 下 16 个 `cw-*` 新文件（前缀内只有 `A`）
+
+未出现：顶层 `authorization_refs`、ledger `authorization_refs`、`archive` 字段、`kos.planning`、`## Stage dependencies`、`lifecycle`、`authorization_action`、阶段文档、`CHANGELOG`、`.github/`、`docs/reviews/`、`scripts/`、`tests/`。H 与 cW 的 envelope 中这些字段逐字相同；ledger 除 RES-23 外各行逐字相同。`cw-consistency-archive-base.json` 只是 R5 evidence 新文件名，不是 archive 字段改动。
+
+## Assignment（W5）
+
+相对 H 的 Assignment hunk 只有：
+
+- `current_phase` 与 `## Current Status` 的 Current Phase 行：`cA`→`cW`；`RES-23 live`→`RES-23 released`；句末由 “RES-1, RES-23 and RES-24 remain live” 改为 “RES-1 and RES-24 remain live”。两处其余文字不变。
+- `updated_at`：`2026-10-10T12:16:22+08:00` → `2026-10-10T13:54:46+08:00`（与 `release_evidence.observed_at` 相同）。
+- RES-23：`state` `live`→`released`，新增 `release_evidence.method` = `receipt`。`pr_ref` 四键与 H 逐字相同：`number` 32，`head_sha` `117f9f487934cfecf98c9cab1bfedd4c0b2f37d9`，`merge_commit` `717d06eb40416abd714e2a26f68cf6f0834718c8`，`merge_authorization_ref` 仍为 “Human R2 closeout confirmation (phase doc section 3.2 S10 row; not a D-2 clause)”。
+- 派生表只有 RES-23 的 state 列 `live`→`released`，同行其余列不变。
+- `## History` 只追加 2026-10-10 13:56 的 cW receipt 条目。
+- `## Current Status` 的 Next handoff 行在原句末追加 “cW：RES-23 已按 BDA-R5 删除并在本提交写回为 released；RES-24 仍 live；本提交尚未合并。” 这仍在 W5 的 Current Status 镜像内，未改 lifecycle，也未把豁免写成 allowlist 已满足条件 (2)。不构成必须修正的缺陷。
+
+RES-24 仍为 `live`。`pr_ref` 仍为 `number` 33，`head_sha`、`merge_commit`、`merge_authorization_ref` 均为 null，且与 H 逐字相同。
+
+## 第 4.2 节形态（`cw-res23-check.json`）
+
+对照 phase doc 第 4.2 节「工具输出的唯一被接受形态」（顺序不计）：
+
+- 谓词 1、2、3、5、6：`result` = `pass`，`token` = null
+- 谓词 4：`unknown` / `merge_authorization_unresolved`
+- 谓词 4 `observed`：`merged` true，`observed_head_sha` `117f9f487934cfecf98c9cab1bfedd4c0b2f37d9`，`observed_merge_commit` `717d06eb40416abd714e2a26f68cf6f0834718c8`，`pull_status` 200；`number` 32 与行上 `head_sha` / `merge_commit` / `merge_authorization_ref` 等于行值
+- `tool_result.diagnostics` 恰 4 条：KOS3415 `$.predicates[4]` RES-23；3 条 KOS3418，路径为 `kos.environment-reservation`、`kos.planning`、`kos.resource-ledger` 的 `.version`
+- 工具 `exit_code` 2；receipt `exit_code` 2；`executed` false
+- 文件 4772 B，sha256 `e8f0a3b19d63b00dc1d72c3f1e07534d0a1c286f870250a60497c387a119afe0`，与 History 所记一致
+
+## 新证据文件
+
+16 个新文件都不是 `.md`。对 `docs/evidence/KOS-WORKSPACE-001-R5/` 执行 `rg -uuu -n '^[[:space:]]*```[[:space:]]*kos-record'` 退出码 1（无命中）；`find -name '*.md'` 为空。History 所记 16 个文件的字节数与 sha256 均与工作树文件一致，包括 `cw-size.json` 379 B `1067b42086ad80b7cb27229ad7160daea010155ea95f88f9135ec203425b68d3`、两份 consistency 各 1242 B、`cw-closeout.json` 2486 B `9077a0a5c1d1d6b5bb88b4ce3c59bdba2fe87b69f9e777f79b5993b9bf8dcd23`。
+
+## 本地重跑
+
+命令前缀：`PYTHONDONTWRITEBYTECODE=1 /opt/homebrew/bin/python3.10 -B scripts/kos_ledger_check.py KOS-WORKSPACE-001 --records-root docs`。stdout 写到 `/tmp/kw001-cw-qual/rerun/`，未写仓库。
+
+| 模式 | 进程退出码 | 结果 |
+|---|---|---|
+| `--size --accept-proposed` | 0 | `envelope_bytes` 16548，`budget_bytes` 49152，诊断为空（无 KOS3103） |
+| `--consistency --accept-proposed --git-dir . --default-branch 717d06eb40416abd714e2a26f68cf6f0834718c8` | 0 | 恰 3 条 KOS3418 `proposed_version_non_authoritative`（environment-reservation、planning、resource-ledger 的 version）；无 `archive_*` |
+| 同上再加 `--archive-base 717d06eb40416abd714e2a26f68cf6f0834718c8` | 0 | 与上一条诊断相同；无归档诊断 |
+| `--closeout --accept-proposed`，同一 `--git-dir` 与 `--default-branch` | 1 | 恰 KOS3101 `row_not_terminal`（RES-1、RES-24）加上述 3 条 KOS3418；无其他诊断 |
+
+重跑 JSON 与入库原文只差墙钟 `as_of`。诊断集合与退出码符合预期。
+
+## 自校验
+
+下面两行是本报告在这两行之前的字节数与 sha256。摘要不能覆盖含有自身的完整文件；完整文件的 `wc -c` 与 sha256 以核对回复中的实测为准。
+bytes_before_trailer: 5523
+sha256_before_trailer: f971a83fa74c665a59f16bca4dd89eba0e1c7ceec3950089fa737bd898db0b5e

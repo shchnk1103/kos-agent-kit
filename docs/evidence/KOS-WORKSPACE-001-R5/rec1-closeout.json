@@ -1,0 +1,110 @@
+{
+  "as_of": "2026-10-10T14:42:11+08:00",
+  "assignment_id": "KOS-WORKSPACE-001",
+  "rows": [
+    {
+      "closeout_24h_exempt": false,
+      "res_id": "RES-1",
+      "state": "live",
+      "terminal": false
+    },
+    {
+      "closeout_24h_exempt": false,
+      "res_id": "RES-2",
+      "state": "released",
+      "terminal": true
+    },
+    {
+      "closeout_24h_exempt": false,
+      "res_id": "RES-3",
+      "state": "released",
+      "terminal": true
+    },
+    {
+      "closeout_24h_exempt": false,
+      "res_id": "RES-4",
+      "state": "released",
+      "terminal": true
+    },
+    {
+      "closeout_24h_exempt": false,
+      "res_id": "RES-5",
+      "state": "released",
+      "terminal": true
+    },
+    {
+      "closeout_24h_exempt": false,
+      "res_id": "RES-6",
+      "state": "released",
+      "terminal": true
+    },
+    {
+      "closeout_24h_exempt": false,
+      "res_id": "RES-7",
+      "state": "released",
+      "terminal": true
+    },
+    {
+      "closeout_24h_exempt": false,
+      "res_id": "RES-23",
+      "state": "released",
+      "terminal": true
+    },
+    {
+      "closeout_24h_exempt": false,
+      "res_id": "RES-24",
+      "state": "released",
+      "terminal": true
+    },
+    {
+      "closeout_24h_exempt": false,
+      "res_id": "RES-25",
+      "state": "live",
+      "terminal": false
+    }
+  ],
+  "tool_result": {
+    "diagnostics": [
+      {
+        "code": "KOS3101",
+        "message": "state 'live' does not satisfy the closeout gate",
+        "path": "$.rows[RES-1]",
+        "res_id": "RES-1",
+        "token": "row_not_terminal"
+      },
+      {
+        "code": "KOS3101",
+        "message": "state 'live' does not satisfy the closeout gate",
+        "path": "$.rows[RES-25]",
+        "res_id": "RES-25",
+        "token": "row_not_terminal"
+      },
+      {
+        "code": "KOS3418",
+        "message": "",
+        "path": "$assignment.extensions['kos.environment-reservation'].version",
+        "res_id": null,
+        "token": "proposed_version_non_authoritative"
+      },
+      {
+        "code": "KOS3418",
+        "message": "",
+        "path": "$assignment.extensions['kos.planning'].version",
+        "res_id": null,
+        "token": "proposed_version_non_authoritative"
+      },
+      {
+        "code": "KOS3418",
+        "message": "",
+        "path": "$assignment.extensions['kos.resource-ledger'].version",
+        "res_id": null,
+        "token": "proposed_version_non_authoritative"
+      }
+    ],
+    "exit_code": 1,
+    "mode": "closeout",
+    "non_authoritative": true,
+    "report_type": "tool_result",
+    "tool": "kos-ledger-check"
+  }
+}
