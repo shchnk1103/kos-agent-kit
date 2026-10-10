@@ -2775,6 +2775,11 @@ L-01 尚未采用；下表仅为自用示例，不触发 closeout hard gate，�
   - **本 PR 第一个推送提交 `eae6cc5` 的 check：** run `38032662204` success，`tests (3.10)` 与 `tests (3.12)`，GitGuardian success。原文 [`rec1-pr34-run-38032662204.json`](../evidence/KOS-WORKSPACE-001-R5/rec1-pr34-run-38032662204.json) 13382 B，sha256 `05807266e68c10e9760d3e748a307ef037744a09136bdb45225fd0bf06adbac7`。本提交自身的 run 不在本条，留给下一次记录事件。
   - 不发 `@codex review`。条件 (2) 仍不宣称已由 S-REC allowlist 满足：`tests/test_kos_ledger_archive.py` 在 `eae6cc5`。
 
+- `2026-10-10 15:05 Asia/Shanghai`（**采纳 PR #34 Codex P1**。评论针对 `eae6cc5`）：
+  - Codex 指出改 `tests/test_kos_ledger_archive.py` 超出 REC-1。阶段文档 §3.2 的 REC-1 只允许 W5 与 `docs/evidence/KOS-WORKSPACE-001-R5/` 新文件；§3.1 要求超出白名单即停止。本提交将该文件恢复为 `1bc67b178c6eb25610a8989aa4da94f0e1d5b077` 的内容，使 `base..head` 不再包含它。
+  - 评论原文 [`rec1-codex-review-comment.json`](../evidence/KOS-WORKSPACE-001-R5/rec1-codex-review-comment.json)，3768 B，sha256 `b324b0a17246cf3c3f5f402c273cd42a8e8ffa5fdc3e25182840fb5dd0290441`。
+  - `1bc67b1` 上的 V-ARC-12 仍断言 closeout 已知项为 RES-1 与 RES-24。本 PR 台账的已知项是 RES-1 与 RES-25。恢复该文件后，这项与台账不一致。不在本 PR 里改测试。不改阶段文档、allowlist、BDA-R5。不另发 `@codex review`。
+
 ## Related records
 
 - Design: [`kos-workspace-001-resource-ledger-lease-planning.md`](../design/kos-workspace-001-resource-ledger-lease-planning.md)
