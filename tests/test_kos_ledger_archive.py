@@ -810,8 +810,8 @@ class ArchiveLiveTreeTests(unittest.TestCase):
 
         ``--git-dir`` is this repository and ``--default-branch`` is ``717d06e`` when that commit object is present.
         Every RES-8..22 ``merge_commit`` is an ancestor of it, so archive diagnostics stay empty.
-        After the section 3.3 landing the known live remainder is RES-1, RES-25 and RES-26, so ``--closeout``
-        is those three KOS3101 rows plus three KOS3418. RES-23 and RES-24 are released and are not a known remainder.
+        After G33-G the known live remainder is RES-1, RES-25, RES-26 and RES-27, so ``--closeout``
+        is those four KOS3101 rows plus three KOS3418. RES-23 and RES-24 are released and are not a known remainder.
         A depth-1 checkout has no such object. The same check then fails closed with ``archive_row_ineligible``
         for those fifteen ids, because ``merge-base --is-ancestor`` cannot succeed. Both results are asserted.
         """
@@ -831,7 +831,7 @@ class ArchiveLiveTreeTests(unittest.TestCase):
             code, data = run_ledger(tmp, "--closeout", "--accept-proposed", *git_args, assignment="KOS-WORKSPACE-001")
             self.assertEqual(code, 1, data)
             codes = sorted((item["code"], item.get("res_id")) for item in data["tool_result"]["diagnostics"])
-            base = [("KOS3101", "RES-1"), ("KOS3101", "RES-25"), ("KOS3101", "RES-26"), *known]
+            base = [("KOS3101", "RES-1"), ("KOS3101", "RES-25"), ("KOS3101", "RES-26"), ("KOS3101", "RES-27"), *known]
             if probe.returncode == 0:
                 self.assertEqual(codes, sorted(base))
             else:

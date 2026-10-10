@@ -203,8 +203,8 @@ PR 合并时触发（分支类资源的推荐值）；`handoff` / `phase_exit` �
    生效”；判定须同时满足：响应码与消息与平台常量表中的值整串相等（不接受子串或前缀）、同一会话另行核对仓库的可见性与所有者类型
    符合该常量的适用条件、分支保护状态另行核对，并把状态码与完整响应体写入 receipt；其他任何非成功响应 → `UNKNOWN`（退出 2）。
    平台常量表是共享库中的常量（参考实现 `scripts/kos_workspace.py`），措辞变化只能经修订与 Human 采纳后更新；具体平台示例见附录 A。
-   参考实现的辅助输出在 `observed` 中把响应体保存为规范化 JSON 文本（键排序），不是原始字节；这是当前的存储格式（R2S3-03，Human 裁定 (b)），
-   原始响应体的 SHA-256 由 FIX-2 在 schema 允许时另加；
+   参考实现的辅助输出在 `observed` 中把响应体保存为规范化 JSON 文本（键排序），不是原始字节；这是当前的存储格式（R2S3-03，Human 裁定 (b)）。
+   FIX-2 已把各 GET 原始响应体的 SHA-256 写入 `raw_body_sha256`（见第七节该行）；
 4. 行 `pr_ref` 与托管 API 一致：PR 已合并、head SHA 与 merge commit 相等（`pr_not_merged`；退出 1）；`merge_authorization_ref`
    属于 AUTH 所列 merge 授权且解析为 accepted（否则 `merge_authorization_unresolved`；退出 2）；
 5. 删除前一刻 `git ls-remote <remote> refs/heads/<b>` 等于 `head_sha`（`remote_head_mismatch`；退出 1）；
@@ -281,8 +281,8 @@ lease、目标是否为非租约资源或 base 设备”的判定。
 
 `KOS3204` / `lease_file_invalid`（退出 2）目前有三种来源：lease 文件本身不合 `kos-lease-file-v1`（`message` 为 schema 或语义错误）；
 时钟回拨（当前时刻早于文件中的时间，状态无法安全判定，`message` 以 `clock rollback:` 开头，不写入任何文件）；工具内部异常
-（fail-closed 兜底，`message` 以 `internal error <异常类型名>:` 开头）。三者共用同一 token，只能以 `message` 前缀区分。专用 token
-的评估由 FIX-2 承接（经 V-REG-1 登记）。
+（fail-closed 兜底，`message` 以 `internal error <异常类型名>:` 开头）。三者共用同一 token，只能以 `message` 前缀区分。FIX-2 已完成专用
+token 的评估：不新增码，仍以 `message` 前缀区分（见第七节 R2F1-05 行）。
 
 ### 6.5 威胁模型
 
@@ -298,11 +298,11 @@ owner 元组。需要更强保证的环境须另行设计（例如每个 lease �
 
 ## 七、已知限制与解除禁令的前置条件
 
-下表列出 R2 参考实现已知但未修复的问题。“承接方”为 FIX-2 或“已知限制”（不计划在 R2 修复）。两项禁令：对任何真实路径
-执行 `kos-cleanup --apply`；任何真实 lease 或 adapter 操作。“前置条件”列写**明确前置条件**（G-1、G-2：解除该禁令前必须先修复）；
-写“G-3”的行由 FIX-2 承接，FIX-2 合并并经两条 review lane 只读复核之前两项禁令都不得解除；写“无”的行不是解除条件。即使前置条件
-全部满足，解除仍须 Human 另签授权：`--apply` 需逐行点名的 `cleanup_task_resources` AUTH 并先做 dry-run，真实 adapter 需另立
-Decision。FIX-2 未获确认时，承接方为 FIX-2 的各项保持已知限制，两项禁令长期有效。
+下表列出 R2 参考实现已知但未修复，或只部分修复的问题。FIX-2 已经合并。两项禁令仍然有效：对任何真实路径
+执行 `kos-cleanup --apply`；任何真实 lease 或 adapter 操作。“前置条件”列写**明确前置条件**（解除该禁令前必须先修复）。
+写“无”的行不是解除条件。即使前置条件全部满足，解除仍须 Human 另签授权：`--apply` 需逐行点名的 `cleanup_task_resources` AUTH
+并先做 dry-run，真实 adapter 需另立 Decision。FIX-2 的合并与其后的只读复核都不解除这两项禁令。
+行首编号用来对照既有复核记录。规范要求是表中的限制、前置条件与上面两项禁令。本表仍是规范正文。
 
 | ID | 内容 | 承接方 | 前置条件 |
 |---|---|---|---|
@@ -318,7 +318,7 @@ Decision。FIX-2 未获确认时，承接方为 FIX-2 的各项保持已知限�
 | R2S6-03 / R2S6-05 | 未来时间 lease；上级 symlink、`op` 无锁、无目录 fsync（第 6.6 节） | 已知限制 | 无 |
 | R2S6-04 / S6-Q-06 | lease 不是安全边界（第 6.5 节） | 已知限制 | 无 |
 | `op` 绑定 | `kos-lease op` 不检查 AUTH 中的 `kos.environment-lease` 绑定（第 6.2 节） | 已知限制（承接：R5，正式 binding kind） | 无 |
-| FIX1-Q-01 | Quality lane 的独立变异中有 20 个有意义的存活（cleanup 9、lease 6、`kos-ledger-check` 4、`kos-plan-check` 1） | FIX-2 已补测试：按 FIX-2 合并前提交的 git-archive 副本复现，19 个被杀死，QK14 为等价变异（schema 要求 `pr_ref.number` 为 ≥ 1 的整数，非整数先报 `extension_schema_invalid`，调用点的整数检查不可达，有用例锁住），见 R2 实施证据 FIX-2 节 | 清理工具相关的 9 个存活变异须已杀死（含 QB4c、QH6）方可解除 `--apply` 禁令：**已满足**；QL14、QL15 等 lease 项为解除真实 adapter 禁令的前置条件：**已满足**（两项禁令仍受本表其他行与 FIX-2 合并后复核约束） |
+| FIX1-Q-01 | Quality lane 的独立变异中有 20 个有意义的存活（cleanup 9、lease 6、`kos-ledger-check` 4、`kos-plan-check` 1） | FIX-2 已补测试：按 FIX-2 合并前提交的 git-archive 副本复现，19 个被杀死。QK14 是 CLI 不可达的防御检查（schema 要求 `pr_ref.number` 为 ≥ 1 的整数，非整数先报 `extension_schema_invalid`，调用点的整数检查不可达，有用例锁住）。“已满足”的来源是 Assignment History 2026-10-08 的 R2F2-06 (1)，以及 [`docs/reviews/KOS-WORKSPACE-001-R2-FIX-2-verification-quality.md`](../docs/reviews/KOS-WORKSPACE-001-R2-FIX-2-verification-quality.md) 第 2.2 节的 Quality 复跑。见 R2 实施证据 FIX-2 节。该来源仍受 `--apply` 禁令约束 | 清理工具相关的 9 个存活变异须已杀死（含 QB4c、QH6）方可解除 `--apply` 禁令：**已满足**（来源见本行；禁令仍受本表其他未满足行约束）；QL14、QL15 等 lease 项为解除真实 adapter 禁令的前置条件：**已满足**（禁令仍受本表其他行约束，且须 Human 另签授权） |
 | FIX1-Q-07 / G-5 | T0 “只可更正一次”无工具检查；`--registration` 不报告分支内的多次改写（第五节） | 已修复（FIX-2）：`--registration --branch` 输出 `branch_rewrites`（每次 `created_at` / `created_at_source` 改变，`t0_correction` / `rewrite`），只报不拦、无新 token；人工核对仍为权威 | 无 |
 | R2F1-06 / FIX1-Q-03 | allowlist 步骤行的 `authorization_ref`、“测试只插入”“allowlist 只加一行”、`kos-sim` token 守卫的覆盖 | 部分修复（FIX-2）：步骤行与补充条目的 `authorization_ref` 经 A-01 解析（失败为既有 `authorization_*` token，exit 2）；token 守卫按实际发出的 token 核对（4 个转发 token，见登记表第 2 节）。“测试只插入”“allowlist 只加一行”仍靠人工核对（已知限制） | 无 |
 | R2S5-08 | AUTH 生命周期迁移（标 `consumed` / `superseded`）的规则见 [`planning-lifecycle.md`](planning-lifecycle.md) 第五节 | 已修复（FIX-2）：`--assignment-diff` 对 AUTH 文件做字段级核对，允许的迁移通过，其余仍报 `path_outside_allowlist` | 无 |
@@ -328,16 +328,14 @@ Decision。FIX-2 未获确认时，承接方为 FIX-2 的各项保持已知限�
 | R2S3-03 | 谓词 3 的响应体在辅助输出的 `observed` 中以规范化 JSON 文本（键排序）保存，不是平台返回的原始字节。按 Human 裁定 (b)（Human 2026-10-03 15:48 +08:00 裁定，[`human-seen/2026-10-03-1528-S7-premerge-rulings.md`](../docs/product-decisions/human-seen/2026-10-03-1528-S7-premerge-rulings.md)），合同以此现状为准 | 已补（FIX-2）：实时观察时 `observed` 另写各 GET 原始响应体（`gh api --include` 头部之后的 UTF-8 文本）的 SHA-256（`*_body_raw_sha256` 与 `raw_body_sha256_basis`）；注入观察写 `raw_body_sha256: "unavailable: …"`，不伪造 | 无 |
 | KOS3517 / KOS3527 | 见登记表第 2 节附注 | KOS3527：已修复（FIX-2，退出映射 0 → 2，保留码与 token）；KOS3517：FIX-2 评估后保持退出 1（改为 2 会改变既有测试的总退出码），已知限制（R2S3-06 / R2S4-06） | 无 |
 
-**两项禁令的状态（FIX-2，2026-10-04；FIX-2 本身不解除任何禁令）：** 两项禁令均**持续有效**。`--apply` 禁令的前置条件中，FIX1-Q-01 的清理工具 9 项已满足；
-R2F1-01 / R2S5-02（停止）、R2S5-04（X-1 否）、R2F1-02（部分修复）未满足；FIX-2 合并后两条 review lane 的只读复核尚未进行。真实 adapter 禁令的
-前置条件中，FIX1-Q-01 的 lease 项（含 QL14、QL15、QL17）已满足；R2F1-03 / FIX1-Q-04（部分修复）未满足；同样待 FIX-2 合并后的复核。即使全部满足，
-解除仍须 Human 另签授权（见上文）。
+**两项禁令的状态（FIX-2 已合并；合并后的只读复核已经完成，复核本身不解除任何禁令）：** 两项禁令均**持续有效**。`--apply` 禁令的前置条件中，清理工具相关的 9 个有意义存活变异已满足（来源见本表清理工具变异那一行）；从记录推出并 fail-closed、Profile 没有文件系统类型字段、以及 clone 守卫不以 `ls-remote` 核对过期的 remote-tracking 引用，仍未满足。真实 adapter 禁令的前置条件中，lease 相关存活变异已满足；不带 `--assignment-id` 的 boot / shutdown / install / test 仍不解析 base 集合。即使全部满足，解除仍须 Human 另签授权（见上文）。
 
 ## 八、人工核对
 
 记录版本为 `"1.0-proposed"` 的 Assignment，工具输出只是辅助证据（`non_authoritative: true`）；删除、merge 与登记规则以该
-Assignment phase doc 中的人工核对清单为权威依据，二者不一致即停止。T0 “只可更正一次”、AUTH 生命周期迁移（见
-[`planning-lifecycle.md`](planning-lifecycle.md) 第五节）与 allowlist 的“只追加”约束目前都只能人工核对。
+Assignment phase doc 中的人工核对清单为权威依据，二者不一致即停止。T0 “只可更正一次”仍只报不拦。AUTH 生命周期迁移（见
+[`planning-lifecycle.md`](planning-lifecycle.md) 第五节）中，允许的字段迁移由 `kos-plan-check --assignment-diff` 放行，其余仍报
+`path_outside_allowlist`。allowlist 的“只追加”约束仍只能人工核对。
 
 ## 附录 A：平台示例（non-normative）
 

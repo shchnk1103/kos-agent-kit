@@ -1097,8 +1097,10 @@ RAW_BODY_UNAVAILABLE = "unavailable: injected observations carry parsed JSON bod
 
 
 def raw_body_sha256(output: str) -> str:
-    """FIX-2 ([S7R] (b)): sha256 of the response body exactly as ``gh api --include`` returned it (the text after the first
-    blank line; no newline normalisation, no JSON re-serialisation)."""
+    """FIX-2 ([S7R] (b)): sha256 of the response body text after ``subprocess.run(..., text=True)``.
+
+    The hashed input is that decoded text, not the platform's raw bytes. The slice is the text after the first blank line.
+    It is not re-serialised as JSON."""
     match = re.search(r"\r?\n\r?\n", output)
     body = output[match.end():] if match else ""
     return hashlib.sha256(body.encode("utf-8")).hexdigest()
