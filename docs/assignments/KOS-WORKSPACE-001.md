@@ -2780,6 +2780,11 @@ L-01 尚未采用；下表仅为自用示例，不触发 closeout hard gate，�
   - 评论原文 [`rec1-codex-review-comment.json`](../evidence/KOS-WORKSPACE-001-R5/rec1-codex-review-comment.json)，3768 B，sha256 `b324b0a17246cf3c3f5f402c273cd42a8e8ffa5fdc3e25182840fb5dd0290441`。
   - `1bc67b1` 上的 V-ARC-12 仍断言 closeout 已知项为 RES-1 与 RES-24。本 PR 台账的已知项是 RES-1 与 RES-25。恢复该文件后，这项与台账不一致。不在本 PR 里改测试。不改阶段文档、allowlist、BDA-R5。不另发 `@codex review`。
 
+- `2026-10-10 15:09 Asia/Shanghai`（**Human 逐字授权把 V-ARC-12 已知项改回**）：
+  - **Human 原话：**「授权逐字确认「V-ARC-12 已知项改回 RES-1 与 RES-25」。」
+  - 该授权只覆盖本 PR 里 `tests/test_kos_ledger_archive.py` 的这一处期望：closeout 已知项为 RES-1 与 RES-25。它不改 S-REC allowlist，也不把条件 (2) 说成 allowlist 已包含该文件。Codex P1 仍成立为路径超出；本条是该路径的逐字授权。
+  - 不改阶段文档、CHANGELOG、allowlist、BDA-R5。不另发 `@codex review`。不登记第 3 个 `r5-` 行。
+
 ## Related records
 
 - Design: [`kos-workspace-001-resource-ledger-lease-planning.md`](../design/kos-workspace-001-resource-ledger-lease-planning.md)

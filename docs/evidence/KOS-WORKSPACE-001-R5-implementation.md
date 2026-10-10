@@ -85,3 +85,5 @@ Human 于 2026-10-10 逐字确认「archive 生效」。S1 squash 是 `1bc67b178
 cW 的两次托管 run、两条 lane 核对原字节，以及 PR #34 第一个推送提交的 success run，补记在同一目录的 `rec1-cw-*` 与 `rec1-pr34-run-38032662204.json`。lane 原文用 `.txt` 保存，目录内仍没有 `.md`。
 
 Codex 在 PR #34 对 `eae6cc5` 给出 P1：`tests/test_kos_ledger_archive.py` 不在 REC-1 路径内。该文件已恢复为 S1 squash 的内容。评论原文是 `rec1-codex-review-comment.json`。
+
+Human 于 2026-10-10 逐字确认「V-ARC-12 已知项改回 RES-1 与 RES-25」。本 PR 因此把该测试的 closeout 已知项改回 RES-1 与 RES-25。allowlist 文件未改。
