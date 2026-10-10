@@ -367,6 +367,39 @@ class FastPathTests(unittest.TestCase):
         code, data = run_plan(self.base, "--fast-path", "--profile", self.profile, "--base", "0" * 40, "--git-dir", str(self.base))
         self.assertEqual((code, blocking(data)), (2, ["record_unreadable"]))
 
+    def test_fast_path_malformed_or_unclosed_record_is_unreadable(self):
+        """G33-E: on a docs_only path, malformed JSON (KOS2114) and an unclosed fence (KOS2111) are record_unreadable
+        (KOS3419, exit 2), not docs_only. No fence stays docs_only. A non-object, repeated fences, an oversized
+        envelope and a too-deep envelope stay docs_only; those codes belong to G33-J."""
+        guide = self.base / "docs" / "guides"
+        cases = {
+            "malformed": "```kos-record\n{not json\n```\n",
+            "unclosed": "```kos-record\n{\"a\": 1}\n",
+        }
+        for name, body in cases.items():
+            with self.subTest(case=name):
+                (guide / "bad.md").write_text("# bad\n\n" + body, encoding="utf-8")
+                code, data = self.fast("docs/guides/bad.md")
+                self.assertEqual((code, blocking(data)), (2, ["record_unreadable"]), data)
+                self.assertEqual(data["fast_path"]["paths"][0]["verdict"], "unreadable")
+                self.assertIn(("KOS3419", "record_unreadable"), [(item["code"], item["token"]) for item in data["tool_result"]["diagnostics"]])
+        (guide / "howto.md").write_text("# How to\n", encoding="utf-8")
+        code, data = self.fast("docs/guides/howto.md")
+        self.assertEqual((code, data["fast_path"]["paths"][0]["verdict"], blocking(data)), (0, "docs_only", []), data)
+        left_for_j = {
+            "array": "```kos-record\n[]\n```\n",
+            "null": "```kos-record\nnull\n```\n",
+            "multiple": "```kos-record\n{}\n```\n\n```kos-record\n{}\n```\n",
+            "too-big": "```kos-record\n{\"k\":\"" + ("x" * 65537) + "\"}\n```\n",
+            "too-deep": "```kos-record\n" + ('{"a":' * 30) + "0" + ("}" * 30) + "\n```\n",
+        }
+        for name, body in left_for_j.items():
+            with self.subTest(case=name):
+                (guide / "later.md").write_text(body, encoding="utf-8")
+                code, data = self.fast("docs/guides/later.md")
+                self.assertEqual((code, data["fast_path"]["paths"][0]["verdict"]), (0, "docs_only"), data)
+                self.assertNotIn("record_unreadable", tokens_of(data))
+
 
 class AssignmentDiffTests(unittest.TestCase):
     def setUp(self):
