@@ -718,10 +718,16 @@ def archive_recompute(ctx: Context) -> list[kw.Diagnostic]:
 
 
 def checked_out_branch(git_dir: Path) -> str | None:
-    """Name from ``git rev-parse --abbrev-ref HEAD`` in ``git_dir``.
+    """Branch checked out in a worktree at ``git_dir``.
 
-    Detached HEAD prints ``HEAD``. An empty name, a failed or unreadable git dir, or that literal is not a branch.
+    ``git rev-parse --is-inside-work-tree`` must print ``true``. A bare repository and a
+    common ``.git`` directory still have a symbolic HEAD, but no branch is checked out there
+    (PR #37 Codex P2). Detached HEAD prints ``HEAD``. An empty name, a failed probe, or that
+    literal is not a branch.
     """
+    code, inside = run(["git", "-C", str(git_dir), "rev-parse", "--is-inside-work-tree"])
+    if code != 0 or inside.strip() != "true":
+        return None
     code, out = run(["git", "-C", str(git_dir), "rev-parse", "--abbrev-ref", "HEAD"])
     name = out.strip()
     if code != 0 or not name or name == "HEAD" or "\n" in name:

@@ -1193,8 +1193,8 @@ class LedgerFixFix2Tests(unittest.TestCase):
 
     def test_consistency_current_branch_missing_pr_ref_is_info(self):
         """G33-B: a live pr_merge branch row with the pr_ref key absent is pr_ref_awaiting_number (KOS3125, exit 0)
-        only when --git-dir HEAD equals that locator ref. Detached HEAD and another branch stay row_unresolved_field
-        (exit 1). A bool is not a present number. The info does not lower an exit 1 or exit 2 aggregate."""
+        only when --git-dir is a worktree whose HEAD equals that locator ref. Detached HEAD and another branch stay
+        row_unresolved_field (exit 1). A bool is not a present number. The info does not lower an exit 1 or exit 2 aggregate."""
         self.assertFalse(klc.pr_ref_number_present({"pr_ref": {"number": True}}))
         self.assertFalse(klc.pr_ref_number_present({"pr_ref": {"number": False}}))
         self.assertFalse(klc.pr_ref_number_present({"pr_ref": {"number": None}}))
@@ -1230,6 +1230,34 @@ class LedgerFixFix2Tests(unittest.TestCase):
                 self.assertIn("extension_schema_invalid", tokens_of(data))
                 self.assertNotIn("row_unresolved_field", tokens_of(data))
                 self.assertNotIn("pr_ref_awaiting_number", tokens_of(data))
+
+    def test_consistency_bare_repo_and_git_dir_are_not_checked_out(self):
+        """G33-B / PR #37 Codex P2: a bare repository and a common .git directory keep a symbolic HEAD name, but
+        nothing is checked out. Missing pr_ref stays row_unresolved_field (exit 1), not pr_ref_awaiting_number."""
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            work = root / "wt"
+            work.mkdir()
+            git(work, "init", "-q", "-b", "main")
+            git(work, "commit", "--allow-empty", "-q", "-m", "init")
+            git(work, "checkout", "-q", "-b", "kos-t-1/s2")
+            w = world()
+            row(w, "RES-3").pop("pr_ref")
+            write_project(work, w)
+            self.assertEqual(klc.checked_out_branch(work), "kos-t-1/s2")
+            git_dir = work / ".git"
+            self.assertEqual(git(git_dir, "rev-parse", "--abbrev-ref", "HEAD").strip(), "kos-t-1/s2")
+            self.assertIsNone(klc.checked_out_branch(git_dir))
+            code, data = run_cli(work, "--consistency", "--git-dir", str(git_dir))
+            self.assertEqual((code, tokens_of(data)), (1, ["row_unresolved_field"]), data)
+            bare = root / "bare.git"
+            git(work, "clone", "--bare", str(work), str(bare))
+            self.assertEqual(git(bare, "rev-parse", "--abbrev-ref", "HEAD").strip(), "kos-t-1/s2")
+            self.assertEqual(git(bare, "rev-parse", "--is-inside-work-tree").strip(), "false")
+            self.assertIsNone(klc.checked_out_branch(bare))
+            code, data = run_cli(work, "--consistency", "--git-dir", str(bare))
+            self.assertEqual((code, tokens_of(data)), (1, ["row_unresolved_field"]), data)
+            self.assertNotIn("pr_ref_awaiting_number", tokens_of(data))
 
     def test_consistency_pr_ref_number_must_be_an_integer(self):
         """V-L01-18 / FIX1-Q-01 QK14 (evaluated): a pr_ref whose number is not an integer never reaches the consistency

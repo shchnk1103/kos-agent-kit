@@ -9,7 +9,7 @@
   "lifecycle": "active",
   "current_phase": "G33-B awaiting-number info landed; RES-28 live; RES-27 remains live; RES-26 remains live; RES-25 remains live; RES-1 remains live; both bans remain",
   "authorization_action": "phase_execution",
-  "updated_at": "2026-10-10T16:47:12+08:00",
+  "updated_at": "2026-10-10T17:00:11+08:00",
   "revalidation_triggers": ["scope_changed", "baseline_changed", "authority_revoked", "resource_ledger_changed", "independent_review_findings"],
   "parent_refs": [],
   "authorization_refs": ["AUTH-KOS-WORKSPACE-001-R5"],
@@ -2857,6 +2857,12 @@ L-01 尚未采用；下表仅为自用示例，不触发 closeout hard gate，�
   - **PR #36 T3（窗口至 2026-10-11T08:11:26Z；本条搭车，不新增证据文件）：** 2026-10-10T16:45:23+08:00 用 `git ls-remote github` 映射到台账里的 `origin:` locator。`--reconcile --observations` exit 2。诊断恰为 KOS3526 RES-1 与 3 条 KOS3418。没有 `ledger_drift`。RES-25、RES-26、RES-27 `present`；已释放的分支行 `absent`。观测 `/tmp/kw001-g33b-t3-obs.json` 1758 B，sha256 `42edadcd5bed4339fd96797499854587661416e432f0536e88ea16cbcb136309`。报告 `/tmp/kw001-g33b-t3-reconcile.json` 6544 B，sha256 `2ce0014d02fa401d30ee4e93b7a6c5f4d65b942d8ec459af85353201403c1f89`。不入库。
   - RES-28 `live`，`created_at_source` `executor_clock`，`created_at` `2026-10-10T16:47:12+08:00`，基线 `12edd409587c051db723daec501e10fc7956208e`。本提交不写 `pr_ref` 键。PR 打开后的下一提交只补 `number`。在补号之前，非 detached 的本分支 HEAD 上 `--consistency` 对 RES-28 发 KOS3125（exit 0）另加 3 条 KOS3418；detached HEAD（托管 CI 常见）仍是 KOS3102（exit 1）另加 3 条 KOS3418。V-ARC-12 的 `--consistency` 仍要求恰为 3 条 KOS3418，所以补号之前该测试红。补号之后没有 KOS3102，也没有这条 info。合并用补号之后的 head。不发 `@codex review`。不改阶段文档、allowlist、BDA-R5、AUTH-R5、`VERSION`、`core/`、record schema、`kos_validate.py`。两项禁令仍有效。
   - **本段写入后的 `--size`：** exit 0，envelope 19735 B，预算 49152，硬上限 65536，没有 KOS3103。
+
+- `2026-10-10 17:00 Asia/Shanghai`（**采纳 PR #37 Codex P2**。评论针对 `f0d2b60` 的 `checked_out_branch`；本提交不改 `pr_ref`）：
+  - **Human 原话：**「可以接受 codex 的建议，正确修改之后等 CI 全绿可以 squash」。
+  - Codex P2：`--git-dir` 指向 bare 仓库或公共 `.git` 目录时，`git rev-parse --abbrev-ref HEAD` 仍会打出符号 HEAD 的分支名，从而在没有检出工作区时发出 KOS3125。评论 [discussion r4237096911](https://github.com/shchnk1103/kos-agent-kit/pull/37#discussion_r4237096911)。
+  - **改法：** `checked_out_branch` 先要求 `git rev-parse --is-inside-work-tree` 为 `true`，再读 `--abbrev-ref HEAD`。bare 与 `.git` 目录仍是 KOS3102。detached、不可读、以及其他 live 行仍是 KOS3102。工作区里检出的当前分支、整键 `pr_ref` 不存在，仍是 KOS3125。不放宽 schema。`pr_ref.number` 仍是 37，另外三键仍是 null。
+  - **本段写入后的 `--size`：** exit 0，envelope 19844 B，预算 49152，硬上限 65536，没有 KOS3103。`--consistency` 仍恰为 3 条 KOS3418。本提交自身的托管 run 不在本条。
 
 ## Related records
 
