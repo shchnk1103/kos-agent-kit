@@ -92,6 +92,7 @@ S3–S6 的码已并入 `CODES` 码表正文（码、token、顺序与退出码�
 | KOS3122 | `archive_not_append_only` | 1 | L-01 台账 | S2 | 相对 --archive-base，既有批次被改、被删，或 res_id 被复用 |
 | KOS3123 | `archive_row_ineligible` | 1 | L-01 台账 | S2 | 归档行不满足 A-3 |
 | KOS3124 | `archive_blocked_by_cleanup_auth` | 1 | L-01 台账 | S2 | 未消费的 cleanup_task_resources AUTH 绑定了当前 rows 摘要 |
+| KOS3125 | `pr_ref_awaiting_number` | 0 | L-01 台账 | S2 | 当前分支首提交尚未写入 pr_ref；单独出现时退出码仍为 0 |
 | KOS3201 | `reservation_unresolved` | 1 | L-02 reservation / lease | S2 |  |
 | KOS3202 | `operate_non_leased_resource` | 1 | L-02 reservation / lease | S2 |  |
 | KOS3203 | `erase_or_delete_base_device` | 1 | L-02 reservation / lease | S2 |  |
@@ -168,7 +169,7 @@ S3–S6 的码已并入 `CODES` 码表正文（码、token、顺序与退出码�
 | KOS3532 | `future_rows_bound_exceeded` | 1 | L-01 cleanup 与分支删除守卫 | S5 |  |
 <!-- registry:codes:end -->
 
-计数：98 个码；退出码 `1` 65 个、`2` 31 个、`0` 2 个（KOS3418、KOS3518 为 info token；KOS3527 为死表项，退出 2）。
+计数：99 个码；退出码 `1` 65 个、`2` 31 个、`0` 3 个（KOS3125、KOS3418、KOS3518 为 info token；KOS3527 为死表项，退出 2）。
 
 **工具逻辑名：** `kos-ledger-check` → `scripts/kos_ledger_check.py`；`kos-plan-check` → `scripts/kos_plan_check.py`；
 `kos-cleanup` → `scripts/kos_cleanup.py`；`kos-sim` → `scripts/kos_lease.py`。共享库为 `scripts/kos_workspace.py`。
