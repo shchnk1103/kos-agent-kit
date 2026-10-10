@@ -607,6 +607,18 @@ class RecordExtractionFix2Tests(unittest.TestCase):
                          ("KOS2111", "KOS2112"))
         self.assertEqual(kw.extract_kos_record(EXTRACTION_CORPUS["two"]).fences, 2)
 
+    def test_suffixed_open_line_is_not_a_kos_record_fence(self):
+        """G33-F W2 / A4: a line ```kos-record x is a generic fence, not an open kos-record fence, for both
+        extract_kos_record and kos_validate. The open line stays an exact match."""
+        text = "```kos-record x\n" + GOOD_BODY + "\n```\n"
+        result = kw.extract_kos_record(text)
+        envelope, codes, _messages = _validator_extract(text)
+        self.assertIsNone(result.code)
+        self.assertIsNone(result.envelope)
+        self.assertEqual(result.fences, 0)
+        self.assertIsNone(envelope)
+        self.assertEqual(codes, [])
+
     def test_load_records_checked_reports_unclosed_and_repeated_envelopes(self):
         """V-X-3 (FIX-2 R2S4-05): load_records_checked and load_records report the validator codes for truncated and
         repeated envelopes as record_unreadable (exit 2) and load only the readable record."""

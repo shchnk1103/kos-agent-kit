@@ -1154,6 +1154,45 @@ class AuthLifecycleFix2Tests(unittest.TestCase):
         self.assertIsNotNone(kpc.auth_lifecycle_change(None, auth_document(self._env())))
         self.assertIsNotNone(kpc.auth_lifecycle_change("no record\n", "no record either\n"))
 
+    def test_fix2_rejected_transitions_and_record_id_reason(self):
+        """G33-F P3 / P7 / A1 / P2: the allowed set stays the two current tuples. consumed to active, consumed to
+        unconsumed, and active to revoked are rejected. A record_id change reports that reason and nothing else."""
+        self.assertEqual(kpc.AUTH_LIFECYCLE_TRANSITIONS, frozenset({
+            ("active", "consumed", "unconsumed", "consumed"),
+            ("active", "superseded", "unconsumed", "unconsumed"),
+        }))
+        later = "2026-10-01T12:00:00+08:00"
+        rejected = {
+            "consumed_to_active": (self._env("consumed", "consumed"), self._env("active", "unconsumed", updated_at=later)),
+            "consumed_to_unconsumed": (self._env("consumed", "consumed"), self._env("consumed", "unconsumed", updated_at=later)),
+            "active_to_revoked": (self.envelope, self._env("revoked", "unconsumed", updated_at=later)),
+        }
+        for name, (before, after) in rejected.items():
+            with self.subTest(case=name):
+                reason = kpc.auth_lifecycle_change(auth_document(before), auth_document(after))
+                self.assertIsNotNone(reason)
+                self.assertIn("is not an allowed lifecycle transition", reason)
+        self.assertEqual(
+            kpc.auth_lifecycle_change(auth_document(self.envelope), auth_document(self._env(record_id="AUTH-P-OTHER"))),
+            "record_id changed",
+        )
+
+    def test_resolve_allowlist_ref_returns_false_for_an_unresolvable_id(self):
+        """G33-F P5: resolve_allowlist_ref returns False for a missing id, a non-AUTH id, and an AUTH id with no
+        Assignment. The caller still discards the return value; this test reads it directly."""
+
+        class Ctx:
+            assignment = None
+
+            def add(self, token, path, message="", res_id=None):
+                self.last = (token, path)
+
+        ctx = Ctx()
+        self.assertIs(kpc.resolve_allowlist_ref(ctx, "$allowlist", None, None), False)
+        self.assertIs(kpc.resolve_allowlist_ref(ctx, "$allowlist", "not-an-auth", None), False)
+        self.assertIs(kpc.resolve_allowlist_ref(ctx, "$allowlist", "AUTH-MISSING", None), False)
+        self.assertEqual(ctx.last[0], "authorization_missing")
+
 
 if __name__ == "__main__":
     unittest.main()

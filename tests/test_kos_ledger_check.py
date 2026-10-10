@@ -619,6 +619,59 @@ class BranchDeleteCheckCliTests(unittest.TestCase):
             self.assertNotIn("--method", command)
             self.assertFalse({"push", "delete", "--delete", "DELETE"} & set(command), command)
 
+    def test_pulls_key_does_not_overwrite_repository_raw_sha(self):
+        """G33-F K5 / A2: a fake runner drives LiveObserver through the predicate-3 raw-sha loop. The pulls key has more
+        than two slashes and does not contain /branches/, so it does not overwrite repository_body_raw_sha256."""
+        repo_body = json.dumps(OBS["positive"]["repository"][1])
+        branch_body = json.dumps(OBS["positive"]["branch"][1])
+        rules_body = json.dumps(OBS["positive"]["branch_rules"][1])
+        pull_body = json.dumps(OBS["positive"]["pull"][1])
+
+        def fake(command, cwd):
+            if command[:2] == ["gh", "api"]:
+                path = command[-1]
+                if path.endswith("/pulls/7"):
+                    body, status = pull_body, "200 OK"
+                elif "/rules/" in path:
+                    body, status = rules_body, "403 Forbidden"
+                elif "/branches/" in path:
+                    body, status = branch_body, "200 OK"
+                elif path.count("/") == 2:
+                    body, status = repo_body, "200 OK"
+                else:
+                    body, status = "{}", "404 Not Found"
+                return 0, f"HTTP/2.0 {status}\n\n{body}"
+            if command[:3] == ["git", "remote", "get-url"]:
+                return 0, "https://github.com/acme/widget.git\n"
+            if len(command) >= 2 and command[1] == "ls-remote":
+                return 0, "1111111111111111111111111111111111111111\trefs/heads/kos-t-1/s2\n"
+            return 1, ""
+
+        seen = {}
+        real = klc.LiveObserver
+
+        class Driven(real):
+            def __init__(self, cwd, runner=klc.run):
+                super().__init__(cwd, fake)
+                seen["observer"] = self
+
+        klc.LiveObserver = Driven
+        try:
+            with tempfile.TemporaryDirectory() as tmp:
+                code, data = run_cli(write_project(tmp), "--branch-delete-check", "RES-3")
+        finally:
+            klc.LiveObserver = real
+        self.assertEqual(code, 0, data)
+        pull_key = "repos/acme/widget/pulls/7"
+        repo_key = "repos/acme/widget"
+        self.assertIn(pull_key, seen["observer"].raw_sha256)
+        self.assertGreater(pull_key.count("/"), 2)
+        self.assertNotIn("/branches/", pull_key)
+        observed = self.observed3(data)["observed"]
+        self.assertEqual(observed["repository_body_raw_sha256"], hashlib.sha256(repo_body.encode("utf-8")).hexdigest())
+        self.assertNotEqual(observed["repository_body_raw_sha256"], seen["observer"].raw_sha256[pull_key])
+        self.assertEqual(seen["observer"].raw_sha256[repo_key], observed["repository_body_raw_sha256"])
+
 
 class ReadyMigrationTests(unittest.TestCase):
     def test_ready_gate_reservation_policy(self):
@@ -1357,6 +1410,26 @@ class LedgerFixFix2Tests(unittest.TestCase):
             code, data = run_cli(base, "--registration", "--git-dir", str(base), "--branch", self.BRANCH)
             self.assertEqual((code, tokens_of(data)), (2, ["record_unreadable"]), data)
             self.assertTrue(data["registered_in_first_commit"])
+
+    def test_branch_rewrites_unreadable_merge_base_reports(self):
+        """G33-F K3 / A3: calling branch_rewrites directly reports record_unreadable and returns no changes when the
+        merge-base envelope cannot be read. An empty list without that diagnostic is not the current behavior."""
+
+        class Stub:
+            def __init__(self):
+                self.diagnostics = []
+
+            def limits(self):
+                return {}
+
+        stub = Stub()
+        missing = "0" * 40
+        with tempfile.TemporaryDirectory() as tmp:
+            git(Path(tmp), "init", "-q")
+            changes = klc.branch_rewrites(stub, Path(tmp), "docs/assignments/KOS-T-1.md", missing, [])
+        self.assertEqual(changes, [])
+        self.assertEqual([(item.token, item.path) for item in stub.diagnostics],
+                         [("record_unreadable", f"{missing}:docs/assignments/KOS-T-1.md")])
 
 
 if __name__ == "__main__":
