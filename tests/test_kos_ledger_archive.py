@@ -810,8 +810,8 @@ class ArchiveLiveTreeTests(unittest.TestCase):
 
         ``--git-dir`` is this repository and ``--default-branch`` is ``717d06e`` when that commit object is present.
         Every RES-8..22 ``merge_commit`` is an ancestor of it, so archive diagnostics stay empty.
-        After the R5 R-b record the known live remainder is RES-1, RES-25, RES-26, RES-27, RES-28, RES-29, RES-30, RES-31, RES-32, RES-33, RES-34, RES-35, RES-36, RES-37 and RES-38, so
-        ``--closeout`` is those fifteen KOS3101 rows plus three KOS3418. ``--consistency`` stays exactly three KOS3418 once every
+        After the close record the known live remainder is RES-1, RES-25, RES-26, RES-27, RES-28, RES-29, RES-30, RES-31, RES-32, RES-33, RES-34, RES-35, RES-36, RES-37, RES-38 and RES-39, so
+        ``--closeout`` is those sixteen KOS3101 rows plus three KOS3418. ``--consistency`` stays exactly three KOS3418 once every
         live pr_merge row has ``pr_ref.number``. RES-23 and RES-24 are released and are not a known remainder.
         A depth-1 checkout has no such object. The same check then fails closed with ``archive_row_ineligible``
         for those fifteen ids, because ``merge-base --is-ancestor`` cannot succeed. Both results are asserted.
@@ -832,7 +832,7 @@ class ArchiveLiveTreeTests(unittest.TestCase):
             code, data = run_ledger(tmp, "--closeout", "--accept-proposed", *git_args, assignment="KOS-WORKSPACE-001")
             self.assertEqual(code, 1, data)
             codes = sorted((item["code"], item.get("res_id")) for item in data["tool_result"]["diagnostics"])
-            base = [("KOS3101", "RES-1"), ("KOS3101", "RES-25"), ("KOS3101", "RES-26"), ("KOS3101", "RES-27"), ("KOS3101", "RES-28"), ("KOS3101", "RES-29"), ("KOS3101", "RES-30"), ("KOS3101", "RES-31"), ("KOS3101", "RES-32"), ("KOS3101", "RES-33"), ("KOS3101", "RES-34"), ("KOS3101", "RES-35"), ("KOS3101", "RES-36"), ("KOS3101", "RES-37"), ("KOS3101", "RES-38"), *known]
+            base = [("KOS3101", "RES-1"), ("KOS3101", "RES-25"), ("KOS3101", "RES-26"), ("KOS3101", "RES-27"), ("KOS3101", "RES-28"), ("KOS3101", "RES-29"), ("KOS3101", "RES-30"), ("KOS3101", "RES-31"), ("KOS3101", "RES-32"), ("KOS3101", "RES-33"), ("KOS3101", "RES-34"), ("KOS3101", "RES-35"), ("KOS3101", "RES-36"), ("KOS3101", "RES-37"), ("KOS3101", "RES-38"), ("KOS3101", "RES-39"), *known]
             if probe.returncode == 0:
                 self.assertEqual(codes, sorted(base))
             else:
