@@ -493,7 +493,8 @@
           "baseline": "61246e6dea2116d1006c1808799925e4da1772a0",
           "retention": {"class": "ephemeral"},
           "release_trigger": "pr_merge",
-          "state": "live"
+          "state": "live",
+          "pr_ref": {"number": 50, "head_sha": null, "merge_commit": null, "merge_authorization_ref": null}
         }
       ]
     },
