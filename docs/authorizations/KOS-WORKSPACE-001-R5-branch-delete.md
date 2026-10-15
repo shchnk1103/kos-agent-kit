@@ -9,8 +9,8 @@
   "record_id": "AUTH-KOS-WORKSPACE-001-R5-BRANCH-DELETE",
   "record_type": "authorization",
   "title": "KOS-WORKSPACE-001 R5 remote branch deletion authorization (delete_task_remote_branch: RES-23 by name, at most two R5 carrier branches)",
-  "status": "active",
-  "updated_at": "2026-10-09T21:02:00+08:00",
+  "status": "consumed",
+  "updated_at": "2026-10-15T21:37:50+08:00",
   "revalidation_triggers": [
     "scope_changed",
     "authority_revoked",
@@ -56,7 +56,7 @@
     "issued_at": "2026-10-09T21:02:00+08:00",
     "expires_at": "2026-12-31T23:59:59+08:00",
     "supersedes_ref": null,
-    "consumption_state": "unconsumed"
+    "consumption_state": "consumed"
   },
   "extensions": {
     "kos.resource-ledger": {
@@ -87,7 +87,7 @@
 
 | Field | Value |
 |---|---|
-| Status | active |
+| Status | consumed |
 
 ---
 
@@ -100,5 +100,5 @@
 - **RES-23：** 只接受 phase doc 第 4.2 节写定的工具输出形态（谓词 4 为 `unknown`，诊断恰为一条 KOS3415 加 3 条 KOS3418，工具 exit 2）。替代判据是 PR #32 的 GET 事实加上 Assignment History 2026-10-08 15:43 条目所记 Human 15:40 确认。失效条件与“不构成先例”见 phase doc 第 4.2 节。删除时点在 S1 R 处置确认并且 Human 作出 merge 确认之后。本 c1 不删除 RES-23。
 - **`r5-` 预算：** 第 1 行 RES-24（`#M-S1`）。第 2 行依优先级给 T2 回落、S1 重做、REC-1。不得登记第 3 个 `r5-` 行。
 - **覆盖：** RES-23，以及 `kos-workspace-001/r5-` 前缀至多 2 行。不覆盖 RES-1、其他 `r2-` 行、`main`，以及关闭而未合并的 `r5-` 分支。
-- **消费：** 保持 `unconsumed`。在删除最后一个覆盖行的写回提交中标 `consumed`。
+- **消费：** 2026-10-15 删除最后一个覆盖行 RES-25 后，本写回提交标 `consumed`。
 - **签发：** 由 Executor 按批准 Decision 记录；Executor 未作出任何授权决定。`issued_at` 与 `updated_at` 为 Human 确认时刻 `2026-10-09T21:02:00+08:00`。
