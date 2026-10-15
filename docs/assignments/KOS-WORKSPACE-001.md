@@ -455,7 +455,8 @@
           "baseline": "7a996d8d1f7d12d2553f733dd86993f189215cdf",
           "retention": {"class": "ephemeral"},
           "release_trigger": "pr_merge",
-          "state": "live"
+          "state": "live",
+          "pr_ref": {"number": 48, "head_sha": null, "merge_commit": null, "merge_authorization_ref": null}
         }
       ]
     },
