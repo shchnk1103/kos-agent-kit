@@ -53,6 +53,16 @@ Source of Truth 为准。
   - `kos-plan-check --fast-path` 遇到两份、嵌套、过深或过大的 authority 记录时，在 docs-only 路径上由退出 1 变为 `docs_only` 退出 0
     （R2F2-01，已知放宽）。
   对真实路径执行 `kos-cleanup --apply` 与任何真实 lease / adapter 操作，在这些前置条件满足并另行授权之前不应使用。
+- W1 只读盘点（Assignment [`KOS-WORKSPACE-002`](docs/assignments/KOS-WORKSPACE-002.md) 阶段 W1 S1，phase doc
+  [`kos-workspace-002-phase-W1.md`](docs/design/kos-workspace-002-phase-W1.md)）：新增标准库参考工具 `kos-inventory`
+  （[`scripts/kos_inventory.py`](scripts/kos_inventory.py)），输出 non-authoritative 的派生视图：worktree（保留 `prunable` / `locked` 与原因）、
+  本地分支与承载 PR、远端分支分类（`registered` / `open_pr_head` / `carrier_merged_not_deleted` / `default` / `unregistered`，经
+  `kos_ledger_check` 的 `enumerate_carriers` 列举承载 PR）、各根目录深度 1 的条目（只有本 Assignment 的已登记 locator 与 task root
+  下的路径计 `lstat` 递归尺寸，其余为 `report_only`，只给元数据）与 eligibility（本 Assignment 的已登记路径行取一次 `kos-cleanup`
+  dry-run 的结论，永不 `--apply`）。工具不写文件，git 只运行 `worktree list --porcelain` / `for-each-ref`，托管查询只读 GET，
+  失败时 `hosting_observation_unavailable`（退出 2，不输出部分报告）；不新增 token，不满足也不作为任何 reconcile、closeout 或
+  cleanup 门的输入。测试 V-W1-1..10 在 `tests/test_kos_inventory.py`；`tests/test_kos_cleanup.py` 的 fixture 仓库关闭自动 gc /
+  maintenance（降低 CI 偶发失败的风险，根因未证实）。
 - Ledger archive：第一批已归档 RES-8..22。生效时刻 `2026-10-10T14:42:11+08:00`。生效后的 envelope 预算仍是 49152 字节，硬上限仍是 65536 字节。
 - Upgrade impact：兼容的 minor 候选。新合同、schema 与工具只在 adopter 自己的 Upgrade Review / Upgrade Assignment 明确采用后生效；
   不自动迁移既有 adopter 或 Active Assignment；不改冻结 KOS 2.0 `core/`、`schemas/kos-record-v1.schema.json`、Project Profile schema、

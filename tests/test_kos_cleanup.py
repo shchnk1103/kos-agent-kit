@@ -119,6 +119,11 @@ class Env:
         self.digest = digest
         self.repo.mkdir()
         tlc.git(self.repo, "init", "-q", "-b", "main")
+        # W1 phase doc section 10 Q3 (WDOCS1H-Q-01): no background gc / maintenance after the fixture commits and pushes
+        # (precedent tests/test_kos_plan_check.py init_repo); a risk reduction, the root cause of the ENOTEMPTY flake
+        # is not established.
+        tlc.git(self.repo, "config", "gc.auto", "0")
+        tlc.git(self.repo, "config", "maintenance.auto", "false")
         (self.repo / "README").write_text("base\n", encoding="utf-8")
         tlc.git(self.repo, "add", "README")
         tlc.git(self.repo, "commit", "-q", "-m", "base")
@@ -133,6 +138,8 @@ class Env:
         self.write_records()
         self.snapshot = self.commit("records")
         tlc.git(self.base, "init", "-q", "--bare", str(self.origin))
+        tlc.git(self.origin, "config", "gc.auto", "0")
+        tlc.git(self.origin, "config", "receive.autogc", "false")
         tlc.git(self.repo, "remote", "add", "origin", str(self.origin))
         tlc.git(self.repo, "push", "-q", "origin", "main")
 
