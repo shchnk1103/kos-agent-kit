@@ -14,7 +14,15 @@ Modes (exactly one per run):
 * ``--size``                envelope size budget, 75% of the Profile limit (V-L01-19)
 * ``--timeliness``          T2 / T3 deadlines from ``--events`` (V-L01-22)
 * ``--registration``        T0 first-commit registration and immutable ``created_at`` (V-L01-26), local git only
+* ``--derive-merged``       w-doc-1 only: derived post-merge values of the carrier PRs and of rows with omitted
+                            ``pr_ref`` keys, with raw sha256 and ``derived: true`` (KOS-WORKSPACE-002 W-DOC section 4)
 * ``--branch-delete-check`` section 4.2 predicates 1-6 for one row (V-L01-25); never deletes
+
+``carrier_rules`` (KOS-WORKSPACE-002 W-DOC phase doc section 2): a ledger without the key, or with ``"t1-t5"``, is checked
+exactly as before W-DOC. Under ``"w-doc-1"``, ``--closeout`` also checks ``carrier_history`` against the enumerated
+carrier PRs, ``--timeliness`` applies the w-doc-1 T2 / T3, ``--consistency`` accepts omitted ``pr_ref`` keys,
+``--reconcile`` adds ``--query-prs`` and the open-PR check of ``--discover-prefix``, and ``--registration`` does not
+require carrier branches to be registered. Hosting queries are read-only GETs (``gh api``).
 
 Exit codes (section 3.3): 0 pass (info tokens allowed), 1 at least one blocking token, 2 UNKNOWN (authorization or
 input cannot be resolved; fail-closed), 64 usage. Output is deterministic JSON (sorted keys) holding a
@@ -46,7 +54,8 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import kos_workspace as kw  # noqa: E402
 
 TOOL = "kos-ledger-check"
-MODES = ("closeout", "ready", "reconcile", "consistency", "digest", "size", "timeliness", "registration", "branch_delete_check")
+MODES = ("closeout", "ready", "reconcile", "consistency", "digest", "size", "timeliness", "registration", "derive_merged",
+         "branch_delete_check")
 DAY = timedelta(hours=24)
 CLOCK_SKEW = timedelta(seconds=300)
 LEDGER = "kos.resource-ledger"
@@ -256,7 +265,31 @@ def mode_closeout(ctx: Context, as_of: datetime) -> dict[str, Any]:
         ctx.diagnostics.extend(found)
         rows_out.append({"res_id": res_id, "state": state, "terminal": terminal, "closeout_24h_exempt": closeout_exempt(row)})
     ctx.diagnostics.extend(archive_recompute(ctx))
+    if is_wdoc(ctx):
+        return {"rows": rows_out, **carrier_run(ctx, observations, lambda source, carriers: closeout_carriers(ctx, source, carriers))}
     return {"rows": rows_out}
+
+
+def closeout_carriers(ctx: Context, source: CarrierSource, carriers: list[dict[str, Any]]) -> dict[str, Any]:
+    """w-doc-1 --closeout: rows registered because the merge authorization kept the branch must be finalized and equal
+    to the query (W-DOC section 4, V-WDOC-6); their PRs are covered by the row, not by carrier_history."""
+    registered = {}
+    path = "$.rows"
+    for row in ctx.rows:
+        if row.get("kind") != "branch" or row.get("release_trigger") != "pr_merge" or not isinstance(row.get("pr_ref"), Mapping):
+            continue
+        pr_ref, res_id = row["pr_ref"], row.get("res_id")
+        if any(key not in pr_ref for key in ("number", "head_sha", "merge_commit")):
+            ctx.diagnostics.append(kw.diag("ledger_drift", f"{path}[{res_id}].pr_ref", res_id, "pr_ref not finalized at closeout"))
+            continue
+        registered[pr_ref["number"]] = row
+        derived = derive_carrier(source, {"number": pr_ref["number"]})
+        wrong = [key for key, other in (("head_sha", "head_sha"), ("merge_commit", "merge_commit")) if pr_ref.get(key) != derived.get(other)]
+        if wrong:
+            ctx.diagnostics.append(kw.diag("ledger_drift", f"{path}[{res_id}].pr_ref", res_id, f"finalized row differs from the query: {wrong}"))
+    result = carrier_history_check(ctx, [item for item in carriers if item["number"] not in registered], source)
+    result["registered_carrier_rows"] = sorted(str(row.get("res_id")) for row in registered.values())
+    return result
 
 
 def mode_ready(ctx: Context, as_of: datetime) -> dict[str, Any]:
@@ -324,7 +357,8 @@ def observe_live(ctx: Context) -> dict[str, Any]:
                 if len(parts) == 2 and parts[1].startswith("refs/heads/" + ctx.args.discover_prefix):
                     locator = f"{ctx.args.discover_remote}:{parts[1][len('refs/heads/'):]}"
                     if locator not in known:
-                        resources.append({"locator": locator, "observed": "present", "deleted_at": None})
+                        # W-DOC section 5: the ls-remote sha is kept for the w-doc-1 open-PR check
+                        resources.append({"locator": locator, "observed": "present", "deleted_at": None, "sha": parts[0]})
         else:
             ctx.diagnostics.append(kw.diag("hosting_observation_unavailable", "$discover", message="git ls-remote --heads failed"))
     return {"observer": f"{TOOL} @ {host}", "observed_at": datetime.now(timezone.utc).isoformat(),
@@ -381,14 +415,64 @@ def mode_reconcile(ctx: Context, as_of: datetime) -> dict[str, Any]:
         for token in tokens:
             ctx.diagnostics.append(kw.diag(token, f"$.rows[{res_id}]", res_id, f"recorded {state}, observed {observed}"))
         out_rows.append(entry)
+    prefix = carrier_prefix(ctx) if is_wdoc(ctx) else None
+    source: CarrierSource | None = None
+    extra: dict[str, Any] = {}
     for locator, item in sorted(by_locator.items()):
+        split = split_locator(locator)
+        if locator not in registered and item.get("observed") == "present" and prefix is not None and split and split[1].startswith(prefix):
+            # W-DOC section 5: under w-doc-1 an unregistered ref under the prefix is open_pr_head only when exactly one
+            # open PR has it as head with the same sha; otherwise resource_unregistered; a failed query is exit 2.
+            if source is None:
+                source = carrier_source(ctx, data if ctx.args.observations else None)
+            if source is None:
+                continue
+            status, body, digest = source.open_pulls_for_head(split[1])
+            extra.setdefault("open_pr_queries", []).append({"locator": locator, "status": status, "raw_sha256": digest})
+            if status != 200 or not isinstance(body, list):
+                ctx.diagnostics.append(kw.diag("hosting_observation_unavailable", f"$observations[{locator}]", None,
+                                               f"open PR query for {split[1]} failed (status {status})"))
+                continue
+            heads = [pull.get("head", {}).get("sha") if isinstance(pull, Mapping) and isinstance(pull.get("head"), Mapping) else None
+                     for pull in body]
+            if len(body) == 1 and isinstance(item.get("sha"), str) and heads[0] == item.get("sha"):
+                out_rows.append({"res_id": None, "locator": locator, "recorded_state": None, "observed": "present", "drift": "none",
+                                 "tokens": ["open_pr_head"], **common})
+                ctx.diagnostics.append(kw.diag("open_pr_head", f"$observations[{locator}]", None,
+                                               f"head of open PR #{body[0].get('number')} (same sha)"))
+                continue
+            out_rows.append({"res_id": None, "locator": locator, "recorded_state": None, "observed": "present", "drift": "unregistered",
+                             "tokens": ["resource_unregistered"], **common})
+            ctx.diagnostics.append(kw.diag("resource_unregistered", f"$observations[{locator}]", None,
+                                           f"present but not registered; {len(body)} open PR(s) with this head, sha match required"))
+            continue
         if locator not in registered and item.get("observed") == "present":
             out_rows.append({"res_id": None, "locator": locator, "recorded_state": None, "observed": "present", "drift": "unregistered",
                              "tokens": ["resource_unregistered"], **common})
             ctx.diagnostics.append(kw.diag("resource_unregistered", f"$observations[{locator}]", None, "present but not registered"))
     report = {"report_type": "reconcile_report", "assignment_id": ctx.args.assignment_id, "observed_at": data["observed_at"],
               "non_authoritative": ctx.non_authoritative, "rows": out_rows}
-    return {"reconcile_report": report}
+    if ctx.args.query_prs:
+        extra.update(query_prs(ctx, data if ctx.args.observations else None))
+    return {"reconcile_report": report, **extra}
+
+
+def query_prs(ctx: Context, observations: Any) -> dict[str, Any]:
+    """--reconcile --query-prs (w-doc-1, W-DOC section 5): derived values and raw sha256 for the rows whose pr_ref keys
+    are omitted, outside the reconcile_report rows (whose keys are fixed by kos-workspace-reports-v1). Exit 2 on failure."""
+    if not is_wdoc(ctx):
+        raise UsageError("--query-prs needs a ledger with carrier_rules w-doc-1")
+    rows = rows_with_omitted_pr_ref(ctx)
+    if not rows:
+        return {"query_prs": []}
+    source = carrier_source(ctx, observations)
+    if source is None:
+        return {}
+    try:
+        return {"query_prs": [derive_row(source, row) for row in rows]}
+    except CarrierUnavailable as error:
+        ctx.diagnostics.append(kw.diag("hosting_observation_unavailable", "$query_prs", message=str(error)))
+        return {}
 
 
 # --------------------------------------------------------------------------
@@ -781,6 +865,7 @@ def mode_consistency(ctx: Context, as_of: datetime) -> dict[str, Any]:
             ctx.diagnostics.append(kw.diag("ledger_table_mismatch", "## Resource Ledger", record.get("res_id"), "row has a different number of cells"))
         table_rows[cell_value(record.get("res_id", ""))] = record
     envelope_rows = {row.get("res_id"): row for row in ctx.rows}
+    wdoc = is_wdoc(ctx)
     for res_id in sorted(set(table_rows) ^ set(envelope_rows), key=str):
         ctx.diagnostics.append(kw.diag("ledger_table_mismatch", "## Resource Ledger", res_id, "row only in one of table / envelope"))
     for res_id in sorted(set(table_rows) & set(envelope_rows), key=str):
@@ -788,6 +873,8 @@ def mode_consistency(ctx: Context, as_of: datetime) -> dict[str, Any]:
         for column in header:
             if column == "res_id":
                 continue
+            if column == "state" and wdoc and cell_value(cells.get(column, "")) == "released (derived)" and row.get("state") == "live":
+                continue  # W-DOC section 3.2: the derived view shows released (derived); the envelope stays live
             if cell_value(cells.get(column, "")) != envelope_display(row.get(column), column):
                 ctx.diagnostics.append(kw.diag("ledger_table_mismatch", f"## Resource Ledger[{res_id}].{column}", res_id,
                                                f"table {cells.get(column)!r} != envelope {envelope_display(row.get(column), column)!r}"))
@@ -798,6 +885,8 @@ def mode_consistency(ctx: Context, as_of: datetime) -> dict[str, Any]:
         # released in R1, before the R2 "T0 registration incl. pr_ref" rule (known limitation, FIX-1 evidence).
         # G33-B: the whole key absent on the checked-out branch is info KOS3125 (exit 0), not KOS3102.
         # Any other live pr_merge branch row that still has no integer number stays KOS3102.
+        if wdoc and isinstance(row.get("pr_ref"), Mapping):
+            continue  # W-DOC section 3.1: under w-doc-1 number / head_sha / merge_commit may be omitted (derived by query)
         if row.get("kind") == "branch" and row.get("release_trigger") == "pr_merge" and row.get("state") not in ("released", "transferred") \
                 and not pr_ref_number_present(row):
             if awaiting_pr_number_on_this_branch(row, git_dir):
@@ -888,9 +977,10 @@ def mode_timeliness(ctx: Context, as_of: datetime) -> dict[str, Any]:
         ctx.diagnostics.append(kw.diag("observation_input_invalid", "$events", message="needs an events list"))
         return {}
     parsed = []
+    wdoc = is_wdoc(ctx)
     for index, event in enumerate(events):
         kind = event.get("kind") if isinstance(event, Mapping) else None
-        if kind not in ("deletion", "writeback_merge", "pr_merge", "reconcile"):
+        if kind not in ("deletion", "writeback_merge", "pr_merge", "reconcile") and not (wdoc and kind == "branch_absent"):
             ctx.diagnostics.append(kw.diag("observation_input_invalid", f"$events[{index}]", message="unknown kind"))
             continue
         moment = _dt(event.get("at"))
@@ -898,7 +988,14 @@ def mode_timeliness(ctx: Context, as_of: datetime) -> dict[str, Any]:
         if moment is None and not (kind == "deletion" and event.get("at") is None and observed is not None):
             ctx.diagnostics.append(kw.diag("observation_input_invalid", f"$events[{index}].at", message="not a date-time"))
             continue
+        if wdoc and not wdoc_events_valid(ctx, index, event, kind, moment):
+            continue
         parsed.append((kind, event, moment, observed))
+    if wdoc:
+        checks = wdoc_absent_bound(ctx, parsed)
+        if checks is not None:
+            return finish_timeliness(ctx, {"timeliness": wdoc_timeliness(ctx, as_of, checks)})
+        return {}
     checks = []
     for kind, event, moment, observed in parsed:
         if kind == "deletion":
@@ -924,7 +1021,10 @@ def mode_timeliness(ctx: Context, as_of: datetime) -> dict[str, Any]:
                            "done": done.isoformat() if done else None, "overdue": overdue})
             if overdue:
                 ctx.diagnostics.append(kw.diag("reconcile_overdue", f"$events[pr_merge {pr}]"))
-    payload: dict[str, Any] = {"timeliness": checks}
+    return finish_timeliness(ctx, {"timeliness": checks})
+
+
+def finish_timeliness(ctx: Context, payload: dict[str, Any]) -> dict[str, Any]:
     archived, archive_found = archived_rows_from_evidence(ctx)
     if not archive_found:
         ids = [row.get("res_id") for row in archived if isinstance(row.get("res_id"), str)]
@@ -1071,7 +1171,11 @@ def mode_registration(ctx: Context, as_of: datetime) -> dict[str, Any]:
         res_id = next((rid for rid, row in head_rows.items() if row.get("locator") == locator), None)
         registered = any(row.get("locator") == locator for row in first_rows.values())
         result.update({"branch": branch, "merge_base": base.strip(), "first_commit": first, "locator": locator, "registered_in_first_commit": registered})
-        if not registered:
+        prefix = carrier_prefix(ctx) if is_wdoc(ctx) else None
+        if not registered and prefix is not None and res_id is None and (branch_ref or branch).startswith(prefix):
+            # W-DOC section 3.5 T0: work PR and exception-list PR heads under carrier_prefix are not registered
+            result["carrier_branch_unregistered"] = True
+        elif not registered:
             ctx.diagnostics.append(kw.diag("registered_late", f"{first}:{path}", res_id, f"first commit of {branch} does not register {locator}"))
         result["branch_rewrites"] = branch_rewrites(ctx, git_dir, path, base.strip(), commits.split())
     return result
@@ -1176,10 +1280,11 @@ class LiveObserver(kw.Observer):
     def __init__(self, cwd: Path, runner: Callable[[list[str], Path | None], tuple[int, str]] = run) -> None:
         self.cwd, self.runner = cwd, runner
         self.raw_sha256: dict[str, str] = {}
+        self.last_raw_sha256 = RAW_BODY_UNAVAILABLE
 
     def _get(self, path: str) -> tuple[int, Any]:
         _code, out = self.runner(["gh", "api", "--include", "-H", "Accept: application/vnd.github+json", path], self.cwd)
-        self.raw_sha256[path] = raw_body_sha256(out)
+        self.raw_sha256[path] = self.last_raw_sha256 = raw_body_sha256(out)
         return parse_gh_include(out)
 
     def remote_url(self, remote: str) -> str | None:
@@ -1204,6 +1309,19 @@ class LiveObserver(kw.Observer):
             return None
         parts = out.split()
         return parts[0] if parts and kw.SHA40.match(parts[0]) else ""
+
+    # W-DOC section 5: carrier queries; every response body digest is kept in raw_sha256 like the GETs above.
+    def pulls_page(self, owner: str, repo: str, base: str, page: int) -> tuple[int, Any]:
+        return self._get(f"repos/{owner}/{repo}/pulls?state=all&base={quote(base, safe='')}&per_page={CARRIER_PER_PAGE}&page={page}")
+
+    def pulls_by_head(self, owner: str, repo: str, ref: str) -> tuple[int, Any]:
+        return self._get(f"repos/{owner}/{repo}/pulls?head={quote(owner + ':' + ref, safe='')}&state=open")
+
+    def issue_events(self, owner: str, repo: str, number: int) -> tuple[int, Any]:
+        return self._get(f"repos/{owner}/{repo}/issues/{number}/events?per_page=100")
+
+    def branch_deletions(self, owner: str, repo: str, ref: str) -> tuple[int, Any]:
+        return self._get(f"repos/{owner}/{repo}/activity?activity_type=branch_deletion&ref={quote('refs/heads/' + ref, safe='')}")
 
 
 def predicate3_prior_token(observed: Mapping[str, Any]) -> str | None:
@@ -1296,12 +1414,463 @@ def mode_branch_delete_check(ctx: Context, as_of: datetime) -> dict[str, Any]:
     return {"branch_delete_receipt": receipt}
 
 
+# --------------------------------------------------------------------------
+# w-doc-1 carrier rules (KOS-WORKSPACE-002 W-DOC phase doc sections 2-5)
+# --------------------------------------------------------------------------
+CARRIER_PER_PAGE = 100
+CARRIER_MAX_PAGES = 50
+CARRIER_OBSERVATION_KEYS = ("carrier_pages", "pulls", "issue_events", "branch_deletions", "open_pulls")
+
+
+def ledger_value(ctx: Context) -> Mapping[str, Any]:
+    ledger = ctx.values.get(LEDGER)
+    return ledger if isinstance(ledger, Mapping) else {}
+
+
+def carrier_rules(ctx: Context) -> str:
+    """The ledger-level rule set; a ledger without the key keeps the rules before W-DOC (``t1-t5``)."""
+    return str(ledger_value(ctx).get("carrier_rules", kw.CARRIER_T1T5))
+
+
+def is_wdoc(ctx: Context) -> bool:
+    return carrier_rules(ctx) == kw.CARRIER_WDOC
+
+
+def carrier_prefix(ctx: Context) -> str | None:
+    """The w-doc-1 carrier prefix. The schema and the evaluator already require it under w-doc-1, so a run that reaches a
+    handler has a valid prefix; ``None`` is a defensive fail-closed value (callers report it and exit 2)."""
+    prefix = ledger_value(ctx).get("carrier_prefix")
+    return prefix if isinstance(prefix, str) and len(prefix) >= 2 and prefix.endswith("/") else None
+
+
+def _iso(moment: datetime | None) -> str | None:
+    return moment.isoformat() if moment is not None else None
+
+
+def _same_time(a: Any, b: Any) -> bool:
+    if a is None or b is None:
+        return a is None and b is None
+    first, second = _dt(a), _dt(b)
+    return first is not None and second is not None and first == second
+
+
+class CarrierSource:
+    """Read-only hosting answers for the w-doc-1 carrier checks. Every method returns ``(status, body, raw_sha256)``;
+    ``raw_sha256`` is the digest of the response body text (``RAW_BODY_BASIS``), or ``RAW_BODY_UNAVAILABLE`` when the
+    answer was injected as parsed JSON."""
+
+    def pulls_page(self, page: int) -> tuple[int, Any, str]:
+        raise NotImplementedError
+
+    def pull(self, number: int) -> tuple[int, Any, str]:
+        raise NotImplementedError
+
+    def issue_events(self, number: int) -> tuple[int, Any, str]:
+        raise NotImplementedError
+
+    def branch_deletions(self, ref: str) -> tuple[int, Any, str]:
+        raise NotImplementedError
+
+    def open_pulls_for_head(self, ref: str) -> tuple[int, Any, str]:
+        raise NotImplementedError
+
+
+class LiveCarrierSource(CarrierSource):
+    """The extended ``LiveObserver`` (``gh api --include`` GETs only, W-DOC phase doc section 4); the raw body digest of
+    every response is taken from ``LiveObserver.raw_sha256``."""
+
+    def __init__(self, cwd: Path, owner: str, repo: str, runner: Callable[[list[str], Path | None], tuple[int, str]] | None = None) -> None:
+        self.observer = LiveObserver(cwd, runner or run)
+        self.owner, self.repo = owner, repo
+
+    def _with_digest(self, answer: tuple[int, Any]) -> tuple[int, Any, str]:
+        return answer[0], answer[1], self.observer.last_raw_sha256
+
+    def pulls_page(self, page: int) -> tuple[int, Any, str]:
+        return self._with_digest(self.observer.pulls_page(self.owner, self.repo, "main", page))
+
+    def pull(self, number: int) -> tuple[int, Any, str]:
+        return self._with_digest(self.observer.pull(self.owner, self.repo, number))
+
+    def issue_events(self, number: int) -> tuple[int, Any, str]:
+        return self._with_digest(self.observer.issue_events(self.owner, self.repo, number))
+
+    def branch_deletions(self, ref: str) -> tuple[int, Any, str]:
+        return self._with_digest(self.observer.branch_deletions(self.owner, self.repo, ref))
+
+    def open_pulls_for_head(self, ref: str) -> tuple[int, Any, str]:
+        return self._with_digest(self.observer.pulls_by_head(self.owner, self.repo, ref))
+
+
+class InjectedCarrierSource(CarrierSource):
+    """Offline input (``--observations``): ``carrier_pages`` (list of answers, in page order), ``pulls``, ``issue_events``,
+    ``branch_deletions`` and ``open_pulls`` (objects keyed by PR number or head ref). An answer is ``[status, body]`` or
+    ``[status, null, "<raw response body text>"]``; a missing answer counts as a failed query."""
+
+    def __init__(self, data: Mapping[str, Any]) -> None:
+        self.data = data
+
+    @staticmethod
+    def _answer(value: Any) -> tuple[int, Any, str]:
+        if isinstance(value, list) and len(value) == 3 and isinstance(value[0], int) and isinstance(value[2], str):
+            try:
+                return value[0], json.loads(value[2]), hashlib.sha256(value[2].encode("utf-8")).hexdigest()
+            except ValueError:
+                return value[0], None, hashlib.sha256(value[2].encode("utf-8")).hexdigest()
+        if isinstance(value, list) and len(value) == 2 and isinstance(value[0], int):
+            return value[0], value[1], RAW_BODY_UNAVAILABLE
+        return 0, None, RAW_BODY_UNAVAILABLE
+
+    def _keyed(self, name: str, key: Any) -> tuple[int, Any, str]:
+        table = self.data.get(name)
+        return self._answer(table.get(str(key)) if isinstance(table, Mapping) else None)
+
+    def pulls_page(self, page: int) -> tuple[int, Any, str]:
+        pages = self.data.get("carrier_pages")
+        if not isinstance(pages, list):
+            return 0, None, RAW_BODY_UNAVAILABLE
+        if page > len(pages):
+            return 200, [], RAW_BODY_UNAVAILABLE
+        return self._answer(pages[page - 1])
+
+    def page_count(self) -> int | None:
+        pages = self.data.get("carrier_pages")
+        return len(pages) if isinstance(pages, list) else None
+
+    def pull(self, number: int) -> tuple[int, Any, str]:
+        return self._keyed("pulls", number)
+
+    def issue_events(self, number: int) -> tuple[int, Any, str]:
+        return self._keyed("issue_events", number)
+
+    def branch_deletions(self, ref: str) -> tuple[int, Any, str]:
+        return self._keyed("branch_deletions", ref)
+
+    def open_pulls_for_head(self, ref: str) -> tuple[int, Any, str]:
+        return self._keyed("open_pulls", ref)
+
+
+class CarrierUnavailable(Exception):
+    """A hosting answer needed by a w-doc-1 check is missing or failed (hosting_observation_unavailable, exit 2)."""
+
+
+def repository_of(ctx: Context) -> tuple[str, str] | None:
+    given = getattr(ctx.args, "repository", None)
+    text = given
+    if text is None:
+        code, out = run(["git", "remote", "get-url", ctx.args.remote], ctx.project_root)
+        normalized = kw.normalize_remote_url(out.strip()) if code == 0 else None
+        text = normalized.split("/", 1)[1] if normalized and normalized.count("/") == 2 else None
+    if not isinstance(text, str) or text.count("/") != 1 or not all(text.split("/")):
+        return None
+    owner, repo = text.split("/")
+    return owner, repo
+
+
+def carrier_source(ctx: Context, observations: Any) -> CarrierSource | None:
+    """Offline when ``--observations`` carries ``carrier_pages``; otherwise the live read-only source (the default)."""
+    if isinstance(observations, Mapping) and any(key in observations for key in CARRIER_OBSERVATION_KEYS):
+        return InjectedCarrierSource(observations)
+    repository = repository_of(ctx)
+    if repository is None:
+        ctx.diagnostics.append(kw.diag("hosting_observation_unavailable", "$carrier.repository",
+                                       message="owner/repo not resolvable (pass --repository OWNER/REPO)"))
+        return None
+    return LiveCarrierSource(ctx.project_root, *repository)
+
+
+def enumerate_carriers(ctx: Context, source: CarrierSource, prefix: str) -> tuple[list[dict[str, Any]], list[dict[str, Any]]]:
+    """W-DOC phase doc section 4: paginated GET pulls?state=all&base=main, filtered by head.ref starting with the prefix.
+    Any failed or malformed page raises ``CarrierUnavailable`` (no partial result)."""
+    carriers: list[dict[str, Any]] = []
+    pages: list[dict[str, Any]] = []
+    limit = source.page_count() if isinstance(source, InjectedCarrierSource) else None
+    for page in range(1, CARRIER_MAX_PAGES + 1):
+        if limit is not None and page > limit:
+            break
+        status, body, digest = source.pulls_page(page)
+        pages.append({"page": page, "status": status, "raw_sha256": digest})
+        if status != 200 or not isinstance(body, list):
+            raise CarrierUnavailable(f"carrier PR enumeration page {page}: status {status}")
+        for item in body:
+            head = item.get("head") if isinstance(item, Mapping) and isinstance(item.get("head"), Mapping) else None
+            number = item.get("number") if isinstance(item, Mapping) else None
+            if head is None or not isinstance(head.get("ref"), str) or isinstance(number, bool) or not isinstance(number, int):
+                raise CarrierUnavailable(f"carrier PR enumeration page {page}: malformed item")
+            if head["ref"].startswith(prefix):
+                carriers.append({"number": number, "head_ref": head["ref"], "head_sha": head.get("sha"),
+                                 "state": item.get("state"), "merged_at": item.get("merged_at"),
+                                 "merge_commit_sha": item.get("merge_commit_sha")})
+        if limit is None and len(body) < CARRIER_PER_PAGE:
+            break
+    else:
+        raise CarrierUnavailable(f"carrier PR enumeration exceeded {CARRIER_MAX_PAGES} pages")
+    return sorted(carriers, key=lambda item: item["number"]), pages
+
+
+def _deletion_record(body: Any, merged_at: datetime | None) -> tuple[str, str | None]:
+    """The first branch-deletion activity at or after the merge: ``(before, timestamp)``; ``("unverifiable", None)`` when
+    there is none (W-DOC phase doc section 3.4 (iv))."""
+    if not isinstance(body, list):
+        raise CarrierUnavailable("branch-deletion activity is not a list")
+    found = []
+    for item in body:
+        if not isinstance(item, Mapping) or item.get("activity_type") not in (None, "branch_deletion"):
+            continue
+        moment = _dt(item.get("timestamp"))
+        before = item.get("before")
+        if moment is None or not (isinstance(before, str) and kw.SHA40.match(before)):
+            continue
+        if merged_at is None or moment >= merged_at:
+            found.append((moment, before))
+    if not found:
+        return "unverifiable", None
+    moment, before = min(found)
+    return before, moment.isoformat()
+
+
+def derive_carrier(source: CarrierSource, carrier: Mapping[str, Any]) -> dict[str, Any]:
+    """Derived post-merge values of one carrier PR (W-DOC phase doc section 4: pulls/<n>, issues/<n>/events, activity)."""
+    number = carrier["number"]
+    status, pull, pull_raw = source.pull(number)
+    if status != 200 or not isinstance(pull, Mapping) or not isinstance(pull.get("head"), Mapping):
+        raise CarrierUnavailable(f"pulls/{number}: status {status}")
+    status, events, events_raw = source.issue_events(number)
+    if status != 200 or not isinstance(events, list):
+        raise CarrierUnavailable(f"issues/{number}/events: status {status}")
+    head_ref = pull["head"].get("ref")
+    merged_at = _dt(pull.get("merged_at"))
+    deleted = [_dt(item.get("created_at")) for item in events if isinstance(item, Mapping) and item.get("event") == "head_ref_deleted"]
+    deleted = sorted(item for item in deleted if item is not None and (merged_at is None or item >= merged_at))
+    raw = {"pull": pull_raw, "events": events_raw}
+    derived = {"pr": number, "head_ref": head_ref, "head_sha": pull["head"].get("sha"), "merged": pull.get("merged") is True,
+               "merge_commit": pull.get("merge_commit_sha"), "merged_at": _iso(merged_at),
+               "head_ref_deleted_at": _iso(deleted[0]) if deleted else None, "deletion_before": None,
+               "deletion_at": None, "raw_sha256": raw, "derived": True}
+    if derived["merged"]:
+        status, activity, activity_raw = source.branch_deletions(str(head_ref))
+        if status != 200:
+            raise CarrierUnavailable(f"branch-deletion activity for {head_ref}: status {status}")
+        raw["activity"] = activity_raw
+        derived["deletion_before"], derived["deletion_at"] = _deletion_record(activity, merged_at)
+    return derived
+
+
+ENTRY_COMPARED = ("head_ref", "head_sha", "merge_commit", "deletion_before")
+
+
+def entry_mismatches(entry: Mapping[str, Any], derived: Mapping[str, Any]) -> list[str]:
+    """Fields of a carrier_history entry that differ from the derived values (raw_sha256 is a record, not compared)."""
+    found = [key for key in ENTRY_COMPARED if entry.get(key) != derived.get(key)]
+    for key in ("merged_at", "head_ref_deleted_at"):
+        if not _same_time(entry.get(key), derived.get(key)):
+            found.append(key)
+    return found
+
+
+def carrier_history_check(ctx: Context, carriers: list[Mapping[str, Any]], source: CarrierSource) -> dict[str, Any]:
+    """--closeout under w-doc-1 (W-DOC phase doc section 4): every merged carrier PR has a carrier_history entry equal to the
+    query; open carriers do not count; the terminal item is at most one, last, needs lifecycle closed and is the closeout PR
+    itself (the only open carrier before the merge, the latest merged_at after it). Every failure is ledger_drift (KOS3114),
+    each with its own message (WDOC7-A-06)."""
+    history = [item for item in (ledger_value(ctx).get("carrier_history") or []) if isinstance(item, Mapping)]
+    terminals = [index for index, item in enumerate(history) if kw.carrier_item_is_terminal(item)]
+    entries = {item.get("pr"): item for item in history if not kw.carrier_item_is_terminal(item)}
+    merged = [item for item in carriers if item.get("merged_at")]
+    open_ = [item for item in carriers if item.get("state") == "open"]
+    path = f"$assignment.extensions[{LEDGER!r}].carrier_history"
+    terminal = history[terminals[-1]] if terminals else None
+    checked: list[dict[str, Any]] = []
+
+    def drift(where: str, message: str) -> None:
+        ctx.diagnostics.append(kw.diag("ledger_drift", where, None, message))
+
+    if len(terminals) > 1 or (terminals and terminals[-1] != len(history) - 1):
+        drift(path, "closeout terminal item: at most one, and it must be the last item")
+    if terminal is not None and ctx.assignment.get("lifecycle") != "closed":
+        drift(path, "closeout terminal item: the Assignment lifecycle must be closed")
+    if terminal is not None:
+        pr, ref = terminal.get("pr"), terminal.get("head_ref")
+        target = next((item for item in carriers if item["number"] == pr), None)
+        bound = False
+        if target is not None and target.get("state") == "open":
+            bound = len(open_) == 1 and target.get("head_ref") == ref
+        elif target is not None and target.get("merged_at"):
+            moments = [(_dt(item["merged_at"]), item["number"]) for item in merged]
+            latest = max(moment for moment, _number in moments if moment is not None) if moments else None
+            at_latest = [number for moment, number in moments if moment == latest]
+            bound = at_latest == [pr] and target.get("head_ref") == ref
+        if not bound:
+            drift(f"{path}[{terminals[-1]}]", "closeout terminal item: not bound to the closeout PR (the only open carrier PR "
+                  "before the merge, or the merged carrier PR with the latest merged_at after it, with the same head_ref)")
+    terminal_pr = terminal.get("pr") if terminal is not None else None
+    for carrier in merged:
+        number = carrier["number"]
+        if number == terminal_pr:
+            checked.append({"pr": number, "result": "terminal_exempt"})
+            continue
+        entry = entries.get(number)
+        if entry is None:
+            drift(f"{path}[pr {number}]", "merged carrier PR has no carrier_history entry")
+            checked.append({"pr": number, "result": "missing"})
+            continue
+        derived = derive_carrier(source, carrier)
+        wrong = entry_mismatches(entry, derived)
+        if wrong:
+            drift(f"{path}[pr {number}]", f"carrier_history entry differs from the query: {wrong}")
+        checked.append({"pr": number, "result": "mismatch" if wrong else "match", "derived": derived})
+    merged_numbers = {item["number"] for item in merged}
+    for number in sorted((key for key in entries if key not in merged_numbers), key=str):
+        drift(f"{path}[pr {number}]", "carrier_history entry has no merged carrier PR in the enumeration")
+    return {"carrier_history": checked, "open_carriers": [item["number"] for item in open_]}
+
+
+def carrier_run(ctx: Context, observations: Any, body: Callable[[CarrierSource, list[dict[str, Any]]], dict[str, Any]]) -> dict[str, Any]:
+    """Enumerate the carrier PRs and run ``body``; any hosting failure is hosting_observation_unavailable (exit 2)."""
+    prefix = carrier_prefix(ctx)
+    if prefix is None:
+        ctx.diagnostics.append(kw.diag("extension_schema_invalid", f"$assignment.extensions[{LEDGER!r}].carrier_prefix",
+                                       message="w-doc-1 requires carrier_prefix"))
+        return {}
+    source = carrier_source(ctx, observations)
+    if source is None:
+        return {}
+    try:
+        carriers, pages = enumerate_carriers(ctx, source, prefix)
+        result = body(source, carriers)
+    except CarrierUnavailable as error:
+        ctx.diagnostics.append(kw.diag("hosting_observation_unavailable", "$carrier", message=str(error)))
+        return {"carrier_enumeration": {"prefix": prefix, "complete": False}}
+    result["carrier_enumeration"] = {"prefix": prefix, "complete": True, "pages": pages,
+                                     "carriers": [{key: item[key] for key in ("number", "head_ref", "state", "merged_at")} for item in carriers],
+                                     "raw_sha256_basis": RAW_BODY_BASIS if isinstance(source, LiveCarrierSource) else RAW_BODY_UNAVAILABLE}
+    return result
+
+
+def rows_with_omitted_pr_ref(ctx: Context) -> list[Mapping[str, Any]]:
+    return [row for row in ctx.rows if row.get("kind") == "branch" and row.get("release_trigger") == "pr_merge"
+            and isinstance(row.get("pr_ref"), Mapping) and any(key not in row["pr_ref"] for key in ("number", "head_sha", "merge_commit"))]
+
+
+def derive_row(source: CarrierSource, row: Mapping[str, Any]) -> dict[str, Any]:
+    """Derived pr_ref values for a w-doc-1 row with omitted keys: the PR is pr_ref.number, else the one PR whose head is
+    the locator ref (open or merged carrier lookup through pulls/<n>)."""
+    pr_ref = row["pr_ref"]
+    split = split_locator(row.get("locator"))
+    if split is None:
+        raise CarrierUnavailable(f"{row.get('res_id')}: locator is not a remote branch")
+    number = pr_ref.get("number")
+    if not isinstance(number, int) or isinstance(number, bool):
+        status, body, _raw = source.open_pulls_for_head(split[1])
+        if status != 200 or not isinstance(body, list) or len(body) != 1 or not isinstance(body[0], Mapping):
+            raise CarrierUnavailable(f"{row.get('res_id')}: PR for head {split[1]} not resolvable (status {status})")
+        number = body[0].get("number")
+    derived = derive_carrier(source, {"number": number})
+    return {"res_id": row.get("res_id"), "number": number, "head_sha": derived["head_sha"],
+            "merge_commit": derived["merge_commit"] if derived["merged"] else None, "merged": derived["merged"],
+            "raw_sha256": derived["raw_sha256"], "derived": True}
+
+
+def mode_derive_merged(ctx: Context, as_of: datetime) -> dict[str, Any]:
+    """--derive-merged (read-only, w-doc-1): derived values of every merged carrier PR and of rows whose pr_ref keys are
+    omitted, with raw sha256 and ``derived: true`` (W-DOC phase doc section 4)."""
+    if not is_wdoc(ctx):
+        raise UsageError("--derive-merged needs a ledger with carrier_rules w-doc-1")
+    observations, found = read_json_file(ctx.args.observations)
+    ctx.diagnostics.extend(found)
+    if found:
+        return {}
+
+    def body(source: CarrierSource, carriers: list[dict[str, Any]]) -> dict[str, Any]:
+        merged = [derive_carrier(source, item) for item in carriers if item.get("merged_at")]
+        rows = [derive_row(source, row) for row in rows_with_omitted_pr_ref(ctx)]
+        return {"derived_merged": {"carriers": merged, "rows": rows}}
+
+    return carrier_run(ctx, observations, body)
+
+
+def wdoc_timeliness(ctx: Context, as_of: datetime, parsed: list[tuple[str, Mapping[str, Any], datetime | None, datetime | None]]) -> list[dict[str, Any]]:
+    """w-doc-1 T2 / T3 (W-DOC phase doc sections 3.5 and 5).
+
+    T2: for each merged carrier PR (event ``pr_merge`` with ``pr`` and ``head_ref``), the head must be absent within 24h of
+    the merge; ``branch_absent`` events are keyed by (PR number, head ref). Otherwise ``branch_lingering``. T3: a work PR
+    merge needs a ``reconcile`` before the next work PR merge. ``pr_merge`` events with ``exception_class`` 1-4 (the
+    exception list, section 3.7) get no T2 / T3 entry."""
+    checks: list[dict[str, Any]] = []
+    merges = []
+    for kind, event, moment, _observed in parsed:
+        if kind != "pr_merge":
+            continue
+        if event.get("exception_class") is not None:
+            continue
+        merges.append((moment, event))
+    absent: dict[tuple[Any, Any], list[datetime]] = {}
+    for kind, event, moment, _observed in parsed:
+        if kind == "branch_absent" and moment is not None:
+            absent.setdefault((event.get("pr"), event.get("head_ref")), []).append(moment)
+    merges.sort(key=lambda item: item[0])
+    for index, (moment, event) in enumerate(merges):
+        pr, ref = event.get("pr"), event.get("head_ref")
+        deadline = moment + DAY
+        seen = sorted(item for item in absent.get((pr, ref), []) if item >= moment)
+        done = seen[0] if seen else None
+        overdue = (done > deadline) if done else (as_of > deadline)
+        checks.append({"rule": "T2", "pr": pr, "head_ref": ref, "from": moment.isoformat(), "deadline": deadline.isoformat(),
+                       "done": _iso(done), "overdue": overdue})
+        if overdue:
+            ctx.diagnostics.append(kw.diag("branch_lingering", f"$events[pr_merge {pr} {ref}]", None,
+                                           "carrier head still present 24h after the merge"))
+        following = merges[index + 1][0] if index + 1 < len(merges) else None
+        if following is None:
+            continue
+        reconciles = [m for k, _e, m, _o in parsed if k == "reconcile" and m is not None and moment <= m < following]
+        done3 = min(reconciles) if reconciles else None
+        checks.append({"rule": "T3", "pr": pr, "from": moment.isoformat(), "deadline": following.isoformat(),
+                       "done": _iso(done3), "overdue": done3 is None})
+        if done3 is None:
+            ctx.diagnostics.append(kw.diag("reconcile_overdue", f"$events[pr_merge {pr}]", None,
+                                           "no reconcile before the next work PR merge"))
+    return checks
+
+
+def wdoc_events_valid(ctx: Context, index: int, event: Mapping[str, Any], kind: str, moment: datetime | None) -> bool:
+    """w-doc-1 event fields: ``pr_merge`` needs ``pr`` and ``head_ref``; ``branch_absent`` needs ``pr``, ``head_ref`` and
+    ``at`` (W-DOC V-WDOC-18). Invalid input is observation_input_invalid (KOS3118, exit 2), never "deleted"."""
+    if kind not in ("pr_merge", "branch_absent"):
+        return True
+    pr, ref = event.get("pr"), event.get("head_ref")
+    if isinstance(pr, bool) or not isinstance(pr, int) or not isinstance(ref, str) or not ref or moment is None:
+        ctx.diagnostics.append(kw.diag("observation_input_invalid", f"$events[{index}]", message=f"{kind} needs pr, head_ref and at"))
+        return False
+    return True
+
+
+
+def wdoc_absent_bound(ctx: Context, parsed: list[tuple[str, Mapping[str, Any], datetime | None, datetime | None]]
+                      ) -> list[tuple[str, Mapping[str, Any], datetime | None, datetime | None]] | None:
+    """A ``branch_absent`` event must follow a ``pr_merge`` event of the same (PR number, head ref) and must not be
+    earlier than that merge; otherwise it is observation_input_invalid (KOS3118, exit 2) and never counts as deleted
+    (V-WDOC-18). Returns the events that remain usable."""
+    merges = {(event.get("pr"), event.get("head_ref")): moment for kind, event, moment, _o in parsed if kind == "pr_merge"}
+    kept = []
+    for kind, event, moment, observed in parsed:
+        if kind == "branch_absent":
+            key = (event.get("pr"), event.get("head_ref"))
+            merged = merges.get(key)
+            if merged is None or moment is None or moment < merged:
+                ctx.diagnostics.append(kw.diag("observation_input_invalid", f"$events[branch_absent {key[0]} {key[1]}]",
+                                               message="branch_absent has no pr_merge of the same (pr, head_ref) at or before it"))
+                continue
+        kept.append((kind, event, moment, observed))
+    return kept
+
+
 HANDLERS: dict[str, Callable[[Context, datetime], dict[str, Any]]] = {
     "closeout": mode_closeout, "ready": mode_ready, "reconcile": mode_reconcile, "consistency": mode_consistency,
     "digest": mode_digest, "size": mode_size, "timeliness": mode_timeliness, "registration": mode_registration,
-    "branch_delete_check": mode_branch_delete_check,
+    "derive_merged": mode_derive_merged, "branch_delete_check": mode_branch_delete_check,
 }
-NEEDS_LEDGER = {"closeout", "reconcile", "consistency", "branch_delete_check"}
+NEEDS_LEDGER = {"closeout", "reconcile", "consistency", "derive_merged", "branch_delete_check"}
 # --digest and --size work on bytes (canonical rows / envelope size) and do not interpret the extensions; the
 # digest still refuses a "1.0-proposed" ledger without --accept-proposed.
 BYTE_LEVEL = {"digest", "size"}
@@ -1319,7 +1888,7 @@ def build_parser() -> argparse.ArgumentParser:
     parser = Parser(prog="kos_ledger_check.py", description="Read-only L-01 ledger checks (exit 0 / 1 / 2 / 64).")
     modes = parser.add_mutually_exclusive_group(required=True)
     for name in MODES[:-1]:
-        modes.add_argument(f"--{name}", action="store_true")
+        modes.add_argument(f"--{name.replace('_', '-')}", dest=name, action="store_true")
     modes.add_argument("--branch-delete-check", metavar="RES_ID")
     parser.add_argument("assignment_id")
     parser.add_argument("--records-root", action="append", default=[])
@@ -1343,6 +1912,8 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--archive-base", metavar="REF", help="git ref whose archive batches must be an unchanged prefix")
     parser.add_argument("--discover-remote")
     parser.add_argument("--discover-prefix")
+    parser.add_argument("--query-prs", action="store_true", help="--reconcile: query omitted pr_ref keys (w-doc-1)")
+    parser.add_argument("--repository", metavar="OWNER/REPO", help="hosting repository for w-doc-1 queries (default: --remote URL)")
     return parser
 
 

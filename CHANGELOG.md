@@ -28,6 +28,19 @@ Source of Truth 为准。
 - CI：新增 `.github/workflows/tests.yml`（相对 `v0.9.0` 为新文件）：action 以 commit SHA 固定，含 `actions/setup-python`，在 Python 3.10 与 3.12 上运行。
 - 已知限制与后续：以 FIX-2 合并后的已知限制表（[`ops/workspace-resources.md`](ops/workspace-resources.md) 第七节与
   [`ops/planning-lifecycle.md`](ops/planning-lifecycle.md) 第十一节）为准。第七节导语已按 FIX-2 合并后的事实改写。
+- W-DOC 承载分支规则集（Assignment [`KOS-WORKSPACE-002`](docs/assignments/KOS-WORKSPACE-002.md) 阶段 W-DOC S1，phase doc
+  [`kos-workspace-002-phase-W-DOC.md`](docs/design/kos-workspace-002-phase-W-DOC.md)）：`kos-resource-ledger-v1` 加法修订，
+  台账级新键 `carrier_rules`（`"t1-t5"` 缺省，即现行规则；或 `"w-doc-1"`）、`carrier_prefix`（只在 `w-doc-1` 下允许且必填）与
+  `carrier_history`（只在 `w-doc-1` 下允许；每项是完整定稿项或 closeout 终止项）；`w-doc-1` 下 `pr_ref` 可以省略
+  `number` / `head_sha` / `merge_commit`。没有这些键的台账（例如 KOS-WORKSPACE-001）行为不变。`kos-ledger-check` 新增
+  `--derive-merged`、`--reconcile --query-prs`、`--repository`，`w-doc-1` 下的承载 PR 分页列举、`carrier_history` closeout 核对、
+  T2（`branch_lingering`，KOS3126）/ T3、`--discover-prefix` 的 open PR 判定（`open_pr_head`，KOS3127，信息项）与 `--timeliness`
+  事件 kind `branch_absent`；托管查询都是只读 GET，失败时 `hosting_observation_unavailable`（退出 2）。
+  [`ops/workspace-resources.md`](ops/workspace-resources.md) 加 `w-doc-1` 规则（合并时删除 head、定稿随下一个工作 PR 或
+  closeout、4 类例外名单），[`ops/kos-2.1-operational-maturity.md`](ops/kos-2.1-operational-maturity.md) 的非递归收尾扩展到分支行，
+  [`ops/planning-lifecycle.md`](ops/planning-lifecycle.md) 的 AUTH 消费改为写在发生消费的同一 PR。**兼容：** 记录只有在 base 或同一
+  PR 中的 schema、evaluator 与工具已经支持这些键时才能写入它们；旧 Kit 读取带这些键的记录时，`kos-plan-check` 与
+  `kos-ledger-check` 报 KOS3403（`extension_schema_invalid`，fail-closed），`kos_validate` 本身不报。
   FIX1-Q-01 行的“已满足”指向 Assignment History 2026-10-08 的 R2F2-06 (1)，以及
   [`docs/reviews/KOS-WORKSPACE-001-R2-FIX-2-verification-quality.md`](docs/reviews/KOS-WORKSPACE-001-R2-FIX-2-verification-quality.md)
   第 2.2 节的 Quality 复跑。该来源仍受 `kos-cleanup --apply` 禁令约束。参考实现中 FIX-2 未修复、或只部分修复的项：

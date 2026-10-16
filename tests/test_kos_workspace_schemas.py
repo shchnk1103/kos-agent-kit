@@ -147,6 +147,25 @@ class SchemaFileTests(unittest.TestCase):
                 self.assertEqual(not schema_result, case["valid"], schema_result)
                 self.assertEqual(not evaluator_result, case["valid"], evaluator_result)
 
+    def test_wdoc_carrier_keys_parity(self):
+        """V-WDOC-11 / V-WDOC-19 (g) (KOS-WORKSPACE-002 W-DOC S1): the carrier_rules / carrier_prefix / carrier_history
+        cases and the omitted pr_ref keys of tests/fixtures/kos_ledger_wdoc_parity_cases.json get the same verdict from the
+        schema and from the reference evaluator (unknown carrier_rules; omitted pr_ref keys under t1-t5 and w-doc-1;
+        carrier_prefix non-string, missing, empty or without the trailing slash; carrier_prefix or carrier_history under
+        t1-t5; terminal item with an extra key or closeout_carrier false; deletion_before "unverifiable")."""
+        cases = json.loads((Path(__file__).resolve().parent / "fixtures" / "kos_ledger_wdoc_parity_cases.json").read_text(encoding="utf-8"))
+        schema = kw.load_schema("kos-resource-ledger-v1.schema.json")
+        names = set()
+        for case in cases["cases"]:
+            with self.subTest(case=case["name"]):
+                self.assertNotIn(case["name"], names)
+                names.add(case["name"])
+                schema_result = kw.schema_errors(schema, case["value"], "assignment_extension")
+                evaluator_result = kw.EVALUATORS[("kos-resource-ledger-v1.schema.json", "assignment_extension")](case["value"])
+                self.assertEqual(not schema_result, case["valid"], schema_result)
+                self.assertEqual(not evaluator_result, case["valid"], evaluator_result)
+        self.assertEqual({case["valid"] for case in cases["cases"]}, {True, False})
+
     def test_parity_cases_cover_both_verdicts_for_each_vrow(self):
         """V-SCH-1 / V-SCH-2: the fixture holds both accepted and rejected cases for each schema V row."""
         for vrow in ("V-SCH-1", "V-SCH-2"):
@@ -674,11 +693,12 @@ class CodeTableFix2Tests(unittest.TestCase):
         the pre-fold table of 19f61e2 except KOS3527 (exit 0 -> 2, code and token kept); the step views equal it."""
         import hashlib
 
-        # R5 S1 c3 adds KOS3119–KOS3124. G33-B adds KOS3125. They stay out of this hash so the 19f61e2 pin does not move.
+        # R5 S1 c3 adds KOS3119–KOS3124. G33-B adds KOS3125. KOS-WORKSPACE-002 W-DOC S1 adds KOS3126 / KOS3127. They stay
+        # out of this hash so the 19f61e2 pin does not move.
         rows = sorted([code, token, 0 if code == "KOS3527" else exit_code] for code, (token, exit_code) in kw.CODES.items()
-                      if not token.startswith("archive_") and token != "pr_ref_awaiting_number")
+                      if not token.startswith("archive_") and token not in ("pr_ref_awaiting_number", "branch_lingering", "open_pr_head"))
         self.assertEqual(hashlib.sha256(json.dumps(rows, separators=(",", ":")).encode()).hexdigest(), FIX2_PRE_FOLD_TABLE_SHA256)
-        self.assertEqual(len(kw.CODES), 99)
+        self.assertEqual(len(kw.CODES), 101)
         self.assertEqual(kw.CODES["KOS3527"], ("remote_head_unverifiable", 2))
         self.assertEqual(kw.UNVERIFIABLE_EXIT0_EXCEPTIONS, frozenset())
         self.assertEqual(kw.TOKEN_TO_CODE, {token: code for code, (token, _exit) in kw.CODES.items()})

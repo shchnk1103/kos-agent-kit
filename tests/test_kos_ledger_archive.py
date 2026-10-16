@@ -804,39 +804,71 @@ class ArchiveLimitTests(unittest.TestCase):
         self.assertIsNone(kw.record_envelope_text("```kos-record\n" + payload_of_size(513) + "\n```\n", limits=limits))
 
 
+# KOS-WORKSPACE-002 W-DOC S1 (phase doc section 5): V-ARC-12 derives its expected KOS3101 set from the envelope of the
+# Assignment under test instead of a hard-coded RES list. The subset guard keeps the strength for added or revived live
+# rows: the derived set must be non-empty and inside the 17 ids live when the list was last pinned (after RES-25).
+V_ARC_12_ORIGINAL_LIVE = frozenset(["RES-1"] + [f"RES-{number}" for number in range(26, 42)])
+
+
+def live_res_ids_from_envelope(path):
+    """The ``state == "live"`` res_ids of the single kos-record fence of ``path``, parsed here (line by line and
+    ``json.loads``) without the parsing code of the tools under test."""
+    lines = Path(path).read_text(encoding="utf-8").split("\n")
+    starts = [index for index, line in enumerate(lines) if line.startswith("```kos-record")]
+    if len(starts) != 1:
+        raise AssertionError(f"{path}: expected one kos-record fence, found {len(starts)}")
+    end = next(index for index in range(starts[0] + 1, len(lines)) if lines[index].startswith("```"))
+    envelope = json.loads("\n".join(lines[starts[0] + 1:end]))
+    rows = envelope["extensions"]["kos.resource-ledger"]["rows"]
+    return sorted((row["res_id"] for row in rows if row.get("state") == "live"), key=lambda item: int(item.split("-")[1]))
+
+
+def v_arc_12_check(test, docs_source):
+    """The V-ARC-12 assertions for a docs tree (parameterized entry; V-WDOC-9 passes a mutated copy). Raises
+    AssertionError through ``test`` when an expectation fails; returns the derived live ids it checked."""
+    wanted = {f"RES-{number}" for number in range(8, 23)}
+    live = live_res_ids_from_envelope(Path(docs_source) / "assignments" / "KOS-WORKSPACE-001.md")
+    test.assertTrue(live, "subset guard: the derived live set must be non-empty")
+    test.assertTrue(set(live) <= V_ARC_12_ORIGINAL_LIVE, f"subset guard: live ids outside the original 17: {sorted(set(live) - V_ARC_12_ORIGINAL_LIVE)}")
+    with tempfile.TemporaryDirectory() as tmp:
+        shutil.copytree(docs_source, Path(tmp) / "docs")
+        probe = subprocess.run(["git", "-C", str(ROOT), "cat-file", "-e", f"{PIN}^{{commit}}"], capture_output=True)
+        git_args = ["--git-dir", str(ROOT), "--default-branch", PIN] if probe.returncode == 0 else []
+        code, data = run_ledger(tmp, "--consistency", "--accept-proposed", *git_args, assignment="KOS-WORKSPACE-001")
+        test.assertEqual(code, 0 if probe.returncode == 0 else 1, data)
+        codes = sorted((item["code"], item.get("res_id")) for item in data["tool_result"]["diagnostics"])
+        known = [("KOS3418", None), ("KOS3418", None), ("KOS3418", None)]
+        if probe.returncode == 0:
+            test.assertEqual(codes, known)
+        else:
+            test.assertEqual(codes, sorted(known + [("KOS3123", res_id) for res_id in wanted]))
+        code, data = run_ledger(tmp, "--closeout", "--accept-proposed", *git_args, assignment="KOS-WORKSPACE-001")
+        test.assertEqual(code, 1, data)
+        codes = sorted((item["code"], item.get("res_id")) for item in data["tool_result"]["diagnostics"])
+        base = [("KOS3101", res_id) for res_id in live] + known
+        test.assertEqual(sum(1 for code, _res in codes if code == "KOS3418"), 3)
+        if probe.returncode == 0:
+            test.assertEqual(codes, sorted(base))
+        else:
+            test.assertEqual(codes, sorted(base + [("KOS3123", res_id) for res_id in wanted]))
+    return live
+
+
 class ArchiveLiveTreeTests(unittest.TestCase):
     def test_v_arc_12_known_remainder(self):
         """V-ARC-12: live docs meet the section 3.4 (3) pass definition when git can prove write-back.
 
         ``--git-dir`` is this repository and ``--default-branch`` is ``717d06e`` when that commit object is present.
         Every RES-8..22 ``merge_commit`` is an ancestor of it, so archive diagnostics stay empty.
-        After the RES-25 release the known live remainder is RES-1, RES-26, RES-27, RES-28, RES-29, RES-30, RES-31, RES-32, RES-33, RES-34, RES-35, RES-36, RES-37, RES-38, RES-39, RES-40 and RES-41, so
-        ``--closeout`` is those seventeen KOS3101 rows plus three KOS3418. ``--consistency`` stays exactly three KOS3418 once every
-        live pr_merge row has ``pr_ref.number``. RES-23 and RES-24 are released and are not a known remainder.
+        The expected ``--closeout`` KOS3101 set is the ``state == "live"`` rows of the KOS-WORKSPACE-001 envelope, parsed by
+        the test itself (KOS-WORKSPACE-002 W-DOC section 5), plus three KOS3418; a subset guard requires that set to be
+        non-empty and inside the 17 ids RES-1 and RES-26..RES-41 that were live when the list was last pinned (after the
+        RES-25 release). ``--consistency`` stays exactly three KOS3418 once every live pr_merge row has ``pr_ref.number``.
         A depth-1 checkout has no such object. The same check then fails closed with ``archive_row_ineligible``
         for those fifteen ids, because ``merge-base --is-ancestor`` cannot succeed. Both results are asserted.
         """
-        wanted = {f"RES-{number}" for number in range(8, 23)}
-        with tempfile.TemporaryDirectory() as tmp:
-            shutil.copytree(ROOT / "docs", Path(tmp) / "docs")
-            probe = subprocess.run(["git", "-C", str(ROOT), "cat-file", "-e", f"{PIN}^{{commit}}"], capture_output=True)
-            git_args = ["--git-dir", str(ROOT), "--default-branch", PIN] if probe.returncode == 0 else []
-            code, data = run_ledger(tmp, "--consistency", "--accept-proposed", *git_args, assignment="KOS-WORKSPACE-001")
-            self.assertEqual(code, 0 if probe.returncode == 0 else 1, data)
-            codes = sorted((item["code"], item.get("res_id")) for item in data["tool_result"]["diagnostics"])
-            known = [("KOS3418", None), ("KOS3418", None), ("KOS3418", None)]
-            if probe.returncode == 0:
-                self.assertEqual(codes, known)
-            else:
-                self.assertEqual(codes, sorted(known + [("KOS3123", res_id) for res_id in wanted]))
-            code, data = run_ledger(tmp, "--closeout", "--accept-proposed", *git_args, assignment="KOS-WORKSPACE-001")
-            self.assertEqual(code, 1, data)
-            codes = sorted((item["code"], item.get("res_id")) for item in data["tool_result"]["diagnostics"])
-            base = [("KOS3101", "RES-1"), ("KOS3101", "RES-26"), ("KOS3101", "RES-27"), ("KOS3101", "RES-28"), ("KOS3101", "RES-29"), ("KOS3101", "RES-30"), ("KOS3101", "RES-31"), ("KOS3101", "RES-32"), ("KOS3101", "RES-33"), ("KOS3101", "RES-34"), ("KOS3101", "RES-35"), ("KOS3101", "RES-36"), ("KOS3101", "RES-37"), ("KOS3101", "RES-38"), ("KOS3101", "RES-39"), ("KOS3101", "RES-40"), ("KOS3101", "RES-41"), *known]
-            if probe.returncode == 0:
-                self.assertEqual(codes, sorted(base))
-            else:
-                self.assertEqual(codes, sorted(base + [("KOS3123", res_id) for res_id in wanted]))
+        live = v_arc_12_check(self, ROOT / "docs")
+        self.assertTrue(live and set(live) <= V_ARC_12_ORIGINAL_LIVE, live)
 
     def test_v_arc_13_timeliness_keeps_archived_ids(self):
         """V-ARC-13: a deletion and its write-back for a res_id that exists only in archive evidence are not dropped."""

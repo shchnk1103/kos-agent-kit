@@ -1,0 +1,82 @@
+{
+  "version": 1,
+  "w": {
+    "assignment_path": "docs/assignments/KOS-WORKSPACE-002.md",
+    "evidence_path": "docs/evidence/KOS-WORKSPACE-002-WDOC.md",
+    "envelope_fields": [
+      "updated_at",
+      "current_phase",
+      "extensions.kos.resource-ledger"
+    ],
+    "sections": [
+      "## Current Status",
+      "## Resource Ledger",
+      "## History"
+    ],
+    "append_only_sections": [
+      "## History"
+    ],
+    "append_only_paths": []
+  },
+  "steps": {
+    "S1": {
+      "authorization_ref": "AUTH-KOS-WORKSPACE-002-WDOC",
+      "envelope_fields": [
+        "lifecycle",
+        "authorization_action",
+        "authorization_refs",
+        "responsibilities",
+        "extensions.kos.planning"
+      ],
+      "sections": [
+        "## Gates",
+        "## Authorization frontier"
+      ],
+      "lifecycle": [
+        [
+          "acknowledged",
+          "ready"
+        ]
+      ],
+      "paths": [
+        "ops/workspace-resources.md",
+        "ops/planning-lifecycle.md",
+        "ops/kos-2.1-operational-maturity.md",
+        "ops/contract-registry.md",
+        "templates/docs/plans/_phase_template.md",
+        "templates/docs/assignments/_template.md",
+        "schemas/kos-resource-ledger-v1.schema.json",
+        "scripts/kos_ledger_check.py",
+        "scripts/kos_workspace.py",
+        "tests/test_kos_ledger_check.py",
+        "tests/test_kos_ledger_archive.py",
+        "tests/test_kos_workspace_schemas.py",
+        "tests/fixtures/kos_workspace_vrows.json",
+        "tests/test_kos_contract_registry.py",
+        "tests/test_kos_templates_scratch.py",
+        "tests/test_kos_ledger_wdoc.py",
+        "tests/fixtures/kos_plan_wdoc_allowlist.json",
+        "tests/fixtures/kos_ledger_wdoc_*.json",
+        "CHANGELOG.md",
+        "docs/design/kos-workspace-002-phase-W-DOC.md",
+        "docs/product-decisions/KOS-WORKSPACE-002-phase-WDOC-approval.md",
+        "docs/authorizations/KOS-WORKSPACE-002-WDOC.md",
+        "docs/product-decisions/human-seen/*-KW002-WA-rev*.md.txt",
+        "docs/product-decisions/human-seen/*-KW002-WDOC-CF-confirmation.md",
+        "docs/product-decisions/human-seen/2026-10-16-1907-KW002-WDOC-Rev4-disposition.md",
+        "docs/reviews/KOS-WORKSPACE-002-WDOC-quality.md",
+        "docs/reviews/KOS-WORKSPACE-002-WDOC-architecture.md",
+        "docs/reviews/KOS-WORKSPACE-002-WDOC-Rev5-quality.md",
+        "docs/reviews/KOS-WORKSPACE-002-WDOC-Rev5-architecture.md",
+        "docs/reviews/KOS-WORKSPACE-002-WDOC-Rev6-quality.md",
+        "docs/reviews/KOS-WORKSPACE-002-WDOC-Rev6-architecture.md",
+        "docs/reviews/KOS-WORKSPACE-002-WDOC-Rev7-quality.md",
+        "docs/reviews/KOS-WORKSPACE-002-WDOC-Rev7-architecture.md",
+        "docs/reviews/KOS-WORKSPACE-002-WDOC-S1-quality.md",
+        "docs/reviews/KOS-WORKSPACE-002-WDOC-S1-architecture.md",
+        "docs/reviews/KOS-WORKSPACE-002-WDOC-S1-rereview-*.md",
+        "docs/reviews/KOS-WORKSPACE-002-W0-PR51-H-check-quality.md"
+      ]
+    }
+  }
+}

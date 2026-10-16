@@ -93,6 +93,8 @@ S3–S6 的码已并入 `CODES` 码表正文（码、token、顺序与退出码�
 | KOS3123 | `archive_row_ineligible` | 1 | L-01 台账 | S2 | 归档行不满足 A-3 |
 | KOS3124 | `archive_blocked_by_cleanup_auth` | 1 | L-01 台账 | S2 | 未消费的 cleanup_task_resources AUTH 绑定了当前 rows 摘要 |
 | KOS3125 | `pr_ref_awaiting_number` | 0 | L-01 台账 | S2 | 当前分支首提交尚未写入 pr_ref；单独出现时退出码仍为 0 |
+| KOS3126 | `branch_lingering` | 1 | L-01 台账 | W-DOC | `carrier_rules: "w-doc-1"` 下，已合并承载 PR 的 head 分支在合并后 24 小时仍存在（T2，以 PR 号与 head 分支名为键；KOS-WORKSPACE-002 W-DOC phase doc 3.5） |
+| KOS3127 | `open_pr_head` | 0 | L-01 台账 | W-DOC | 信息项：`w-doc-1` 下 `--discover-prefix` 发现的未登记 ref 恰好是 1 条 open PR 的 head，且 sha 相等；单独出现时退出码仍为 0 |
 | KOS3201 | `reservation_unresolved` | 1 | L-02 reservation / lease | S2 |  |
 | KOS3202 | `operate_non_leased_resource` | 1 | L-02 reservation / lease | S2 |  |
 | KOS3203 | `erase_or_delete_base_device` | 1 | L-02 reservation / lease | S2 |  |
@@ -169,7 +171,7 @@ S3–S6 的码已并入 `CODES` 码表正文（码、token、顺序与退出码�
 | KOS3532 | `future_rows_bound_exceeded` | 1 | L-01 cleanup 与分支删除守卫 | S5 |  |
 <!-- registry:codes:end -->
 
-计数：99 个码；退出码 `1` 65 个、`2` 31 个、`0` 3 个（KOS3125、KOS3418、KOS3518 为 info token；KOS3527 为死表项，退出 2）。
+计数：101 个码；退出码 `1` 66 个、`2` 31 个、`0` 4 个（KOS3125、KOS3127、KOS3418、KOS3518 为 info token；KOS3527 为死表项，退出 2）。
 
 **工具逻辑名：** `kos-ledger-check` → `scripts/kos_ledger_check.py`；`kos-plan-check` → `scripts/kos_plan_check.py`；
 `kos-cleanup` → `scripts/kos_cleanup.py`；`kos-sim` → `scripts/kos_lease.py`。共享库为 `scripts/kos_workspace.py`。
@@ -284,6 +286,7 @@ AUTH 记录可以另加项目或任务自有的 exclusion token（例如本 Kit 
 | reservation `env_policy` | `clone-per-task`、`designated-exclusive`、`none` |
 | lease `mode` | `exclusive`、`shared-read` |
 | lease 审计事件 | `acquire`、`reclaim`、`release`、`renew`、`transfer` |
+| `--timeliness` 事件 kind | `branch_absent`、`deletion`、`pr_merge`、`reconcile`、`writeback_merge` |
 <!-- registry:vocab:end -->
 
 adopter 可在 Profile `extensions` 中登记 `<project-namespace>.<kind>` 形式的台账 kind 与 lease kind；未登记的 kind 阻止 cleanup。
