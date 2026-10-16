@@ -61,7 +61,7 @@ Authorization。平台相关的示例只出现在文末的 non-normative 附录 
 | `release_trigger` | 是 | `assignment_close` \| `handoff` \| `phase_exit` \| `pr_merge` \| `{"date": <ISO-8601>}` |
 | `state` | 是 | 见 2.3 |
 | `release_evidence` | `released` / `observed_absent` 必填 | `{"released_by", "observed_at", "method", "evidence_ref"}`，可选 `executor_statement`；`method` 是平台可观察的方式（如 `receipt`、PR 事件、托管 API 观察），Executor 的命令陈述只写入 `executor_statement`（含 `stated_at`），二者分列 |
-| `pr_ref` | `kind: branch` 且 `release_trigger: pr_merge` 时应填 | `{"number", "head_sha", "merge_commit", "merge_authorization_ref"}`；merge 前未知的值为 `null`，合并后由下一个记录 PR 补齐 |
+| `pr_ref` | `kind: branch` 且 `release_trigger: pr_merge` 时应填 | 同上四键 `{"number", "head_sha", "merge_commit", "merge_authorization_ref"}`；`t1-t5` 下 merge 前未知的值为 `null`，合并后由下一个记录 PR 补齐。`carrier_rules: "w-doc-1"` 时：`merge_authorization_ref` 在合并前写入；`number` 可以省略，由 head 分支名经托管 API 查得；`head_sha` / `merge_commit` 在合并前省略，**不另开 PR 补齐**，由查询派生（第五节 w-doc-1），只在下一个工作 PR 或 closeout 定稿时写入；工具对省略的键做查询，查询失败一律 `UNKNOWN` |
 | `evidence_refs` | `evidence-hold` 必填 | 引用该资源的 docs 指针 |
 | `archive_ref` | 归档后必填 | 归档台账行或 manifest 指针 |
 | `receiver` | `transferred` 必填 | `{"owner", "record_ref", "accepted_at"}` |
@@ -94,16 +94,21 @@ PR 合并时触发（分支类资源的推荐值）；`handoff` / `phase_exit` �
 
 禁止无证据从 `live` 直接变 `released`。守卫命中一律进入 `release-failed`（`failure_reason` = 守卫 token），只有 dry-run 不改变
 状态。任何排除项命中都不得“换个方式删”。对台账内资源的删除只能走本合同的流程，或在台账外删除（如托管平台的合并时删除分支
-选项）后**自删除时刻起 24 小时内**由 writer 经 reconcile 回写。
+选项）后**自删除时刻起 24 小时内**由 writer 经 reconcile 回写。`carrier_rules: "w-doc-1"` 时，工作 PR 的 head 分支不登记为台账行，
+合并时删除（merge 授权写明删除）不产生写回义务：删除由平台事件（`head_ref_deleted`、仓库 activity 的 `before`）证明，事实写入下一个
+工作 PR 或 closeout 的 History（查询命令和响应体 sha256）。只有 merge 授权写明保留、因而登记为 `live` 行的分支，在台账外被删除时才
+适用：行 `state` 在下一个工作 PR 或 closeout 定稿时改为 `released`（`method: platform_query`）；定稿之前派生视图显示
+`released (derived)`，envelope 仍然是 `live`，不得写成 `released`。
 
 ### 2.4 Reconcile
 
-- **时点：** 每次 handoff、`phase_exit`、任务相关 PR 合并后 24 小时内、生成 Handoff Snapshot 前、closeout 开始时；
+- **时点：** 每次 handoff、`phase_exit`、生成 Handoff Snapshot 前、closeout 开始时；`t1-t5` 下另加任务相关 PR 合并后 24 小时内；
+  `carrier_rules: "w-doc-1"` 下，后者改为下一个工作 PR 的 merge 之前，或 closeout 开始时，以先到者为准；
 - **方法：** 逐行只读观察（路径 `lstat` / realpath；分支用托管 API 或 `git ls-remote`；lease 读 lease 文件），输出确定性报告
   `res_id / recorded_state / observed / drift / observer / observed_at / method`；
 - **未登记资源：** 存在但从未登记的分支或路径在报告中为 `recorded_state: null`、`drift: unregistered`；
-- **落点：** 报告以 append-only 条目进入 Assignment History（或 `evidence` 记录）；漂移行按 2.3 更新（`observed_absent`，不直接
-  `released`）；
+- **落点：** 报告以 append-only 条目进入 Assignment History（或 `evidence` 记录）；`w-doc-1` 下，报告随下一个工作 PR 或 closeout
+  写入，不单独开 PR；漂移行按 2.3 更新（`observed_absent`，不直接 `released`）；
 - **只读：** reconcile 永不删除。参考实现：`kos-ledger-check --reconcile`（可加 `--discover-remote` / `--discover-prefix` 列出
   未登记的远端分支）。
 
@@ -219,9 +224,23 @@ PR 合并时触发（分支类资源的推荐值）；`handoff` / `phase_exit` �
 `head_sha`；查不到时在 24 小时窗口内至少间隔 5 分钟重试一次，仍查不到才在 receipt 写“事后 SHA 不可验证”；`ref` 不符按查不到处理；
 `before` 不等于 `head_sha` 时行记 `release-failed`（`remote_head_mismatch`），停止并交 Human 处置，不自行恢复分支。
 
-清理工具永不删除远端分支；merge 时不使用合并时删除分支的选项。
+清理工具永不删除远端分支。`t1-t5` 下，merge 时不使用合并时删除分支的选项。`w-doc-1` 下，合并时删除 head 分支是**缺省**做法，
+但必须由 merge 授权写明。谓词 3–5 由下面这组条件共同替代：(i) 删除由合并命令的 `--delete-branch` 在合并成功后按 head 分支名发出，
+这是客户端行为，不是平台的原子语义，客户端可能吞掉删除失败；(ii) 合并命令带 `--match-head-commit H`，`H` 是被核对的最终 head，
+且合并前默认分支当前的 tip 等于 PR 的 `base.sha`，并且是 `H` 的祖先；(iii) 合并前该 head 上恰好只有本 PR、没有以它为 base 的
+open PR；(iv) 合并后只读核对：`merged: true`；合并提交的 tree 等于 `H` 的 tree；分支返回 404；issue events 有 `head_ref_deleted`；
+仓库 activity（`repos/<o>/<r>/activity?activity_type=branch_deletion&ref=refs/heads/<branch>`）中该次 branch-deletion 记录的
+`before` 等于 `H`——查不到时按上文“残余竞态”的重试规则（24 小时内至少间隔 5 分钟重试一次），仍查不到就在 History 与
+`carrier_history` 中记为“事后 SHA 不可验证”（`deletion_before: "unverifiable"`）并交 Human；`before` 不等于 `H` 时立即停止；其余
+任一不符也停止；停止时不重试删除、不恢复分支；(v) `merge_authorization_ref` 解析为 accepted 的 Decision 条款。merge 授权写明保留
+时，按本节流程处理。
 
 ## 五、承载分支规则（T0–T5）
+
+规则集由台账级键 `carrier_rules` 选择（`kos-resource-ledger-v1` 的加法修订）：缺省或 `"t1-t5"` 是下面 T0–T5 的现行规则；
+`"w-doc-1"`（KOS-WORKSPACE-002 W-DOC 起）按本节末尾的 w-doc-1 表执行，并要求 `carrier_prefix`（以 `/` 结尾的 head 分支名前缀，
+也是承载 PR 列举的依据）；`carrier_history` 只在 `w-doc-1` 下允许，记录已合并承载 PR 的定稿值，不是台账行。下面的 T0–T5
+条目是 `t1-t5` 的规则。
 
 - **T0 登记：** 分支行在该分支第一个推送提交中登记，`created_at_source: executor_clock`；**在同一 PR 内可更正一次**为
   `platform_event`（分支创建事件时刻），此后不得再改。第一个提交未含该行 → `registered_late`。注意：`--registration` 的
@@ -238,6 +257,47 @@ PR 合并时触发（分支类资源的推荐值）；`handoff` / `phase_exit` �
   交 Human 处置并按 M-03 登记残余项。
 - **可测性：** `kos-ledger-check --timeliness --events <json>` 对 T2 输出 `carrier_writeback_overdue`、对 T3 输出 `reconcile_overdue`，
   删除时刻未知时附 `deletion_time_unknown`。
+
+**`carrier_rules: "w-doc-1"`（前 → 后）：**
+
+| 规则 | `t1-t5`（摘要） | `w-doc-1` |
+|---|---|---|
+| T0 | 分支行在该分支第一个推送提交中登记 | 工作 PR 与例外名单 PR（下文）的 head 分支**不登记**；只有 merge 授权写明保留的分支才登记为 `live` 行（终止规则） |
+| T1 | PR N 合并时保留 head；由 PR N+1 删除并写回 | **删除。** 改为：合并时删除 head（第四节末尾）；定稿随下一个工作 PR 或 closeout |
+| T2 | 删除到写回不超过 24h，否则开 record-only PR | 改为：合并后 24h 内 head 分支必须已不存在。检查对象来自承载 PR 的列举（或离线 events），以（PR 号，head 分支名）为键（分支名可能被后来的 PR 重用），不依赖台账行；否则发出 `branch_lingering`，交 Human 处置（T5）。事实写入期限是下一个工作 PR 或 closeout |
+| T3 | 合并后 24h 内 reconcile，报告随下一个记录 PR | 改为 2.4：下一个工作 PR 的 merge 之前已有 reconcile（或 closeout 时有） |
+| T4 | 最后一个 PR 的分支留作 `live`，由下一次记录事件处理 | **删除**（这是循环的根源）。最后一个 PR 的分支同样不登记、在合并时删除，事实由 closeout 写入 |
+| T5 | T2/T3 违约时追加记录、暂停 merge 条款 | 保留。违约记录属于例外名单第 3 类 |
+
+**合并后事实的列举、查询与定稿（`w-doc-1`）：** 承载 PR 的集合由平台列举得到：分页 GET
+`repos/<o>/<r>/pulls?state=all&base=main&per_page=100`，按 `head.ref` 以 `carrier_prefix` 开头过滤；每页响应体记 raw sha256；
+任何一页失败都报 `hosting_observation_unavailable`（退出 2），不以部分结果继续。对每个承载 PR 查 `pulls/<n>`、`issues/<n>/events`
+（`head_ref_deleted`）与仓库 activity（`before`）。`kos-ledger-check --derive-merged`（只读）输出派生值、raw sha256 与
+`derived: true`。下一个工作 PR 可以定稿，closeout **必须**定稿：未登记的承载 PR 写成 `carrier_history` 的一项（`pr`、`head_ref`、
+`head_sha`、`merge_commit`、`merged_at`、`head_ref_deleted_at`、`deletion_before`、`raw_sha256`），History 正文另写一份叙述；保留后
+登记的行写入派生值并改为 `released`（`method: platform_query`）。`--closeout` 要求列举出的每个已合并承载 PR 在 `carrier_history`
+中有一项且与查询一致（open 的承载 PR 不计入），缺项或不一致报 `ledger_drift`。Assignment closeout PR 无法写入自身的合并后事实，
+它在合并前于 `carrier_history` 末尾写一项终止项（只含 `pr`、`head_ref` 与 `closeout_carrier: true`）；终止项至多 1 项且在末尾，
+有终止项时 `lifecycle` 必须为 `closed`，且终止项必须是 closeout PR 本身（合并前是前缀下唯一 open 的承载 PR，合并后是 `merged_at`
+最晚的已合并承载 PR，`head_ref` 一致）；任一不符报 `ledger_drift`。
+
+**可测性（`w-doc-1`）：** `--timeliness` 读取 `pr_merge`（带 `pr` 与 `head_ref`）与 `branch_absent`（带 `pr`、`head_ref` 与 `at`）
+事件，T2 违约报 `branch_lingering`，T3 违约报 `reconcile_overdue`；`branch_absent` 缺字段或早于对应的 `pr_merge` 时报
+`observation_input_invalid`（退出 2），不当作已删除；带 `exception_class` 的 `pr_merge`（例外名单 PR）没有 T2/T3 条目。
+`--reconcile --discover-prefix` 对前缀内存在而未登记的 ref 查 `pulls?head=<o>:<ref>&state=open`：恰好 1 条 open PR 且其
+`head.sha` 等于该 ref 的 sha 时为 `open_pr_head`（信息项），否则 `resource_unregistered`，查询失败退出 2。
+
+**允许单独开 docs PR 的例外名单（`w-doc-1`）。** 只有以下 4 类可以开不含工作改动的 PR：
+
+1. Assignment closeout（定稿：把派生事实写入，行改为终态，`lifecycle` 改为 `closed`）。
+2. Human Decision 原字节落库，而且当时没有对应的工作 PR 可以携带（例如明确拒绝或延后某阶段）。
+3. 期限违约（T5）记录。
+4. 安全事件记录。
+
+已关闭 Assignment 的追加更正随该阶段的工作 PR 落库，不单列一类。每个例外 PR 都适用
+[`kos-2.1-operational-maturity.md`](kos-2.1-operational-maturity.md) 的非递归收尾：分支不登记，在合并时删除，不引出新的记录义务。
+`w-doc-1` 下，例外 PR 的 head 分支也必须在 `carrier_prefix` 之下，这样它们都在承载 PR 的列举中（第 1 类的终止项依赖这一点）。
+除这 4 类以外，记录 PR 一律视为违规；这由合并前的只读核对与阶段 closeout 的区间核对（文本审阅）发现，交 Human，不由工具判定。
 
 ## 六、L-02 环境租约
 

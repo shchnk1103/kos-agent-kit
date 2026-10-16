@@ -24,6 +24,11 @@
 transaction，不为原 Work Item 递归产生新 trigger；不要为该收尾再创建一个只同步它自身的
 M-02 PR。若同一变更还关闭了另一个独立 Work Item，该独立关闭仍是新 trigger。
 
+同一 closeout transaction 内的承载分支不形成新的台账义务：只为完成 M-02 同步、写回、定稿或例外名单记录而开的 PR，其 head
+分支不登记为台账行，不要求它自己的写回，在合并时删除。它的存在和删除可以从平台查询，并由下一次 reconcile 的
+`--discover-prefix` 覆盖：如果合并后仍然存在，就报 `unregistered`。（台账 `carrier_rules: "w-doc-1"`，见
+[`workspace-resources.md`](workspace-resources.md) 第五节；KOS-WORKSPACE-002 W-DOC。）
+
 后续独立发生的 Product Gate、ADR 接受、Assignment 关闭或生命周期变更合并，各自形成新
 trigger。如果 closeout 同时作出独立的生命周期决定，须单独记录该事件和 trigger。
 

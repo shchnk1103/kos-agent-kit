@@ -131,6 +131,11 @@ CODES: dict[str, tuple[str, int]] = {
     # G33-B: info only. A live pr_merge branch row whose pr_ref key is absent on the checked-out branch.
     # Source stays S2 (outside S3_CODES–S6_CODES). Exit 0 so it does not turn a clean consistency run into exit 1.
     "KOS3125": ("pr_ref_awaiting_number", EXIT_PASS),
+    # KOS-WORKSPACE-002 W-DOC S1 (w-doc-1 carrier rules). Source column W-DOC in the registry.
+    # branch_lingering: a merged carrier PR head still exists 24h after the merge (T2 under w-doc-1).
+    # open_pr_head: info only; an unregistered ref under the prefix is the head of exactly one open PR with the same sha.
+    "KOS3126": ("branch_lingering", EXIT_BLOCKED),
+    "KOS3127": ("open_pr_head", EXIT_PASS),
     # S4 (kos-plan-check)
     "KOS3303": ("pre_approval_action_not_plan_only", EXIT_BLOCKED),
     "KOS3304": ("source_change_exclusion_missing", EXIT_BLOCKED),
@@ -235,6 +240,12 @@ ENV_KINDS = frozenset({"simulator", "device", "port"})
 ENV_POLICIES = frozenset({"none", "clone-per-task", "designated-exclusive"})
 DECISION_STATES = frozenset({"proposed", "recorded", "accepted", "superseded", "rejected"})
 AUTH_STATES = frozenset({"active", "consumed", "expired", "superseded", "revoked"})
+# KOS-WORKSPACE-002 W-DOC phase doc section 2: ledger-level carrier rule sets ("t1-t5" is the default, the rules before W-DOC).
+CARRIER_T1T5 = "t1-t5"
+CARRIER_WDOC = "w-doc-1"
+CARRIER_RULES = frozenset({CARRIER_T1T5, CARRIER_WDOC})
+# --timeliness event kinds (branch_absent: W-DOC phase doc section 5, w-doc-1 T2 input).
+TIMELINESS_EVENT_KINDS = frozenset({"deletion", "writeback_merge", "pr_merge", "reconcile", "branch_absent"})
 
 
 @dataclass(frozen=True)
@@ -615,7 +626,10 @@ ROW_OPTIONAL = ["created_at_source", "resolution_state", "release_evidence", "ev
 ROW_NULLABLE = ("host", "owner", "created_at", "baseline")
 
 
-def evaluate_ledger_row(row: Any, path: str = "$") -> list[str]:
+def evaluate_ledger_row(row: Any, path: str = "$", carrier_rules: str = "t1-t5") -> list[str]:
+    """One ledger row. ``carrier_rules`` is the ledger-level rule set: under ``"w-doc-1"`` (KOS-WORKSPACE-002 W-DOC
+    phase doc section 3.1) ``pr_ref`` needs only ``merge_authorization_ref``; ``number``, ``head_sha`` and ``merge_commit``
+    may be omitted (schema ``row_wdoc`` / ``pr_ref_wdoc``)."""
     errors = _Errors()
     if not _obj(errors, row, path, ROW_REQUIRED, ROW_REQUIRED + ROW_OPTIONAL):
         return errors
@@ -660,7 +674,8 @@ def evaluate_ledger_row(row: Any, path: str = "$") -> list[str]:
     if "pr_ref" in row:
         pr_ref = row["pr_ref"]
         keys = ["number", "head_sha", "merge_commit", "merge_authorization_ref"]
-        if _obj(errors, pr_ref, path + ".pr_ref", keys, keys):
+        required = ["merge_authorization_ref"] if carrier_rules == CARRIER_WDOC else keys
+        if _obj(errors, pr_ref, path + ".pr_ref", required, keys):
             if "number" in pr_ref:
                 _int(errors, pr_ref["number"], path + ".pr_ref.number", 1)
             for key in ("head_sha", "merge_commit"):
@@ -732,17 +747,84 @@ def evaluate_resource_ledger(value: Any, form: str | None = None, path: str = "$
 
 def _ledger_assignment(value: Any, path: str) -> list[str]:
     errors = _Errors()
-    if not _obj(errors, value, path, ["version", "rows"], ["version", "rows", "authorization_refs", "archive"]):
+    allowed = ["version", "rows", "authorization_refs", "archive", "carrier_rules", "carrier_prefix", "carrier_history"]
+    if not _obj(errors, value, path, ["version", "rows"], allowed):
         return errors
     if "version" in value:
         _version(errors, value["version"], path + ".version")
+    rules = value.get("carrier_rules", CARRIER_T1T5)
+    if "carrier_rules" in value:
+        _enum(errors, value["carrier_rules"], path + ".carrier_rules", CARRIER_RULES)
+    if rules == CARRIER_WDOC:
+        # W-DOC phase doc section 2: carrier_prefix is required under w-doc-1, a non-empty string ending in "/"
+        if "carrier_prefix" not in value:
+            errors.add(path, "missing carrier_prefix (required under carrier_rules w-doc-1)")
+        else:
+            prefix = value["carrier_prefix"]
+            if not isinstance(prefix, str) or len(prefix) < 2 or len(prefix) > 256 or not prefix.endswith("/"):
+                errors.add(path + ".carrier_prefix", "must be a non-empty string ending in /")
+        if "carrier_history" in value:
+            _array(errors, value["carrier_history"], path + ".carrier_history", lambda v, p: _carrier_item(errors, v, p), max_items=1000)
+    else:
+        for key in ("carrier_prefix", "carrier_history"):
+            if key in value:
+                errors.add(path + "." + key, "allowed only under carrier_rules w-doc-1")
+    row_rules = rules if rules in CARRIER_RULES else CARRIER_T1T5
     if "rows" in value:
-        _array(errors, value["rows"], path + ".rows", lambda v, p: errors.extend(evaluate_ledger_row(v, p)), max_items=1000)
+        _array(errors, value["rows"], path + ".rows", lambda v, p: errors.extend(evaluate_ledger_row(v, p, row_rules)), max_items=1000)
     if "authorization_refs" in value:
         _array(errors, value["authorization_refs"], path + ".authorization_refs", lambda v, p: _pat(errors, v, p, RECORD_ID, max_length=1024), max_items=100, unique=True)
     if "archive" in value:
         _array(errors, value["archive"], path + ".archive", lambda v, p: _archive_batch(errors, v, p), max_items=1000)
     return errors
+
+
+CARRIER_ENTRY_KEYS = ["pr", "head_ref", "head_sha", "merge_commit", "merged_at", "head_ref_deleted_at", "deletion_before", "raw_sha256"]
+CARRIER_TERMINAL_KEYS = ["pr", "head_ref", "closeout_carrier"]
+
+
+def carrier_item_is_terminal(value: Any) -> bool:
+    """A carrier_history item of the terminal shape (keys exactly pr, head_ref, closeout_carrier)."""
+    return isinstance(value, dict) and set(value) == set(CARRIER_TERMINAL_KEYS)
+
+
+def _carrier_item(errors: _Errors, value: Any, path: str) -> None:
+    """One carrier_history item: a full entry (8 keys) or the closeout terminal item (3 keys, closeout_carrier true).
+    Shape only (W-DOC phase doc section 4); count, position, lifecycle and PR binding are judged by --closeout."""
+    if not isinstance(value, dict):
+        errors.add(path, "must be an object")
+        return
+    if "closeout_carrier" in value:
+        if not _obj(errors, value, path, CARRIER_TERMINAL_KEYS, CARRIER_TERMINAL_KEYS):
+            return
+        if value.get("closeout_carrier") is not True:
+            errors.add(path + ".closeout_carrier", "must be true")
+        if "pr" in value:
+            _int(errors, value["pr"], path + ".pr", 1)
+        if "head_ref" in value:
+            _text(errors, value["head_ref"], path + ".head_ref")
+        return
+    if not _obj(errors, value, path, CARRIER_ENTRY_KEYS, CARRIER_ENTRY_KEYS):
+        return
+    if "pr" in value:
+        _int(errors, value["pr"], path + ".pr", 1)
+    if "head_ref" in value:
+        _text(errors, value["head_ref"], path + ".head_ref")
+    for key in ("head_sha", "merge_commit"):
+        if key in value:
+            _pat(errors, value[key], f"{path}.{key}", SHA40)
+    if "merged_at" in value:
+        _dt(errors, value["merged_at"], path + ".merged_at")
+    if "head_ref_deleted_at" in value:
+        _dt(errors, value["head_ref_deleted_at"], path + ".head_ref_deleted_at", nullable=True)
+    if "deletion_before" in value and value["deletion_before"] != "unverifiable":
+        _pat(errors, value["deletion_before"], path + ".deletion_before", SHA40)
+    raw = value.get("raw_sha256", {})
+    if "raw_sha256" in value and (not isinstance(raw, dict) or not 1 <= len(raw) <= 20):
+        errors.add(path + ".raw_sha256", "must be an object with 1-20 sha256 values")
+    elif isinstance(raw, dict):
+        for key, digest in raw.items():
+            _pat(errors, digest, f"{path}.raw_sha256.{key}", SHA256)
 
 
 def _archive_batch(errors: _Errors, value: Any, path: str) -> None:
@@ -1554,6 +1636,23 @@ class Observer:
         raise NotImplementedError
 
     def ls_remote(self, remote: str, ref: str) -> str | None:
+        raise NotImplementedError
+
+    # KOS-WORKSPACE-002 W-DOC section 5: the w-doc-1 carrier queries (read-only GETs, same return shape).
+    def pulls_page(self, owner: str, repo: str, base: str, page: int) -> tuple[int, Any]:
+        """``pulls?state=all&base=<base>&per_page=100&page=<page>``."""
+        raise NotImplementedError
+
+    def pulls_by_head(self, owner: str, repo: str, ref: str) -> tuple[int, Any]:
+        """``pulls?head=<owner>:<ref>&state=open``."""
+        raise NotImplementedError
+
+    def issue_events(self, owner: str, repo: str, number: int) -> tuple[int, Any]:
+        """``issues/<number>/events``."""
+        raise NotImplementedError
+
+    def branch_deletions(self, owner: str, repo: str, ref: str) -> tuple[int, Any]:
+        """``activity?activity_type=branch_deletion&ref=refs/heads/<ref>``."""
         raise NotImplementedError
 
 

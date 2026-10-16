@@ -6,8 +6,8 @@
   "record_id": "AUTH-KOS-WORKSPACE-002-PLAN",
   "record_type": "authorization",
   "title": "KOS-WORKSPACE-002 plan_only authorization (W0 founding records and W-DOC phase doc drafting only)",
-  "status": "active",
-  "updated_at": "2026-10-16T17:25:19+08:00",
+  "status": "consumed",
+  "updated_at": "2026-10-16T20:44:53+08:00",
   "revalidation_triggers": ["scope_changed", "authority_revoked", "plan_revision_substantive", "independent_review_findings"],
   "parent_refs": ["KOS-WORKSPACE-002", "PD-KOS-WORKSPACE-002-PLAN"],
   "authorization": {
@@ -24,7 +24,7 @@
     "issued_at": "2026-10-16T17:22:00+08:00",
     "expires_at": "2026-12-31T23:59:59+08:00",
     "supersedes_ref": null,
-    "consumption_state": "unconsumed"
+    "consumption_state": "consumed"
   }
 }
 ```
@@ -33,7 +33,7 @@
 
 | Field | Value |
 |---|---|
-| Status | active |
+| Status | consumed |
 
 ---
 
@@ -45,3 +45,4 @@
 - **不授权：** 修改代码、脚本、schema、validator、CI、模板或 `ops/`；任何阶段执行；批准 phase doc；签发阶段 AUTH；`kos_cleanup --apply`（任何路径）；真实 lease 或 adapter 操作；host 或环境动作；worktree；工具安装；本地分支删除；除 `PW0-M1` 外的远端分支删除与 merge（`PW0-M1` 是 `PD-KOS-WORKSPACE-002-PLAN` 的条款，不由本 AUTH 授权）；修改 Universe Keyboard；`VERSION`、tag、Release。W0 不建台账（`kos.resource-ledger` 不加入 Assignment）。
 - **`expires_at`：** `2026-12-31T23:59:59+08:00`，由 Executor 提议。它只收窄授权；Human 可以另行更改。
 - **消费：** W-DOC phase doc 获批、W-DOC AUTH 签发时，由批准 Decision 写明本 AUTH 标为 `consumed`。这一变更和 W-DOC S1 一起落库，不单独开 PR；W-DOC 被拒、停止，或本 AUTH 在 S1 合并前到期时，随例外名单第 1 类或第 2 类的记录写入。
+- **消费记录（W-DOC S1，追加）：** 按 `PD-KOS-WORKSPACE-002-PHASE-WDOC` 条款 `WD-2`（Human 2026-10-16T20:31:00+08:00 逐字确认），`AUTH-KOS-WORKSPACE-002-WDOC` 签发时本 AUTH 标为 `consumed`：其用途（W0 立项记录与 W-DOC phase doc、Decision 草案、AUTH 草案的起草）已完成，被批准的 phase doc 为 Rev 7（sha256 `ab15659f5bd5abb5a6c8383e12372550cc26bc8530a25277372e0c247e60d5bc`）。这是合并前可知的消费，按 phase doc 3.8 的新规则写在发生消费的同一 PR（W-DOC S1，head `kos-workspace-002/wdoc-s1`），并记入 Assignment History；只改了 `status`、`updated_at`、`authorization.consumption_state`、Current Status 镜像行与本条追加说明（`ops/planning-lifecycle.md` 第五节）。上文各条描述签发时的状态，按 append-only 不改。

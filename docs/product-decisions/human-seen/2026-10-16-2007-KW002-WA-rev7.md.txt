@@ -1,0 +1,160 @@
+# W-DOC Decision 与 AUTH 草案（WA，Rev 7）
+
+**本文件名：** `2026-10-16-2007-KW002-WA-rev7.md`。S1 按原字节把本文件落入 `docs/product-decisions/human-seen/2026-10-16-2007-KW002-WA-rev7.md.txt`：文件名加后缀 `.txt`，字节不变。本文件含两段 `kos-record` envelope，以 `.md` 落在 `docs/` 之下会被记录加载器读到（phase doc 7.1 的原字节落点规则）。
+
+**性质：** 草案，不是 Decision，也不是 AUTH。Rev 1–3 是在 Human 方向输入下起草的；Rev 4 是 `AUTH-KOS-WORKSPACE-002-PLAN`（`plan_only`）下的授权起草，已经过 W-DOC 正式审阅；Rev 5 按该审阅的处置 N-1..N-21（Human 2026-10-16 19:13 +08:00 确认）修订，已经过 Rev 5 差异核对；Rev 6 在同一处置之下按该核对的发现（WDOC5-A-01..09、WDOC5-Q-01..07）修订，已经过 Rev 6 差异核对；Rev 7 在同一处置之下按 Rev 6 差异核对的发现（WDOC6-A-01..06、WDOC6-Q-01..06）修订，与 phase doc Rev 7 一起再送两条 lane 做差异核对。差异核对之后，Executor 按 D 节做确认文件，Human 逐字确认其中的原话之后，下面的 A、B 两节才按落库形态生效。本文件不写自身的 sha256。
+
+**基线：** `main` `014fea1d7f74b9cf7125027f1327b83dd8dc14c8`。
+
+**被绑定的文件：**
+- phase doc Rev 7：落库路径 `docs/design/kos-workspace-002-phase-W-DOC.md`，56064 B，sha256 `ab15659f5bd5abb5a6c8383e12372550cc26bc8530a25277372e0c247e60d5bc`，git blob `2ff86eb9c0837c6237fd89dd6fad7c9d700ae47f`。phase doc 若再改，本文件随之出新版。
+- plan Rev 1：`docs/design/kos-workspace-002-plan.md`，sha256 `1958fbae281fde9bbf5e888f4456ee6a93a25c2d823aee90a042f6e9c9380ff0`，git blob `d9d1f6cfbd96c172018633855a2dfad79fdb976d`（已在 `main`）。
+
+**落库变换：** A、B 两节各有一对 `<!-- BEGIN 路径 -->` / `<!-- END 路径 -->` 标记行。落库文件就是两行标记之间（不含标记行）的全部字节，只把 `<确认后写入时刻>`（Executor 写入时刻）、`<确认时刻>`（Human 确认消息的时刻）、`<确认原话>`（D 节原话，逐字）3 种占位替换为确认时的值，其余字节不变，末尾一个换行。`<N>`（PR 号）、`H`（最终 head sha）、`R`（实现审阅所审的 head sha）、`B`（合并前 `main` 的 tip sha）、`<o>`、`<r>`、`<branch>` 是命令变量，不是占位，落库时原样保留。
+
+## A. Decision：PD-KOS-WORKSPACE-002-PHASE-WDOC
+
+<!-- BEGIN docs/product-decisions/KOS-WORKSPACE-002-phase-WDOC-approval.md -->
+# Decision: PD-KOS-WORKSPACE-002-PHASE-WDOC — KOS-WORKSPACE-002 W-DOC phase doc Rev 7 批准与 S1 合并授权
+
+```kos-record
+{
+  "schema_version": {"major": 1, "minor": 0},
+  "record_id": "PD-KOS-WORKSPACE-002-PHASE-WDOC",
+  "record_type": "decision",
+  "title": "KOS-WORKSPACE-002 phase W-DOC approval (docs ride in the work PR), with the S1 merge clause WD-3",
+  "status": "accepted",
+  "updated_at": "<确认后写入时刻>",
+  "revalidation_triggers": ["scope_changed", "authority_revoked", "baseline_changed", "phase_doc_digest_changed", "plan_digest_changed", "independent_review_findings"],
+  "parent_refs": ["KOS-WORKSPACE-002", "PD-KOS-WORKSPACE-002-PLAN"],
+  "decision": {
+    "authority_role": "Product Lead",
+    "decision_source": "Human Product Owner DoubleShy0N acting as Product Lead, explicit session confirmation <确认时刻>, verbatim: 「<确认原话>」",
+    "scope": "W-DOC phase doc docs/design/kos-workspace-002-phase-W-DOC.md Rev 7, sha256 ab15659f5bd5abb5a6c8383e12372550cc26bc8530a25277372e0c247e60d5bc, git blob 2ff86eb9c0837c6237fd89dd6fad7c9d700ae47f; rule set carrier_rules w-doc-1 as written in its sections 2-7; KOS-WORKSPACE-001 and every ledger without carrier_rules keep t1-t5",
+    "outcome": "accepted: approves the W-DOC phase doc; issues AUTH-KOS-WORKSPACE-002-WDOC and marks AUTH-KOS-WORKSPACE-002-PLAN consumed in the same S1 PR; clause WD-3 authorizes the S1 squash-merge with deletion of its remote head branch at merge under every precondition of WD-3; approves no other merge, no other phase, no ban lifting, no other deletion, no version, tag or Release",
+    "expires_at": null
+  }
+}
+```
+
+## Current Status
+
+| Field | Value |
+|---|---|
+| Status | accepted |
+| Material non-claims | 批准 W-DOC phase doc Rev 7，签发 S1 的阶段 AUTH，加上一条 merge 条款 `WD-3`。不批准 W1 及以后的任何阶段；除 `WD-3` 外不授权任何 merge 或删除；两项禁令保持；KOS-WORKSPACE-001 的任何字节都不改 |
+
+---
+
+本记录是 `AUTH-KOS-WORKSPACE-002-WDOC` 的 `decision_source`。plan 的阶段表与 Exit 不变（plan Rev 1）。
+
+## 条款
+
+- **WD-1：** 批准 phase doc（digest 见 envelope `scope`）。
+- **WD-2：** 签发 `AUTH-KOS-WORKSPACE-002-WDOC`。`AUTH-KOS-WORKSPACE-002-PLAN` 在同一 S1 PR 内标为 `consumed`，只改 `ops/planning-lifecycle.md:83-86` 允许的字段（`status`、`updated_at`、`consumption_state`、镜像行和一条追加说明）。
+- **WD-3（S1 合并授权）：** 见下节。
+- **WD-4：** S1 的合并后事实不另开 PR，按 phase doc 第 8 节的 W-DOC closeout 定稿：由 W1 的第一个工作 PR 作为其最早的提交承载，写入 `carrier_history`，并在合并前做区间核对。W1 被拒或停止时，随例外名单第 2 类的记录写入；002 整体收尾时随第 1 类。
+- **WD-5：** 两项禁令保持：任何真实路径上的 `kos_cleanup --apply`；真实 lease 或 adapter 操作。KOS-WORKSPACE-001 与 Universe Keyboard 的任何字节都不改。
+
+## S1 合并授权（条款 `WD-3`）
+
+`merge_authorization_ref`：`PD-KOS-WORKSPACE-002-PHASE-WDOC` + `WD-3`。对象：head 为 `kos-workspace-002/wdoc-s1`、base 为 `main` 的唯一 PR（下称本 PR，编号 `N`）。执行者：agent `工程师`（`7fa7acdf-f85c-45b8-888a-b9fdf8f375c8`），按 phase doc 7.2 的硬规则。
+
+**命令变量。** 本节中的 `<N>`（本 PR 号）、`H`、`R`、`B`、`<o>`、`<r>`、`<branch>` 是命令变量，不是落库占位；落库时原样保留，从不替换。`<o>`、`<r>` 分别是 `shchnk1103`、`kos-agent-kit`，`<branch>` 是 `kos-workspace-002/wdoc-s1`；`H`、`R`、`B` 的含义见第 1、3、4 项与 phase doc 7.3。
+
+**依据。** 合并时删除按 phase doc 3.4 的 `w-doc-1` 规则（自举，phase doc 第 2 节）；head 分支不登记为台账行。这不是对 `ops/workspace-resources.md:222` 的例外；`t1-t5` 下的 PR 仍按 :222 执行。
+
+**前置条件。** 任一不满足，就不合并、不删除，交 Human 处理：
+
+1. **head 绑定。** `H` 是合并时的最终 head。PR 打开时记下初始 head；之后每有新提交，`H` 取新值，第 2–6 项对新的 `H` 重做。最终 `H` 写进 PR 描述。
+2. **CI 绿。** 对 `H` GET `commits/H/check-runs`（分页）：全部 check runs 都为 `completed`，`conclusion` 都是 `success`、`neutral` 或 `skipped`，并且 `tests (3.10)` 与 `tests (3.12)` 都为 `success`；run id 写进 PR 描述。以 check runs 为准，不用 combined status。
+3. **只读核对 `H`。** PR 打开之后、合并之前，由一条 lane 或 Human 对最终 `H` 做一次只读核对，内容是第 5、6 项；结果写进 PR 描述（编辑描述，不提交），之后随 W1 的第一个工作 PR 或 closeout 的 History 落库。核对之后若再有提交，这次核对要重做。
+4. **分支与 base。** GET `pulls?head=shchnk1103:kos-workspace-002/wdoc-s1&state=all` 恰好 1 条（本 PR）；GET `pulls?base=kos-workspace-002/wdoc-s1&state=open` 为空集合。合并前 GET `branches/main`，其 `commit.sha` 记为 `B`；`B` 必须等于 PR 的 `base.sha`；在 clone 中 `git fetch origin refs/pull/<N>/head` 之后，`git merge-base --is-ancestor B H` 必须成立。
+5. **没有未审内容（机械核对）。**
+   - phase doc 落库字节的 sha256 与 git blob 等于 envelope `scope` 所列；
+   - Decision 与 AUTH 的落库文件等于 WA 中对应 BEGIN/END 之间的字节，只替换了 3 种占位；
+   - WA（以 `.md.txt` 落库）、确认文件、W-DOC Rev 4 处置、两份 W-DOC 正式审阅报告、Rev 5、Rev 6 与 Rev 7 各两份差异核对报告与 W0 PR #51 的 H 核对报告按原字节落库，原字节 sha256 与确认原话、确认文件或 phase doc 7.5 所列一致；
+   - 把 phase doc 7.1 的 human-seen 与 reviews 路径（glob 先在 `H` 的树上展开为显式路径）交给 `rg -c --include-zero '^```kos-record' <paths> | sort`：rc 为 0，每个路径恰好 1 行，WA 的 `.md.txt` 为 2，其余都为 0；`find docs -name '*KW002-WA-rev*.md'` 输出为空；确认文件中的原话等于 WA D 节模板，只替换了其中的 sha 占位；
+   - `git diff --name-status R H` 只有 `docs/reviews/` 下两份实现审阅报告的 `A`；
+   - `git diff --name-status origin/main...H` 的路径集合是 phase doc 7.1 清单（即 AUTH `scope` 所列路径）的子集；`git diff --summary origin/main...H` 中新增文件都是 `create mode 100644`；PR 打开时冻结进描述的 `git diff --name-status origin/main...R` 全文，加上两份实现审阅报告的 `A`，等于 `H` 的 name-status（按 phase doc 7.3 第 4 项更新过的冻结清单为准）；
+   - `kos_plan_check --assignment-diff` 按 phase doc 7.3 第 3 项的完整命令对 `B` 与 `H` 运行，输出逐项等于其钉定期望：exit 1；KOS3418 恰好 3 条；恰好 1 条 KOS3302，其 `path` 与 `message` 与 7.3 所列逐字相同；没有其他诊断；plan-only AUTH 的 `rule` 为 `PL section 5 AUTH lifecycle transition (field-level)`（plan-only AUTH 不在 allowlist 中）。另外机械核对（与工具输出合用）：Assignment 中以 `## Resource Ledger` 开头的行恰好 1 行，节文本 sha256 等于 phase doc 7.1 所列；`H` 上 Assignment 的全部 `^## ` 标题没有重复（`uniq -d` 无输出），标题集合恰好等于 `B` 上的集合加上 Resource Ledger 标题一行（phase doc 7.3 的 `comm` 核对）。`tests/fixtures/kos_plan_wdoc_allowlist.json` 的 JSON 语义等于 phase doc 7.3 所列，其 sha256 在 `R` 时写进 PR 描述；
+   - Assignment History 与 `carrier_history` 第一项中的事实与 phase doc 7.5 一致。
+6. **记录与测试。** phase doc 7.3 的检查对 `H` 全部达到期望，结果原文写在 PR 描述中。
+7. **合并命令。** 在 box clone **之外**运行：`gh pr merge <N> --repo shchnk1103/kos-agent-kit --squash --delete-branch --match-head-commit H`。这样只删除远端分支；clone 内同名本地分支保留，列入 W1 盘点。
+8. **合并后只读核对（phase doc 3.4 (iv)）。** PR `merged: true`，记下 `merge_commit_sha`；合并提交的 tree 等于 `H` 的 tree；`refs/heads/kos-workspace-002/wdoc-s1` 返回 404；issue events 中有 `head_ref_deleted`；仓库 activity（`repos/<o>/<r>/activity?activity_type=branch_deletion&ref=refs/heads/<branch>`）中该次 branch-deletion 的 `before` 等于 `H`。activity 查不到时按 `ops/workspace-resources.md:218-220` 重试（24 小时内至少间隔 5 分钟重试一次），仍查不到就在 History 与 `carrier_history` 中记为“事后 SHA 不可验证”并交 Human；`before` 不等于 `H` 时立即停止。其余任一不符也停止。停止时不重试删除，不恢复分支；`H` 仍可经 `refs/pull/<N>/head` 读取。恢复分支需要 Human 单独授权。
+
+**Codex（Human 2026-10-16 15:56 +08:00 裁定）。** Human 已关闭 Codex 自动审阅，以节省额度。本条款不含 Codex 前置条件：合并不等待 Codex，不发 `@codex review`；PR 描述写明「未经 Codex 审阅（已关闭）」。Human 在自己账户中重新开启 Codex 不受本条款约束；重新开启之后，PR 上若自动出现 Codex 评论，就记入 PR 描述，但不构成前置条件。把 Codex 核对加回本条款需要后续 revision 或 Decision，届时以 `docs/product-decisions/human-seen/2026-10-15-2305-KW002-W0-Ra-disposition.md:62-67`（M-3 第 3 项）为模板，并补上"PR 打开后没有出现自动审阅"时的处理路径。
+
+## Acceptance
+
+- Decider：Human Product Owner DoubleShy0N acting as Product Lead
+- Decided at：`<确认时刻>`
+- Source：明示会话确认，逐字记录在 envelope `decision_source`
+- 被绑定的 phase doc 字节：见 envelope `scope`
+<!-- END docs/product-decisions/KOS-WORKSPACE-002-phase-WDOC-approval.md -->
+
+## B. AUTH：AUTH-KOS-WORKSPACE-002-WDOC
+
+<!-- BEGIN docs/authorizations/KOS-WORKSPACE-002-WDOC.md -->
+# Authorization: AUTH-KOS-WORKSPACE-002-WDOC — KOS-WORKSPACE-002 阶段 W-DOC（phase_execution，只含 S1）
+
+```kos-record
+{
+  "schema_version": {"major": 1, "minor": 0},
+  "record_id": "AUTH-KOS-WORKSPACE-002-WDOC",
+  "record_type": "authorization",
+  "title": "KOS-WORKSPACE-002 phase W-DOC authorization (phase_execution, phase doc Rev 7, S1 only)",
+  "status": "active",
+  "updated_at": "<确认后写入时刻>",
+  "revalidation_triggers": ["scope_changed", "authority_revoked", "baseline_changed", "phase_doc_digest_changed", "plan_digest_changed", "plan_revision_substantive", "independent_review_findings"],
+  "parent_refs": ["KOS-WORKSPACE-002", "PD-KOS-WORKSPACE-002-PHASE-WDOC"],
+  "authorization": {
+    "action": "phase_execution",
+    "target": "KOS-WORKSPACE-002",
+    "artifact_bindings": [
+      {"kind": "sha256", "identity": "docs/design/kos-workspace-002-phase-W-DOC.md", "sha256": "ab15659f5bd5abb5a6c8383e12372550cc26bc8530a25277372e0c247e60d5bc"},
+      {"kind": "sha256", "identity": "docs/design/kos-workspace-002-plan.md", "sha256": "1958fbae281fde9bbf5e888f4456ee6a93a25c2d823aee90a042f6e9c9380ff0"}
+    ],
+    "scope": "phase_execution of W-DOC step S1 only, limited to the exact path list of phase doc section 7.1: ops/workspace-resources.md, ops/planning-lifecycle.md, ops/kos-2.1-operational-maturity.md and ops/contract-registry.md (rule edits of phase doc section 3, new tokens and event kind); templates/docs/plans/_phase_template.md and templates/docs/assignments/_template.md; schemas/kos-resource-ledger-v1.schema.json (keys carrier_rules, carrier_prefix required under w-doc-1, carrier_history items of two shapes, full entry or closeout terminal item, shape only); scripts/kos_ledger_check.py and scripts/kos_workspace.py (w-doc-1 rule set per phase doc sections 4 and 5: carrier PR enumeration, carrier_history closeout with the terminal-item cutoff judged by --closeout as ledger_drift and bound to the closeout PR itself, T2 keyed by PR number and head ref, T3, --derive-merged, --query-prs, fail-closed --discover-prefix for open PR heads); tests/test_kos_ledger_check.py, tests/test_kos_ledger_archive.py (V-ARC-12 rewritten per phase doc section 5), tests/test_kos_workspace_schemas.py, tests/fixtures/kos_workspace_vrows.json, tests/test_kos_contract_registry.py and tests/test_kos_templates_scratch.py (only where required), new tests/test_kos_ledger_wdoc.py, new tests/fixtures/kos_plan_wdoc_allowlist.json and new tests/fixtures/kos_ledger_wdoc_*.json (V-WDOC-1..19, including T3, --query-prs, branch_absent and the closeout terminal item; no kos-plan-check advisory); CHANGELOG.md Unreleased entry; docs/design/kos-workspace-002-phase-W-DOC.md, docs/product-decisions/KOS-WORKSPACE-002-phase-WDOC-approval.md and this AUTH; docs/assignments/KOS-WORKSPACE-002.md (phase switch, kos.resource-ledger version 1.0-proposed with carrier_rules w-doc-1, carrier_prefix, no rows and the PR #51 carrier_history entry, Resource Ledger section, History); docs/authorizations/KOS-WORKSPACE-002-plan-only.md (consumed per WD-2 only); docs/product-decisions/human-seen/ (WA draft with its file name plus a .txt suffix, W-DOC confirmation file and W-DOC Rev 4 disposition, original bytes); docs/reviews/ (two W-DOC formal reports, two Rev 5, two Rev 6 and two Rev 7 diff-check reports, two S1 implementation reports, diff-only re-review reports per phase doc 7.3 item 4, the W0 PR #51 H-check report); fail-closed fixes revealed by tests only within these paths",
+    "exclusions": ["merge", "remote_branch_delete", "cleanup_task_resources", "tag", "release", "version_change", "core_change", "record_schema_v1_change", "validator_default_change", "required_mode_enable", "adopter_change", "host_or_environment_action", "real_environment_operation", "worktree", "tool_or_runtime_install"],
+    "issuer_role": "Human Product Owner DoubleShy0N acting as Product Lead",
+    "decision_source": "PD-KOS-WORKSPACE-002-PHASE-WDOC",
+    "issued_at": "<确认时刻>",
+    "expires_at": "2026-12-31T23:59:59+08:00",
+    "supersedes_ref": null,
+    "consumption_state": "unconsumed"
+  }
+}
+```
+
+## Current Status
+
+| Field | Value |
+|---|---|
+| Status | active |
+
+---
+
+本记录只证明一项权威决定已被记录。它不是认证令牌，工具不能仅凭 `status: active` 就执行外部、破坏性、merge 或 release 动作。
+
+- **A-01 链：** Assignment `KOS-WORKSPACE-002`（`authorization_action: phase_execution`）→ 本 AUTH → `decision_source` `PD-KOS-WORKSPACE-002-PHASE-WDOC`（`accepted`），该 Decision 批准的 phase doc 列在 `kos.planning.phase_docs`，digest 与本 AUTH 的 `artifact_bindings` 相同。
+- **执行范围：** 由 agent `工程师`（`7fa7acdf-f85c-45b8-888a-b9fdf8f375c8`）在 box clone `/workspace/kw001/kw002-work/kos-agent-kit` 中按 phase doc 7.2 的硬规则执行。GitHub 写入只限：push `kos-workspace-002/wdoc-s1`、开 S1 PR、编辑 PR 描述；不发 `@codex review`（Human 2026-10-16 15:56 关闭 Codex 自动审阅）。
+- **不授权：** `merge` 和 `remote_branch_delete` 在 exclusions 里，S1 的 merge 与合并时删除由 Decision 条款 `WD-3` 单独授权（与 001 的做法一致）；任何路径上的 `kos_cleanup --apply`；真实 lease 或 adapter；worktree；工具安装；本地分支删除；改动 001；改动 Universe Keyboard；`VERSION`、tag、Release；W1 及以后的任何阶段。
+- **`expires_at`：** `2026-12-31T23:59:59+08:00`，由 Executor 提议。它只收窄授权；Human 可以另行更改。
+- **消费：** S1 合并后才消费；消费记录随 phase doc 第 8 节的 W-DOC closeout，不单独开 PR（phase doc 3.8 的新规则）。
+<!-- END docs/authorizations/KOS-WORKSPACE-002-WDOC.md -->
+
+## C. 审阅说明（不落入 A、B）
+
+- W-DOC 正式审阅（Rev 4）：Quality 报告 26393 B，sha256 `1d2dc02d907cd407d8952a3befdfc730f9defe7e95721ead52e60ef75a9a2654`；Architecture 报告 30648 B，sha256 `fadacad20fa24982db62295bca20e491ec716578218b0ddbb44769222628fde8`；S1 按原字节落为 `docs/reviews/KOS-WORKSPACE-002-WDOC-quality.md`、`KOS-WORKSPACE-002-WDOC-architecture.md`。处置 `2026-10-16-1907-KW002-WDOC-Rev4-disposition.md`，sha256 `796ab395795f9a14cdfb707c0227eed25ae319b6b2b4c562d30699d4bbfe97ac`，Human 2026-10-16 19:13 +08:00 确认。
+- Rev 5 差异核对：Quality 报告 24049 B，sha256 `6ea87d0daf586324fcc394d95e0e13fa17f756034bad2cb4c21d122d58b7b552`；Architecture 报告 24251 B，sha256 `a52009249d69efb24c13c9c674bfd0ba2872abf6a4b9bd07ef23b829fcf9caac`；都是 Pass with conditions，S1 按原字节落为 `docs/reviews/KOS-WORKSPACE-002-WDOC-Rev5-quality.md`、`KOS-WORKSPACE-002-WDOC-Rev5-architecture.md`。
+- Rev 6 差异核对：Quality 报告 22161 B，sha256 `7715259827e104ad61bf5e1f5d0deac5f6c05f038dce4da2298369835158e0e9`；Architecture 报告 27240 B，sha256 `5d129f2f96dcd4d30675ca428e40360d6c7c8ad886eaf7c968732700f8ceb7f8`；都是 Pass with conditions，S1 按原字节落为 `docs/reviews/KOS-WORKSPACE-002-WDOC-Rev6-quality.md`、`KOS-WORKSPACE-002-WDOC-Rev6-architecture.md`。
+- 丢失说明：box 约在 2026-10-16 19:47 +08:00 重启，Rev 5 → Rev 6 变更清单 `2026-10-16-1947-KW002-WDWA-rev6-changes.md`（10607 B，sha256 `5ae9f632bb8733905a26972d6b651d6341032aec39c2290652919ded71769877`）与 `KW002-WDOC-Rev6-drafts.tar`（92160 B，sha256 `368423f37883610fba3b4d6c3d06d0102fa8eb1ac578bc79660933a6d214fbfb`）丢失，没有按原名重建；Rev 6 的 WD 与 WA 原件未受影响。二者都不落库。
+- 本轮（Rev 7）请两条 lane 对照 Rev 6 → Rev 7 变更清单做差异核对（另附 Rev 5 → Rev 7 累积变更清单，替代丢失的 Rev 6 清单），确认每个 hunk 对应 Rev 6 差异核对的发现，且没有之外的改动；报告按原字节落为 `docs/reviews/KOS-WORKSPACE-002-WDOC-Rev7-quality.md`、`KOS-WORKSPACE-002-WDOC-Rev7-architecture.md`。
+- 落库形态的 envelope 由 Executor 在 `014fea1d` 的导出副本与本地 scratch clone 上按 phase doc 7.1 模拟 S1 的记录更新后 dry-run 过，本文件以 `.md.txt` 放在最终落库路径，结果见 phase doc 7.3 的参考 dry-run。
+
+## D. 确认原话模板与确认文件
+
+做法与 W0 相同，避免 sha 循环：两份 Rev 7 差异核对报告审的是本文件和 phase doc 的字节，所以本文件只给出模板（Rev 4 正式审阅报告、处置与 Rev 5、Rev 6 差异核对报告早于本文件，sha 直接写入）；Executor 在报告交付后新建确认文件（文件名形如 `YYYY-MM-DD-HHMM-KW002-WDOC-CF-confirmation.md`），只含自身文件名、填好的原话和"名称 → 落库路径 → 字节 → sha256"表，并附机械核对结果。表中逐行列出：phase doc、WA（落库路径写全，即 `docs/product-decisions/human-seen/2026-10-16-2007-KW002-WA-rev7.md.txt`）、W-DOC Rev 4 处置（起草方补充的落库项）、Rev 4 两份正式审阅报告、Rev 5、Rev 6 与 Rev 7 各两份差异核对报告、W0 PR #51 的 H 核对报告；表后注明 Rev 6 变更清单与 tar 的丢失（C 节），二者不在表中；确认文件本身不得含 `kos-record` 围栏。Human 逐字确认确认文件中的原话。
+
+> 确认 KW002 W-DOC：phase doc Rev 7（`docs/design/kos-workspace-002-phase-W-DOC.md`）sha256 `ab15659f5bd5abb5a6c8383e12372550cc26bc8530a25277372e0c247e60d5bc`、git blob `2ff86eb9c0837c6237fd89dd6fad7c9d700ae47f`；Decision 与 AUTH 草案 `2026-10-16-2007-KW002-WA-rev7.md` sha256 `<WA sha256>`（按其 A、B 两节的落库形态，原字节以 `.md.txt` 落库）；W-DOC Rev 4 正式审阅报告 Quality sha256 `1d2dc02d907cd407d8952a3befdfc730f9defe7e95721ead52e60ef75a9a2654`、Architecture sha256 `fadacad20fa24982db62295bca20e491ec716578218b0ddbb44769222628fde8`，其处置 sha256 `796ab395795f9a14cdfb707c0227eed25ae319b6b2b4c562d30699d4bbfe97ac`（2026-10-16 19:13 已确认）；Rev 5 差异核对报告 Quality sha256 `6ea87d0daf586324fcc394d95e0e13fa17f756034bad2cb4c21d122d58b7b552`、Architecture sha256 `a52009249d69efb24c13c9c674bfd0ba2872abf6a4b9bd07ef23b829fcf9caac`；Rev 6 差异核对报告 Quality sha256 `7715259827e104ad61bf5e1f5d0deac5f6c05f038dce4da2298369835158e0e9`、Architecture sha256 `5d129f2f96dcd4d30675ca428e40360d6c7c8ad886eaf7c968732700f8ceb7f8`；Rev 7 差异核对报告 Quality sha256 `<QD7 sha256>`、Architecture sha256 `<AD7 sha256>`。据此：(1) 接受 PD-KOS-WORKSPACE-002-PHASE-WDOC（WD-1..WD-5）；(2) 签发 AUTH-KOS-WORKSPACE-002-WDOC，到期 2026-12-31，并把 AUTH-KOS-WORKSPACE-002-PLAN 标为 consumed；(3) 由工程师 bot（`7fa7acdf-f85c-45b8-888a-b9fdf8f375c8`）开 S1 PR，并按 WD-3 squash-merge、在合并时删除远端 head 分支（不含 Codex 核对，见 Human 2026-10-16 15:56 裁定）。

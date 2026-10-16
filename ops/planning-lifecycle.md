@@ -85,7 +85,8 @@ plan 必须声明各 review lane 的 verdict 如何相互映射并映射为 Gate
 - **字段：** `status`、`updated_at`、`authorization.consumption_state`、正文中重复这些值的镜像行，以及一条追加的说明（例如
   “消费”段落，写明消费时刻、所在 PR 与依据）；其余字节（scope、exclusions、bindings、`expires_at` 等）不得改动；
 - **writer：** 所在 Assignment 的记录 writer；
-- **所在 PR：** 消费事件之后的第一个记录 PR（通常是下一个子步骤的 PR，或 record-only PR），并在该 PR 的 History 中记录；
+- **所在 PR：** 合并前可知的消费（例如签发后续 AUTH 时消费前一份）写在发生消费的同一 PR。合并后才发生的消费，写在下一个工作 PR
+  或 closeout；不为它单独开 record-only PR。在该 PR 的 History 中记录（KOS-WORKSPACE-002 W-DOC 起；此前的记录按当时的规则）；
 - **核对：** `kos-plan-check --assignment-diff` 对该 AUTH 文件做字段级核对：允许的字段迁移通过，其余仍报
   `path_outside_allowlist`。人工仍逐行确认只有上述字段与追加段落变化。允许字段仍是上面列出的那些。
 

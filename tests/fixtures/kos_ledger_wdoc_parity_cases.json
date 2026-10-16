@@ -1,0 +1,2141 @@
+{
+  "version": 1,
+  "description": "KOS-WORKSPACE-002 W-DOC S1 parity cases (V-WDOC-11, V-WDOC-19 (g)): kos.resource-ledger assignment_extension values with the expected verdict; the schema and the kos_workspace.py evaluator must agree. Terminal-item count, position, lifecycle and PR binding are --closeout rules and are not parity cases (phase doc section 4).",
+  "cases": [
+    {
+      "name": "t1t5_without_keys",
+      "why": "no carrier_rules key: the rules before W-DOC",
+      "valid": true,
+      "value": {
+        "version": "1.0",
+        "authorization_refs": [
+          "AUTH-T-DEL"
+        ],
+        "rows": [
+          {
+            "res_id": "RES-1",
+            "kind": "clone",
+            "host": "vm-1",
+            "locator": "/srv/kos-t-1/clone",
+            "owner_lane": "KOS-T-1/executor",
+            "owner": "KOS-T-1/executor",
+            "created_at": "2026-10-01T08:00:00+08:00",
+            "created_at_source": "executor_clock",
+            "baseline": "3333333333333333333333333333333333333333",
+            "retention": {
+              "class": "ephemeral"
+            },
+            "release_trigger": "assignment_close",
+            "state": "live"
+          },
+          {
+            "res_id": "RES-2",
+            "kind": "branch",
+            "host": "github.com",
+            "locator": "origin:kos-t-1/s1",
+            "owner_lane": "KOS-T-1/executor",
+            "owner": "KOS-T-1/executor",
+            "created_at": "2026-10-01T08:10:00+08:00",
+            "created_at_source": "executor_clock",
+            "baseline": "3333333333333333333333333333333333333333",
+            "retention": {
+              "class": "ephemeral"
+            },
+            "release_trigger": "pr_merge",
+            "state": "released",
+            "release_evidence": {
+              "released_by": "acme-bot",
+              "observed_at": "2026-10-01T09:00:00+08:00",
+              "method": "receipt",
+              "summary": "Deleted after the PR merge; receipt in History",
+              "executor_statement": {
+                "command": "git push origin --delete refs/heads/kos-t-1/s1",
+                "stated_by": "Executor"
+              },
+              "evidence_ref": "docs/assignments/KOS-T-1.md#history"
+            },
+            "pr_ref": {
+              "number": 6,
+              "head_sha": "2222222222222222222222222222222222222222",
+              "merge_commit": "3333333333333333333333333333333333333333",
+              "merge_authorization_ref": "PD-T-1#M-1"
+            }
+          },
+          {
+            "res_id": "RES-3",
+            "kind": "branch",
+            "host": "github.com",
+            "locator": "origin:kos-t-1/s2",
+            "owner_lane": "KOS-T-1/executor",
+            "owner": "KOS-T-1/executor",
+            "created_at": "2026-10-01T09:30:00+08:00",
+            "created_at_source": "executor_clock",
+            "baseline": "2222222222222222222222222222222222222222",
+            "retention": {
+              "class": "ephemeral"
+            },
+            "release_trigger": "pr_merge",
+            "state": "live",
+            "pr_ref": {
+              "number": 7,
+              "head_sha": "1111111111111111111111111111111111111111",
+              "merge_commit": "2222222222222222222222222222222222222222",
+              "merge_authorization_ref": "PD-T-1#M-1"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "t1t5_explicit",
+      "why": "explicit t1-t5",
+      "valid": true,
+      "value": {
+        "version": "1.0",
+        "authorization_refs": [
+          "AUTH-T-DEL"
+        ],
+        "rows": [
+          {
+            "res_id": "RES-1",
+            "kind": "clone",
+            "host": "vm-1",
+            "locator": "/srv/kos-t-1/clone",
+            "owner_lane": "KOS-T-1/executor",
+            "owner": "KOS-T-1/executor",
+            "created_at": "2026-10-01T08:00:00+08:00",
+            "created_at_source": "executor_clock",
+            "baseline": "3333333333333333333333333333333333333333",
+            "retention": {
+              "class": "ephemeral"
+            },
+            "release_trigger": "assignment_close",
+            "state": "live"
+          },
+          {
+            "res_id": "RES-2",
+            "kind": "branch",
+            "host": "github.com",
+            "locator": "origin:kos-t-1/s1",
+            "owner_lane": "KOS-T-1/executor",
+            "owner": "KOS-T-1/executor",
+            "created_at": "2026-10-01T08:10:00+08:00",
+            "created_at_source": "executor_clock",
+            "baseline": "3333333333333333333333333333333333333333",
+            "retention": {
+              "class": "ephemeral"
+            },
+            "release_trigger": "pr_merge",
+            "state": "released",
+            "release_evidence": {
+              "released_by": "acme-bot",
+              "observed_at": "2026-10-01T09:00:00+08:00",
+              "method": "receipt",
+              "summary": "Deleted after the PR merge; receipt in History",
+              "executor_statement": {
+                "command": "git push origin --delete refs/heads/kos-t-1/s1",
+                "stated_by": "Executor"
+              },
+              "evidence_ref": "docs/assignments/KOS-T-1.md#history"
+            },
+            "pr_ref": {
+              "number": 6,
+              "head_sha": "2222222222222222222222222222222222222222",
+              "merge_commit": "3333333333333333333333333333333333333333",
+              "merge_authorization_ref": "PD-T-1#M-1"
+            }
+          },
+          {
+            "res_id": "RES-3",
+            "kind": "branch",
+            "host": "github.com",
+            "locator": "origin:kos-t-1/s2",
+            "owner_lane": "KOS-T-1/executor",
+            "owner": "KOS-T-1/executor",
+            "created_at": "2026-10-01T09:30:00+08:00",
+            "created_at_source": "executor_clock",
+            "baseline": "2222222222222222222222222222222222222222",
+            "retention": {
+              "class": "ephemeral"
+            },
+            "release_trigger": "pr_merge",
+            "state": "live",
+            "pr_ref": {
+              "number": 7,
+              "head_sha": "1111111111111111111111111111111111111111",
+              "merge_commit": "2222222222222222222222222222222222222222",
+              "merge_authorization_ref": "PD-T-1#M-1"
+            }
+          }
+        ],
+        "carrier_rules": "t1-t5"
+      }
+    },
+    {
+      "name": "wdoc_minimal",
+      "why": "w-doc-1 with prefix, no history",
+      "valid": true,
+      "value": {
+        "version": "1.0",
+        "authorization_refs": [
+          "AUTH-T-DEL"
+        ],
+        "rows": [
+          {
+            "res_id": "RES-1",
+            "kind": "clone",
+            "host": "vm-1",
+            "locator": "/srv/kos-t-1/clone",
+            "owner_lane": "KOS-T-1/executor",
+            "owner": "KOS-T-1/executor",
+            "created_at": "2026-10-01T08:00:00+08:00",
+            "created_at_source": "executor_clock",
+            "baseline": "3333333333333333333333333333333333333333",
+            "retention": {
+              "class": "ephemeral"
+            },
+            "release_trigger": "assignment_close",
+            "state": "live"
+          },
+          {
+            "res_id": "RES-2",
+            "kind": "branch",
+            "host": "github.com",
+            "locator": "origin:kos-t-1/s1",
+            "owner_lane": "KOS-T-1/executor",
+            "owner": "KOS-T-1/executor",
+            "created_at": "2026-10-01T08:10:00+08:00",
+            "created_at_source": "executor_clock",
+            "baseline": "3333333333333333333333333333333333333333",
+            "retention": {
+              "class": "ephemeral"
+            },
+            "release_trigger": "pr_merge",
+            "state": "released",
+            "release_evidence": {
+              "released_by": "acme-bot",
+              "observed_at": "2026-10-01T09:00:00+08:00",
+              "method": "receipt",
+              "summary": "Deleted after the PR merge; receipt in History",
+              "executor_statement": {
+                "command": "git push origin --delete refs/heads/kos-t-1/s1",
+                "stated_by": "Executor"
+              },
+              "evidence_ref": "docs/assignments/KOS-T-1.md#history"
+            },
+            "pr_ref": {
+              "number": 6,
+              "head_sha": "2222222222222222222222222222222222222222",
+              "merge_commit": "3333333333333333333333333333333333333333",
+              "merge_authorization_ref": "PD-T-1#M-1"
+            }
+          },
+          {
+            "res_id": "RES-3",
+            "kind": "branch",
+            "host": "github.com",
+            "locator": "origin:kos-t-1/s2",
+            "owner_lane": "KOS-T-1/executor",
+            "owner": "KOS-T-1/executor",
+            "created_at": "2026-10-01T09:30:00+08:00",
+            "created_at_source": "executor_clock",
+            "baseline": "2222222222222222222222222222222222222222",
+            "retention": {
+              "class": "ephemeral"
+            },
+            "release_trigger": "pr_merge",
+            "state": "live",
+            "pr_ref": {
+              "number": 7,
+              "head_sha": "1111111111111111111111111111111111111111",
+              "merge_commit": "2222222222222222222222222222222222222222",
+              "merge_authorization_ref": "PD-T-1#M-1"
+            }
+          }
+        ],
+        "carrier_rules": "w-doc-1",
+        "carrier_prefix": "kos-t-1/"
+      }
+    },
+    {
+      "name": "wdoc_history_entry_and_terminal",
+      "why": "full entry then terminal item (shape only)",
+      "valid": true,
+      "value": {
+        "version": "1.0",
+        "authorization_refs": [
+          "AUTH-T-DEL"
+        ],
+        "rows": [
+          {
+            "res_id": "RES-1",
+            "kind": "clone",
+            "host": "vm-1",
+            "locator": "/srv/kos-t-1/clone",
+            "owner_lane": "KOS-T-1/executor",
+            "owner": "KOS-T-1/executor",
+            "created_at": "2026-10-01T08:00:00+08:00",
+            "created_at_source": "executor_clock",
+            "baseline": "3333333333333333333333333333333333333333",
+            "retention": {
+              "class": "ephemeral"
+            },
+            "release_trigger": "assignment_close",
+            "state": "live"
+          },
+          {
+            "res_id": "RES-2",
+            "kind": "branch",
+            "host": "github.com",
+            "locator": "origin:kos-t-1/s1",
+            "owner_lane": "KOS-T-1/executor",
+            "owner": "KOS-T-1/executor",
+            "created_at": "2026-10-01T08:10:00+08:00",
+            "created_at_source": "executor_clock",
+            "baseline": "3333333333333333333333333333333333333333",
+            "retention": {
+              "class": "ephemeral"
+            },
+            "release_trigger": "pr_merge",
+            "state": "released",
+            "release_evidence": {
+              "released_by": "acme-bot",
+              "observed_at": "2026-10-01T09:00:00+08:00",
+              "method": "receipt",
+              "summary": "Deleted after the PR merge; receipt in History",
+              "executor_statement": {
+                "command": "git push origin --delete refs/heads/kos-t-1/s1",
+                "stated_by": "Executor"
+              },
+              "evidence_ref": "docs/assignments/KOS-T-1.md#history"
+            },
+            "pr_ref": {
+              "number": 6,
+              "head_sha": "2222222222222222222222222222222222222222",
+              "merge_commit": "3333333333333333333333333333333333333333",
+              "merge_authorization_ref": "PD-T-1#M-1"
+            }
+          },
+          {
+            "res_id": "RES-3",
+            "kind": "branch",
+            "host": "github.com",
+            "locator": "origin:kos-t-1/s2",
+            "owner_lane": "KOS-T-1/executor",
+            "owner": "KOS-T-1/executor",
+            "created_at": "2026-10-01T09:30:00+08:00",
+            "created_at_source": "executor_clock",
+            "baseline": "2222222222222222222222222222222222222222",
+            "retention": {
+              "class": "ephemeral"
+            },
+            "release_trigger": "pr_merge",
+            "state": "live",
+            "pr_ref": {
+              "number": 7,
+              "head_sha": "1111111111111111111111111111111111111111",
+              "merge_commit": "2222222222222222222222222222222222222222",
+              "merge_authorization_ref": "PD-T-1#M-1"
+            }
+          }
+        ],
+        "carrier_rules": "w-doc-1",
+        "carrier_prefix": "kos-t-1/",
+        "carrier_history": [
+          {
+            "pr": 7,
+            "head_ref": "kos-t-1/s1",
+            "head_sha": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "merge_commit": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+            "merged_at": "2026-10-01T10:00:00+08:00",
+            "head_ref_deleted_at": "2026-10-01T10:00:03+08:00",
+            "deletion_before": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "raw_sha256": {
+              "pull": "0000000000000000000000000000000000000000000000000000000000000000"
+            }
+          },
+          {
+            "pr": 9,
+            "head_ref": "kos-t-1/close",
+            "closeout_carrier": true
+          }
+        ]
+      }
+    },
+    {
+      "name": "wdoc_history_unverifiable",
+      "why": "WDOC7-Q-05: deletion_before unverifiable",
+      "valid": true,
+      "value": {
+        "version": "1.0",
+        "authorization_refs": [
+          "AUTH-T-DEL"
+        ],
+        "rows": [
+          {
+            "res_id": "RES-1",
+            "kind": "clone",
+            "host": "vm-1",
+            "locator": "/srv/kos-t-1/clone",
+            "owner_lane": "KOS-T-1/executor",
+            "owner": "KOS-T-1/executor",
+            "created_at": "2026-10-01T08:00:00+08:00",
+            "created_at_source": "executor_clock",
+            "baseline": "3333333333333333333333333333333333333333",
+            "retention": {
+              "class": "ephemeral"
+            },
+            "release_trigger": "assignment_close",
+            "state": "live"
+          },
+          {
+            "res_id": "RES-2",
+            "kind": "branch",
+            "host": "github.com",
+            "locator": "origin:kos-t-1/s1",
+            "owner_lane": "KOS-T-1/executor",
+            "owner": "KOS-T-1/executor",
+            "created_at": "2026-10-01T08:10:00+08:00",
+            "created_at_source": "executor_clock",
+            "baseline": "3333333333333333333333333333333333333333",
+            "retention": {
+              "class": "ephemeral"
+            },
+            "release_trigger": "pr_merge",
+            "state": "released",
+            "release_evidence": {
+              "released_by": "acme-bot",
+              "observed_at": "2026-10-01T09:00:00+08:00",
+              "method": "receipt",
+              "summary": "Deleted after the PR merge; receipt in History",
+              "executor_statement": {
+                "command": "git push origin --delete refs/heads/kos-t-1/s1",
+                "stated_by": "Executor"
+              },
+              "evidence_ref": "docs/assignments/KOS-T-1.md#history"
+            },
+            "pr_ref": {
+              "number": 6,
+              "head_sha": "2222222222222222222222222222222222222222",
+              "merge_commit": "3333333333333333333333333333333333333333",
+              "merge_authorization_ref": "PD-T-1#M-1"
+            }
+          },
+          {
+            "res_id": "RES-3",
+            "kind": "branch",
+            "host": "github.com",
+            "locator": "origin:kos-t-1/s2",
+            "owner_lane": "KOS-T-1/executor",
+            "owner": "KOS-T-1/executor",
+            "created_at": "2026-10-01T09:30:00+08:00",
+            "created_at_source": "executor_clock",
+            "baseline": "2222222222222222222222222222222222222222",
+            "retention": {
+              "class": "ephemeral"
+            },
+            "release_trigger": "pr_merge",
+            "state": "live",
+            "pr_ref": {
+              "number": 7,
+              "head_sha": "1111111111111111111111111111111111111111",
+              "merge_commit": "2222222222222222222222222222222222222222",
+              "merge_authorization_ref": "PD-T-1#M-1"
+            }
+          }
+        ],
+        "carrier_rules": "w-doc-1",
+        "carrier_prefix": "kos-t-1/",
+        "carrier_history": [
+          {
+            "pr": 7,
+            "head_ref": "kos-t-1/s1",
+            "head_sha": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "merge_commit": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+            "merged_at": "2026-10-01T10:00:00+08:00",
+            "head_ref_deleted_at": null,
+            "deletion_before": "unverifiable",
+            "raw_sha256": {
+              "pull": "0000000000000000000000000000000000000000000000000000000000000000"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "wdoc_omitted_pr_ref_keys",
+      "why": "w-doc-1: pr_ref with merge_authorization_ref only",
+      "valid": true,
+      "value": {
+        "version": "1.0",
+        "authorization_refs": [
+          "AUTH-T-DEL"
+        ],
+        "rows": [
+          {
+            "res_id": "RES-3",
+            "kind": "branch",
+            "host": "github.com",
+            "locator": "origin:kos-t-1/s2",
+            "owner_lane": "KOS-T-1/executor",
+            "owner": "KOS-T-1/executor",
+            "created_at": "2026-10-01T09:30:00+08:00",
+            "created_at_source": "executor_clock",
+            "baseline": "2222222222222222222222222222222222222222",
+            "retention": {
+              "class": "ephemeral"
+            },
+            "release_trigger": "pr_merge",
+            "state": "live",
+            "pr_ref": {
+              "merge_authorization_ref": "PD-T-1#M-1"
+            }
+          }
+        ],
+        "carrier_rules": "w-doc-1",
+        "carrier_prefix": "kos-t-1/"
+      }
+    },
+    {
+      "name": "wdoc_partial_pr_ref",
+      "why": "w-doc-1: number written, sha keys omitted",
+      "valid": true,
+      "value": {
+        "version": "1.0",
+        "authorization_refs": [
+          "AUTH-T-DEL"
+        ],
+        "rows": [
+          {
+            "res_id": "RES-3",
+            "kind": "branch",
+            "host": "github.com",
+            "locator": "origin:kos-t-1/s2",
+            "owner_lane": "KOS-T-1/executor",
+            "owner": "KOS-T-1/executor",
+            "created_at": "2026-10-01T09:30:00+08:00",
+            "created_at_source": "executor_clock",
+            "baseline": "2222222222222222222222222222222222222222",
+            "retention": {
+              "class": "ephemeral"
+            },
+            "release_trigger": "pr_merge",
+            "state": "live",
+            "pr_ref": {
+              "number": 7,
+              "merge_authorization_ref": "PD-T-1#M-1"
+            }
+          }
+        ],
+        "carrier_rules": "w-doc-1",
+        "carrier_prefix": "kos-t-1/"
+      }
+    },
+    {
+      "name": "carrier_rules_unknown",
+      "why": "unknown carrier_rules",
+      "valid": false,
+      "value": {
+        "version": "1.0",
+        "authorization_refs": [
+          "AUTH-T-DEL"
+        ],
+        "rows": [
+          {
+            "res_id": "RES-1",
+            "kind": "clone",
+            "host": "vm-1",
+            "locator": "/srv/kos-t-1/clone",
+            "owner_lane": "KOS-T-1/executor",
+            "owner": "KOS-T-1/executor",
+            "created_at": "2026-10-01T08:00:00+08:00",
+            "created_at_source": "executor_clock",
+            "baseline": "3333333333333333333333333333333333333333",
+            "retention": {
+              "class": "ephemeral"
+            },
+            "release_trigger": "assignment_close",
+            "state": "live"
+          },
+          {
+            "res_id": "RES-2",
+            "kind": "branch",
+            "host": "github.com",
+            "locator": "origin:kos-t-1/s1",
+            "owner_lane": "KOS-T-1/executor",
+            "owner": "KOS-T-1/executor",
+            "created_at": "2026-10-01T08:10:00+08:00",
+            "created_at_source": "executor_clock",
+            "baseline": "3333333333333333333333333333333333333333",
+            "retention": {
+              "class": "ephemeral"
+            },
+            "release_trigger": "pr_merge",
+            "state": "released",
+            "release_evidence": {
+              "released_by": "acme-bot",
+              "observed_at": "2026-10-01T09:00:00+08:00",
+              "method": "receipt",
+              "summary": "Deleted after the PR merge; receipt in History",
+              "executor_statement": {
+                "command": "git push origin --delete refs/heads/kos-t-1/s1",
+                "stated_by": "Executor"
+              },
+              "evidence_ref": "docs/assignments/KOS-T-1.md#history"
+            },
+            "pr_ref": {
+              "number": 6,
+              "head_sha": "2222222222222222222222222222222222222222",
+              "merge_commit": "3333333333333333333333333333333333333333",
+              "merge_authorization_ref": "PD-T-1#M-1"
+            }
+          },
+          {
+            "res_id": "RES-3",
+            "kind": "branch",
+            "host": "github.com",
+            "locator": "origin:kos-t-1/s2",
+            "owner_lane": "KOS-T-1/executor",
+            "owner": "KOS-T-1/executor",
+            "created_at": "2026-10-01T09:30:00+08:00",
+            "created_at_source": "executor_clock",
+            "baseline": "2222222222222222222222222222222222222222",
+            "retention": {
+              "class": "ephemeral"
+            },
+            "release_trigger": "pr_merge",
+            "state": "live",
+            "pr_ref": {
+              "number": 7,
+              "head_sha": "1111111111111111111111111111111111111111",
+              "merge_commit": "2222222222222222222222222222222222222222",
+              "merge_authorization_ref": "PD-T-1#M-1"
+            }
+          }
+        ],
+        "carrier_rules": "w-doc-2"
+      }
+    },
+    {
+      "name": "t1t5_omitted_pr_ref_keys",
+      "why": "t1-t5: pr_ref needs all four keys (regression guard)",
+      "valid": false,
+      "value": {
+        "version": "1.0",
+        "authorization_refs": [
+          "AUTH-T-DEL"
+        ],
+        "rows": [
+          {
+            "res_id": "RES-3",
+            "kind": "branch",
+            "host": "github.com",
+            "locator": "origin:kos-t-1/s2",
+            "owner_lane": "KOS-T-1/executor",
+            "owner": "KOS-T-1/executor",
+            "created_at": "2026-10-01T09:30:00+08:00",
+            "created_at_source": "executor_clock",
+            "baseline": "2222222222222222222222222222222222222222",
+            "retention": {
+              "class": "ephemeral"
+            },
+            "release_trigger": "pr_merge",
+            "state": "live",
+            "pr_ref": {
+              "merge_authorization_ref": "PD-T-1#M-1"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "wdoc_missing_merge_authorization_ref",
+      "why": "w-doc-1: merge_authorization_ref is still required",
+      "valid": false,
+      "value": {
+        "version": "1.0",
+        "authorization_refs": [
+          "AUTH-T-DEL"
+        ],
+        "rows": [
+          {
+            "res_id": "RES-3",
+            "kind": "branch",
+            "host": "github.com",
+            "locator": "origin:kos-t-1/s2",
+            "owner_lane": "KOS-T-1/executor",
+            "owner": "KOS-T-1/executor",
+            "created_at": "2026-10-01T09:30:00+08:00",
+            "created_at_source": "executor_clock",
+            "baseline": "2222222222222222222222222222222222222222",
+            "retention": {
+              "class": "ephemeral"
+            },
+            "release_trigger": "pr_merge",
+            "state": "live",
+            "pr_ref": {
+              "number": 7
+            }
+          }
+        ],
+        "carrier_rules": "w-doc-1",
+        "carrier_prefix": "kos-t-1/"
+      }
+    },
+    {
+      "name": "wdoc_prefix_not_string",
+      "why": "carrier_prefix not a string",
+      "valid": false,
+      "value": {
+        "version": "1.0",
+        "authorization_refs": [
+          "AUTH-T-DEL"
+        ],
+        "rows": [
+          {
+            "res_id": "RES-1",
+            "kind": "clone",
+            "host": "vm-1",
+            "locator": "/srv/kos-t-1/clone",
+            "owner_lane": "KOS-T-1/executor",
+            "owner": "KOS-T-1/executor",
+            "created_at": "2026-10-01T08:00:00+08:00",
+            "created_at_source": "executor_clock",
+            "baseline": "3333333333333333333333333333333333333333",
+            "retention": {
+              "class": "ephemeral"
+            },
+            "release_trigger": "assignment_close",
+            "state": "live"
+          },
+          {
+            "res_id": "RES-2",
+            "kind": "branch",
+            "host": "github.com",
+            "locator": "origin:kos-t-1/s1",
+            "owner_lane": "KOS-T-1/executor",
+            "owner": "KOS-T-1/executor",
+            "created_at": "2026-10-01T08:10:00+08:00",
+            "created_at_source": "executor_clock",
+            "baseline": "3333333333333333333333333333333333333333",
+            "retention": {
+              "class": "ephemeral"
+            },
+            "release_trigger": "pr_merge",
+            "state": "released",
+            "release_evidence": {
+              "released_by": "acme-bot",
+              "observed_at": "2026-10-01T09:00:00+08:00",
+              "method": "receipt",
+              "summary": "Deleted after the PR merge; receipt in History",
+              "executor_statement": {
+                "command": "git push origin --delete refs/heads/kos-t-1/s1",
+                "stated_by": "Executor"
+              },
+              "evidence_ref": "docs/assignments/KOS-T-1.md#history"
+            },
+            "pr_ref": {
+              "number": 6,
+              "head_sha": "2222222222222222222222222222222222222222",
+              "merge_commit": "3333333333333333333333333333333333333333",
+              "merge_authorization_ref": "PD-T-1#M-1"
+            }
+          },
+          {
+            "res_id": "RES-3",
+            "kind": "branch",
+            "host": "github.com",
+            "locator": "origin:kos-t-1/s2",
+            "owner_lane": "KOS-T-1/executor",
+            "owner": "KOS-T-1/executor",
+            "created_at": "2026-10-01T09:30:00+08:00",
+            "created_at_source": "executor_clock",
+            "baseline": "2222222222222222222222222222222222222222",
+            "retention": {
+              "class": "ephemeral"
+            },
+            "release_trigger": "pr_merge",
+            "state": "live",
+            "pr_ref": {
+              "number": 7,
+              "head_sha": "1111111111111111111111111111111111111111",
+              "merge_commit": "2222222222222222222222222222222222222222",
+              "merge_authorization_ref": "PD-T-1#M-1"
+            }
+          }
+        ],
+        "carrier_rules": "w-doc-1",
+        "carrier_prefix": 7
+      }
+    },
+    {
+      "name": "wdoc_prefix_missing",
+      "why": "w-doc-1 without carrier_prefix",
+      "valid": false,
+      "value": {
+        "version": "1.0",
+        "authorization_refs": [
+          "AUTH-T-DEL"
+        ],
+        "rows": [
+          {
+            "res_id": "RES-1",
+            "kind": "clone",
+            "host": "vm-1",
+            "locator": "/srv/kos-t-1/clone",
+            "owner_lane": "KOS-T-1/executor",
+            "owner": "KOS-T-1/executor",
+            "created_at": "2026-10-01T08:00:00+08:00",
+            "created_at_source": "executor_clock",
+            "baseline": "3333333333333333333333333333333333333333",
+            "retention": {
+              "class": "ephemeral"
+            },
+            "release_trigger": "assignment_close",
+            "state": "live"
+          },
+          {
+            "res_id": "RES-2",
+            "kind": "branch",
+            "host": "github.com",
+            "locator": "origin:kos-t-1/s1",
+            "owner_lane": "KOS-T-1/executor",
+            "owner": "KOS-T-1/executor",
+            "created_at": "2026-10-01T08:10:00+08:00",
+            "created_at_source": "executor_clock",
+            "baseline": "3333333333333333333333333333333333333333",
+            "retention": {
+              "class": "ephemeral"
+            },
+            "release_trigger": "pr_merge",
+            "state": "released",
+            "release_evidence": {
+              "released_by": "acme-bot",
+              "observed_at": "2026-10-01T09:00:00+08:00",
+              "method": "receipt",
+              "summary": "Deleted after the PR merge; receipt in History",
+              "executor_statement": {
+                "command": "git push origin --delete refs/heads/kos-t-1/s1",
+                "stated_by": "Executor"
+              },
+              "evidence_ref": "docs/assignments/KOS-T-1.md#history"
+            },
+            "pr_ref": {
+              "number": 6,
+              "head_sha": "2222222222222222222222222222222222222222",
+              "merge_commit": "3333333333333333333333333333333333333333",
+              "merge_authorization_ref": "PD-T-1#M-1"
+            }
+          },
+          {
+            "res_id": "RES-3",
+            "kind": "branch",
+            "host": "github.com",
+            "locator": "origin:kos-t-1/s2",
+            "owner_lane": "KOS-T-1/executor",
+            "owner": "KOS-T-1/executor",
+            "created_at": "2026-10-01T09:30:00+08:00",
+            "created_at_source": "executor_clock",
+            "baseline": "2222222222222222222222222222222222222222",
+            "retention": {
+              "class": "ephemeral"
+            },
+            "release_trigger": "pr_merge",
+            "state": "live",
+            "pr_ref": {
+              "number": 7,
+              "head_sha": "1111111111111111111111111111111111111111",
+              "merge_commit": "2222222222222222222222222222222222222222",
+              "merge_authorization_ref": "PD-T-1#M-1"
+            }
+          }
+        ],
+        "carrier_rules": "w-doc-1"
+      }
+    },
+    {
+      "name": "wdoc_prefix_empty",
+      "why": "empty carrier_prefix",
+      "valid": false,
+      "value": {
+        "version": "1.0",
+        "authorization_refs": [
+          "AUTH-T-DEL"
+        ],
+        "rows": [
+          {
+            "res_id": "RES-1",
+            "kind": "clone",
+            "host": "vm-1",
+            "locator": "/srv/kos-t-1/clone",
+            "owner_lane": "KOS-T-1/executor",
+            "owner": "KOS-T-1/executor",
+            "created_at": "2026-10-01T08:00:00+08:00",
+            "created_at_source": "executor_clock",
+            "baseline": "3333333333333333333333333333333333333333",
+            "retention": {
+              "class": "ephemeral"
+            },
+            "release_trigger": "assignment_close",
+            "state": "live"
+          },
+          {
+            "res_id": "RES-2",
+            "kind": "branch",
+            "host": "github.com",
+            "locator": "origin:kos-t-1/s1",
+            "owner_lane": "KOS-T-1/executor",
+            "owner": "KOS-T-1/executor",
+            "created_at": "2026-10-01T08:10:00+08:00",
+            "created_at_source": "executor_clock",
+            "baseline": "3333333333333333333333333333333333333333",
+            "retention": {
+              "class": "ephemeral"
+            },
+            "release_trigger": "pr_merge",
+            "state": "released",
+            "release_evidence": {
+              "released_by": "acme-bot",
+              "observed_at": "2026-10-01T09:00:00+08:00",
+              "method": "receipt",
+              "summary": "Deleted after the PR merge; receipt in History",
+              "executor_statement": {
+                "command": "git push origin --delete refs/heads/kos-t-1/s1",
+                "stated_by": "Executor"
+              },
+              "evidence_ref": "docs/assignments/KOS-T-1.md#history"
+            },
+            "pr_ref": {
+              "number": 6,
+              "head_sha": "2222222222222222222222222222222222222222",
+              "merge_commit": "3333333333333333333333333333333333333333",
+              "merge_authorization_ref": "PD-T-1#M-1"
+            }
+          },
+          {
+            "res_id": "RES-3",
+            "kind": "branch",
+            "host": "github.com",
+            "locator": "origin:kos-t-1/s2",
+            "owner_lane": "KOS-T-1/executor",
+            "owner": "KOS-T-1/executor",
+            "created_at": "2026-10-01T09:30:00+08:00",
+            "created_at_source": "executor_clock",
+            "baseline": "2222222222222222222222222222222222222222",
+            "retention": {
+              "class": "ephemeral"
+            },
+            "release_trigger": "pr_merge",
+            "state": "live",
+            "pr_ref": {
+              "number": 7,
+              "head_sha": "1111111111111111111111111111111111111111",
+              "merge_commit": "2222222222222222222222222222222222222222",
+              "merge_authorization_ref": "PD-T-1#M-1"
+            }
+          }
+        ],
+        "carrier_rules": "w-doc-1",
+        "carrier_prefix": ""
+      }
+    },
+    {
+      "name": "wdoc_prefix_slash_only",
+      "why": "carrier_prefix with nothing before the slash",
+      "valid": false,
+      "value": {
+        "version": "1.0",
+        "authorization_refs": [
+          "AUTH-T-DEL"
+        ],
+        "rows": [
+          {
+            "res_id": "RES-1",
+            "kind": "clone",
+            "host": "vm-1",
+            "locator": "/srv/kos-t-1/clone",
+            "owner_lane": "KOS-T-1/executor",
+            "owner": "KOS-T-1/executor",
+            "created_at": "2026-10-01T08:00:00+08:00",
+            "created_at_source": "executor_clock",
+            "baseline": "3333333333333333333333333333333333333333",
+            "retention": {
+              "class": "ephemeral"
+            },
+            "release_trigger": "assignment_close",
+            "state": "live"
+          },
+          {
+            "res_id": "RES-2",
+            "kind": "branch",
+            "host": "github.com",
+            "locator": "origin:kos-t-1/s1",
+            "owner_lane": "KOS-T-1/executor",
+            "owner": "KOS-T-1/executor",
+            "created_at": "2026-10-01T08:10:00+08:00",
+            "created_at_source": "executor_clock",
+            "baseline": "3333333333333333333333333333333333333333",
+            "retention": {
+              "class": "ephemeral"
+            },
+            "release_trigger": "pr_merge",
+            "state": "released",
+            "release_evidence": {
+              "released_by": "acme-bot",
+              "observed_at": "2026-10-01T09:00:00+08:00",
+              "method": "receipt",
+              "summary": "Deleted after the PR merge; receipt in History",
+              "executor_statement": {
+                "command": "git push origin --delete refs/heads/kos-t-1/s1",
+                "stated_by": "Executor"
+              },
+              "evidence_ref": "docs/assignments/KOS-T-1.md#history"
+            },
+            "pr_ref": {
+              "number": 6,
+              "head_sha": "2222222222222222222222222222222222222222",
+              "merge_commit": "3333333333333333333333333333333333333333",
+              "merge_authorization_ref": "PD-T-1#M-1"
+            }
+          },
+          {
+            "res_id": "RES-3",
+            "kind": "branch",
+            "host": "github.com",
+            "locator": "origin:kos-t-1/s2",
+            "owner_lane": "KOS-T-1/executor",
+            "owner": "KOS-T-1/executor",
+            "created_at": "2026-10-01T09:30:00+08:00",
+            "created_at_source": "executor_clock",
+            "baseline": "2222222222222222222222222222222222222222",
+            "retention": {
+              "class": "ephemeral"
+            },
+            "release_trigger": "pr_merge",
+            "state": "live",
+            "pr_ref": {
+              "number": 7,
+              "head_sha": "1111111111111111111111111111111111111111",
+              "merge_commit": "2222222222222222222222222222222222222222",
+              "merge_authorization_ref": "PD-T-1#M-1"
+            }
+          }
+        ],
+        "carrier_rules": "w-doc-1",
+        "carrier_prefix": "/"
+      }
+    },
+    {
+      "name": "wdoc_prefix_no_slash",
+      "why": "carrier_prefix not ending in /",
+      "valid": false,
+      "value": {
+        "version": "1.0",
+        "authorization_refs": [
+          "AUTH-T-DEL"
+        ],
+        "rows": [
+          {
+            "res_id": "RES-1",
+            "kind": "clone",
+            "host": "vm-1",
+            "locator": "/srv/kos-t-1/clone",
+            "owner_lane": "KOS-T-1/executor",
+            "owner": "KOS-T-1/executor",
+            "created_at": "2026-10-01T08:00:00+08:00",
+            "created_at_source": "executor_clock",
+            "baseline": "3333333333333333333333333333333333333333",
+            "retention": {
+              "class": "ephemeral"
+            },
+            "release_trigger": "assignment_close",
+            "state": "live"
+          },
+          {
+            "res_id": "RES-2",
+            "kind": "branch",
+            "host": "github.com",
+            "locator": "origin:kos-t-1/s1",
+            "owner_lane": "KOS-T-1/executor",
+            "owner": "KOS-T-1/executor",
+            "created_at": "2026-10-01T08:10:00+08:00",
+            "created_at_source": "executor_clock",
+            "baseline": "3333333333333333333333333333333333333333",
+            "retention": {
+              "class": "ephemeral"
+            },
+            "release_trigger": "pr_merge",
+            "state": "released",
+            "release_evidence": {
+              "released_by": "acme-bot",
+              "observed_at": "2026-10-01T09:00:00+08:00",
+              "method": "receipt",
+              "summary": "Deleted after the PR merge; receipt in History",
+              "executor_statement": {
+                "command": "git push origin --delete refs/heads/kos-t-1/s1",
+                "stated_by": "Executor"
+              },
+              "evidence_ref": "docs/assignments/KOS-T-1.md#history"
+            },
+            "pr_ref": {
+              "number": 6,
+              "head_sha": "2222222222222222222222222222222222222222",
+              "merge_commit": "3333333333333333333333333333333333333333",
+              "merge_authorization_ref": "PD-T-1#M-1"
+            }
+          },
+          {
+            "res_id": "RES-3",
+            "kind": "branch",
+            "host": "github.com",
+            "locator": "origin:kos-t-1/s2",
+            "owner_lane": "KOS-T-1/executor",
+            "owner": "KOS-T-1/executor",
+            "created_at": "2026-10-01T09:30:00+08:00",
+            "created_at_source": "executor_clock",
+            "baseline": "2222222222222222222222222222222222222222",
+            "retention": {
+              "class": "ephemeral"
+            },
+            "release_trigger": "pr_merge",
+            "state": "live",
+            "pr_ref": {
+              "number": 7,
+              "head_sha": "1111111111111111111111111111111111111111",
+              "merge_commit": "2222222222222222222222222222222222222222",
+              "merge_authorization_ref": "PD-T-1#M-1"
+            }
+          }
+        ],
+        "carrier_rules": "w-doc-1",
+        "carrier_prefix": "kos-t-1"
+      }
+    },
+    {
+      "name": "t1t5_with_prefix",
+      "why": "carrier_prefix under t1-t5",
+      "valid": false,
+      "value": {
+        "version": "1.0",
+        "authorization_refs": [
+          "AUTH-T-DEL"
+        ],
+        "rows": [
+          {
+            "res_id": "RES-1",
+            "kind": "clone",
+            "host": "vm-1",
+            "locator": "/srv/kos-t-1/clone",
+            "owner_lane": "KOS-T-1/executor",
+            "owner": "KOS-T-1/executor",
+            "created_at": "2026-10-01T08:00:00+08:00",
+            "created_at_source": "executor_clock",
+            "baseline": "3333333333333333333333333333333333333333",
+            "retention": {
+              "class": "ephemeral"
+            },
+            "release_trigger": "assignment_close",
+            "state": "live"
+          },
+          {
+            "res_id": "RES-2",
+            "kind": "branch",
+            "host": "github.com",
+            "locator": "origin:kos-t-1/s1",
+            "owner_lane": "KOS-T-1/executor",
+            "owner": "KOS-T-1/executor",
+            "created_at": "2026-10-01T08:10:00+08:00",
+            "created_at_source": "executor_clock",
+            "baseline": "3333333333333333333333333333333333333333",
+            "retention": {
+              "class": "ephemeral"
+            },
+            "release_trigger": "pr_merge",
+            "state": "released",
+            "release_evidence": {
+              "released_by": "acme-bot",
+              "observed_at": "2026-10-01T09:00:00+08:00",
+              "method": "receipt",
+              "summary": "Deleted after the PR merge; receipt in History",
+              "executor_statement": {
+                "command": "git push origin --delete refs/heads/kos-t-1/s1",
+                "stated_by": "Executor"
+              },
+              "evidence_ref": "docs/assignments/KOS-T-1.md#history"
+            },
+            "pr_ref": {
+              "number": 6,
+              "head_sha": "2222222222222222222222222222222222222222",
+              "merge_commit": "3333333333333333333333333333333333333333",
+              "merge_authorization_ref": "PD-T-1#M-1"
+            }
+          },
+          {
+            "res_id": "RES-3",
+            "kind": "branch",
+            "host": "github.com",
+            "locator": "origin:kos-t-1/s2",
+            "owner_lane": "KOS-T-1/executor",
+            "owner": "KOS-T-1/executor",
+            "created_at": "2026-10-01T09:30:00+08:00",
+            "created_at_source": "executor_clock",
+            "baseline": "2222222222222222222222222222222222222222",
+            "retention": {
+              "class": "ephemeral"
+            },
+            "release_trigger": "pr_merge",
+            "state": "live",
+            "pr_ref": {
+              "number": 7,
+              "head_sha": "1111111111111111111111111111111111111111",
+              "merge_commit": "2222222222222222222222222222222222222222",
+              "merge_authorization_ref": "PD-T-1#M-1"
+            }
+          }
+        ],
+        "carrier_prefix": "kos-t-1/"
+      }
+    },
+    {
+      "name": "t1t5_explicit_with_prefix",
+      "why": "carrier_prefix under explicit t1-t5",
+      "valid": false,
+      "value": {
+        "version": "1.0",
+        "authorization_refs": [
+          "AUTH-T-DEL"
+        ],
+        "rows": [
+          {
+            "res_id": "RES-1",
+            "kind": "clone",
+            "host": "vm-1",
+            "locator": "/srv/kos-t-1/clone",
+            "owner_lane": "KOS-T-1/executor",
+            "owner": "KOS-T-1/executor",
+            "created_at": "2026-10-01T08:00:00+08:00",
+            "created_at_source": "executor_clock",
+            "baseline": "3333333333333333333333333333333333333333",
+            "retention": {
+              "class": "ephemeral"
+            },
+            "release_trigger": "assignment_close",
+            "state": "live"
+          },
+          {
+            "res_id": "RES-2",
+            "kind": "branch",
+            "host": "github.com",
+            "locator": "origin:kos-t-1/s1",
+            "owner_lane": "KOS-T-1/executor",
+            "owner": "KOS-T-1/executor",
+            "created_at": "2026-10-01T08:10:00+08:00",
+            "created_at_source": "executor_clock",
+            "baseline": "3333333333333333333333333333333333333333",
+            "retention": {
+              "class": "ephemeral"
+            },
+            "release_trigger": "pr_merge",
+            "state": "released",
+            "release_evidence": {
+              "released_by": "acme-bot",
+              "observed_at": "2026-10-01T09:00:00+08:00",
+              "method": "receipt",
+              "summary": "Deleted after the PR merge; receipt in History",
+              "executor_statement": {
+                "command": "git push origin --delete refs/heads/kos-t-1/s1",
+                "stated_by": "Executor"
+              },
+              "evidence_ref": "docs/assignments/KOS-T-1.md#history"
+            },
+            "pr_ref": {
+              "number": 6,
+              "head_sha": "2222222222222222222222222222222222222222",
+              "merge_commit": "3333333333333333333333333333333333333333",
+              "merge_authorization_ref": "PD-T-1#M-1"
+            }
+          },
+          {
+            "res_id": "RES-3",
+            "kind": "branch",
+            "host": "github.com",
+            "locator": "origin:kos-t-1/s2",
+            "owner_lane": "KOS-T-1/executor",
+            "owner": "KOS-T-1/executor",
+            "created_at": "2026-10-01T09:30:00+08:00",
+            "created_at_source": "executor_clock",
+            "baseline": "2222222222222222222222222222222222222222",
+            "retention": {
+              "class": "ephemeral"
+            },
+            "release_trigger": "pr_merge",
+            "state": "live",
+            "pr_ref": {
+              "number": 7,
+              "head_sha": "1111111111111111111111111111111111111111",
+              "merge_commit": "2222222222222222222222222222222222222222",
+              "merge_authorization_ref": "PD-T-1#M-1"
+            }
+          }
+        ],
+        "carrier_rules": "t1-t5",
+        "carrier_prefix": "kos-t-1/"
+      }
+    },
+    {
+      "name": "t1t5_with_history",
+      "why": "carrier_history under t1-t5",
+      "valid": false,
+      "value": {
+        "version": "1.0",
+        "authorization_refs": [
+          "AUTH-T-DEL"
+        ],
+        "rows": [
+          {
+            "res_id": "RES-1",
+            "kind": "clone",
+            "host": "vm-1",
+            "locator": "/srv/kos-t-1/clone",
+            "owner_lane": "KOS-T-1/executor",
+            "owner": "KOS-T-1/executor",
+            "created_at": "2026-10-01T08:00:00+08:00",
+            "created_at_source": "executor_clock",
+            "baseline": "3333333333333333333333333333333333333333",
+            "retention": {
+              "class": "ephemeral"
+            },
+            "release_trigger": "assignment_close",
+            "state": "live"
+          },
+          {
+            "res_id": "RES-2",
+            "kind": "branch",
+            "host": "github.com",
+            "locator": "origin:kos-t-1/s1",
+            "owner_lane": "KOS-T-1/executor",
+            "owner": "KOS-T-1/executor",
+            "created_at": "2026-10-01T08:10:00+08:00",
+            "created_at_source": "executor_clock",
+            "baseline": "3333333333333333333333333333333333333333",
+            "retention": {
+              "class": "ephemeral"
+            },
+            "release_trigger": "pr_merge",
+            "state": "released",
+            "release_evidence": {
+              "released_by": "acme-bot",
+              "observed_at": "2026-10-01T09:00:00+08:00",
+              "method": "receipt",
+              "summary": "Deleted after the PR merge; receipt in History",
+              "executor_statement": {
+                "command": "git push origin --delete refs/heads/kos-t-1/s1",
+                "stated_by": "Executor"
+              },
+              "evidence_ref": "docs/assignments/KOS-T-1.md#history"
+            },
+            "pr_ref": {
+              "number": 6,
+              "head_sha": "2222222222222222222222222222222222222222",
+              "merge_commit": "3333333333333333333333333333333333333333",
+              "merge_authorization_ref": "PD-T-1#M-1"
+            }
+          },
+          {
+            "res_id": "RES-3",
+            "kind": "branch",
+            "host": "github.com",
+            "locator": "origin:kos-t-1/s2",
+            "owner_lane": "KOS-T-1/executor",
+            "owner": "KOS-T-1/executor",
+            "created_at": "2026-10-01T09:30:00+08:00",
+            "created_at_source": "executor_clock",
+            "baseline": "2222222222222222222222222222222222222222",
+            "retention": {
+              "class": "ephemeral"
+            },
+            "release_trigger": "pr_merge",
+            "state": "live",
+            "pr_ref": {
+              "number": 7,
+              "head_sha": "1111111111111111111111111111111111111111",
+              "merge_commit": "2222222222222222222222222222222222222222",
+              "merge_authorization_ref": "PD-T-1#M-1"
+            }
+          }
+        ],
+        "carrier_history": []
+      }
+    },
+    {
+      "name": "terminal_extra_key",
+      "why": "V-WDOC-19 (g): terminal item with an extra key",
+      "valid": false,
+      "value": {
+        "version": "1.0",
+        "authorization_refs": [
+          "AUTH-T-DEL"
+        ],
+        "rows": [
+          {
+            "res_id": "RES-1",
+            "kind": "clone",
+            "host": "vm-1",
+            "locator": "/srv/kos-t-1/clone",
+            "owner_lane": "KOS-T-1/executor",
+            "owner": "KOS-T-1/executor",
+            "created_at": "2026-10-01T08:00:00+08:00",
+            "created_at_source": "executor_clock",
+            "baseline": "3333333333333333333333333333333333333333",
+            "retention": {
+              "class": "ephemeral"
+            },
+            "release_trigger": "assignment_close",
+            "state": "live"
+          },
+          {
+            "res_id": "RES-2",
+            "kind": "branch",
+            "host": "github.com",
+            "locator": "origin:kos-t-1/s1",
+            "owner_lane": "KOS-T-1/executor",
+            "owner": "KOS-T-1/executor",
+            "created_at": "2026-10-01T08:10:00+08:00",
+            "created_at_source": "executor_clock",
+            "baseline": "3333333333333333333333333333333333333333",
+            "retention": {
+              "class": "ephemeral"
+            },
+            "release_trigger": "pr_merge",
+            "state": "released",
+            "release_evidence": {
+              "released_by": "acme-bot",
+              "observed_at": "2026-10-01T09:00:00+08:00",
+              "method": "receipt",
+              "summary": "Deleted after the PR merge; receipt in History",
+              "executor_statement": {
+                "command": "git push origin --delete refs/heads/kos-t-1/s1",
+                "stated_by": "Executor"
+              },
+              "evidence_ref": "docs/assignments/KOS-T-1.md#history"
+            },
+            "pr_ref": {
+              "number": 6,
+              "head_sha": "2222222222222222222222222222222222222222",
+              "merge_commit": "3333333333333333333333333333333333333333",
+              "merge_authorization_ref": "PD-T-1#M-1"
+            }
+          },
+          {
+            "res_id": "RES-3",
+            "kind": "branch",
+            "host": "github.com",
+            "locator": "origin:kos-t-1/s2",
+            "owner_lane": "KOS-T-1/executor",
+            "owner": "KOS-T-1/executor",
+            "created_at": "2026-10-01T09:30:00+08:00",
+            "created_at_source": "executor_clock",
+            "baseline": "2222222222222222222222222222222222222222",
+            "retention": {
+              "class": "ephemeral"
+            },
+            "release_trigger": "pr_merge",
+            "state": "live",
+            "pr_ref": {
+              "number": 7,
+              "head_sha": "1111111111111111111111111111111111111111",
+              "merge_commit": "2222222222222222222222222222222222222222",
+              "merge_authorization_ref": "PD-T-1#M-1"
+            }
+          }
+        ],
+        "carrier_rules": "w-doc-1",
+        "carrier_prefix": "kos-t-1/",
+        "carrier_history": [
+          {
+            "pr": 9,
+            "head_ref": "kos-t-1/close",
+            "closeout_carrier": true,
+            "merged_at": "2026-10-01T10:00:00+08:00"
+          }
+        ]
+      }
+    },
+    {
+      "name": "terminal_false",
+      "why": "V-WDOC-19 (g): closeout_carrier false",
+      "valid": false,
+      "value": {
+        "version": "1.0",
+        "authorization_refs": [
+          "AUTH-T-DEL"
+        ],
+        "rows": [
+          {
+            "res_id": "RES-1",
+            "kind": "clone",
+            "host": "vm-1",
+            "locator": "/srv/kos-t-1/clone",
+            "owner_lane": "KOS-T-1/executor",
+            "owner": "KOS-T-1/executor",
+            "created_at": "2026-10-01T08:00:00+08:00",
+            "created_at_source": "executor_clock",
+            "baseline": "3333333333333333333333333333333333333333",
+            "retention": {
+              "class": "ephemeral"
+            },
+            "release_trigger": "assignment_close",
+            "state": "live"
+          },
+          {
+            "res_id": "RES-2",
+            "kind": "branch",
+            "host": "github.com",
+            "locator": "origin:kos-t-1/s1",
+            "owner_lane": "KOS-T-1/executor",
+            "owner": "KOS-T-1/executor",
+            "created_at": "2026-10-01T08:10:00+08:00",
+            "created_at_source": "executor_clock",
+            "baseline": "3333333333333333333333333333333333333333",
+            "retention": {
+              "class": "ephemeral"
+            },
+            "release_trigger": "pr_merge",
+            "state": "released",
+            "release_evidence": {
+              "released_by": "acme-bot",
+              "observed_at": "2026-10-01T09:00:00+08:00",
+              "method": "receipt",
+              "summary": "Deleted after the PR merge; receipt in History",
+              "executor_statement": {
+                "command": "git push origin --delete refs/heads/kos-t-1/s1",
+                "stated_by": "Executor"
+              },
+              "evidence_ref": "docs/assignments/KOS-T-1.md#history"
+            },
+            "pr_ref": {
+              "number": 6,
+              "head_sha": "2222222222222222222222222222222222222222",
+              "merge_commit": "3333333333333333333333333333333333333333",
+              "merge_authorization_ref": "PD-T-1#M-1"
+            }
+          },
+          {
+            "res_id": "RES-3",
+            "kind": "branch",
+            "host": "github.com",
+            "locator": "origin:kos-t-1/s2",
+            "owner_lane": "KOS-T-1/executor",
+            "owner": "KOS-T-1/executor",
+            "created_at": "2026-10-01T09:30:00+08:00",
+            "created_at_source": "executor_clock",
+            "baseline": "2222222222222222222222222222222222222222",
+            "retention": {
+              "class": "ephemeral"
+            },
+            "release_trigger": "pr_merge",
+            "state": "live",
+            "pr_ref": {
+              "number": 7,
+              "head_sha": "1111111111111111111111111111111111111111",
+              "merge_commit": "2222222222222222222222222222222222222222",
+              "merge_authorization_ref": "PD-T-1#M-1"
+            }
+          }
+        ],
+        "carrier_rules": "w-doc-1",
+        "carrier_prefix": "kos-t-1/",
+        "carrier_history": [
+          {
+            "pr": 9,
+            "head_ref": "kos-t-1/close",
+            "closeout_carrier": false
+          }
+        ]
+      }
+    },
+    {
+      "name": "entry_missing_key",
+      "why": "full entry without raw_sha256",
+      "valid": false,
+      "value": {
+        "version": "1.0",
+        "authorization_refs": [
+          "AUTH-T-DEL"
+        ],
+        "rows": [
+          {
+            "res_id": "RES-1",
+            "kind": "clone",
+            "host": "vm-1",
+            "locator": "/srv/kos-t-1/clone",
+            "owner_lane": "KOS-T-1/executor",
+            "owner": "KOS-T-1/executor",
+            "created_at": "2026-10-01T08:00:00+08:00",
+            "created_at_source": "executor_clock",
+            "baseline": "3333333333333333333333333333333333333333",
+            "retention": {
+              "class": "ephemeral"
+            },
+            "release_trigger": "assignment_close",
+            "state": "live"
+          },
+          {
+            "res_id": "RES-2",
+            "kind": "branch",
+            "host": "github.com",
+            "locator": "origin:kos-t-1/s1",
+            "owner_lane": "KOS-T-1/executor",
+            "owner": "KOS-T-1/executor",
+            "created_at": "2026-10-01T08:10:00+08:00",
+            "created_at_source": "executor_clock",
+            "baseline": "3333333333333333333333333333333333333333",
+            "retention": {
+              "class": "ephemeral"
+            },
+            "release_trigger": "pr_merge",
+            "state": "released",
+            "release_evidence": {
+              "released_by": "acme-bot",
+              "observed_at": "2026-10-01T09:00:00+08:00",
+              "method": "receipt",
+              "summary": "Deleted after the PR merge; receipt in History",
+              "executor_statement": {
+                "command": "git push origin --delete refs/heads/kos-t-1/s1",
+                "stated_by": "Executor"
+              },
+              "evidence_ref": "docs/assignments/KOS-T-1.md#history"
+            },
+            "pr_ref": {
+              "number": 6,
+              "head_sha": "2222222222222222222222222222222222222222",
+              "merge_commit": "3333333333333333333333333333333333333333",
+              "merge_authorization_ref": "PD-T-1#M-1"
+            }
+          },
+          {
+            "res_id": "RES-3",
+            "kind": "branch",
+            "host": "github.com",
+            "locator": "origin:kos-t-1/s2",
+            "owner_lane": "KOS-T-1/executor",
+            "owner": "KOS-T-1/executor",
+            "created_at": "2026-10-01T09:30:00+08:00",
+            "created_at_source": "executor_clock",
+            "baseline": "2222222222222222222222222222222222222222",
+            "retention": {
+              "class": "ephemeral"
+            },
+            "release_trigger": "pr_merge",
+            "state": "live",
+            "pr_ref": {
+              "number": 7,
+              "head_sha": "1111111111111111111111111111111111111111",
+              "merge_commit": "2222222222222222222222222222222222222222",
+              "merge_authorization_ref": "PD-T-1#M-1"
+            }
+          }
+        ],
+        "carrier_rules": "w-doc-1",
+        "carrier_prefix": "kos-t-1/",
+        "carrier_history": [
+          {
+            "pr": 7,
+            "head_ref": "kos-t-1/s1",
+            "head_sha": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "merge_commit": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+            "merged_at": "2026-10-01T10:00:00+08:00",
+            "head_ref_deleted_at": "2026-10-01T10:00:03+08:00",
+            "deletion_before": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+          }
+        ]
+      }
+    },
+    {
+      "name": "entry_extra_key",
+      "why": "full entry plus closeout_carrier",
+      "valid": false,
+      "value": {
+        "version": "1.0",
+        "authorization_refs": [
+          "AUTH-T-DEL"
+        ],
+        "rows": [
+          {
+            "res_id": "RES-1",
+            "kind": "clone",
+            "host": "vm-1",
+            "locator": "/srv/kos-t-1/clone",
+            "owner_lane": "KOS-T-1/executor",
+            "owner": "KOS-T-1/executor",
+            "created_at": "2026-10-01T08:00:00+08:00",
+            "created_at_source": "executor_clock",
+            "baseline": "3333333333333333333333333333333333333333",
+            "retention": {
+              "class": "ephemeral"
+            },
+            "release_trigger": "assignment_close",
+            "state": "live"
+          },
+          {
+            "res_id": "RES-2",
+            "kind": "branch",
+            "host": "github.com",
+            "locator": "origin:kos-t-1/s1",
+            "owner_lane": "KOS-T-1/executor",
+            "owner": "KOS-T-1/executor",
+            "created_at": "2026-10-01T08:10:00+08:00",
+            "created_at_source": "executor_clock",
+            "baseline": "3333333333333333333333333333333333333333",
+            "retention": {
+              "class": "ephemeral"
+            },
+            "release_trigger": "pr_merge",
+            "state": "released",
+            "release_evidence": {
+              "released_by": "acme-bot",
+              "observed_at": "2026-10-01T09:00:00+08:00",
+              "method": "receipt",
+              "summary": "Deleted after the PR merge; receipt in History",
+              "executor_statement": {
+                "command": "git push origin --delete refs/heads/kos-t-1/s1",
+                "stated_by": "Executor"
+              },
+              "evidence_ref": "docs/assignments/KOS-T-1.md#history"
+            },
+            "pr_ref": {
+              "number": 6,
+              "head_sha": "2222222222222222222222222222222222222222",
+              "merge_commit": "3333333333333333333333333333333333333333",
+              "merge_authorization_ref": "PD-T-1#M-1"
+            }
+          },
+          {
+            "res_id": "RES-3",
+            "kind": "branch",
+            "host": "github.com",
+            "locator": "origin:kos-t-1/s2",
+            "owner_lane": "KOS-T-1/executor",
+            "owner": "KOS-T-1/executor",
+            "created_at": "2026-10-01T09:30:00+08:00",
+            "created_at_source": "executor_clock",
+            "baseline": "2222222222222222222222222222222222222222",
+            "retention": {
+              "class": "ephemeral"
+            },
+            "release_trigger": "pr_merge",
+            "state": "live",
+            "pr_ref": {
+              "number": 7,
+              "head_sha": "1111111111111111111111111111111111111111",
+              "merge_commit": "2222222222222222222222222222222222222222",
+              "merge_authorization_ref": "PD-T-1#M-1"
+            }
+          }
+        ],
+        "carrier_rules": "w-doc-1",
+        "carrier_prefix": "kos-t-1/",
+        "carrier_history": [
+          {
+            "pr": 7,
+            "head_ref": "kos-t-1/s1",
+            "head_sha": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "merge_commit": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+            "merged_at": "2026-10-01T10:00:00+08:00",
+            "head_ref_deleted_at": "2026-10-01T10:00:03+08:00",
+            "deletion_before": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "raw_sha256": {
+              "pull": "0000000000000000000000000000000000000000000000000000000000000000"
+            },
+            "closeout_carrier": true
+          }
+        ]
+      }
+    },
+    {
+      "name": "entry_bad_before",
+      "why": "deletion_before neither sha40 nor unverifiable",
+      "valid": false,
+      "value": {
+        "version": "1.0",
+        "authorization_refs": [
+          "AUTH-T-DEL"
+        ],
+        "rows": [
+          {
+            "res_id": "RES-1",
+            "kind": "clone",
+            "host": "vm-1",
+            "locator": "/srv/kos-t-1/clone",
+            "owner_lane": "KOS-T-1/executor",
+            "owner": "KOS-T-1/executor",
+            "created_at": "2026-10-01T08:00:00+08:00",
+            "created_at_source": "executor_clock",
+            "baseline": "3333333333333333333333333333333333333333",
+            "retention": {
+              "class": "ephemeral"
+            },
+            "release_trigger": "assignment_close",
+            "state": "live"
+          },
+          {
+            "res_id": "RES-2",
+            "kind": "branch",
+            "host": "github.com",
+            "locator": "origin:kos-t-1/s1",
+            "owner_lane": "KOS-T-1/executor",
+            "owner": "KOS-T-1/executor",
+            "created_at": "2026-10-01T08:10:00+08:00",
+            "created_at_source": "executor_clock",
+            "baseline": "3333333333333333333333333333333333333333",
+            "retention": {
+              "class": "ephemeral"
+            },
+            "release_trigger": "pr_merge",
+            "state": "released",
+            "release_evidence": {
+              "released_by": "acme-bot",
+              "observed_at": "2026-10-01T09:00:00+08:00",
+              "method": "receipt",
+              "summary": "Deleted after the PR merge; receipt in History",
+              "executor_statement": {
+                "command": "git push origin --delete refs/heads/kos-t-1/s1",
+                "stated_by": "Executor"
+              },
+              "evidence_ref": "docs/assignments/KOS-T-1.md#history"
+            },
+            "pr_ref": {
+              "number": 6,
+              "head_sha": "2222222222222222222222222222222222222222",
+              "merge_commit": "3333333333333333333333333333333333333333",
+              "merge_authorization_ref": "PD-T-1#M-1"
+            }
+          },
+          {
+            "res_id": "RES-3",
+            "kind": "branch",
+            "host": "github.com",
+            "locator": "origin:kos-t-1/s2",
+            "owner_lane": "KOS-T-1/executor",
+            "owner": "KOS-T-1/executor",
+            "created_at": "2026-10-01T09:30:00+08:00",
+            "created_at_source": "executor_clock",
+            "baseline": "2222222222222222222222222222222222222222",
+            "retention": {
+              "class": "ephemeral"
+            },
+            "release_trigger": "pr_merge",
+            "state": "live",
+            "pr_ref": {
+              "number": 7,
+              "head_sha": "1111111111111111111111111111111111111111",
+              "merge_commit": "2222222222222222222222222222222222222222",
+              "merge_authorization_ref": "PD-T-1#M-1"
+            }
+          }
+        ],
+        "carrier_rules": "w-doc-1",
+        "carrier_prefix": "kos-t-1/",
+        "carrier_history": [
+          {
+            "pr": 7,
+            "head_ref": "kos-t-1/s1",
+            "head_sha": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "merge_commit": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+            "merged_at": "2026-10-01T10:00:00+08:00",
+            "head_ref_deleted_at": "2026-10-01T10:00:03+08:00",
+            "deletion_before": "unknown",
+            "raw_sha256": {
+              "pull": "0000000000000000000000000000000000000000000000000000000000000000"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "entry_bad_raw",
+      "why": "raw_sha256 values must be sha256",
+      "valid": false,
+      "value": {
+        "version": "1.0",
+        "authorization_refs": [
+          "AUTH-T-DEL"
+        ],
+        "rows": [
+          {
+            "res_id": "RES-1",
+            "kind": "clone",
+            "host": "vm-1",
+            "locator": "/srv/kos-t-1/clone",
+            "owner_lane": "KOS-T-1/executor",
+            "owner": "KOS-T-1/executor",
+            "created_at": "2026-10-01T08:00:00+08:00",
+            "created_at_source": "executor_clock",
+            "baseline": "3333333333333333333333333333333333333333",
+            "retention": {
+              "class": "ephemeral"
+            },
+            "release_trigger": "assignment_close",
+            "state": "live"
+          },
+          {
+            "res_id": "RES-2",
+            "kind": "branch",
+            "host": "github.com",
+            "locator": "origin:kos-t-1/s1",
+            "owner_lane": "KOS-T-1/executor",
+            "owner": "KOS-T-1/executor",
+            "created_at": "2026-10-01T08:10:00+08:00",
+            "created_at_source": "executor_clock",
+            "baseline": "3333333333333333333333333333333333333333",
+            "retention": {
+              "class": "ephemeral"
+            },
+            "release_trigger": "pr_merge",
+            "state": "released",
+            "release_evidence": {
+              "released_by": "acme-bot",
+              "observed_at": "2026-10-01T09:00:00+08:00",
+              "method": "receipt",
+              "summary": "Deleted after the PR merge; receipt in History",
+              "executor_statement": {
+                "command": "git push origin --delete refs/heads/kos-t-1/s1",
+                "stated_by": "Executor"
+              },
+              "evidence_ref": "docs/assignments/KOS-T-1.md#history"
+            },
+            "pr_ref": {
+              "number": 6,
+              "head_sha": "2222222222222222222222222222222222222222",
+              "merge_commit": "3333333333333333333333333333333333333333",
+              "merge_authorization_ref": "PD-T-1#M-1"
+            }
+          },
+          {
+            "res_id": "RES-3",
+            "kind": "branch",
+            "host": "github.com",
+            "locator": "origin:kos-t-1/s2",
+            "owner_lane": "KOS-T-1/executor",
+            "owner": "KOS-T-1/executor",
+            "created_at": "2026-10-01T09:30:00+08:00",
+            "created_at_source": "executor_clock",
+            "baseline": "2222222222222222222222222222222222222222",
+            "retention": {
+              "class": "ephemeral"
+            },
+            "release_trigger": "pr_merge",
+            "state": "live",
+            "pr_ref": {
+              "number": 7,
+              "head_sha": "1111111111111111111111111111111111111111",
+              "merge_commit": "2222222222222222222222222222222222222222",
+              "merge_authorization_ref": "PD-T-1#M-1"
+            }
+          }
+        ],
+        "carrier_rules": "w-doc-1",
+        "carrier_prefix": "kos-t-1/",
+        "carrier_history": [
+          {
+            "pr": 7,
+            "head_ref": "kos-t-1/s1",
+            "head_sha": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "merge_commit": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+            "merged_at": "2026-10-01T10:00:00+08:00",
+            "head_ref_deleted_at": "2026-10-01T10:00:03+08:00",
+            "deletion_before": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "raw_sha256": {
+              "pull": "xyz"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "entry_empty_raw",
+      "why": "raw_sha256 needs at least one digest",
+      "valid": false,
+      "value": {
+        "version": "1.0",
+        "authorization_refs": [
+          "AUTH-T-DEL"
+        ],
+        "rows": [
+          {
+            "res_id": "RES-1",
+            "kind": "clone",
+            "host": "vm-1",
+            "locator": "/srv/kos-t-1/clone",
+            "owner_lane": "KOS-T-1/executor",
+            "owner": "KOS-T-1/executor",
+            "created_at": "2026-10-01T08:00:00+08:00",
+            "created_at_source": "executor_clock",
+            "baseline": "3333333333333333333333333333333333333333",
+            "retention": {
+              "class": "ephemeral"
+            },
+            "release_trigger": "assignment_close",
+            "state": "live"
+          },
+          {
+            "res_id": "RES-2",
+            "kind": "branch",
+            "host": "github.com",
+            "locator": "origin:kos-t-1/s1",
+            "owner_lane": "KOS-T-1/executor",
+            "owner": "KOS-T-1/executor",
+            "created_at": "2026-10-01T08:10:00+08:00",
+            "created_at_source": "executor_clock",
+            "baseline": "3333333333333333333333333333333333333333",
+            "retention": {
+              "class": "ephemeral"
+            },
+            "release_trigger": "pr_merge",
+            "state": "released",
+            "release_evidence": {
+              "released_by": "acme-bot",
+              "observed_at": "2026-10-01T09:00:00+08:00",
+              "method": "receipt",
+              "summary": "Deleted after the PR merge; receipt in History",
+              "executor_statement": {
+                "command": "git push origin --delete refs/heads/kos-t-1/s1",
+                "stated_by": "Executor"
+              },
+              "evidence_ref": "docs/assignments/KOS-T-1.md#history"
+            },
+            "pr_ref": {
+              "number": 6,
+              "head_sha": "2222222222222222222222222222222222222222",
+              "merge_commit": "3333333333333333333333333333333333333333",
+              "merge_authorization_ref": "PD-T-1#M-1"
+            }
+          },
+          {
+            "res_id": "RES-3",
+            "kind": "branch",
+            "host": "github.com",
+            "locator": "origin:kos-t-1/s2",
+            "owner_lane": "KOS-T-1/executor",
+            "owner": "KOS-T-1/executor",
+            "created_at": "2026-10-01T09:30:00+08:00",
+            "created_at_source": "executor_clock",
+            "baseline": "2222222222222222222222222222222222222222",
+            "retention": {
+              "class": "ephemeral"
+            },
+            "release_trigger": "pr_merge",
+            "state": "live",
+            "pr_ref": {
+              "number": 7,
+              "head_sha": "1111111111111111111111111111111111111111",
+              "merge_commit": "2222222222222222222222222222222222222222",
+              "merge_authorization_ref": "PD-T-1#M-1"
+            }
+          }
+        ],
+        "carrier_rules": "w-doc-1",
+        "carrier_prefix": "kos-t-1/",
+        "carrier_history": [
+          {
+            "pr": 7,
+            "head_ref": "kos-t-1/s1",
+            "head_sha": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "merge_commit": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+            "merged_at": "2026-10-01T10:00:00+08:00",
+            "head_ref_deleted_at": "2026-10-01T10:00:03+08:00",
+            "deletion_before": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "raw_sha256": {}
+          }
+        ]
+      }
+    },
+    {
+      "name": "history_not_array",
+      "why": "carrier_history must be an array",
+      "valid": false,
+      "value": {
+        "version": "1.0",
+        "authorization_refs": [
+          "AUTH-T-DEL"
+        ],
+        "rows": [
+          {
+            "res_id": "RES-1",
+            "kind": "clone",
+            "host": "vm-1",
+            "locator": "/srv/kos-t-1/clone",
+            "owner_lane": "KOS-T-1/executor",
+            "owner": "KOS-T-1/executor",
+            "created_at": "2026-10-01T08:00:00+08:00",
+            "created_at_source": "executor_clock",
+            "baseline": "3333333333333333333333333333333333333333",
+            "retention": {
+              "class": "ephemeral"
+            },
+            "release_trigger": "assignment_close",
+            "state": "live"
+          },
+          {
+            "res_id": "RES-2",
+            "kind": "branch",
+            "host": "github.com",
+            "locator": "origin:kos-t-1/s1",
+            "owner_lane": "KOS-T-1/executor",
+            "owner": "KOS-T-1/executor",
+            "created_at": "2026-10-01T08:10:00+08:00",
+            "created_at_source": "executor_clock",
+            "baseline": "3333333333333333333333333333333333333333",
+            "retention": {
+              "class": "ephemeral"
+            },
+            "release_trigger": "pr_merge",
+            "state": "released",
+            "release_evidence": {
+              "released_by": "acme-bot",
+              "observed_at": "2026-10-01T09:00:00+08:00",
+              "method": "receipt",
+              "summary": "Deleted after the PR merge; receipt in History",
+              "executor_statement": {
+                "command": "git push origin --delete refs/heads/kos-t-1/s1",
+                "stated_by": "Executor"
+              },
+              "evidence_ref": "docs/assignments/KOS-T-1.md#history"
+            },
+            "pr_ref": {
+              "number": 6,
+              "head_sha": "2222222222222222222222222222222222222222",
+              "merge_commit": "3333333333333333333333333333333333333333",
+              "merge_authorization_ref": "PD-T-1#M-1"
+            }
+          },
+          {
+            "res_id": "RES-3",
+            "kind": "branch",
+            "host": "github.com",
+            "locator": "origin:kos-t-1/s2",
+            "owner_lane": "KOS-T-1/executor",
+            "owner": "KOS-T-1/executor",
+            "created_at": "2026-10-01T09:30:00+08:00",
+            "created_at_source": "executor_clock",
+            "baseline": "2222222222222222222222222222222222222222",
+            "retention": {
+              "class": "ephemeral"
+            },
+            "release_trigger": "pr_merge",
+            "state": "live",
+            "pr_ref": {
+              "number": 7,
+              "head_sha": "1111111111111111111111111111111111111111",
+              "merge_commit": "2222222222222222222222222222222222222222",
+              "merge_authorization_ref": "PD-T-1#M-1"
+            }
+          }
+        ],
+        "carrier_rules": "w-doc-1",
+        "carrier_prefix": "kos-t-1/",
+        "carrier_history": {}
+      }
+    }
+  ]
+}

@@ -82,7 +82,7 @@ class CodeRegistryTests(unittest.TestCase):
         registry = self.registry_codes()
         self.assertEqual(set(kw.CODES) - set(registry), set(), "codes missing from ops/contract-registry.md")
         self.assertEqual(set(registry) - set(kw.CODES), set(), "registry codes unknown to kos_workspace.CODES")
-        self.assertEqual(len(registry), 99)
+        self.assertEqual(len(registry), 101)  # KOS-WORKSPACE-002 W-DOC S1 adds KOS3126 / KOS3127
 
     def test_token_and_exit_code_of_every_code_match(self):
         """V-REG-1: each registered code carries exactly the token and exit code of CODES."""
@@ -114,15 +114,15 @@ class CodeRegistryTests(unittest.TestCase):
             self.assertIn(code, registry)
 
     def test_exit_code_tally_and_exit_zero_codes(self):
-        """V-REG-1: exit codes are only 0, 1 or 2; the exit-0 codes are the info tokens KOS3125, KOS3418 and KOS3518; the dead
+        """V-REG-1: exit codes are only 0, 1 or 2; the exit-0 codes are the info tokens KOS3125, KOS3127 (W-DOC S1), KOS3418 and KOS3518; the dead
         KOS3527 maps to 2 (FIX-2 [S7R] (a), synced with the code table) and no exit-0 exception remains."""
         registry = self.registry_codes()
         tally = {}
         for _token, exit_code in registry.values():
             tally[exit_code] = tally.get(exit_code, 0) + 1
-        self.assertEqual(tally, {1: 65, 2: 31, 0: 3})
+        self.assertEqual(tally, {1: 66, 2: 31, 0: 4})
         zero = {code for code, (_token, exit_code) in registry.items() if exit_code == 0}
-        self.assertEqual(zero, {"KOS3125", "KOS3418", "KOS3518"})
+        self.assertEqual(zero, {"KOS3125", "KOS3127", "KOS3418", "KOS3518"})
         self.assertEqual(registry["KOS3527"], ("remote_head_unverifiable", 2))
         self.assertEqual(set(kw.UNVERIFIABLE_EXIT0_EXCEPTIONS), set())
         self.assertIn("死表项", next(line for line in table_rows(block(RegistryText.text(), "codes")) if line.startswith("| KOS3527 |")))
@@ -130,7 +130,7 @@ class CodeRegistryTests(unittest.TestCase):
     def test_stated_counts_match_the_table(self):
         """V-REG-1: the count sentence under the code table states the actual totals."""
         text = RegistryText.text()
-        self.assertIn("计数：99 个码；退出码 `1` 65 个、`2` 31 个、`0` 3 个", text)
+        self.assertIn("计数：101 个码；退出码 `1` 66 个、`2` 31 个、`0` 4 个", text)
 
     def test_forwarded_record_loading_tokens_are_named(self):
         """V-REG-1: the kos-sim forwarded record-loading tokens (FIX1-Q-03; FIX-2 R2F1-06: four, KOS3418 is filtered) are
@@ -238,6 +238,7 @@ class VocabularyRegistryTests(unittest.TestCase):
             "reservation `env_policy`": set(kw.ENV_POLICIES),
             "lease `mode`": set(kw.LEASE_MODES),
             "lease 审计事件": set(kw.LEASE_EVENTS),
+            "`--timeliness` 事件 kind": set(kw.TIMELINESS_EVENT_KINDS),  # W-DOC S1: branch_absent
         }
         self.assertEqual(set(rows), set(expected))
         for name, values in expected.items():
@@ -279,8 +280,10 @@ class RegistryColumnFix2Tests(unittest.TestCase):
                 self.assertEqual(row[3], self.SECTIONS[row[0][:5]])
 
     def test_source_column_equals_the_step_tables(self):
-        """V-REG-1 / S7-Q-03 (R18): the 来源 column is S3-S6 exactly for the codes of S3_CODES-S6_CODES and S2 otherwise."""
+        """V-REG-1 / S7-Q-03 (R18): the 来源 column is S3-S6 exactly for the codes of S3_CODES-S6_CODES, W-DOC for the
+        KOS-WORKSPACE-002 W-DOC S1 codes KOS3126 / KOS3127, and S2 otherwise."""
         steps = {code: name[:2] for name in ("S3_CODES", "S4_CODES", "S5_CODES", "S6_CODES") for code in getattr(kw, name)}
+        steps.update({"KOS3126": "W-DOC", "KOS3127": "W-DOC"})
         for row in self.code_cells():
             with self.subTest(code=row[0]):
                 self.assertEqual(row[4], steps.get(row[0], "S2"))

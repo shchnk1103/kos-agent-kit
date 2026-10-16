@@ -10,5 +10,9 @@
     "S7": ["V-REG-1", "V-REG-2"],
     "S8": ["V-X-4", "V-TPL-1"],
     "S1": ["V-CI-1"]
+  },
+  "wdoc_steps_description": "KOS-WORKSPACE-002 W-DOC phase doc section 6 (V-WDOC-1..19). Kept apart from steps, which V-COV-1 pins to exactly the 60 R2 V-IDs; tests/test_kos_ledger_wdoc.py applies the V-COV-1 reference rule to this list.",
+  "wdoc_steps": {
+    "S1": ["V-WDOC-1", "V-WDOC-2", "V-WDOC-3", "V-WDOC-4", "V-WDOC-5", "V-WDOC-6", "V-WDOC-7", "V-WDOC-8", "V-WDOC-9", "V-WDOC-10", "V-WDOC-11", "V-WDOC-12", "V-WDOC-13", "V-WDOC-14", "V-WDOC-15", "V-WDOC-16", "V-WDOC-17", "V-WDOC-18", "V-WDOC-19"]
   }
 }
