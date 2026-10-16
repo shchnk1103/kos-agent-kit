@@ -6,8 +6,8 @@
   "record_id": "AUTH-KOS-WORKSPACE-002-WDOC",
   "record_type": "authorization",
   "title": "KOS-WORKSPACE-002 phase W-DOC authorization (phase_execution, phase doc Rev 7, S1 only)",
-  "status": "active",
-  "updated_at": "2026-10-16T20:44:53+08:00",
+  "status": "consumed",
+  "updated_at": "2026-10-16T23:08:37+08:00",
   "revalidation_triggers": ["scope_changed", "authority_revoked", "baseline_changed", "phase_doc_digest_changed", "plan_digest_changed", "plan_revision_substantive", "independent_review_findings"],
   "parent_refs": ["KOS-WORKSPACE-002", "PD-KOS-WORKSPACE-002-PHASE-WDOC"],
   "authorization": {
@@ -24,7 +24,7 @@
     "issued_at": "2026-10-16T20:31:00+08:00",
     "expires_at": "2026-12-31T23:59:59+08:00",
     "supersedes_ref": null,
-    "consumption_state": "unconsumed"
+    "consumption_state": "consumed"
   }
 }
 ```
@@ -33,7 +33,7 @@
 
 | Field | Value |
 |---|---|
-| Status | active |
+| Status | consumed |
 
 ---
 
@@ -44,3 +44,4 @@
 - **不授权：** `merge` 和 `remote_branch_delete` 在 exclusions 里，S1 的 merge 与合并时删除由 Decision 条款 `WD-3` 单独授权（与 001 的做法一致）；任何路径上的 `kos_cleanup --apply`；真实 lease 或 adapter；worktree；工具安装；本地分支删除；改动 001；改动 Universe Keyboard；`VERSION`、tag、Release；W1 及以后的任何阶段。
 - **`expires_at`：** `2026-12-31T23:59:59+08:00`，由 Executor 提议。它只收窄授权；Human 可以另行更改。
 - **消费：** S1 合并后才消费；消费记录随 phase doc 第 8 节的 W-DOC closeout，不单独开 PR（phase doc 3.8 的新规则）。
+- **消费记录（W-DOC closeout，追加）：** W-DOC S1（PR #52，最终 head `ede982122f9eb279b39701a7a01bbdc1322f2024`）已于 2026-10-16T21:42:20+08:00 squash-merge 为 `74e5035fcc8bacc54079d391b81323b869bcf70a`，远端 head 分支于 21:42:22 +08:00 删除，本 AUTH 的用途（W-DOC S1）已完成，于 `2026-10-16T23:08:37+08:00` 标为 `consumed`。依据：`PD-KOS-WORKSPACE-002-PHASE-W1` 条款 W1-2（按 WD-4，在 W1 S1 的第一个提交中标记）与 phase doc 第 8 节；这是合并后才发生的消费，写在下一个工作 PR（W1 S1，head `kos-workspace-002/w1-s1`）的 W-DOC closeout 提交中，并记入 Assignment History（`ops/planning-lifecycle.md` 第五节）。只改了 `status`、`updated_at`、`authorization.consumption_state`、Current Status 镜像行与本条追加说明；上文各条描述签发时的状态，按 append-only 不改。
