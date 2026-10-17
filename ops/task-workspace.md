@@ -52,6 +52,13 @@ A-01 解析有效的 Authorization。
 - 接收方按第八节核对通过后，提交一条 `ACCEPT` 条目，写明它接受的 `HANDOFF` 条目 ID 与观测到的 `S`。此时 `S` 已经存在，不构成
   自引用。这个提交只追加 `log.md`。
 - `ACCEPT` 之后，接收方成为 writer。
+- 以下两项都由读取方从 `H` 上的 `log.md` 推出：
+  - **当前 writer `W`**：最后一条已被 `ACCEPT` 的 `HANDOFF` 的接收方；从未有过 `HANDOFF` 时，是第一条 `CHECKPOINT` 的写入方；
+  - **待接收交接 `P`**：最后一条还没有被 `ACCEPT` 的 `HANDOFF`；没有时记为无 `P`。
+- log 的第一条必须是 `CHECKPOINT`，并声明 writer lane。
+- 只有 `W` 可以写 `CHECKPOINT` 与 `HANDOFF`。
+- 不是 `W` 的 Reviewer 与 Executor 从不向 `docs/tasks/` 提交（`P` 的接收方提交 `ACCEPT` 除外）。他们的 `REVIEW` / `PROGRESS` /
+  `BLOCKER` 由 `W` 代为追加，条目写明 `by: <lane>` 并指向对应记录。允许写明 Human 署名的条目。
 
 ## 五、同步点
 
@@ -63,10 +70,10 @@ A-01 解析有效的 Authorization。
 
 | 角色 | 可写内容 |
 |---|---|
-| Program Coordinator | 维护 BRIEF；只记录决定的指针，不获得决定权 |
-| Executor | 追加 `PROGRESS` / `BLOCKER`；可以按原字节提交 Coordinator 给出的 BRIEF |
-| Reviewer | 只追加 `REVIEW` 指针（指向审阅记录），不改 BRIEF |
-| Human | 任何条目 |
+| Program Coordinator | 维护 BRIEF；只记录决定的指针，不获得决定权；不是 `W` 时，由 `W` 按原字节提交其 BRIEF |
+| Executor | 是 `W` 时：提交 BRIEF、`CHECKPOINT`、`HANDOFF` 与 `PROGRESS` / `BLOCKER`；不是 `W` 时：不提交，由 `W` 代为追加（`by: <lane>`） |
+| Reviewer | 不提交，不改 BRIEF；`REVIEW` 指针（指向审阅记录）由 `W` 代为追加（`by: <lane>`） |
+| Human | 任何条目（Human 署名） |
 
 - 同一时刻只有一个 writer，沿用 [`agent-orchestration.md`](agent-orchestration.md) 的 writer lease；`docs/tasks/<TASK-ID>/` 是该
   lease 的一个可变责任区。writer 只通过 `HANDOFF` → `ACCEPT` 转移。
@@ -100,16 +107,24 @@ A-01 解析有效的 Authorization。
 6. 被引用的 AUTH 仍然是 `active`、未消费、未过期，并且 scope 覆盖下一步动作。
 7. log 可以解析，`HANDOFF` 和 `ACCEPT` 的指向唯一。
 
-**按 `S..H` 区间的情况判定：**
+**按顺序判定（自上而下，取第一个命中的行）：**
 
-| 情形 | 条件 | 结果 |
-|---|---|---|
-| ① 新交接 | `H == S`；`S` 中最后一条 `HANDOFF` 指向本 lane，并且还没有被 `ACCEPT` | 继续：提交 `ACCEPT` 后开始工作 |
-| ② 已接受，writer 本人恢复 | `S..H` 中第一个触及 `docs/tasks/<TASK-ID>/` 的提交，是本 lane 对 `S` 中最后一条 `HANDOFF` 的 `ACCEPT`；`S..H` 不修改 BRIEF；`docs/tasks/` 下只有本 lane 对 `log.md` 的追加；其余提交是本 lane 授权范围内的工作 | 继续，不需要再次 `ACCEPT` |
-| ③ 未同步的变化 | `H != S`，并且不满足 ② | 停止，询问当前 writer |
-| ④ 非接收方 | `HANDOFF` 不指向本 lane，或者已经被其他 lane `ACCEPT` | 只能读，不能动手；需要成为 writer 时，要求当前 writer 新做一次 `HANDOFF` |
-| ⑤ 分叉或历史不线性 | 共同前置条件 3 或 4 不成立 | 停止 |
-| ⑥ 状态失效或未知 | Assignment 与 BRIEF 不一致、AUTH 失效、log 无法解析或指向不唯一（共同前置条件 5–7 不成立） | 停止，以 Assignment 和 frontier 为准 |
+`W`、`P` 按第四节从 `H` 上的 `log.md` 推出。
+
+| # | 条件 | 情形 | 结果 |
+|---|---|---|---|
+| 1 | 共同前置条件 3 或 4 不成立 | ⑤ 分叉或历史不线性 | 停止 |
+| 2 | 共同前置条件 5–7 不成立，`W` / `P` 无法唯一推出，或 log 违反第四节的写入规则（例如首条不是 `CHECKPOINT`，或 `CHECKPOINT` / `HANDOFF` 不是当时的 `W` 写的） | ⑥ 状态失效或未知 | 停止，以 Assignment 和 frontier 为准 |
+| 3 | 有 `P`，`P` 指向本 lane，`H == S` | ① 新交接 | 继续：提交 `ACCEPT` 后开始工作 |
+| 4 | 有 `P`，`P` 指向本 lane，`H != S` | ③ 未同步的变化 | 停止，询问发出 `P` 的一方 |
+| 5 | 有 `P`，`P` 指向其他 lane | ④ 非接收方 | 只能读，不能动手 |
+| 6 | 无 `P`，`W` 是本 lane；`S..H` 中 `docs/tasks/` 下的每一处变化都是 `W` 对 `log.md` 的追加（含 `W` 代为追加、署名其他 lane 的条目）或 Human 署名的条目 | ② writer 本人恢复 | 继续，不需要再次 `ACCEPT`（`ACCEPT` 之后与 `CHECKPOINT` 之后都适用） |
+| 7 | 无 `P`，`W` 是本 lane，但 `S..H` 中 `docs/tasks/` 下有其他变化 | ③ 第二个 writer | 停止并报告 |
+| 8 | 无 `P`，`W` 不是本 lane | ④ 非接收方 | 只能读，不能动手；需要成为 writer 时，要求 `W` 新做一次 `HANDOFF` |
+
+共同前置条件 1、2 不成立时同样停止。任何状态恰好命中表中一行：第 1、2 行先排除分叉、AUTH 失效与未知状态，它们总是先停止；
+其余状态按「有无 `P`、`P` 是否指向本 lane」或「`W` 是否本 lane」互斥地落入第 3–8 行。BRIEF 的任何修改都会产生新的 `S`，所以
+`S..H` 不会修改 BRIEF。
 
 全部通过之后，只读 `read_on_demand` 列出的文件。动手前的授权，以核对过的 frontier 为准，不以 BRIEF 为准。
 
