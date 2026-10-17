@@ -6,10 +6,10 @@
   "record_id": "KOS-AUTHREF-CLOSED-001",
   "record_type": "assignment",
   "title": "Validator semantics fix: closed Assignment may keep its consumed phase AUTH as historical reference (F1, fast path)",
-  "lifecycle": "active",
-  "current_phase": "F1: fast-path fix under AUTH-KOS-AUTHREF-CLOSED-001",
+  "lifecycle": "closed",
+  "current_phase": "Closed: F1 merged (PR #56, 5d3c37e); M-02 closeout",
   "authorization_action": "phase_execution",
-  "updated_at": "2026-10-17T15:55:00+08:00",
+  "updated_at": "2026-10-17T16:15:00+08:00",
   "revalidation_triggers": ["scope_changed", "baseline_changed", "authority_revoked", "independent_review_findings"],
   "authorization_refs": ["AUTH-KOS-AUTHREF-CLOSED-001"],
   "responsibilities": {
@@ -28,12 +28,12 @@
 
 | Field | Value |
 |---|---|
-| Lifecycle | active |
-| Current Phase | F1: fast-path fix under AUTH-KOS-AUTHREF-CLOSED-001 |
-| Material non-claims | 只授权 F1（Rev 1 第 4 节的路径）。A-01 解析器 `scripts/kos_workspace.py` 不改，仍拒绝已消费的 AUTH；validator 放宽只让 `closed` Assignment 保留历史指针，该引用不构成授权。`kos_plan_check --fast-path` 只实现 docs-only 分支，对本修复不适用，**不记为 Pass**。全量测试在 Codex sandbox 中的唯一失败为有边界残余 `KAC001-R-01`，**不记为测试通过**。不授权 merge、分支删除、tag 或 Release；AUTH 未消费，Assignment 未关闭 |
+| Lifecycle | closed |
+| Current Phase | Closed: F1 merged (PR #56, 5d3c37e); M-02 closeout |
+| Material non-claims | 只授权 F1（Rev 1 第 4 节的路径）。A-01 解析器 `scripts/kos_workspace.py` 不改，仍拒绝已消费的 AUTH；validator 放宽只让 `closed` Assignment 保留历史指针，该引用不构成授权。`kos_plan_check --fast-path` 只实现 docs-only 分支，对本修复不适用，**不记为 Pass**。全量测试在 Codex sandbox 中的唯一失败为有边界残余 `KAC001-R-01`，**不记为测试通过**。F1 已合并（PR #56，`5d3c37e`）；AUTH 已 `consumed`，顶层 `authorization_refs` 保留它作为历史指针，不构成授权。关闭不关闭残余项。本 closeout PR 的 merge 另需 Human 授权；不授权 tag 或 Release |
 | Review state | F1 reviews complete; all findings dispositioned (unresolved findings: 0)。Architecture R1 Pass；Quality R1 Pass with conditions（条件 = `KAC001-R-01`，Human 有边界接受） |
-| Next handoff / decision | Human merge 决定：merge 与合并时是否删除 head 分支需要另行授权。merge 之后，KTW001 closeout 按其自身授权恢复 |
-| Residuals | `KAC001-R-01`（F1 专属环境残余，已 accept，不是测试通过）；观察项：`closed` 加 `active` AUTH 仍不报 KOS2437（现行行为，不在范围内）。见 History「M-03 处置」 |
+| Next handoff / decision | Human 对本 M-02 closeout PR 的 merge 决定（merge 与 head 分支删除需另行授权）。之后 KTW001 closeout 按其自身授权恢复 |
+| Residuals | `KAC001-R-01`（F1 专属环境残余，有边界 accept，不是测试通过，关闭后仍保留）；观察项：`closed` 加 `active` AUTH 仍不报 KOS2437（现行行为，不在范围内）。见 History「M-03 处置」 |
 
 ---
 
@@ -159,15 +159,15 @@ Human 陈述与 runtime 自述都不批准自身的路由充分性（`ops/agent-
 
 ## Authorization frontier
 
-- 当前链：Assignment（`phase_execution`）→ [`AUTH-KOS-AUTHREF-CLOSED-001`](../authorizations/KOS-AUTHREF-CLOSED-001.md)（`active`，`unconsumed`，到期 `2026-12-31T23:59:59+08:00`）→ `decision_source` [`PD-KOS-AUTHREF-CLOSED-001`](../product-decisions/KOS-AUTHREF-CLOSED-001.md)（`accepted`）。
-- 当前授权动作：F1 的 `phase_execution`（scope 与 exclusions 见 AUTH）。不含 merge。
-- 下一个 Human 决定：F1 PR 是否合并、合并时是否删除 head 分支（均需另行授权）。AUTH 的消费与本 Assignment 的关闭属于 merge 之后单独的 closeout。
+- 历史链（Assignment 已 `closed`）：Assignment（`phase_execution`）→ [`AUTH-KOS-AUTHREF-CLOSED-001`](../authorizations/KOS-AUTHREF-CLOSED-001.md)（`consumed`，`consumption_state: consumed`，消费于 `2026-10-17T16:04:04+08:00`）→ `decision_source` [`PD-KOS-AUTHREF-CLOSED-001`](../product-decisions/KOS-AUTHREF-CLOSED-001.md)（`accepted`）。顶层引用是 F-01 第三节的历史指针，validator 按 F1 规则接受（closed + consumed/consumed，action、target、issuer 一致）。
+- 当前授权动作：无。已消费的 AUTH 不构成授权，A-01 解析返回 `UNKNOWN`（`authorization_not_active`）。
+- 下一个 Human 决定：本 closeout PR 是否合并、合并时是否删除 head 分支。
 
 `Current Status` 和本节均为 derived presentation。任何链路缺失、冲突、过期、被替代、已消费或范围扩大时，写 `UNKNOWN` 并请求决定；不得推断授权。
 
 ## Handoff
 
-- Handoff Target：Human Product Owner（merge 决定）；merge 与分支删除另行授权。KTW001 的 M-02 closeout 继续暂停，其本地资源与暂存修改全部保留。
+- Handoff Target：Human Product Owner（本 closeout PR 的 merge 决定）；merge 与分支删除另行授权。KTW001 的 M-02 closeout 继续暂停，按其自身授权恢复；其本地资源与暂存修改全部保留。
 - Required Handoff Content：PR URL 与 head SHA、文件清单与 blob、验证结果（含四路对比与 fast-path 工具输出）、解析器未改的证据、Executor runtime facts、仍为 `UNKNOWN` 的项、后续独立审阅所需的冻结 packet 要点。
 - Revalidation Trigger：`scope_changed`、`baseline_changed`、`authority_revoked`、`independent_review_findings`。
 
@@ -365,6 +365,152 @@ Human 陈述与 runtime 自述都不批准自身的路由充分性（`ops/agent-
 
   未处置的 finding：0。剩余风险：`KAC001-R-01` 意味着 Codex sandbox 中的全量测试结果不能作为通过证据，F1 的全量测试通过证据来自 Executor 本机运行与 hosted CI。
 - `2026-10-17`（**审阅记录归档**，Executor 第 2 次调用，Human 追加授权，只限记录）：两份原始审阅报告从原路径读取并核对 sha256 后按原字节归档；只改本 Assignment。validator、测试、`ops/`、CHANGELOG、PD、AUTH 与两份 human-seen 文件不变（`scripts/kos_validate.py` blob `ef0fa2ca4f18141552076035cd4f7e6f6e07640c`、`tests/test_kos_validate.py` blob `4e8169cb567df5647aaa8e1b7c6a9374d2de2435`）。Assignment 保持 `active`，AUTH 保持 `active` / `unconsumed`：消费与关闭属于 merge 之后单独的 closeout。
+
+- `2026-10-17T16:03:49+08:00`（**Human merge 与分支删除授权**，在 merge **之前**给出；时刻为 Coordinator 观测到的收到时刻，不是平台发送时间）：原话按原字节保存在 host-local 文件 `~/.kos-work/kos-agent-kit/KOS-AUTHREF-CLOSED-001/human-seen/2026-10-17-1603-KAC001-merge-auth-Human.md`（1412 B，sha256 `42e987904400801eceb036a78e8e35e3fd87168f85af73720f1d958d3b6b20bc`）。该文件只在本机保存，不落库；以下逐字引用其全文：
+
+  > 我作为 Human Product Lead，正式授权合并
+  > KOS-AUTHREF-CLOSED-001 F1 的 PR #56。
+  >
+  > 仓库：
+  > shchnk1103/kos-agent-kit
+  >
+  > PR：
+  > https://github.com/shchnk1103/kos-agent-kit/pull/56
+  >
+  > 授权范围：
+  >
+  > 1. 使用 squash merge。
+  >
+  > 2. 严格限定待合并 Head：
+  >    b1b075133c7595846902a8e5b35a0165598eb244
+  >
+  > 3. 合并前再次核对：
+  >    - PR 仍然 OPEN
+  >    - Head 未变化
+  >    - main 仍为 be0d373c49bdebcefeef6d73113cdb4da04e3303
+  >    - mergeable_state 为 clean
+  >    - GitGuardian、Python 3.10、Python 3.12 均为 success
+  >    - 没有未处置的阻塞性 Finding
+  >
+  > 4. 所有条件满足后执行 squash merge。
+  >
+  > 5. 合并成功后删除远端 Head 分支：
+  >    kos-authref-closed-001/f1
+  >
+  > 6. 合并后只读核对：
+  >    - squash commit SHA
+  >    - main 最新提交
+  >    - squash tree 与已审 Head 的一致性
+  >    - 分支删除结果
+  >    - 合并后 CI 状态
+  >
+  > 7. 保存此次 Human 授权原文与完整 SHA-256，
+  >    供后续 M-02 closeout 引用。
+  >
+  > 限制：
+  >
+  > - 不修改已审实现或治理记录
+  > - 不重新启动 Reviewer
+  > - 不重复触发 CI
+  > - 不删除任何本地 clone、Packet、报告或任务资源
+  > - 不执行 F1 的 M-02 closeout
+  > - 不执行 KTW001 的 M-02 closeout
+  > - 不启动 P1b
+  > - 不修改 KW002 或 PR #53
+  > - 不创建 Release 或 tag
+  >
+  > 如果任一合并前置条件不满足，
+  > 立即停止并报告，不自行调整合并范围。
+  >
+  > 合并完成后报告结果，并停止等待指令。
+
+- `2026-10-17T16:04:04+08:00`（**F1 merge**；事实由 Coordinator 核对，Executor 只读复核一致）：PR #56 由 `shchnk1103` squash-merge（`mergedAt` `2026-10-17T08:04:04Z`），合并时 PR head 为已审 head `b1b075133c7595846902a8e5b35a0165598eb244`；squash commit `5d3c37eefc3af5565eafc52019435f778c1097e1`，parent `be0d373c49bdebcefeef6d73113cdb4da04e3303`，tree `958dce0cc2fdce6b8611bd8d77270649b3d8c298` 与 `b1b0751` 的 tree 相同；`origin/main` = `5d3c37e`。Coordinator 报告合并使用 `--match-head-commit b1b0751`，该参数本身无法从平台查询，Executor 复核的是合并时 head 与 tree 一致。issue events：`merged` `08:04:04Z`、`head_ref_deleted` `08:04:06Z`（均为 `shchnk1103`）；`GET branches/kos-authref-closed-001%2Ff1` 返回 404。远端 head 分支删除属于上条已授权范围。合并后 push CI run `39015975138`（head `5d3c37e`）：success，job `117348043691` tests (3.12) success、job `117348043753` tests (3.10) success。
+- `2026-10-17T16:08:00+08:00`（**Human closeout 授权**；时刻口径同上）：原话按原字节保存在 host-local 文件 `~/.kos-work/kos-agent-kit/KOS-AUTHREF-CLOSED-001/human-seen/2026-10-17-1608-KAC001-closeout-auth-Human.md`（2461 B，sha256 `1080ab079a505200f71c32ba65cf1959c4510fb26140a3b4646a8e6d8b77ce1d`）。该文件只在本机保存，不落库；以下逐字引用其全文：
+
+  > 我作为 Human Product Lead，确认：
+  >
+  > KOS-AUTHREF-CLOSED-001 F1 已完成合并。
+  >
+  > 已独立核实：
+  > - PR #56 已 squash merge。
+  > - Squash commit：
+  >   5d3c37eefc3af5565eafc52019435f778c1097e1
+  > - main 已指向该提交。
+  > - 合并后 CI run 39015975138：success。
+  > - Python 3.10、3.12：全部通过。
+  > - 远端 F1 head 分支已删除。
+  >
+  > 现在授权执行 F1 自身的 M-02 closeout。
+  >
+  > 范围严格限定：
+  >
+  > 1. 更新 F1 Assignment：
+  >    - 记录 PR #56 的合并事实、时间、提交和 CI 证据。
+  >    - 记录已授权的远端分支删除。
+  >    - 按 M-02 记录 merge 与 lifecycle 的独立 trigger。
+  >    - 将 lifecycle 正确推进至 closed。
+  >    - 更新 Current Status、current_phase 和 History。
+  >
+  > 2. 更新 AUTH-KOS-AUTHREF-CLOSED-001：
+  >    - 按 planning-lifecycle 第五节标记 consumed。
+  >    - 只修改允许的生命周期字段及追加消费说明。
+  >    - 保留原 action、scope、exclusions、bindings 等历史内容。
+  >
+  > 3. 保留 KAC001-R-01：
+  >    - 处置仍为有边界的 accept。
+  >    - Owner：Human Product Lead 暂代。
+  >    - 不把 Codex 沙箱中的测试失败写成通过。
+  >    - 保留证据指针及后续处理方向。
+  >
+  > 4. 确保 closed Assignment 引用 consumed AUTH
+  >    符合 F1 新增的验证规则。
+  >
+  > 5. 保留全部历史审阅报告与 Human 原话。
+  >
+  > 实施方式：
+  >
+  > - 从当前 origin/main 5d3c37e 开始。
+  > - 使用独立的 F1 closeout 分支。
+  > - 仅修改 F1 Assignment 和 AUTH 两个文件。
+  > - 完成一次提交、推送并创建最小 closeout PR。
+  > - 通过确定性检查核对 diff 和生命周期状态。
+  > - 不重复运行已通过的 CI，不启动 Reviewer。
+  > - 不将 Kit 既有的全量记录诊断误报为本次新增错误。
+  > - 检查 closeout PR 自身不会触发递归 M-02。
+  >
+  > 特别限制：
+  >
+  > - 不修改 KTW001 的两个治理记录。
+  > - 不触碰 KTW001 本地 closeout 分支的暂存改动。
+  > - 不修改 validator、合同、测试或 Schema。
+  > - 不启动 P1b、KW002 或 PR #53。
+  > - 不清理任何本地文件或 clone。
+  > - 不授权 merge、远端分支删除、tag 或 Release。
+  >
+  > 本次只授权 F1 closeout 的一次有边界 Executor 调用。
+  > 如遇合同冲突或必须扩围的情况，停止并报告。
+  >
+  > 完成后提供：
+  > - Closeout PR URL
+  > - Head SHA
+  > - AUTH 消费状态
+  > - Assignment 生命周期
+  > - 验证结果
+  > - 是否满足请求 Human merge 授权的条件
+  >
+  > 完成后停止，等待我的确认。
+  >
+  > 后续 KTW001 closeout 将单独授权。
+
+- `2026-10-17`（**M-02 closeout**，Executor 第 3 次调用，Human 追加授权，只改本 Assignment 与 AUTH）：
+  - **M-02 trigger identity（merge）：** Work Item `KOS-AUTHREF-CLOSED-001`（KAC001）；事件 = PR #56 merge；tip PR = #56，head `b1b075133c7595846902a8e5b35a0165598eb244`；commit `5d3c37eefc3af5565eafc52019435f778c1097e1`；权威记录 = 本 Assignment。
+  - **lifecycle 路径：** `active` →（F1 merged，`5d3c37e`）`completed` →（Quality R1 Pass with conditions，条件 `KAC001-R-01` 已由 Human 有边界接受；Architecture R1 Pass；未处置 finding 0）`reviewed` →（Human closeout 授权 `2026-10-17T16:08:00+08:00`）`closed`。`completed` 与 `reviewed` 是 merge 与审阅事实推导出的中间状态，没有单独写入 envelope；envelope 在本 closeout 中由 `active` 直接写为 `closed`。
+  - **独立 trigger（Assignment 关闭）：** 关闭是 M-02 列出的独立事件，单独记录：Work Item `KOS-AUTHREF-CLOSED-001`；事件 = Assignment lifecycle → `closed`；依据 = Human closeout 授权（sha256 `1080ab07…ce1d`）；权威记录 = 本 Assignment envelope。
+  - **AUTH 消费：** `AUTH-KOS-AUTHREF-CLOSED-001` 按 `ops/planning-lifecycle.md` 第五节标为 `consumed` / `consumption_state: consumed`，消费时刻 `2026-10-17T16:04:04+08:00`（PR #56，squash `5d3c37e`），写在本 closeout PR（head 分支 `kos-authref-closed-001/closeout`）。顶层 `authorization_refs` 保留它作为 closed + consumed 历史指针（F-01 第三节），按 F1 自身规则有效；不构成授权。
+  - **非递归：** 本 closeout PR 只负责 F1 的 M-02 同步；它自己的 merge 属于同一 closeout transaction，不再为 KAC001 启动新的 M-02，也不为它另开同步 PR。合并后的事实（squash commit、分支删除、CI）可从平台查询，不写回。其 head 分支是同一 transaction 的承载分支，不登记台账行。
+  - **M-02 同步面：** 第 1 项（本 Assignment Current Status）已同步。本 Assignment 没有父 Assignment；Kit 仓库的其他状态摘要不在本次授权的两个文件内，未修改。
+  - **残余：** 关闭不关闭残余项。`KAC001-R-01` 保持原处置：有边界 accept，只限 F1，**不是测试通过**，测试与 CI 门禁不变，不扩大 `KTW001-R-01`；Owner Human Product Lead（暂代）；后续 = 验证环境兼容性优化候选；证据 [`docs/reviews/KOS-AUTHREF-CLOSED-001-F1-quality.md`](../reviews/KOS-AUTHREF-CLOSED-001-F1-quality.md) Q-8。观察项 `closed` + `active` AUTH 不收紧保持不变（Owner Architecture & Knowledge Steward，Human 未单独指定）。未处置的 finding：0。
+  - 不变：validator、测试、`ops/`、schema、CHANGELOG、PD、`docs/reviews/`、human-seen 文件、KTW001 记录、KW002、PR #53。
 
 ## Related records
 
