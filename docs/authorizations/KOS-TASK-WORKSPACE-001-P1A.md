@@ -6,8 +6,8 @@
   "record_id": "AUTH-KOS-TASK-WORKSPACE-001-P1A",
   "record_type": "authorization",
   "title": "KOS-TASK-WORKSPACE-001 P1a authorization (source_change, optional ops contract and pointers)",
-  "status": "active",
-  "updated_at": "2026-10-17T13:30:00+08:00",
+  "status": "consumed",
+  "updated_at": "2026-10-17T18:05:00+08:00",
   "revalidation_triggers": ["scope_changed", "authority_revoked", "baseline_changed", "independent_review_findings"],
   "parent_refs": ["KOS-TASK-WORKSPACE-001", "PD-KOS-TASK-WORKSPACE-001-P1A"],
   "authorization": {
@@ -24,7 +24,7 @@
     "issued_at": "2026-10-17T13:10:27+08:00",
     "expires_at": "2026-12-31T23:59:59+08:00",
     "supersedes_ref": null,
-    "consumption_state": "unconsumed"
+    "consumption_state": "consumed"
   }
 }
 ```
@@ -33,7 +33,7 @@
 
 | Field | Value |
 |---|---|
-| Status | active |
+| Status | consumed |
 
 ---
 
@@ -45,3 +45,4 @@
 - **执行范围：** 由 Executor（Claude 独立执行会话）在 host-local task root `~/.kos-work/kos-agent-kit/KOS-TASK-WORKSPACE-001/repo` 中执行；GitHub 写入只限 push `kos-task-workspace-001/p1a` 与开一个 PR。P1a 审阅记录由 Reviewer lane 产出，Executor 不编写。
 - **不授权：** merge、远端分支删除、P1b、`docs/tasks/`、试点 Assignment、KW002 记录、PR #53、`VERSION`、tag、Release，以及 Rev 3 第 4 节以外的任何路径。
 - **消费：** P1a PR 合并后才消费；消费记录随后续由 Human 授权的记录更新落库。
+- **消费（追加）：** 本 AUTH 于 `2026-10-17T14:39:52+08:00` 被 PR #55 的 squash 合并消费（merge commit `be0d373c49bdebcefeef6d73113cdb4da04e3303`，被授权 head `3c5341922d855a11a4fc499f7f1bd6823af9491f`）。依据 `ops/planning-lifecycle.md` 第五节（合并后才发生的消费写在 closeout，不单独开 record-only PR），记录在 M-02 closeout PR（head 分支 `kos-task-workspace-001/m02-closeout`）。本次只改 `status`、`authorization.consumption_state`、`updated_at` 与 Current Status 镜像行；`action`、`scope`、`exclusions`、`artifact_bindings`、`expires_at` 等其余字节不变。`action` 保持 `source_change`，与 action 登记表的不一致见 Assignment 残余 KTW001-R-02。
