@@ -95,3 +95,51 @@
 - 内容：调用 3 冷启动，从 BRIEF Frozen branch 发现载体分支并 fetch（第七节第 2 项；未启用 L-01 台账）。第八节共同前置条件 1–7 满足，命中第 3 行：H == S == 49734b0；S^ == based_on（db01f17）；BRIEF blob 与读到的字节一致（c6e9f936…）；S 是 H 的祖先，S..H 无 merge；main 无本任务 BRIEF；Assignment lifecycle active / current_phase 与 BRIEF 一致；AUTH 链 active、unconsumed、未过期，phase doc 与两份 human-seen 的 sha256 与 artifact_bindings 一致，Decision 均 accepted；W = codex-pilot（LOG-003 ACCEPT 后），P = LOG-005 指向本 lane，唯一。当前 Human 消息（含 21:17 与 21:21 的续接指令）是调用 3 的逐次派发，不授权调用 4–6。
 - writer: KOS-TASK-WORKSPACE-002/executor（接受后成为 writer）
 - 授权：AUTH-KOS-TASK-WORKSPACE-002-P1B scope (1)；仅 docs/tasks/KOS-TASK-WORKSPACE-002/ 两个文件与本地隔离反例 clone；仅载体分支；git push --dry-run 退出码 0。
+
+## KTW002-LOG-007 — CHECKPOINT
+
+- type: CHECKPOINT
+- id: KTW002-LOG-007
+- time: 2026-10-17T21:37:30+08:00
+- by: KOS-TASK-WORKSPACE-002/executor
+- writer: KOS-TASK-WORKSPACE-002/executor（ACCEPT `KTW002-LOG-006` 之后；没有待接收的 HANDOFF）
+- 内容：调用 3 的最终 CHECKPOINT。ACCEPT 提交 `e33d5f022ab34dae63799665f7aaeaeaf0116fbd` 已推送，推送后 `ls-remote` 等于该值。本条与新 BRIEF（rev 5，based_on = `e33d5f0`）同在一个同步提交，该提交即 H*，S == H*。随后在本地创建三个隔离反例 clone（已移除 origin，不推送）；路径与 head 见调用 3 完成报告，不写入本条（本条不记录自身 SHA）。
+- Runtime facts：Provider Anthropic；Client Claude Code（Claude 桌面 app Code 标签页，Agent SDK）；model ID `claude-sonnet-5-5`（Sonnet 5.5）；effort：会话上下文中只观测到数值 `5`，没有命名档位，不能确认与批准的 Medium 一致（沿用 `KTW002-N-01`）。
+- 说明：调用 3 是 Human 在同一次调用内三次续接（停止条件：21:13 与 21:29 两次因命令被 Human 拒绝而停止）。冷启动阅读只做一次，续接后的读取不计入。
+
+冷启动内容读取账（原文件在 S = `49734b0324979b6ba9c8f0e887860ed400c29b25` 时的 UTF-8 字节，用 `git cat-file -s` 取得；口径同 LOG-004：按呈现给模型的不同正文或选段计一次，重复读取、路径清单、Git 元数据与命令输出不折算）：
+
+完整文件：
+
+| 文件 | 字节 |
+|---|---:|
+| `BOOTSTRAP.md` | 3001 |
+| `ops/task-workspace.md` | 12776 |
+| `docs/tasks/KOS-TASK-WORKSPACE-002/BRIEF.md` | 4181 |
+| `docs/assignments/KOS-TASK-WORKSPACE-002.md` | 12656 |
+| `docs/authorizations/KOS-TASK-WORKSPACE-002-P1B.md` | 5022 |
+| `docs/plans/KOS-TASK-WORKSPACE-002/phase-P1b.md` | 16661 |
+| `docs/product-decisions/KOS-TASK-WORKSPACE-002-PHASE-P1B.md` | 3691 |
+| `docs/product-decisions/KOS-TASK-WORKSPACE-002-PLAN.md` | 3685 |
+| 小计 | 61673 |
+
+选段（用 `git show` 的 `splitlines` 切片统计）：
+
+| 选段 | 字节 |
+|---|---:|
+| `docs/tasks/KOS-TASK-WORKSPACE-002/log.md` 第 1–38 行 | 3173 |
+| `docs/tasks/KOS-TASK-WORKSPACE-002/log.md` 最后 40 行（第 46–85 行；S 时共 85 行；与前一选段无重叠，第 39–45 行未呈现） | 5176 |
+| `ops/kos-2.1-operational-maturity.md` 第 72–85 行（A-01） | 1062 |
+| 小计 | 9411 |
+
+仅计算摘要、未呈现正文的文件：
+
+| 文件 | 字节 |
+|---|---:|
+| `docs/product-decisions/human-seen/2026-10-17-1902-KTW002-request-rev5.md` | 16291 |
+| `docs/product-decisions/human-seen/2026-10-17-1907-KTW002-Human-confirmation.md` | 1387 |
+| 小计 | 17678 |
+
+- 正文/选段合计：61673 + 9411 = **71084 B**；15 KB 目标未达。连同摘要专用文件为 88762 B。
+- 不计入：`README.md`（只用 `wc -c` 看过大小，未呈现内容）；`git ls-files` / `git log` / `git branch -r` 等元数据；续接后的读取（`ls-remote`、`status` 等）；写入本次新条目时 Read 工具回显的 `log.md` 第 75–86 行与 `BRIEF.md` 全文（均为已计内容的重复）。
+- 记账限制：phase doc 的 sha256 校验与全文是同一文件，只计一次；会话启动时 Harness 注入的项目说明（Universe Keyboard 的 CLAUDE.md 等）与本任务无关，不计入。
