@@ -116,6 +116,10 @@ Lane 生命周期转换记录为 `created` / `split` / `retired` / `reconciled`�
 - Token/价格/延迟观测是供应商特定证据。拿不到精确用量时用透明代理（新 runtime 实例、
   重复启动读、重复 handoff 体积、工具调用、耗时、重开 findings）。
 - **预算耗尽不能关 Gate、降低必需证据或授予风险接受。**
+阶段级派发预算、审阅复用和调用记录见可选补充
+[`ops/ai-budget-governance.md`](ai-budget-governance.md)。它只对项目 Upgrade Review 采用后、
+且 Assignment 写明 `ai_budget: opted_in` 的新工作生效；不替代本文件的 packet、独立性与耗尽规则，
+也不是系统级强制控制。
 
 ## Reviewer 范围、预算与停止边界
 
