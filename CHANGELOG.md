@@ -10,6 +10,7 @@ Source of Truth 为准。
 > [`kos-workspace-001-phase-R2.md`](docs/design/kos-workspace-001-phase-R2.md)），全部 opt-in。
 
 - 可选流程级补充 [`ops/ai-budget-governance.md`](ops/ai-budget-governance.md)：在已采用的编排合同上，为新 opt-in 工作提供派发前的风险分档、审阅复用、阶段调用上限和调用记录。默认不生效；不改变已冻结的 Decision、AUTH 或 phase doc，不替代既有 Architecture / Quality 门禁，也不是系统级强制预算控制。
+- 可选 ops 合同 [`ops/task-workspace.md`](ops/task-workspace.md)（Task Workspace V0）：`docs/tasks/<TASK-ID>/` 下的 BRIEF（R-07 Handoff Snapshot 实例）与只追加 log，按 `HANDOFF` → `ACCEPT` 转移 writer，并给出六种情形的恢复核对。Git 同步式交接，不是 Source of Truth，不新增角色、生命周期、schema 或 Profile 字段；默认不生效，由项目 Upgrade Review 采用。来自 Assignment [`KOS-TASK-WORKSPACE-001`](docs/assignments/KOS-TASK-WORKSPACE-001.md) P1a。
 - 新增可选 ops 合同（proposed）：[`ops/workspace-resources.md`](ops/workspace-resources.md)（L-01 资源台账、`cleanup_task_resources`
   预授权清理、`delete_task_remote_branch` 已合并 PR head 分支删除、承载分支规则 T0–T5、L-02 环境租约）与
   [`ops/planning-lifecycle.md`](ops/planning-lifecycle.md)（F-01 规划生命周期）；以及合同标识、extension 命名空间、`KOS3xxx` 诊断码、
