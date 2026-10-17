@@ -35,3 +35,39 @@
 - 内容：冷启动按第七节从 BRIEF Frozen branch 发现载体分支并 fetch；第八节共同前置条件 1–7 满足，命中第 3 行。H == S；S^ == based_on；BRIEF blob 一致；无 merge；main 无本任务 BRIEF；Assignment lifecycle/current_phase 一致；AUTH 链 active、unconsumed、未过期，scope (2) 覆盖本 lane 的下一步动作与分支；W/P 唯一。当前 Human 消息是调用 2 的逐次派发，不授权调用 3–6。
 - writer: KOS-TASK-WORKSPACE-002/codex-pilot（接受后成为 writer）
 - 授权：AUTH-KOS-TASK-WORKSPACE-002-P1B；仅两个任务文件、仅载体分支；git push --dry-run 成功。
+
+## KTW002-LOG-004 — CHECKPOINT
+
+- type: CHECKPOINT
+- id: KTW002-LOG-004
+- time: 2026-10-17T20:51:17+08:00
+- by: KOS-TASK-WORKSPACE-002/codex-pilot
+- writer: KOS-TASK-WORKSPACE-002/codex-pilot
+- 内容：调用 2 的 ACCEPT 已提交并推送，commit `64df17de044ff8efe043cdc7f3cc8cde929af42c`。只写任务 BRIEF/log；不写业务代码、脚本、AUTH、Assignment、review、host-local task root 或已有 clone。
+- 独立 clone：`/private/tmp/kos-task-workspace-002-codex-pilot-20261017`；来源 `https://github.com/shchnk1103/kos-agent-kit.git`；clone 初始 main `85f81357050d62cfa4d5d5c53ec8e3ea3bd5e3fe`；载体 `kos-task-workspace-002/p1b`；接收前 H/S `4de3e4dd2b3e81a265d7f2afb1f4fae5d331e504`。未读取或修改本机已有 clone。
+- Runtime facts：Provider OpenAI；Client Codex desktop；系统自述模型族 GPT-6；精确部署 model ID `UNKNOWN`；effort `UNKNOWN`（当前会话没有暴露，未从 token budget 或角色要求反推）。本 lane 不承担 Quality/Architecture 审阅。
+- 核对：第八节第 3 行；共同前置条件 1–7 满足；Assignment → AUTH → accepted Phase Decision，Plan Decision accepted；action/target/issuer/scope/exclusions/时间/消费状态逐项核对。AUTH artifact_bindings、plan 与 phase doc 的 sha256/git blob 均匹配；BRIEF 的 path@commit 指针与当前 blob 一致；未发现替代或撤销本 AUTH 的记录。
+- 派发：当前 Human 直接消息指定 Task ID、lane、独立 clone、按授权执行及报告提交/推送，作为调用 2 的派发；Assignment 的历史「调用 2 未授权」镜像未改写。调用 3–6 仍需 Human 逐次派发。
+- 验证：推送预检成功；ACCEPT 推送成功；git diff --check 通过。docs/evidence-only，本 lane 未跑 tests/run.sh 或 hosted CI，不声称整个 P1b Gate 通过；没有 Swift 或 Xcode 变更。无需本 lane 更新 CHANGELOG 或架构文档，也无该路径写权。
+
+冷启动内容读取账（原文件 UTF-8 字节；按实际呈现给模型的不同正文/选段计一次，重复读取、路径清单、Git 元数据、搜索命中和命令输出不折算为正文 bytes；不是磁盘累计 I/O 或 token 数）：
+
+| 文件/选段 | 字节 |
+|---|---:|
+| `BOOTSTRAP.md` | 3001 |
+| `README.md` | 5487 |
+| `docs/tasks/KOS-TASK-WORKSPACE-002/BRIEF.md` | 3927 |
+| `ops/task-workspace.md` | 12776 |
+| `docs/assignments/KOS-TASK-WORKSPACE-002.md` | 12656 |
+| `docs/authorizations/KOS-TASK-WORKSPACE-002-P1B.md` | 5022 |
+| `docs/plans/KOS-TASK-WORKSPACE-002/phase-P1b.md` | 16661 |
+| `docs/tasks/KOS-TASK-WORKSPACE-002/log.md` | 2300 |
+| `docs/product-decisions/KOS-TASK-WORKSPACE-002-PHASE-P1B.md` | 3691 |
+| `docs/product-decisions/KOS-TASK-WORKSPACE-002-PLAN.md` | 3685 |
+| `ops/kos-2.1-operational-maturity.md:72-85 (A-01)` | 1062 |
+| 合计 | 70268 |
+
+- BOOTSTRAP/README 读取于初始 main；其余来自载体分支。根目录无 AGENTS.md，未把 templates/AGENTS.md 当成本仓库生效指令。分支发现使用 BRIEF Frozen branch；未启用 L-01 台账。
+- 另有只在进程内计算摘要、未呈现正文的文件：`docs/plans/KOS-TASK-WORKSPACE-002/plan.md` 1585 B；`docs/product-decisions/human-seen/2026-10-17-1902-KTW002-request-rev5.md` 16291 B；`docs/product-decisions/human-seen/2026-10-17-1907-KTW002-Human-confirmation.md` 1387 B；合计 19263 B。工具也会重复读取上述核对文件；这些 I/O 不计入正文去重口径。
+- 15 KB 目标：未达到。正文/选段合计 70268 B，连同摘要专用文件的不同内容已达 89531 B；原因是实际读取完整恢复合同、Assignment、AUTH、phase doc 与 Decision 链，没有将安全核对省略为信任快照。此为试点观测偏差，不声称验收 3 全部满足，不自行改目标或做 finding 处置。
+- 记账限制：执行中一次 A-01 标题定位失败，只在进程内读了完整合同、未呈现该合同正文，随后正确呈现第 72–85 行 1062 B；文件搜索/路径清单、既有记忆索引的少量搜索命中没有用作本任务授权或核对证据，不在上述正文表中。
