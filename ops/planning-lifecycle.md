@@ -47,6 +47,8 @@
 - **多份 AUTH 并存：** `authorization_action` 表示当前阶段的动作；顶层 `authorization_refs` 只列当前阶段状态为 `active` 且 action
   与之相同的 AUTH。阶段切换时以新 AUTH 替换引用（旧 AUTH 标 `consumed` 或 `superseded`，替换写入 History）。cleanup AUTH、远端
   分支删除 AUTH 等非阶段 AUTH 由 `extensions["kos.resource-ledger"].authorization_refs` 引用；
+  Assignment `closed` 后，顶层 `authorization_refs` 保留最后一份已 `consumed` 的阶段 AUTH 作为历史指针，不再新增；该引用不构成
+  授权，A-01 解析仍拒绝已消费的 AUTH；
 - **分步 AUTH 的机器可达位置（R2S4-08）：** 一个阶段内为子步骤另行签发的 AUTH（如修复批次的 Decision + AUTH），以及已被替换的
   阶段 AUTH，必须登记在 Assignment `extensions["kos.planning"].authorization_history`（每项 `auth_ref`、`action`、`state`，可选
   `replaced_by`、`decision_ref`），使工具可以从 envelope 到达并检查其状态，而不只靠 History 文字。**现状：** 本 Kit 自用的试点

@@ -1182,8 +1182,14 @@ class Validator:
         responsibilities = assignment.envelope.get("responsibilities")
         if not isinstance(payload, dict) or not isinstance(responsibilities, dict):
             return False
+        status = self._normalize_state(authorization.envelope.get("status"))
+        historical_reference = (
+            self._normalize_state(assignment.envelope.get("lifecycle")) == "closed"
+            and status == "consumed"
+            and payload.get("consumption_state") == "consumed"
+        )
         return (
-            self._normalize_state(authorization.envelope.get("status")) == "active"
+            (status == "active" or historical_reference)
             and self._normalize_state(payload.get("action"))
             == self._normalize_state(assignment.envelope.get("authorization_action"))
             and payload.get("target") == assignment.record_id

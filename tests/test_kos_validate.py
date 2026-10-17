@@ -1008,6 +1008,108 @@ class ValidatorTests(unittest.TestCase):
             self.assertNotEqual(result.returncode, 0)
             self.assertIn("KOS2437", result.stdout)
 
+    def run_assignment_authorization_case(
+        self,
+        lifecycle: str,
+        status: str,
+        consumption_state: str,
+        authorization_overrides: dict[str, str] | None = None,
+    ) -> subprocess.CompletedProcess[str]:
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            fixture = ProjectFixture(root)
+            fixture.populate_valid()
+
+            def read_envelope(name: str) -> dict:
+                text = (root / "docs" / "records" / name).read_text()
+                return json.loads(text.split("```kos-record\n", 1)[1].split("\n```", 1)[0])
+
+            authorization = read_envelope("authorization.md")
+            authorization["status"] = status
+            authorization["authorization"]["consumption_state"] = consumption_state
+            authorization["authorization"].update(authorization_overrides or {})
+            fixture.add("authorization.md", authorization)
+            assignment = read_envelope("assignment.md")
+            assignment["lifecycle"] = lifecycle
+            fixture.add(
+                "assignment.md",
+                assignment,
+                {"Lifecycle": lifecycle, "Current Phase": assignment["current_phase"]},
+            )
+            return self.run_validator(root)
+
+    def test_closed_assignment_accepts_consumed_authorization_as_historical_reference(self) -> None:
+        result = self.run_assignment_authorization_case("closed", "consumed", "consumed")
+
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        self.assertNotIn("KOS2437", result.stdout)
+
+    def test_active_assignment_rejects_consumed_authorization(self) -> None:
+        result = self.run_assignment_authorization_case("active", "consumed", "consumed")
+
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("KOS2437", result.stdout)
+
+    def test_reviewed_assignment_rejects_consumed_authorization(self) -> None:
+        result = self.run_assignment_authorization_case("reviewed", "consumed", "consumed")
+
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("KOS2437", result.stdout)
+
+    def test_completed_assignment_rejects_consumed_authorization(self) -> None:
+        result = self.run_assignment_authorization_case("completed", "consumed", "consumed")
+
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("KOS2437", result.stdout)
+
+    def test_closed_assignment_rejects_consumed_status_with_unconsumed_state(self) -> None:
+        result = self.run_assignment_authorization_case("closed", "consumed", "unconsumed")
+
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("KOS2437", result.stdout)
+
+    def test_closed_assignment_rejects_superseded_authorization(self) -> None:
+        result = self.run_assignment_authorization_case("closed", "superseded", "consumed")
+
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("KOS2437", result.stdout)
+
+    def test_closed_assignment_rejects_revoked_authorization(self) -> None:
+        result = self.run_assignment_authorization_case("closed", "revoked", "consumed")
+
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("KOS2437", result.stdout)
+
+    def test_closed_assignment_rejects_expired_authorization(self) -> None:
+        result = self.run_assignment_authorization_case("closed", "expired", "consumed")
+
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("KOS2437", result.stdout)
+
+    def test_closed_assignment_consumed_authorization_must_match_action(self) -> None:
+        result = self.run_assignment_authorization_case(
+            "closed", "consumed", "consumed", {"action": "substitute"}
+        )
+
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("KOS2437", result.stdout)
+
+    def test_closed_assignment_consumed_authorization_must_match_target(self) -> None:
+        result = self.run_assignment_authorization_case(
+            "closed", "consumed", "consumed", {"target": "GATE.QUALITY"}
+        )
+
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("KOS2437", result.stdout)
+
+    def test_closed_assignment_consumed_authorization_must_match_issuer(self) -> None:
+        result = self.run_assignment_authorization_case(
+            "closed", "consumed", "consumed", {"issuer_role": "Quality"}
+        )
+
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("KOS2437", result.stdout)
+
     def test_non_assignment_status_mirror_is_mandatory_and_exact(self) -> None:
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
