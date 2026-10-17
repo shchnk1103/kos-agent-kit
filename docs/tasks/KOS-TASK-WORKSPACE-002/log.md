@@ -83,3 +83,15 @@
 - 下一步：Human 另行派发调用 3。接收方 fetch 后按第八节核对，若 H == S 且共同前置条件满足，应命中第 3 行；提交 ACCEPT，指向本条 ID 与实际推出的 S，再按 phase doc D4 第 3 步行动。本条不派发调用 3、不创建额外授权。
 - 已知未决：冷启动正文/选段 70268 B，15 KB 目标未达；另有 19263 B 摘要专用输入。精确部署模型 ID 和 effort UNKNOWN。完整读取账、runtime facts、核对依据与验证限制见 KTW002-LOG-004。没有正式审阅结论，整个 P1b 尚未验收。
 - 交接规则：含本条的同步只产生一个提交，并只推送 kos-task-workspace-002/p1b；本条不记录包含自己的 SHA。最终提交 SHA 与实际推送结果由调用 2 完成报告提供。
+
+## KTW002-LOG-006 — ACCEPT
+
+- type: ACCEPT
+- id: KTW002-LOG-006
+- time: 2026-10-17T21:25:26+08:00
+- by: KOS-TASK-WORKSPACE-002/executor
+- accepts: KTW002-LOG-005
+- observed_S: 49734b0324979b6ba9c8f0e887860ed400c29b25
+- 内容：调用 3 冷启动，从 BRIEF Frozen branch 发现载体分支并 fetch（第七节第 2 项；未启用 L-01 台账）。第八节共同前置条件 1–7 满足，命中第 3 行：H == S == 49734b0；S^ == based_on（db01f17）；BRIEF blob 与读到的字节一致（c6e9f936…）；S 是 H 的祖先，S..H 无 merge；main 无本任务 BRIEF；Assignment lifecycle active / current_phase 与 BRIEF 一致；AUTH 链 active、unconsumed、未过期，phase doc 与两份 human-seen 的 sha256 与 artifact_bindings 一致，Decision 均 accepted；W = codex-pilot（LOG-003 ACCEPT 后），P = LOG-005 指向本 lane，唯一。当前 Human 消息（含 21:17 与 21:21 的续接指令）是调用 3 的逐次派发，不授权调用 4–6。
+- writer: KOS-TASK-WORKSPACE-002/executor（接受后成为 writer）
+- 授权：AUTH-KOS-TASK-WORKSPACE-002-P1B scope (1)；仅 docs/tasks/KOS-TASK-WORKSPACE-002/ 两个文件与本地隔离反例 clone；仅载体分支；git push --dry-run 退出码 0。
