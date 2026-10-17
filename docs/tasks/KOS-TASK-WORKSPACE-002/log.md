@@ -71,3 +71,15 @@
 - 另有只在进程内计算摘要、未呈现正文的文件：`docs/plans/KOS-TASK-WORKSPACE-002/plan.md` 1585 B；`docs/product-decisions/human-seen/2026-10-17-1902-KTW002-request-rev5.md` 16291 B；`docs/product-decisions/human-seen/2026-10-17-1907-KTW002-Human-confirmation.md` 1387 B；合计 19263 B。工具也会重复读取上述核对文件；这些 I/O 不计入正文去重口径。
 - 15 KB 目标：未达到。正文/选段合计 70268 B，连同摘要专用文件的不同内容已达 89531 B；原因是实际读取完整恢复合同、Assignment、AUTH、phase doc 与 Decision 链，没有将安全核对省略为信任快照。此为试点观测偏差，不声称验收 3 全部满足，不自行改目标或做 finding 处置。
 - 记账限制：执行中一次 A-01 标题定位失败，只在进程内读了完整合同、未呈现该合同正文，随后正确呈现第 72–85 行 1062 B；文件搜索/路径清单、既有记忆索引的少量搜索命中没有用作本任务授权或核对证据，不在上述正文表中。
+
+## KTW002-LOG-005 — HANDOFF
+
+- type: HANDOFF
+- id: KTW002-LOG-005
+- time: 2026-10-17T20:51:46+08:00
+- by: KOS-TASK-WORKSPACE-002/codex-pilot
+- to: KOS-TASK-WORKSPACE-002/executor
+- 内容：调用 2 完成，CHECKPOINT `KTW002-LOG-004` 已提交推送于 `db01f17dccc90e495bac1bcdeae5e3c522795d52`；本次只同步 BRIEF/log，不改其他路径。把待接收交接交回 executor；P 存在期间本 lane 不再写 CHECKPOINT/HANDOFF，W 直到合法 ACCEPT 才转移。
+- 下一步：Human 另行派发调用 3。接收方 fetch 后按第八节核对，若 H == S 且共同前置条件满足，应命中第 3 行；提交 ACCEPT，指向本条 ID 与实际推出的 S，再按 phase doc D4 第 3 步行动。本条不派发调用 3、不创建额外授权。
+- 已知未决：冷启动正文/选段 70268 B，15 KB 目标未达；另有 19263 B 摘要专用输入。精确部署模型 ID 和 effort UNKNOWN。完整读取账、runtime facts、核对依据与验证限制见 KTW002-LOG-004。没有正式审阅结论，整个 P1b 尚未验收。
+- 交接规则：含本条的同步只产生一个提交，并只推送 kos-task-workspace-002/p1b；本条不记录包含自己的 SHA。最终提交 SHA 与实际推送结果由调用 2 完成报告提供。
