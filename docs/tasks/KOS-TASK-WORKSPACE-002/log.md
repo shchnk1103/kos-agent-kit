@@ -23,3 +23,15 @@
 - 内容：把 writer 交给 codex-pilot（调用 2）。接收方按 `ops/task-workspace.md` 第八节核对；`H == S` 时预期命中第 3 行，提交 `ACCEPT`（指明本条 `KTW002-LOG-002` 与观测到的 `S`），随后写 `CHECKPOINT` 与 `HANDOFF`（目标 `KOS-TASK-WORKSPACE-002/executor`）。
 - 范围：codex-pilot 只可写 `docs/tasks/KOS-TASK-WORKSPACE-002/BRIEF.md` 与 `log.md`，只提交并推送到 `kos-task-workspace-002/p1b`（AUTH scope (2)）。
 - 冷启动读取量（Executor 调用 1 的实际读取，**估计，未逐字节统计**）：约 130 KB，远高于 phase doc 验收 3 的 15 KB 目标。原因：调用 1 要读请求包（16 KB）、phase doc（17 KB）、plan、Human 确认、`ops/task-workspace.md`（9 KB）、`ops/planning-lifecycle.md`（14 KB）、前置任务 KTW001 的 AUTH / Decision / Assignment 作格式参照，以及 `BOOTSTRAP.md`、`CHANGELOG.md`、`HANDOFF_SNAPSHOT.md` 模板等。15 KB 目标针对第 2、3 步的冷启动，应以那两次的记录为准。
+
+## KTW002-LOG-003 — ACCEPT
+
+- type: ACCEPT
+- id: KTW002-LOG-003
+- time: 2026-10-17T20:50:33+08:00
+- by: KOS-TASK-WORKSPACE-002/codex-pilot
+- accepts: KTW002-LOG-002
+- observed_S: 4de3e4dd2b3e81a265d7f2afb1f4fae5d331e504
+- 内容：冷启动按第七节从 BRIEF Frozen branch 发现载体分支并 fetch；第八节共同前置条件 1–7 满足，命中第 3 行。H == S；S^ == based_on；BRIEF blob 一致；无 merge；main 无本任务 BRIEF；Assignment lifecycle/current_phase 一致；AUTH 链 active、unconsumed、未过期，scope (2) 覆盖本 lane 的下一步动作与分支；W/P 唯一。当前 Human 消息是调用 2 的逐次派发，不授权调用 3–6。
+- writer: KOS-TASK-WORKSPACE-002/codex-pilot（接受后成为 writer）
+- 授权：AUTH-KOS-TASK-WORKSPACE-002-P1B；仅两个任务文件、仅载体分支；git push --dry-run 成功。
