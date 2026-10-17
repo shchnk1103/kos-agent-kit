@@ -29,6 +29,9 @@ KOS Agent Kit 是一套可移植的、仓库内运行的 AI 协作治理骨架�
 可选 [Agent 执行与指令卫生](ops/agent-execution.md) 帮助项目保留当前授权、按阶段处理依赖、
 选择适用验证并审查整个模型可见文档面。采用时使用 [行为评估](docs/agent-execution-evaluation.md)。
 
+可选 [Task Workspace V0](ops/task-workspace.md) 让不同 lane 通过 Git 中的 BRIEF 与只追加 log 接力同一任务；
+它是同步式交接索引，不是 Source of Truth，也不产生授权。是否采用由项目在自己的 Upgrade Review 中决定。
+
 它不是自动授权系统。产品、架构和质量结论仍由项目指定的人或角色作出；校验脚本只报告缺失或矛盾。
 
 ## 在新项目中采用
