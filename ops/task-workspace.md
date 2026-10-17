@@ -139,3 +139,35 @@ A-01 解析有效的 Authorization。
 - lane 身份可以自报冒用，这不是安全边界。
 - V0 不规定如何撤回待接收的 `HANDOFF`；需要撤回时由 Human 决定。
 - 与 [`ai-budget-governance.md`](ai-budget-governance.md) 互不修改对方的规则。
+- 第十节的发现与交接规则是合同里的确定性步骤，不是自动化工具；跨主机不在范围内。
+
+## 十、Review packet 的发现与报告交接（host-local）
+
+本节只规定 Reviewer 如何凭 Task ID 与 lane 找到冻结的 packet，以及报告如何从出口交接进 Git。它不新增角色或授权；每一步仍需按
+A-01 解析有效的 Authorization。映射：`ACCEPT` 的时间即 writer lease 的获取时间，`HANDOFF` 的时间即释放点。
+
+**发现（D1）。** 索引是 `~/.kos-work/<repo>/<TASK-ID>/review-packets/index.json`，host-local，唯一写者是 Coordinator。
+
+- 格式：`<repo>` 匹配 `^[a-z0-9][a-z0-9._-]*$` 且不是 `.` 或 `..`；`<TASK-ID>` 匹配 `^[A-Z][A-Z0-9_.-]+$` 且不含 `..`；`round`
+  为正整数；`lane_slug` 匹配 `^[a-z0-9][a-z0-9-]{0,31}$`，与完整 lane ID 一一对应、互不重复。文件名只用 `lane_slug`。
+- `path` 只能是不含 `/` 的文件名；读写前取 realpath，必须仍在对应目录内，且路径中任何一段都不能是 symlink。不满足即停止。
+- `packets[]` 字段：`lane`、`lane_slug`、`round`、`path`、`sha256`、`frozen_head`、`pr`、`auth_ref`、`status`（`active` /
+  `superseded` / `consumed`）、`frozen_at`，可选 `superseded_by`。
+- Reviewer 依次核对，任何一步不符即停止并报告「未启动」：(1) 本 lane 有且仅有一条 `active`；(2) packet 的 sha256 等于条目值；
+  (3) `gh pr view <pr> --json headRefOid` 等于 `frozen_head`；(4) 从 `frozen_head` 用 `git show` 读取 `auth_ref` 及其链，按 A-01
+  逐项核对（`active`、`unconsumed`、在有效期内、未被替代或撤销、`target`、`action`、`issuer_role`、`decision_source` 解析到
+  `accepted` Decision、`scope` 覆盖下一步动作），任一项不满足按 `UNKNOWN`；(5) packet 正文中的 lane、`lane_slug`、round、head
+  与条目一致。
+
+**交接（D2）：接收与归档分离。**
+
+- 出口（只由 Reviewer 写）：`/tmp/kos-reviews/<repo>/<TASK-ID>/<lane_slug>-r<round>.md` 与同名 `.sha256`（`<64 位 hex>  <文件名>`）。
+  Reviewer 不写 Git，不写任务根目录；写不了 `/tmp` 时报告实际路径与 sha256。
+- 接收（只由 Coordinator 写）：校验 sha256；按原字节复制到 `~/.kos-work/<repo>/<TASK-ID>/reviews/` 并再校验；在 `reports[]` 追加
+  `lane`、`round`、`packet_sha256`、`outbox_path`、`sha256`、`bytes`、`received_at`、`task_root_path`、`state: received`。此时不改 packet 的 `status`。
+- 归档（只由 Executor 写，且在 AUTH 范围内）：按原字节写入 `docs/reviews/`，提交并推送，校验提交里该文件的 sha256 等于
+  `reports[].sha256`。通过后 Coordinator 把 report 改为 `state: archived`（补 `archive_path`、`archive_commit`），同时把 packet 改为
+  `consumed`。`consumed` 只在归档并验证之后才写。
+- 恢复：`received` 但未 `archived` 时只重做归档，不重新派发审阅；任务根目录副本缺失或 sha 不符时从出口重新接收；出口也丢失则停止并
+  报告，不伪造；同一 `packet_sha256` 已有 `received` 或 `archived` 的报告时，禁止再派发同一轮。
+- Coordinator 的 host-local 写入只限 `review-packets/`、`reviews/`、`human-seen/`，不含 Git 写入、审阅结论、finding 处置或 merge。
