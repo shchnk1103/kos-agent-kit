@@ -9,7 +9,7 @@
   "lifecycle": "active",
   "current_phase": "P1a: ops contract under AUTH-KOS-TASK-WORKSPACE-001-P1A",
   "authorization_action": "source_change",
-  "updated_at": "2026-10-17T14:12:00+08:00",
+  "updated_at": "2026-10-17T14:34:00+08:00",
   "revalidation_triggers": ["scope_changed", "baseline_changed", "authority_revoked", "independent_review_findings"],
   "authorization_refs": ["AUTH-KOS-TASK-WORKSPACE-001-P1A"],
   "responsibilities": {
@@ -30,10 +30,10 @@
 |---|---|
 | Lifecycle | active |
 | Current Phase | P1a: ops contract under AUTH-KOS-TASK-WORKSPACE-001-P1A |
-| Material non-claims | 只授权 P1a（Rev 3 第 4 节的路径）。不创建 `docs/tasks/`，不建试点 Assignment，不授权 P1b、merge、分支删除、`VERSION`、tag 或 Release；不触及 KW002 记录或 PR #53。Quality 第 1 轮只有 Human 转交的文本（原始报告仍未取得）；Quality 第 2 轮与 Architecture 第 1 轮的原始报告已按原字节归档到 `docs/reviews/`；Codex 的 runtime model id 与 effort 为 `UNKNOWN`；Q-4 只作为有边界的残余 `KTW001-R-01` 接受，不记为测试通过 |
-| Review state | round-2 findings dispositioned, except A-1/A-2 awaiting the Human; Q2-1 fix landed; next: Quality round 3 + Architecture round 2, incremental, pending authorization |
-| Next handoff / decision | Human 处置 A-1、A-2；Human 授权增量 Quality 第 3 轮（只审 Q2-1 修复与受影响条件）与 Architecture 第 2 轮（只审 Writer / HANDOFF 权威边界的变化）；finding 按 M-03 处置后，Human 另行作出 merge 决定 |
-| Residuals | `KTW001-R-01`（Q-4，已 accept 的有边界残余，只限本 P1a）；A-1、A-2 open（待 Human 处置）；KTW001-F-01（P1b 后续改进） |
+| Material non-claims | 只授权 P1a（Rev 3 第 4 节的路径）。不创建 `docs/tasks/`，不建试点 Assignment，不授权 P1b、merge、分支删除、`VERSION`、tag 或 Release；不触及 KW002 记录或 PR #53。Quality 第 1 轮只有 Human 转交的文本（原始报告仍未取得）；Quality 第 2、3 轮与 Architecture 第 1、2 轮的原始报告已按原字节归档到 `docs/reviews/`；Codex 的 runtime model id 与 effort 为 `UNKNOWN`；Q-4 只作为有边界的残余 `KTW001-R-01` 接受，不记为测试通过 |
+| Review state | P1a reviews complete; all findings dispositioned (unresolved findings: 0) |
+| Next handoff / decision | Human merge 决定：merge 与合并时是否删除 head 分支需要另行授权。仍未授权：P1b、KW002、PR #53、删除、Release |
+| Residuals | `KTW001-R-01`（Q-4，已 accept 的有边界残余，只限本 P1a，不是测试通过）；KTW001-F-01（P1b 后续改进）；A-1 字段时间映射（P1b 候选文字修订） |
 
 ---
 
@@ -134,7 +134,7 @@ Runtime provider、model 与 thread 标识是执行元数据，不是角色身�
 - 每产生一个修复后的新基线，就新开一轮审阅，延续同一条逻辑 lane；每次追加调用都需要 Human 书面批准。
 - 预算耗尽时，结论记为 Partial / incomplete，Gate 不关闭，证据要求不降低；预算上限不能作为跳过已选定审阅的理由。
 - 检查点：每 5 分钟或每 5 次工具调用记录一次，以先到者为准；每次调用记下时间、角色、目的、基线、停止原因和工具调用次数；token 如实写 `unavailable`。
-- 已用：Executor 3/3（P1a 起草；round-1 修复；round-2 修复，后两次均由 Human 追加授权）。Quality 2/2（第 1、2 轮）。Architecture 1/1（第 1 轮）。下一轮调用需要 Human 另行授权。
+- 已用：Executor 4/4（P1a 起草；round-1 修复；round-2 修复；最终记录归档，后三次均由 Human 追加授权）。Quality 3/3（第 1、2、3 轮）。Architecture 2/2（第 1、2 轮）。任何追加调用都需要 Human 另行授权。
 
 ## Gates
 
@@ -354,6 +354,124 @@ Runtime provider、model 与 thread 标识是执行元数据，不是角色身�
   - KTW001-P1A-A-1、KTW001-P1A-A-2：open，待 Human 处置。Coordinator 提议的最小处置是两者都 `accept`，不改合同：A-1 的条目 ID、时间与 lane 已在第二节存在，把 `ACCEPT` 时间对应获取时间、`HANDOFF` 时间对应释放点属于文字修订，需要时可放入 P1b；A-2 已是声明的 non-claim，Reviewer 认定足够。本次不为 A-1、A-2 改合同。
   - KTW001-F-01：保留为 P1b 后续改进。
 - `2026-10-17`（**round-2 修复**，Executor 第 3 次调用，Human 追加授权）：`ops/task-workspace.md` 第四节改为「从未有 `HANDOFF` 被 `ACCEPT` 时，`W` 是第一条 `CHECKPOINT` 的写入方」，并写明 `P` 存在期间 `W` 不变、至多一条待接收 `HANDOFF`；第九节加一条 non-claim（撤回待接收 `HANDOFF` 由 Human 决定）；第八节表格不变。两份原始审阅报告按原字节归档。README、CHANGELOG、AUTH、Decision 与两份 human-seen 文件不变。
+- `2026-10-17T14:22:15+08:00`（**Human A-1、A-2 处置**；时刻为 Coordinator 观测到的收到时刻，不是平台发送时间）：host-local 文件 `~/.kos-work/kos-agent-kit/KOS-TASK-WORKSPACE-001/human-seen/2026-10-17-1422-KTW001-P1a-A1-A2-decision-Human.md`（84 B，sha256 `ff8040736f1f5021119d9b9a137119a97edd76e7406186e766915dac295cfb84`），不在 allowlist 内，不落库；逐字引用：
+
+  > A-1、A-2 均 accept，不改合同；A-1 的字段映射留到 P1b 文字修订。
+
+- `2026-10-17T14:22:35+08:00`（**Human 派发授权**；时刻口径同上）：host-local 文件 `~/.kos-work/kos-agent-kit/KOS-TASK-WORKSPACE-001/human-seen/2026-10-17-1422-KTW001-P1a-R3-dispatch-Human.md`（110 B，sha256 `e68f0e1d8e83bf3e59e8d3ae0d5f6f309ce0888963ff6902aade6496f40bab39`），不在 allowlist 内，不落库；逐字引用：
+
+  > 授权派发 Quality r3（Codex）与 Architecture r2（Grok Build）各 1 次，使用已冻结的 packet。
+
+- `2026-10-17`（**Architecture 第 2 轮**，Grok Build，冻结 head `ef8c02abe764c8a88f83d00acad4736fe022868e`）：sandbox `read-only`，`macos/seatbelt`，`enforced=true`（同一会话，写入探针在 home 与仓库均被拒绝）；runtime 自述 xAI、Grok Build CLI、`grok/grok-4.7`、medium。A2-1（writer 转移的权威）、A2-2（待接收期间的约束）、A2-3（撤回 non-claim）均 Pass；无新 finding；结论 **Pass with conditions**，条件是当时尚待 Human 处置的 A-1、A-2。审阅结束 `2026-10-17T14:29+08:00`。原始报告按原字节归档为 [`docs/reviews/KOS-TASK-WORKSPACE-001-P1A-architecture-r2.md`](../reviews/KOS-TASK-WORKSPACE-001-P1A-architecture-r2.md)（9701 B，sha256 `6dd5b81adf1391bc182d7cce692512adacb4377888e884e6e774870927ae6720`）。
+- `2026-10-17`（**Quality 第 3 轮**，Codex，冻结 head `ef8c02abe764c8a88f83d00acad4736fe022868e`）：Q3-1 至 Q3-5 Pass；KTW001-P1A-Q2-1 resolved；R2 Q2-4 的原文一致性缺口已补齐（两份 Human 原文与 History 引用逐字节一致）；无新 finding。Q3-6：在 Python 3.15.0 上 `tests/run.sh` 退出码 1，唯一失败 `test_concurrent_acquire_two_processes`，诊断与 `KTW001-R-01` 一致；**不记为测试通过**。结论 **Pass with conditions**，条件是当时尚待 Human 处置的 A-1、A-2。审阅结束 `2026-10-17T14:27:47+08:00`。原始报告按原字节归档为 [`docs/reviews/KOS-TASK-WORKSPACE-001-P1A-quality-r3.md`](../reviews/KOS-TASK-WORKSPACE-001-P1A-quality-r3.md)（14348 B，sha256 `ec5ce858a948e4b39f00fab920a9075f2711c61183e9981de49ee75df1b5a29c`）。Quality 第 1 轮原始报告仍未取得：只有 Human 转交的文本。
+- `2026-10-17T14:31:25+08:00`（**Human 最终记录决定**；时刻口径同上）：host-local 文件 `~/.kos-work/kos-agent-kit/KOS-TASK-WORKSPACE-001/human-seen/2026-10-17-1431-KTW001-P1a-final-records-Human.md`（2797 B，sha256 `9503fc4e525df73879fcd382399a63da9971986fffe82ab194a3cc0665ee8d86`），不在 allowlist 内，不落库；逐字引用：
+
+  > KOS-TASK-WORKSPACE-001 P1a 两条增量审阅已完成。
+  >
+  > Quality R3（Codex）：
+  > 结论：Pass with conditions
+  > SHA-256：
+  > ec5ce858a948e4b39f00fab920a9075f2711c61183e9981de49ee75df1b5a29c
+  >
+  > 原始报告：
+  > /Users/doubleshy0n/.codex/visualizations/2026/10/17/01a14852-6068-7fa3-b46c-c0b0d1dbbeed/KOS-TASK-WORKSPACE-001-P1A-quality-r3.md
+  >
+  > Architecture R2（Grok Build）：
+  > 结论：Pass with conditions
+  > A2-1、A2-2、A2-3 全部 Pass，无新增 Finding。
+  >
+  > SHA-256：
+  > 6dd5b81adf1391bc182d7cce692512adacb4377888e884e6e774870927ae6720
+  >
+  > 原始报告：
+  > /tmp/kos-reviews/KOS-TASK-WORKSPACE-001-P1A-architecture-r2.md
+  >
+  > 我作为 Human Product Lead，再次确认：
+  >
+  > 1. Architecture A-1：accept。
+  >    现有日志已包含 ID、时间及 Lane。
+  >    时间语义进一步明确化可作为 P1b 候选改进，
+  >    不要求 P1a 修改合同。
+  >
+  > 2. Architecture A-2：accept。
+  >    Lane 身份自报的限制已明确列为 non-claim。
+  >    不要求 P1a 新增身份认证机制。
+  >
+  > 3. Q-4：继续保持此前批准的有边界 accept，
+  >    不将沙箱测试失败记录为测试通过。
+  >
+  > 现在追加授权一次仅用于最终记录归档的 Executor 调用。
+  >
+  > 执行范围：
+  >
+  > A. 直接读取两份本机原始 Markdown 报告。
+  >    校验完整 SHA-256。
+  >    无法读取或校验不一致时立即停止。
+  >
+  > B. 按原字节分别归档至：
+  >
+  > docs/reviews/KOS-TASK-WORKSPACE-001-P1A-quality-r3.md
+  > docs/reviews/KOS-TASK-WORKSPACE-001-P1A-architecture-r2.md
+  >
+  > C. 在现有 Assignment 中记录：
+  >    - Quality R3 与 Architecture R2 的结果
+  >    - Q2-1 resolved
+  >    - A-1、A-2 的 Human accept 决定
+  >    - Q-4 的既有残余及其限制
+  >    - 本次审阅的完成状态和剩余事项
+  >
+  > D. 复用此前已经保存的 Human 决定原文，
+  >    不改写历史证据，不伪造缺失记录。
+  >
+  > E. 仅允许修改 AUTH allowlist 内的治理记录，
+  >    不得修改 ops/task-workspace.md、
+  >    README、CHANGELOG、测试或其他实现文件。
+  >
+  > F. 完成一次记录提交并推送。
+  >
+  > G. 进行确定性最终检查：
+  >    - 新 Head 相对 ef8c02a 只包含授权的记录变化
+  >    - 两份报告的原始 SHA-256 保持一致
+  >    - 合同正文 blob 完全不变
+  >    - Assignment、Decision、AUTH 状态一致
+  >    - 所有 Finding 均已按 M-03 处置
+  >    - 检查最新 CI 状态及 PR 合并条件
+  >
+  > 若仅有记录变化且 KOS 合同未强制追加独立审阅，
+  > 不再启动 Quality final-H。
+  >
+  > 如果现有合同确实要求 final-H，
+  > 请引用准确条款并停止，等待我的决定。
+  >
+  > 本次不授权修改实现、
+  > 不授权启动 Reviewer、
+  > 不授权 merge、删除分支或 Release。
+  >
+  > 完成后报告：
+  > - 最终 Head SHA
+  > - 归档报告 SHA-256
+  > - Finding 关闭情况
+  > - 剩余风险
+  > - 是否满足请求 Human merge 授权的条件
+  >
+  > 完成后停止，等待我的合并决定。
+
+- `2026-10-17`（**M-03 最终处置**）：
+
+  | Finding | 处置 | 状态 |
+  |---|---|---|
+  | KTW001-P1A-Q-1 | fix | resolved（Quality 第 2 轮） |
+  | KTW001-P1A-Q-2 | fix | resolved（Quality 第 2 轮） |
+  | KTW001-P1A-Q-3 | fix | resolved（Quality 第 2 轮） |
+  | KTW001-P1A-Q2-1 | fix | resolved（Quality 第 3 轮、Architecture 第 2 轮） |
+  | KTW001-P1A-Q-4 | accept | 有边界残余 `KTW001-R-01`，只限本 P1a；不是测试通过；测试与 CI 门禁不变；后续 owner 与路线由 Human 确定 |
+  | KTW001-P1A-A-1 | accept | 字段时间映射作为 P1b 候选文字修订；P1a 不改合同 |
+  | KTW001-P1A-A-2 | accept | 已声明的 non-claim；P1a 不新增身份认证机制 |
+  | D-1 | 追认 | 两份 human-seen 文件落库，不构成先例 |
+  | KTW001-F-01 | 后续改进 | P1b |
+
+  未处置的 finding：0。
+- `2026-10-17`（**最终记录归档**，Executor 第 4 次调用，Human 追加授权，只限记录）：归档 Quality 第 3 轮与 Architecture 第 2 轮原始报告，更新本 Assignment。`ops/task-workspace.md`（blob `1dd7df315a65d2960efc581234a50dbef211ce6e`）、README、CHANGELOG、Decision、AUTH 与两份 human-seen 文件不变。Assignment 保持 `active`，AUTH 保持 `active` / `unconsumed`：消费与 closeout 属于之后由 Human 决定的 merge / closeout。
 
 ## Related records
 
