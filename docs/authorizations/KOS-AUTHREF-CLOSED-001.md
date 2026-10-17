@@ -6,8 +6,8 @@
   "record_id": "AUTH-KOS-AUTHREF-CLOSED-001",
   "record_type": "authorization",
   "title": "KOS-AUTHREF-CLOSED-001 F1 authorization (phase_execution, fast-path validator fix for closed Assignment historical AUTH reference)",
-  "status": "active",
-  "updated_at": "2026-10-17T15:30:00+08:00",
+  "status": "consumed",
+  "updated_at": "2026-10-17T16:15:00+08:00",
   "revalidation_triggers": ["scope_changed", "authority_revoked", "baseline_changed", "independent_review_findings"],
   "parent_refs": ["KOS-AUTHREF-CLOSED-001", "PD-KOS-AUTHREF-CLOSED-001"],
   "authorization": {
@@ -24,7 +24,7 @@
     "issued_at": "2026-10-17T15:18:46+08:00",
     "expires_at": "2026-12-31T23:59:59+08:00",
     "supersedes_ref": null,
-    "consumption_state": "unconsumed"
+    "consumption_state": "consumed"
   }
 }
 ```
@@ -33,7 +33,7 @@
 
 | Field | Value |
 |---|---|
-| Status | active |
+| Status | consumed |
 
 ---
 
@@ -47,3 +47,4 @@
 - **执行范围：** 由 Executor（Claude 独立执行会话）在 host-local task root `~/.kos-work/kos-agent-kit/KOS-AUTHREF-CLOSED-001/repo` 中执行；GitHub 写入只限 push `kos-authref-closed-001/f1` 与开一个 PR。Human 确认本次只授权 1 次 Executor 实施调用；审阅原始报告由 Reviewer lane 产出，落库需后续明确指令。
 - **不授权：** 修改 `scripts/kos_workspace.py`（A-01 解析器）、`schemas/`、registry、templates、CI、历史 AUTH（含 `AUTH-KOS-TASK-WORKSPACE-001-P1A`）、KTW001 记录、KW002 记录、PR #53、采用项目；`cleanup_task_resources`、远端分支删除、`VERSION`、merge、tag、Release；Rev 1 第 4 节以外的任何路径。
 - **消费：** F1 PR 合并后才消费；消费记录随后续由 Human 授权的记录更新落库（`ops/planning-lifecycle.md` 第五节）。
+- **消费记录（M-02 closeout，追加）：** F1（PR #56，已审 head `b1b075133c7595846902a8e5b35a0165598eb244`）于 `2026-10-17T16:04:04+08:00`（`2026-10-17T08:04:04Z`）squash-merge 为 `5d3c37eefc3af5565eafc52019435f778c1097e1`（parent `be0d373`，tree 与已审 head 相同），本 AUTH 的用途（F1）已完成，于该时刻视为 `consumed`。这是合并后才发生的消费，按 `ops/planning-lifecycle.md` 第五节写在 F1 的 M-02 closeout PR（head 分支 `kos-authref-closed-001/closeout`）中，并记入 Assignment History。只改了 `status`、`updated_at`、`authorization.consumption_state`、Current Status 镜像行与本条追加说明；上文各条描述签发时的状态，按 append-only 不改。消费后本 AUTH 仍是 Assignment 顶层 `authorization_refs` 的历史指针（F-01 第三节），不构成授权；A-01 解析拒绝已消费的 AUTH。
