@@ -53,8 +53,10 @@ A-01 解析有效的 Authorization。
   自引用。这个提交只追加 `log.md`。
 - `ACCEPT` 之后，接收方成为 writer。
 - 以下两项都由读取方从 `H` 上的 `log.md` 推出：
-  - **当前 writer `W`**：最后一条已被 `ACCEPT` 的 `HANDOFF` 的接收方；从未有过 `HANDOFF` 时，是第一条 `CHECKPOINT` 的写入方；
+  - **当前 writer `W`**：最后一条已被 `ACCEPT` 的 `HANDOFF` 的接收方；从未有 `HANDOFF` 被 `ACCEPT` 时，是第一条 `CHECKPOINT` 的写入方；
   - **待接收交接 `P`**：最后一条还没有被 `ACCEPT` 的 `HANDOFF`；没有时记为无 `P`。
+- `P` 存在期间 `W` 不变；只有合法的 `ACCEPT` 落库后，writer 才转移。
+- 同一时刻至多一条待接收的 `HANDOFF`：`P` 存在期间，`W` 不再写 `CHECKPOINT` 或 `HANDOFF`；违反时按第八节第 2 行处理。
 - log 的第一条必须是 `CHECKPOINT`，并声明 writer lane。
 - 只有 `W` 可以写 `CHECKPOINT` 与 `HANDOFF`。
 - 不是 `W` 的 Reviewer 与 Executor 从不向 `docs/tasks/` 提交（`P` 的接收方提交 `ACCEPT` 除外）。他们的 `REVIEW` / `PROGRESS` /
@@ -135,4 +137,5 @@ A-01 解析有效的 Authorization。
 - 纯聊天 AI 无法读写仓库，需要 Human 中转。
 - 不替代 Assignment History、Review 或 Evidence；BRIEF 与 log 都不是这些记录的 owner。
 - lane 身份可以自报冒用，这不是安全边界。
+- V0 不规定如何撤回待接收的 `HANDOFF`；需要撤回时由 Human 决定。
 - 与 [`ai-budget-governance.md`](ai-budget-governance.md) 互不修改对方的规则。

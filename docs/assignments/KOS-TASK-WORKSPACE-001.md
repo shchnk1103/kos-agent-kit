@@ -9,7 +9,7 @@
   "lifecycle": "active",
   "current_phase": "P1a: ops contract under AUTH-KOS-TASK-WORKSPACE-001-P1A",
   "authorization_action": "source_change",
-  "updated_at": "2026-10-17T13:43:00+08:00",
+  "updated_at": "2026-10-17T14:12:00+08:00",
   "revalidation_triggers": ["scope_changed", "baseline_changed", "authority_revoked", "independent_review_findings"],
   "authorization_refs": ["AUTH-KOS-TASK-WORKSPACE-001-P1A"],
   "responsibilities": {
@@ -30,10 +30,10 @@
 |---|---|
 | Lifecycle | active |
 | Current Phase | P1a: ops contract under AUTH-KOS-TASK-WORKSPACE-001-P1A |
-| Material non-claims | 只授权 P1a（Rev 3 第 4 节的路径）。不创建 `docs/tasks/`，不建试点 Assignment，不授权 P1b、merge、分支删除、`VERSION`、tag 或 Release；不触及 KW002 记录或 PR #53。Quality 第 1 轮只有 Human 转交的文本（原始报告待 Human 提供）；Architecture 未启动；Codex 的 runtime 自述为 `UNKNOWN`，Grok Build 的 runtime 自述尚未取得 |
-| Review state | round 1 dispositioned; fix landed; round 2 Quality + Architecture round 1 pending authorization |
-| Next handoff / decision | Human 授权下一轮：Quality 第 2 轮（Codex，含 Q-4 证据）与 Architecture 第 1 轮（Grok Build，须有可验证的只读 sandbox）；finding 按 M-03 处置后，Human 另行作出 merge 决定 |
-| Residuals | Q-4 open（待第 2 轮 Quality 证据，再由 Human 决定）；KTW001-F-01（后续改进，不在 P1a 实施） |
+| Material non-claims | 只授权 P1a（Rev 3 第 4 节的路径）。不创建 `docs/tasks/`，不建试点 Assignment，不授权 P1b、merge、分支删除、`VERSION`、tag 或 Release；不触及 KW002 记录或 PR #53。Quality 第 1 轮只有 Human 转交的文本（原始报告仍未取得）；Quality 第 2 轮与 Architecture 第 1 轮的原始报告已按原字节归档到 `docs/reviews/`；Codex 的 runtime model id 与 effort 为 `UNKNOWN`；Q-4 只作为有边界的残余 `KTW001-R-01` 接受，不记为测试通过 |
+| Review state | round-2 findings dispositioned, except A-1/A-2 awaiting the Human; Q2-1 fix landed; next: Quality round 3 + Architecture round 2, incremental, pending authorization |
+| Next handoff / decision | Human 处置 A-1、A-2；Human 授权增量 Quality 第 3 轮（只审 Q2-1 修复与受影响条件）与 Architecture 第 2 轮（只审 Writer / HANDOFF 权威边界的变化）；finding 按 M-03 处置后，Human 另行作出 merge 决定 |
+| Residuals | `KTW001-R-01`（Q-4，已 accept 的有边界残余，只限本 P1a）；A-1、A-2 open（待 Human 处置）；KTW001-F-01（P1b 后续改进） |
 
 ---
 
@@ -94,21 +94,23 @@ Runtime provider、model 与 thread 标识是执行元数据，不是角色身�
 
 这是 runtime 自述，属于 provider-fact 输入，不批准自身的路由充分性（`ops/agent-orchestration.md` Provider Facts 节）。
 
-**Reviewers（来源分开记录；记录于 `2026-10-17`，依据 Human M-03 处置，见 History）：**
+**Reviewers（来源分开记录）：**
 
-| Lane | 字段 | Human 陈述 | Runtime 自述 |
+| Lane | 字段 | Human 陈述 | Runtime 自述（来源：归档的审阅报告） |
 |---|---|---|---|
-| `KOS-TASK-WORKSPACE-001/quality`（Codex） | Provider | OpenAI | `UNKNOWN`（runtime） |
-| | Client | Codex Desktop | `UNKNOWN`（runtime） |
+| `KOS-TASK-WORKSPACE-001/quality`（Codex） | Provider | OpenAI | OpenAI（系统身份） |
+| | Client | Codex Desktop | Codex Desktop（会话环境） |
 | | Model / Effort | Human 选定 GPT-6.1 Sol / Low（第 2 轮沿用） | `UNKNOWN`（runtime 未暴露 model id 与 effort） |
-| | 工具 | 未陈述 | `UNKNOWN`（runtime） |
-| `KOS-TASK-WORKSPACE-001/architecture`（Grok Build） | Provider | xAI | 尚未取得 |
-| | Client | Grok Build CLI | 尚未取得 |
-| | Model / Effort | `magpie/grok/grok-4.7` / medium | 尚未取得 |
-| | Sandbox | `sandbox_profile: off` | 尚未取得 |
+| | Sandbox | 未陈述 | `workspace-write` / restricted filesystem，network enabled；**不是系统级只读**，Reviewer 以任务边界保持源码只读 |
+| | 来源 | Human 2026-10-17 | `docs/reviews/KOS-TASK-WORKSPACE-001-P1A-quality-r2.md` Runtime facts 节 |
+| `KOS-TASK-WORKSPACE-001/architecture`（Grok Build） | Provider | xAI | xAI |
+| | Client | Grok Build CLI | Grok Build CLI |
+| | Model / Effort | `magpie/grok/grok-4.7` / medium | runtime model id `grok/grok-4.7`（路由 slug `magpie/grok/grok-4.7`）/ medium |
+| | Sandbox | 初始陈述 `sandbox_profile: off`；Human 要求可验证的只读 sandbox | profile `read-only`，`macos/seatbelt`，`enforced=true`（`sandbox-events.jsonl` 事件与写入探针） |
+| | 来源 | Human 2026-10-17 | `docs/reviews/KOS-TASK-WORKSPACE-001-P1A-architecture.md` Runtime facts 与 Sandbox 验证证据节，`verified_at` `2026-10-17T13:57:18+08:00` |
 
-- Grok Build 的只读隔离：`sandbox_profile: off` **不满足**只读隔离要求。Human 要求可验证的只读 sandbox；无法提供符合合同的执行环境时停止并报告，不自行降级门禁。
-- Human 陈述与 runtime 自述都不批准自身的路由充分性（`ops/agent-orchestration.md` Provider Facts 节）。
+- Codex sandbox 不是系统级只读，这里只记为事实：Human 要求可验证只读的是 Grok Build，不是 Codex。
+- Human 陈述与 runtime 自述都不批准自身的路由充分性（`ops/agent-orchestration.md` Provider Facts 节）；Kit 内 Grok Build 的 model/profile 映射仍为 `UNKNOWN`，本记录不把 runtime 自述写成路由批准。
 
 前提（Rev 3 第 2 节，已核实）：`ops/agent-orchestration.md:320–325` 规定 Grok Build 的 model/profile 映射为 `UNKNOWN`，映射确定前不得启动 lane；Codex 映射（约 292–318 行）是 2026-09-01 的历史示例，不构成当前路由批准。派发前在本节记录每个 Reviewer 的带日期 provider facts。Grok Build 做不到时，Architecture lane 不启动，任务按 Stop Conditions 停下交给 Human；不得自行替换或减少审阅角色（Human 确认原话）。
 
@@ -132,7 +134,7 @@ Runtime provider、model 与 thread 标识是执行元数据，不是角色身�
 - 每产生一个修复后的新基线，就新开一轮审阅，延续同一条逻辑 lane；每次追加调用都需要 Human 书面批准。
 - 预算耗尽时，结论记为 Partial / incomplete，Gate 不关闭，证据要求不降低；预算上限不能作为跳过已选定审阅的理由。
 - 检查点：每 5 分钟或每 5 次工具调用记录一次，以先到者为准；每次调用记下时间、角色、目的、基线、停止原因和工具调用次数；token 如实写 `unavailable`。
-- 已用：Executor 2/2（第 1 次为 P1a 起草；第 2 次为 Human 2026-10-17 追加授权的 round-1 修复）。Quality 1/1（第 1 轮）。Architecture 0/1（未启动）。下一轮调用需要 Human 另行授权。
+- 已用：Executor 3/3（P1a 起草；round-1 修复；round-2 修复，后两次均由 Human 追加授权）。Quality 2/2（第 1、2 轮）。Architecture 1/1（第 1 轮）。下一轮调用需要 Human 另行授权。
 
 ## Gates
 
@@ -252,6 +254,106 @@ Runtime provider、model 与 thread 标识是执行元数据，不是角色身�
 
   处置结果：Q-1 fix；Q-2 fix（同轮）；Q-3 fix；Q-4 不 accept、也不预先认定为回归，在 Quality 第 2 轮比较 base 与新 head 并检查环境探针后由 Human 决定；D-1 追认两份 human-seen 文件的落库，不构成先例；KTW001-F-01（Reviewer 经 Task ID 与 Git 路径发现冻结 packet，并在授权范围内把报告归档到 `docs/reviews/`）记为后续残余，不在 P1a 实施。
 - `2026-10-17`（**round-1 修复**，Executor 第 2 次调用，Human 追加授权）：`ops/task-workspace.md` 第四节定义当前 writer `W`、待接收交接 `P`、首条 `CHECKPOINT` 与代为追加规则，第六节表格随之更新，第八节改为按顺序判定的表（Q-1、Q-2，并核查 REVIEW 追加与单 writer 规则的兼容性）；Decision 新增「Human 原话（逐字）」节（Q-3）；本 Assignment 补齐 Reviewer runtime facts 与本 History。README、CHANGELOG、AUTH 与两份 human-seen 文件不变。
+- `2026-10-17`（**Architecture 第 1 轮**，Grok Build，冻结 head `3643a73ba9e90ee14efa2f2a8ca121a7baee69cb`）：结论 **Pass with conditions**（A-1、A-2、A-3、A-5 Pass；A-4 Pass with conditions）。Findings：KTW001-P1A-A-1（Low）lease 的获取时间与释放点没有写成条目必填字段；KTW001-P1A-A-2（Low）lane 身份自报冒用已作为 non-claim 写明。Runtime 自述：xAI，Grok Build CLI，model `grok/grok-4.7`（slug `magpie/grok/grok-4.7`），effort medium；sandbox `read-only`，`macos/seatbelt`，`enforced=true`（事件日志与写入探针），审阅结束 `2026-10-17T14:05+08:00`。原始报告按原字节归档为 [`docs/reviews/KOS-TASK-WORKSPACE-001-P1A-architecture.md`](../reviews/KOS-TASK-WORKSPACE-001-P1A-architecture.md)（14726 B，sha256 `2e37110e8452f896ed5f4fd2bbdd114d0782ffcb200499c11aa3c9d08df554f4`）。
+- `2026-10-17`（**Quality 第 2 轮**，Codex，冻结 head `3643a73ba9e90ee14efa2f2a8ca121a7baee69cb`）：结论 **Partial**。R1 的 Q-1、Q-2、Q-3 resolved；新 finding KTW001-P1A-Q2-1（Medium）：首次 `HANDOFF` 尚未 `ACCEPT` 时 `W` 无法推出，合法接收方无法 `ACCEPT`。Q2-4 Partial 只因 host-local 处置原文件不在其读取清单内。Q-4 证据：同一 Codex sandbox 中 base 与 head 失败一致（`test_concurrent_acquire_two_processes`，Python 3.12.4 与 3.10.22），`sysctl` / `ps` 不被允许。原始报告按原字节归档为 [`docs/reviews/KOS-TASK-WORKSPACE-001-P1A-quality-r2.md`](../reviews/KOS-TASK-WORKSPACE-001-P1A-quality-r2.md)（13401 B，sha256 `0688300af3d7e6141d48a849587b11d0457bd0df3307258b4f222b1fa56e72d8`）。Quality 第 1 轮原始报告仍未取得：只有 Human 转交的文本。
+- `2026-10-17T14:09:51+08:00`（**Human 第 2 轮决定**；时刻为 Coordinator 观测到的收到时刻，不是平台发送时间）：原话按原字节保存在 host-local 文件 `~/.kos-work/kos-agent-kit/KOS-TASK-WORKSPACE-001/human-seen/2026-10-17-1409-KTW001-P1a-R2-decision-Human.md`（3215 B，sha256 `c2e846ab4d18e637fadb839da92ba581460464ca6a10f373bfc36426765e4cd9`）。该文件不在 P1a allowlist 内，所以不落库；以下逐字引用其全文：
+
+  > KOS-TASK-WORKSPACE-001 P1a 两条独立审阅均已完成。
+  >
+  > Architecture R1（Grok Build）：
+  > 结论：Pass with conditions。
+  > A-1、A-2、A-3、A-5 Pass；A-4 Pass with conditions。
+  >
+  > Findings：
+  > - KTW001-P1A-A-1 Low：lease 获取时间和释放点未写成条目必填字段。
+  > - KTW001-P1A-A-2 Low：lane 身份自报冒用已列为 non-claim。
+  >
+  > Architecture 原始报告：
+  > /tmp/kos-reviews/KOS-TASK-WORKSPACE-001-P1A-architecture.md
+  >
+  > SHA-256：
+  > 2e37110e8452f896ed5f4fd2bbdd114d0782ffcb200499c11aa3c9d08df554f4
+  >
+  > Quality R2（Codex）：
+  > 结论：Partial。
+  >
+  > 新 Finding：
+  > KTW001-P1A-Q2-1 Medium：
+  > 首次 HANDOFF 尚未 ACCEPT 时，当前 Writer W 无法推出，
+  > 导致合法接收方无法执行 ACCEPT。
+  >
+  > 原始报告：
+  > /Users/doubleshy0n/.codex/visualizations/2026/10/17/01a14852-6068-7fa3-b46c-c0b0d1dbbeed/KOS-TASK-WORKSPACE-001-P1A-quality-r2.md
+  >
+  > SHA-256：
+  > 0688300af3d7e6141d48a849587b11d0457bd0df3307258b4f222b1fa56e72d8
+  >
+  > 我作为 Human Product Lead，作出以下决定：
+  >
+  > 1. Q2-1：fix。修复首次 HANDOFF 中 W 无法推出的问题。
+  > 2. Q-4：accept，限定为本次 P1a 的环境兼容残余。
+  >    理由：base 和 head 在同一 Codex 沙箱内失败一致，
+  >    sysctl / ps 受到限制，而原有支持环境的 CI 通过。
+  >    不得将其记录为测试通过，也不得修改测试或降低 CI 门禁。
+  > 3. Architecture A-1、A-2：先依据完整原始报告提出
+  >    最小 M-03 处置；不自动扩大合同功能。
+  > 4. KTW001-F-01：继续保留为 P1b 后续改进。
+  >
+  > 本次追加授权 1 次 Executor 集中修复调用。
+  >
+  > 执行要求：
+  >
+  > A. 先直接读取上述两份本机原始报告，
+  >    核对完整 SHA-256。
+  >    核对一致后复制至任务工作区保存，保持原始字节。
+  >    如果文件不存在、不可读取或摘要不一致，停止并报告。
+  >    不需要 Human 再手动转发附件。
+  >
+  > B. 对 Q2-1 实施最小修复。
+  >    明确首次 HANDOFF 尚未 ACCEPT 时，
+  >    当前 Writer 仍然是原 Writer，
+  >    直到合法 ACCEPT 后才完成 Writer 转移。
+  >
+  > C. 同时检查首次 CHECKPOINT、HANDOFF、
+  >    ACCEPT、再次 CHECKPOINT 和 Writer 恢复的连续性。
+  >    不重新设计整个 Task Workspace。
+  >
+  > D. 按 M-03 记录 Findings 及处置。
+  >    Q-4 必须明确保留为有边界的残余。
+  >    Architecture Low Findings 如需改变授权范围，
+  >    不得自行扩大，先停止并报告。
+  >
+  > E. 如符合现有 AUTH allowlist，
+  >    将两份原始审阅报告按原字节归档到 docs/reviews/。
+  >    不得改写 Reviewer 原始结论。
+  >
+  > F. 仅修改 PR #55 已授权的文件范围。
+  >    不修改 tests、scripts、core、schema 或 CI。
+  >
+  > G. 完成一个集中修复提交，
+  >    核对新 Head、CI 和修改路径。
+  >
+  > 之后冻结新的增量审阅 Packet：
+  >
+  > - Quality：仅复审新增修复和受影响的条件；
+  > - Architecture：仅复审 Writer/HANDOFF 权威边界的变化；
+  > - 未变化部分复用此前证据。
+  >
+  > 本次不授权启动新的 Reviewer 调用。
+  > 不授权 merge、P1b、KW002 或删除分支。
+  >
+  > 如果发现无法在既有授权范围内完成，
+  > 立即停止并报告，不自行扩围。
+  >
+  > 完成后汇报新 Head、归档报告的 SHA、
+  > M-03 处置和下一轮最小审阅预算。
+
+- `2026-10-17`（**M-03 处置记录**）：
+  - KTW001-P1A-Q2-1：fix（本次 round-2 修复提交），待 Quality 复审。
+  - KTW001-P1A-Q-4：accept，有边界残余 **`KTW001-R-01`**，只限本 P1a：在 Codex sandbox 中 `sysctl` / `ps` 不被允许，lease 身份探针不可用，`test_concurrent_acquire_two_processes` 在 base 与 head 上失败一致（Python 3.12.4 与 3.10.22）；支持环境的 hosted CI 通过。该残余**不记为测试通过**；测试与 CI 门禁不变；后续 owner 与路线由 Human 确定。
+  - KTW001-P1A-A-1、KTW001-P1A-A-2：open，待 Human 处置。Coordinator 提议的最小处置是两者都 `accept`，不改合同：A-1 的条目 ID、时间与 lane 已在第二节存在，把 `ACCEPT` 时间对应获取时间、`HANDOFF` 时间对应释放点属于文字修订，需要时可放入 P1b；A-2 已是声明的 non-claim，Reviewer 认定足够。本次不为 A-1、A-2 改合同。
+  - KTW001-F-01：保留为 P1b 后续改进。
+- `2026-10-17`（**round-2 修复**，Executor 第 3 次调用，Human 追加授权）：`ops/task-workspace.md` 第四节改为「从未有 `HANDOFF` 被 `ACCEPT` 时，`W` 是第一条 `CHECKPOINT` 的写入方」，并写明 `P` 存在期间 `W` 不变、至多一条待接收 `HANDOFF`；第九节加一条 non-claim（撤回待接收 `HANDOFF` 由 Human 决定）；第八节表格不变。两份原始审阅报告按原字节归档。README、CHANGELOG、AUTH、Decision 与两份 human-seen 文件不变。
 
 ## Related records
 
