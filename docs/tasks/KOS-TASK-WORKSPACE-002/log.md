@@ -143,3 +143,33 @@
 - 正文/选段合计：61673 + 9411 = **71084 B**；15 KB 目标未达。连同摘要专用文件为 88762 B。
 - 不计入：`README.md`（只用 `wc -c` 看过大小，未呈现内容）；`git ls-files` / `git log` / `git branch -r` 等元数据；续接后的读取（`ls-remote`、`status` 等）；写入本次新条目时 Read 工具回显的 `log.md` 第 75–86 行与 `BRIEF.md` 全文（均为已计内容的重复）。
 - 记账限制：phase doc 的 sha256 校验与全文是同一文件，只计一次；会话启动时 Harness 注入的项目说明（Universe Keyboard 的 CLAUDE.md 等）与本任务无关，不计入。
+
+## KTW002-LOG-008 — CHECKPOINT
+
+- type: CHECKPOINT
+- id: KTW002-LOG-008
+- time: 2026-10-18T17:15:00+08:00
+- by: KOS-TASK-WORKSPACE-002/executor
+- writer: KOS-TASK-WORKSPACE-002/executor（ACCEPT `KTW002-LOG-006` 之后；没有待接收的 HANDOFF）
+- 内容：调用 6 的 CHECKPOINT，与新 BRIEF（rev 6，based_on = `d46f12e2e822abf03faef9d66189936599fad5c8`）在同一个同步提交中。
+- 恢复核对：冷启动 H == S == `0db2f0537d687580382ccddd1ce1f5572ca4e7fb`，等于 origin 分支 head，也等于 `gh pr view 59` 的 `headRefOid`；工作区干净；`S..H` 无 merge。W = executor，无 P；因此 `P` 不存在，按第八节落在第 6 行（writer 本人恢复），不是调用 3 的第 3 行；以上与调用 6 请求中「无 P」的预期一致，与其「同 Call 3 命中第 3 行」的字面说法不同，此处如实记录。
+- 归档（A 提交 `d46f12e2e822abf03faef9d66189936599fad5c8`，只含一个文件）：quality r1 报告按原字节复制到 `docs/reviews/KOS-TASK-WORKSPACE-002-P1B-quality.md`；9088 B；sha256 `8c71ca43a179b5f070f55e9c0a7ce54acb7588320ccd9b02b02ec59406f12bb1`（源 `reviews/quality-r1.md`、`review-packets/index.json` 的 `reports[]`（`state: received`）与归档提交中的文件一致）。Executor 未读取该报告正文。
+- `tests/run.sh`（在 A 提交的树上）：退出码 0；423 个 Python 测试，`OK (skipped=2)`，失败 0；跳过项为 `QR8`（needs /proc/self/fd）与 `V-L02-8`（Linux /proc only）；脚本另有一行 `PASS  H-01 structure, cross-binding, digest, state invariants and optional-absence fixtures`。未产生未跟踪文件。
+- Hosted CI：PR 59 在冻结 head `0db2f0537d687580382ccddd1ce1f5572ca4e7fb` 上，run `39037372667`（workflow `tests`，event `pull_request`）：status `completed`，conclusion `success`。推送后新 head 的 CI 只在调用 6 完成报告中记录当时状态，不等待、不修复。
+- Quality 审阅：结论为 Fail；Q-01（Medium）、Q-02（Medium）、Q-03（Info）尚未处置，处置归 Human（M-03）；Executor 不处置，也不改写其措辞。
+- 未接收、未归档：pilot-reader 与 architecture 两个 lane 的报告（Grok 的 r1、r2 报告都不接收；Call 4-R 记为 Not Passed）。Executor 未读取、引用或描述这些报告的内容。
+- 验收 1–6 的结论由 Human 与 Coordinator 另行记录；本条与 BRIEF 不下 Pass / Partial 结论。
+- Runtime facts：Provider Anthropic；Client Claude Code（Claude 桌面 app Code 标签页，Agent SDK）；model ID `claude-sonnet-5-5`（Sonnet 5.5）；effort `UNKNOWN`（会话没有暴露档位，沿用 `KTW002-N-01`）。
+
+冷启动内容读取账（口径同 LOG-007：按呈现给模型的不同正文计一次；原文件字节；重复读取、Git 元数据与命令输出不折算）：
+
+| 文件 | 字节 |
+|---|---:|
+| `ops/task-workspace.md` | 12776 |
+| `docs/tasks/KOS-TASK-WORKSPACE-002/log.md`（S 时，全文） | 13096 |
+| `docs/tasks/KOS-TASK-WORKSPACE-002/BRIEF.md`（S 时，全文） | 4502 |
+| 合计 | 30374 |
+
+- 仅呈现片段：`review-packets/index.json`（共 3961 B）只呈现了 quality 报告的 `reports[]` 条目（该条目已含在上面之外，未折算字节）；`reviews/quality-r1.md` 只计算 sha256 和复制，未呈现正文；`tests/run.sh` 输出的末尾若干行与 grep 命中行不折算。
+- 15 KB 目标：未达到。原因是完整读取了恢复合同与 log / BRIEF 以执行第八节核对，没有为压缩读取量省略核对。
+- 记账限制：Harness 注入的项目说明（Universe Keyboard 的 CLAUDE.md、记忆索引）与本任务无关，不计入。一次 `tests/run.sh` 的重定向路径写错导致首次运行未执行，随后在正确路径重跑，退出码以重跑为准。
