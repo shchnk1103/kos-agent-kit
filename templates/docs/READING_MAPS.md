@@ -33,3 +33,11 @@
 ## 质量或发布
 
 从 Assignment 和项目 Profile 获取当前验证矩阵、环境、人工 Gate 与残余项。历史绿色结果不能代替本次证据；符合项目新鲜度、最终内容、环境和覆盖要求的证据可按项目策略复用。
+
+## 回流验证（可选 F01/F04/F05）
+
+若任务要求交付前机器检查导航路由、冻结输入或报告断言，阅读 `scripts/kos_path_safety.py` 的
+路径安全原语（O_NOFOLLOW、linkat 原子发布、仅常规文件），再按工具阅读对应的检查脚本：
+`kos_navigation_check.py`（F01 路由/入口）、`kos_verify_inputs.py` + `kos_packet_freeze.py`（F04
+输入验证与冻结）、`kos_report_check.py` + `kos_identity_check.py`（F05 报告断言与身份）。
+所有工具只读、零写入；不可机器验证的事实标记 `UNKNOWN`，不声称已验证。

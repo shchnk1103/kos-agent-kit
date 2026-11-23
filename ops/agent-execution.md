@@ -72,6 +72,27 @@ routing approval 和 fallback；本包不批准任何模型映射，也不绕过
 
 修复已授权范围内的检查失败；范围外失败记录并交接。通过检查不会获得额外发布权限。
 
+## 回流验证脚本（可选 F01/F04/F05）
+
+采用项目可在交付前运行 Kit 的回流验证脚本，机器检查导航路由、冻结输入和报告断言。
+这些脚本是只读工具，不修改项目状态、不替代人工 Gate、不声称已验证不可机器验证的事实。
+
+- **F01 导航检查**：`scripts/kos_navigation_check.py --profile ABS --roots ABS` — 验证
+  `nav_profile.json` 的入口、阅读地图和路由在受信根下存在且无环。退出码 0 = 全部 MATCH，
+  1 = 至少一项非 MATCH，2 = 错误。
+- **F04 输入验证**：`scripts/kos_verify_inputs.py --manifest ABS --roots ABS --repo ABS --revision FULL40`
+  — 按 manifest 逐项校验受信根文件的 SHA-256 与 git HEAD。退出码同上。
+- **F04 输入冻结**：`scripts/kos_packet_freeze.py` — 以独占临时文件 + 原子硬链接发布冻结输出，
+  不覆盖既有文件，失败只清理本次创建的临时文件。
+- **F05 报告检查**：`scripts/kos_report_check.py --profile ABS --report ABS --roots ABS --repo ABS --revision FULL40`
+  — 按断言 profile 检查报告中的字面量、SHA-256、计数和 git HEAD。
+- **F05 身份检查**：`scripts/kos_identity_check.py --roots ABS --repo ABS --revision FULL40 --expect-author ABS --expect-committer ABS`
+  — 独立校验 git 提交者/作者身份与受信根下的身份文件匹配。
+
+路径安全原语（`scripts/kos_path_safety.py`）共享于以上工具：拒绝符号链接、拒绝 `..` 越界、
+仅接受常规文件、写端用 `O_CREAT|O_EXCL|O_NOFOLLOW` + `linkat` 原子发布。不可机器验证的
+事实（runtime_identity、independence、human_auth）在输出 JSON 中标记为 `UNKNOWN`。
+
 ## 采用验证
 
 采用前运行 [行为场景](../docs/agent-execution-evaluation.md) 的独立只读 tabletop，并核对真实
