@@ -16,6 +16,8 @@ REPOSITORY = Path(__file__).resolve().parents[1]
 SCRIPTS_DIR = REPOSITORY / "scripts"
 sys.path.insert(0, str(SCRIPTS_DIR))
 
+import kos_path_safety as kps  # noqa: E402
+
 
 def make_tree(base: Path, files: dict[str, bytes | str]) -> None:
     for rel, content in files.items():
@@ -47,6 +49,40 @@ def init_git_repo(path: Path) -> str:
     subprocess.run(["git", "commit", "-m", "init"], cwd=path, capture_output=True, timeout=30)
     result = subprocess.run(["git", "rev-parse", "HEAD"], cwd=path, capture_output=True, text=True, timeout=30)
     return result.stdout.strip()
+
+
+class TestCheckTargetDoesNotExist(unittest.TestCase):
+    """Regression tests for check_target_does_not_exist (r3 fix).
+
+    The pre-r3 implementation called fstatat via ctypes with a hardcoded
+    AT_SYMLINK_NOFOLLOW fallback (0x0200), which is AT_REMOVEDIR on Linux
+    and made fstatat fail with EINVAL. The fix uses os.lstat with dir_fd,
+    which is platform-independent.
+    """
+
+    def setUp(self) -> None:
+        self.tmp = tempfile.TemporaryDirectory()
+        self.dir = Path(self.tmp.name)
+        self.dir_fd = os.open(str(self.dir), os.O_RDONLY | os.O_DIRECTORY)
+
+    def tearDown(self) -> None:
+        os.close(self.dir_fd)
+        self.tmp.cleanup()
+
+    def test_target_missing_passes(self) -> None:
+        # Target does not exist: must pass without raising.
+        kps.check_target_does_not_exist(self.dir_fd, "missing.json")
+
+    def test_regular_file_rejected(self) -> None:
+        (self.dir / "existing.json").write_bytes(b"{}")
+        with self.assertRaises(kps.PathSafetyError):
+            kps.check_target_does_not_exist(self.dir_fd, "existing.json")
+
+    def test_dangling_symlink_rejected(self) -> None:
+        # Dangling symlink: lstat must see it without following the link.
+        os.symlink(str(self.dir / "no_such_target"), str(self.dir / "dangling.json"))
+        with self.assertRaises(kps.PathSafetyError):
+            kps.check_target_does_not_exist(self.dir_fd, "dangling.json")
 
 
 class TestFreezeBoundary(unittest.TestCase):

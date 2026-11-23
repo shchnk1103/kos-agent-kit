@@ -49,11 +49,6 @@ _O_NOFOLLOW = getattr(os, "O_NOFOLLOW", 0)
 _O_DIRECTORY = getattr(os, "O_DIRECTORY", 0)
 _O_CLOEXEC = getattr(os, "O_CLOEXEC", 0)
 
-# AT_FDCWD and AT_ flags
-_AT_FDCWD = getattr(os, "AT_FDCWD", -100)
-# AT_SYMLINK_NOFOLLOW: macOS/BSD = 0x0200, Linux = 0x1000
-_AT_SYMLINK_NOFOLLOW = getattr(os, "AT_SYMLINK_NOFOLLOW", 0x0200)
-
 # linkat signature: int linkat(int olddirfd, const char *oldpath,
 #                                int newdirfd, const char *newpath, int flags)
 _libc.linkat.argtypes = [
@@ -68,14 +63,8 @@ _libc.openat.restype = ctypes.c_int
 _libc.fstat.argtypes = [ctypes.c_int, ctypes.c_void_p]
 _libc.fstat.restype = ctypes.c_int
 
-_libc.fstatat.argtypes = [ctypes.c_int, ctypes.c_char_p, ctypes.c_void_p, ctypes.c_int]
-_libc.fstatat.restype = ctypes.c_int
-
 _libc.unlinkat.argtypes = [ctypes.c_int, ctypes.c_char_p, ctypes.c_int]
 _libc.unlinkat.restype = ctypes.c_int
-
-# _AT_REMOVEDIR for unlinkat
-_AT_REMOVEDIR = 0x200
 
 
 def _check_platform() -> None:
@@ -441,19 +430,20 @@ def _read_via_fd(parent_fd: int, components: list[str]) -> bytes:
 
 
 def check_target_does_not_exist(parent_fd: int, name: str) -> None:
-    """Verify that target does not exist (regular file, symlink, or otherwise)."""
-    # Use fstatat with AT_SYMLINK_NOFOLLOW to check existence without following.
-    # Buffer must be large enough for struct stat (144+ bytes on macOS/Linux).
-    buf = ctypes.create_string_buffer(512)
-    ctypes.set_errno(0)
-    rc = _libc.fstatat(parent_fd, name.encode("utf-8"), buf, _AT_SYMLINK_NOFOLLOW)
-    if rc == 0:
-        raise PathSafetyError(f"target already exists: {name!r}")
-    err = ctypes.get_errno()
-    if err != errno.ENOENT:
-        raise PathSafetyError(
-            f"fstatat failed for {name!r}: {os.strerror(err)}"
-        )
+    """Verify that target does not exist (regular file, symlink, or otherwise).
+
+    Uses ``os.lstat(name, dir_fd=parent_fd)``, which does not follow
+    symlinks (native AT_SYMLINK_NOFOLLOW semantics) and behaves
+    identically on macOS and Linux, with no platform-specific flag
+    magic numbers.
+    """
+    try:
+        os.lstat(name, dir_fd=parent_fd)
+    except FileNotFoundError:
+        return
+    except OSError as exc:
+        raise PathSafetyError(f"lstat failed for {name!r}: {exc}") from exc
+    raise PathSafetyError(f"target already exists: {name!r}")
 
 
 def verify_host_preconditions(write_root_abs: str) -> None:
