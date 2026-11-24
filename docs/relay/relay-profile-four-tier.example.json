@@ -1,0 +1,26 @@
+{
+  "version": 1,
+  "tiers": {
+    "spec": {"allowed_next": ["builder-1"], "require_roles": []},
+    "build": {"allowed_next": ["reviewer-1"], "require_roles": ["builder"]},
+    "review": {"allowed_next": ["publisher-1"], "require_roles": ["reviewer"]},
+    "ship": {"allowed_next": ["builder-1"], "require_roles": ["publisher"]}
+  },
+  "status_map": {
+    "DONE": "pass",
+    "FAIL": "fail",
+    "STOPPED": "blocked",
+    "UNKNOWN": "unknown"
+  },
+  "identity_source": "declared-only",
+  "exclusion_policy": {
+    "aliases": {
+      "builder": ["B"],
+      "reviewer": ["R"],
+      "publisher": ["P"]
+    }
+  },
+  "selection": "forbid",
+  "unknown_exit": 1,
+  "participants": ["spec-author", "B"]
+}

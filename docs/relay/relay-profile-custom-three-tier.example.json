@@ -1,0 +1,24 @@
+{
+  "version": 1,
+  "tiers": {
+    "author": {"allowed_next": ["check-1"], "require_roles": []},
+    "audit": {"allowed_next": ["fixer", "author-2"], "require_roles": ["author"]},
+    "land": {"allowed_next": ["check-2"], "require_roles": ["fixer"]}
+  },
+  "status_map": {
+    "OK": "pass",
+    "BAD": "fail",
+    "HALT": "blocked",
+    "HUH": "unknown"
+  },
+  "identity_source": "attested",
+  "exclusion_policy": {
+    "aliases": {
+      "alpha": ["X", "ex-1"],
+      "beta": ["Y"]
+    }
+  },
+  "selection": "deterministic-order",
+  "unknown_exit": 2,
+  "participants": ["writer"]
+}
