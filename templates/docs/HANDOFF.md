@@ -25,3 +25,10 @@
 最终 Markdown/KOS 编辑后记录 final commit/tree digest、checker command/version、scope、
 comparison baseline、time、exit code、result 与 output artifact pointer/summary。最终内容变化后必须重跑；
 checker 缺失或失败不得形成 passing receipt。
+
+## Backflow verification（可选 F01/F04/F05）
+
+交付前可运行回流验证脚本并记录结果：使用的脚本与参数、受信根配置、manifest/profile 路径、
+git HEAD、退出码、输出 JSON 摘要（status 与各项 item status）、运行时间与运行者。
+不可机器验证的 `non_claims`（runtime_identity、independence、human_auth）保持 `UNKNOWN`，
+不声称已验证。脚本只读、零写入；冻结工具的输出路径和原子发布结果应记录。
