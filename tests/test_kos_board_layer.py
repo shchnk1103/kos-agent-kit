@@ -16,6 +16,8 @@ import os
 import sys
 import shutil
 import tempfile
+import subprocess
+import threading
 import time
 import unittest
 from pathlib import Path
@@ -263,5 +265,109 @@ class PmPollJsonTest(unittest.TestCase):
             self.assertIn("active_lines", data)
 
 
+
+
+# ---------------------------------------------------------------- claim（O117/O118/O120）
+
+BOARD_ALL_CODE_BUSY_CONTENT = """# 岗位牌子
+| 名字 | 牌子 | 任务 | 更新时间 | 备注 |
+|---|---|---|---|---|
+| Lucy | 工作中 | KOS-OTHER-001 | {ts} | 执行中 |
+| Cole | 工作中 | KOS-OTHER-002 | {ts} | 执行中 |
+| Ivy | 工作中 | KOS-OTHER-003 | {ts} | 执行中 |
+| Wendy | 空闲 | | | |
+| Quinn | 空闲 | | | |
+| Nick | 空闲 | | | |
+| Alex | 空闲 | | | |
+| Jack | 空闲 | | | |
+"""
+
+BOARD_LUCY_SAME_TASK_CONTENT = """# 岗位牌子
+| 名字 | 牌子 | 任务 | 更新时间 | 备注 |
+|---|---|---|---|---|
+| Lucy | 工作中 | {task} | {ts} | 执行中 |
+| Cole | 空闲 | | | |
+| Ivy | 空闲 | | | |
+| Wendy | 空闲 | | | |
+| Quinn | 空闲 | | | |
+| Nick | 空闲 | | | |
+| Alex | 空闲 | | | |
+| Jack | 空闲 | | | |
+"""
+
+BOARD_PATH = "KOS-ROLES-001/BOARD.md"
+
+
+def _overwrite_board(work_dir: str, content: str) -> None:
+    ts = time.strftime("%Y-%m-%d %H:%M")
+    (Path(work_dir) / BOARD_PATH).write_text(content.format(ts=ts, task="KOS-WAIT-TASK-001"),
+                                             encoding="utf-8")
+
+
+def _run_claim(work_dir: str, extra: list, timeout: float = 15.0):
+    proc = subprocess.run(
+        [sys.executable, str(ROOT / "scripts" / "kos_board.py"),
+         "claim", "--role", "Executor（代码）", "--task", "KOS-WAIT-TASK-001",
+         "--work-dir", work_dir] + extra,
+        capture_output=True, text=True, timeout=timeout)
+    return proc
+
+
+class ClaimWaitTest(unittest.TestCase):
+    """O120：claim --wait 自动轮询排队（默认 --wait 0 保持立即失败）。"""
+
+    def test_role_aliases_include_executor_and_publish(self):
+        self.assertEqual(kos_board.ROLE_ALIASES.get("executor（代码）"), "Executor（代码）")
+        self.assertEqual(kos_board.ROLE_ALIASES.get("executor（文档）"), "Executor（记录/文档）")
+        self.assertEqual(kos_board.ROLE_ALIASES.get("publish"), "Executor（记录/文档）")
+
+    def test_wait0_all_busy_fails_immediately(self):
+        with make_work_dir() as wd:
+            _overwrite_board(wd, BOARD_ALL_CODE_BUSY_CONTENT)
+            t0 = time.monotonic()
+            proc = _run_claim(wd, ["--wait", "0"])
+            elapsed = time.monotonic() - t0
+            self.assertEqual(proc.returncode, 1)
+            self.assertIn("CLAIM: NONE", proc.stderr)
+            self.assertLess(elapsed, 2.0)
+
+    def test_wait_success_after_release(self):
+        with make_work_dir() as wd:
+            _overwrite_board(wd, BOARD_ALL_CODE_BUSY_CONTENT)
+            board = Path(wd) / BOARD_PATH
+
+            def release_cole_later():
+                time.sleep(0.8)
+                board.write_text(board.read_text(encoding="utf-8")
+                                 .replace("| Cole | 工作中 |", "| Cole | 空闲 |"),
+                                 encoding="utf-8")
+
+            th = threading.Thread(target=release_cole_later, daemon=True)
+            th.start()
+            proc = _run_claim(wd, ["--wait", "6", "--interval", "0.2"])
+            th.join()
+            self.assertEqual(proc.returncode, 0, proc.stderr)
+            self.assertIn("CLAIMED: Cole", proc.stdout)
+            # 牌子确实被原子置为工作中
+            self.assertIn("| Cole | 工作中 | KOS-WAIT-TASK-001 |",
+                          board.read_text(encoding="utf-8"))
+
+    def test_wait_timeout_exits_1(self):
+        with make_work_dir() as wd:
+            _overwrite_board(wd, BOARD_ALL_CODE_BUSY_CONTENT)
+            proc = _run_claim(wd, ["--wait", "0.6", "--interval", "0.2"])
+            self.assertEqual(proc.returncode, 1)
+            self.assertIn("超时", proc.stderr)
+            self.assertIn("CLAIM: NONE", proc.stderr)
+
+    def test_already_active_blocks_even_with_wait(self):
+        with make_work_dir() as wd:
+            _overwrite_board(wd, BOARD_LUCY_SAME_TASK_CONTENT)
+            t0 = time.monotonic()
+            proc = _run_claim(wd, ["--wait", "5", "--interval", "0.2"])
+            elapsed = time.monotonic() - t0
+            self.assertEqual(proc.returncode, 1)
+            self.assertIn("ALREADY_ACTIVE", proc.stderr)
+            self.assertLess(elapsed, 2.0)
 if __name__ == "__main__":
     unittest.main()

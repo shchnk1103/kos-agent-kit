@@ -32,10 +32,13 @@ ROLES_SUBDIR = "KOS-ROLES-001"
 ROLE_ALIASES = {
     "code": "Executor（代码）",
     "impl": "Executor（代码）",
+    "executor（代码）": "Executor（代码）",
     "doc": "Executor（记录/文档）",
     "docs": "Executor（记录/文档）",
+    "executor（文档）": "Executor（记录/文档）",
     "merge": "Executor（记录/文档）",
     "release": "Executor（记录/文档）",
+    "publish": "Executor（记录/文档）",
     "preflight": "Preflight",
     "precheck": "Preflight",
     "quality": "Quality",
@@ -460,7 +463,69 @@ def cmd_pick(roles_dir, work_dir, args):
             print(f"  - {n:6} [{role}]  上次={ts}  任务={task}")
 
 
-# ---------------------------------------------------------------- set
+# ---------------------------------------------------------------- claim（O117/O118/O120）
+
+def cmd_claim(roles_dir, work_dir, args):
+    """O117/O118：在排他锁下按职责原子领取一个空闲成员牌并标为工作中（默认防同任务重复领牌）。
+    O120：--wait <秒> 全忙时轮询等待，每 --interval 秒重新加排他锁尝试（等待期间释放锁，
+    O117/O118 防抢牌与同任务防重语义不变）；--wait 0（默认）保持立即失败行为。
+    成功输出 CLAIMED: <名字>（exit 0）；超时输出到 stderr 并 exit 1。"""
+    raw_role = args.role.strip()
+    target_role = ROLE_ALIASES.get(raw_role.lower(), raw_role)
+    target_kw = target_role.lower()
+    exclude_set = {x.strip().lower() for x in args.exclude.split(",") if x.strip()}
+    exclude_set.add("jack")
+
+    def _attempt():
+        """持排他锁尝试领取一次。成功返回 (名字, 角色)；无匹配返回 None；
+        同任务防重命中直接 sys.exit(1)（ALREADY_ACTIVE 不随 --wait 重试）。"""
+        rows = board_load(roles_dir)
+        if not args.allow_multi:
+            already = [n for n, c in rows.items() if len(c) > 2 and c[1] == "工作中" and c[2] == args.task]
+            if already:
+                print(
+                    f"CLAIM: ALREADY_ACTIVE（任务 {args.task} 已由 {', '.join(already)} 领牌工作中；"
+                    "若为子代理请沿用父会话员工身份，勿重复领牌；确需多人并行请加 --allow-multi）",
+                    file=sys.stderr,
+                )
+                sys.exit(1)
+        q_owners = _queue_owners(work_dir)
+        matched = []
+        for n, role in load_roster(work_dir).roles.items():
+            if n.lower() in exclude_set:
+                continue
+            c = rows.get(n, [n, "空闲", "", "", ""])
+            state = c[1] if len(c) > 1 else "空闲"
+            if state in ("工作中", "已预占") or n.lower() in q_owners:
+                continue
+            done_ts, _ = _parse_done(c)
+            if target_kw == role.lower() or (raw_role.lower() not in ROLE_ALIASES and target_kw in role.lower()):
+                matched.append((done_ts, n, role, c))
+        matched.sort(key=lambda x: (x[0], x[1]))
+        if not matched:
+            return None
+        _, chosen, chosen_role, prev_row = matched[0]
+        ts = time.strftime("%Y-%m-%d %H:%M")
+        prev_done = _extract_done(prev_row[4] if len(prev_row) > 4 else "")
+        rows[chosen] = [chosen, "工作中", args.task, ts, _compose_note("", prev_done)]
+        board_save(roles_dir, rows)
+        return chosen, chosen_role
+
+    deadline = time.time() + max(0.0, args.wait)
+    while True:
+        with board_lock(roles_dir, exclusive=True):
+            hit = _attempt()
+        if hit is not None:
+            print(f"CLAIMED: {hit[0]}（{hit[1]} | 任务 {args.task}）")
+            return
+        if args.wait <= 0 or time.time() >= deadline:
+            if args.wait > 0:
+                print(f"CLAIM: NONE（{target_role} 当前无可用空闲成员；--wait {args.wait:g}s 已超时）",
+                      file=sys.stderr)
+            else:
+                print(f"CLAIM: NONE（{target_role} 当前无可用空闲成员）", file=sys.stderr)
+            sys.exit(1)
+        time.sleep(min(max(0.05, args.interval), max(0.05, deadline - time.time())))
 
 def cmd_set(roles_dir, args):
     rows = board_load(roles_dir)
@@ -513,6 +578,17 @@ def parse_args(argv):
     p_pick.add_argument("--ttl", type=float, default=600.0)
     _add_work_dir(p_pick)
 
+    p_claim = sub.add_parser("claim", help="按职责原子领取空闲成员牌并标为工作中（O117/O118）")
+    p_claim.add_argument("--role", required=True)
+    p_claim.add_argument("--task", required=True)
+    p_claim.add_argument("--exclude", default="")
+    p_claim.add_argument("--allow-multi", action="store_true")
+    p_claim.add_argument("--wait", type=float, default=0.0,
+                         help="部门全忙时最长等待秒数（0=不等待，立即失败；O120）")
+    p_claim.add_argument("--interval", type=float, default=5.0,
+                         help="--wait 轮询间隔秒数（默认 5）")
+    _add_work_dir(p_claim)
+
     return parser.parse_args(argv)
 
 
@@ -529,6 +605,9 @@ def main(argv):
     elif args.cmd == "pick":
         with board_lock(roles_dir, exclusive=True):
             cmd_pick(roles_dir, work_dir, args)
+    elif args.cmd == "claim":
+        # O120：claim 自持锁——--wait 轮询须在两次尝试之间释放锁，否则等待期间其他会话无法收/挂牌。
+        cmd_claim(roles_dir, work_dir, args)
     elif args.cmd == "set":
         with board_lock(roles_dir, exclusive=True):
             cmd_set(roles_dir, args)
