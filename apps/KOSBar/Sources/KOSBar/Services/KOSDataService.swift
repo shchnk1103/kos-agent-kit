@@ -14,6 +14,25 @@ final class KOSDataService {
 
     static let timeoutSeconds: TimeInterval = 10
 
+    /// 释放牌子的结果：成功与否 + 失败时的 stderr/stdout 摘要（供 UI 展示）。
+    struct ReleaseResult {
+        let succeeded: Bool
+        let detail: String?
+    }
+
+    /// KOS-BAR-POLISH-001：判成功只看子进程退出码——`exitStatus == 0 && !timedOut`。
+    /// 退出码 0 但 stderr 有提示仍算成功（提示不等于失败）；spawn 失败时
+    /// exitStatus 为 nil，一律失败。
+    static func releaseSucceeded(timedOut: Bool, exitStatus: Int32?) -> Bool {
+        !timedOut && exitStatus == 0
+    }
+
+    /// KOS-BAR-POLISH-001：子进程运行打包进 .app 的数据脚本时不允许在
+    /// `Contents/Resources/scripts/` 下生成 `__pycache__`（污染已签名 bundle）。
+    static func childPythonEnvironment(base: [String: String] = ProcessInfo.processInfo.environment) -> [String: String] {
+        base.merging(["PYTHONDONTWRITEBYTECODE": "1"]) { _, new in new }
+    }
+
     private let queue = DispatchQueue(label: "dev.kos.KOSBar.data", qos: .userInitiated)
     private let settings: SettingsStore
 
@@ -75,20 +94,49 @@ final class KOSDataService {
     }
 
     /// 唯一写路径：释放卡住的牌子（kos_board.py set <name> idle <task> --keep-done --work-dir <dir>）。
-    func releasePlate(name: String, task: String) async -> Bool {
-        guard let kitRoot = settings.resolvedKitRoot() else { return false }
+    /// KOS-BAR-POLISH-001：以 `terminationStatus == 0` 严格判成功；失败时附带
+    /// stderr/stdout 摘要（退出码 0 但 stderr 有提示仍成功）。
+    func releasePlate(name: String, task: String) async -> ReleaseResult {
+        guard let kitRoot = settings.resolvedKitRoot() else {
+            return ReleaseResult(succeeded: false, detail: "未找到 kos-agent-kit 根目录")
+        }
         let args = ["\(kitRoot)/scripts/kos_board.py", "set", name, "idle", task,
                     "--keep-done", "--work-dir", settings.expandedWorkDir]
-        let (stdout, stderr, timedOut) = await runScript(arguments: args)
-        _ = stdout
-        return !timedOut && stderr.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+        let outcome = await runScript(arguments: args)
+        if Self.releaseSucceeded(timedOut: outcome.timedOut, exitStatus: outcome.exitStatus) {
+            return ReleaseResult(succeeded: true, detail: nil)
+        }
+        var parts: [String] = []
+        if outcome.timedOut {
+            parts.append("子进程超时（> \(Int(Self.timeoutSeconds))s）")
+        } else if let exit = outcome.exitStatus {
+            parts.append("退出码 \(exit)")
+        } else {
+            parts.append("启动失败")
+        }
+        let stderr = outcome.stderr.trimmingCharacters(in: .whitespacesAndNewlines)
+        let stdout = outcome.stdout.trimmingCharacters(in: .whitespacesAndNewlines)
+        if !stderr.isEmpty { parts.append("stderr：\n" + stderr) }
+        if !stdout.isEmpty { parts.append("stdout：\n" + stdout) }
+        return ReleaseResult(succeeded: false,
+                             detail: parts.isEmpty ? nil : parts.joined(separator: "\n"))
     }
 
     // MARK: - 子进程
 
-    /// 返回 (stdout, stderr, timedOut)。在派生队列上阻塞执行，watchdog 超时 terminate。
-    private func runScript(arguments: [String], timeout: TimeInterval = KOSDataService.timeoutSeconds) async -> (stdout: String, stderr: String, timedOut: Bool) {
+    struct ScriptOutcome {
+        let stdout: String
+        let stderr: String
+        let timedOut: Bool
+        /// 正常退出时为 terminationStatus；spawn 失败为 nil。
+        let exitStatus: Int32?
+    }
+
+    /// 返回 ScriptOutcome。在派生队列上阻塞执行，watchdog 超时 terminate。
+    /// KOS-BAR-POLISH-001：注入 PYTHONDONTWRITEBYTECODE=1 防 __pycache__ 污染 bundle。
+    private func runScript(arguments: [String], timeout: TimeInterval = KOSDataService.timeoutSeconds) async -> ScriptOutcome {
         let pythonPath = settings.pythonPath
+        let environment = Self.childPythonEnvironment()
         return await withCheckedContinuation { continuation in
             queue.async {
                 let outPipe = Pipe()
@@ -96,6 +144,7 @@ final class KOSDataService {
                 let process = Process()
                 process.executableURL = URL(fileURLWithPath: pythonPath)
                 process.arguments = arguments
+                process.environment = environment
                 process.standardOutput = outPipe
                 process.standardError = errPipe
 
@@ -104,7 +153,9 @@ final class KOSDataService {
                 do {
                     try process.run()
                 } catch {
-                    continuation.resume(returning: ("", "启动失败：\(error.localizedDescription)", false))
+                    continuation.resume(returning: ScriptOutcome(
+                        stdout: "", stderr: "启动失败：\(error.localizedDescription)",
+                        timedOut: false, exitStatus: nil))
                     return
                 }
                 var timedOut = false
@@ -117,7 +168,9 @@ final class KOSDataService {
                 let errData = errPipe.fileHandleForReading.readDataToEndOfFile()
                 let stdout = String(data: outData, encoding: .utf8) ?? ""
                 let stderr = String(data: errData, encoding: .utf8) ?? ""
-                continuation.resume(returning: (stdout, stderr, timedOut))
+                let exitStatus: Int32? = timedOut ? nil : process.terminationStatus
+                continuation.resume(returning: ScriptOutcome(
+                    stdout: stdout, stderr: stderr, timedOut: timedOut, exitStatus: exitStatus))
             }
         }
     }

@@ -42,6 +42,10 @@ for script in kos_board.py kos_pm_poll.py; do
   fi
 done
 
+# KOS-BAR-POLISH-001: never ship __pycache__ into the signed bundle
+# (runtime also sets PYTHONDONTWRITEBYTECODE=1 as belt-and-braces).
+find "$OUT/Contents/Resources/scripts" -name '__pycache__' -type d -prune -exec rm -rf {} +
+
 cat > "$OUT/Contents/Info.plist" <<'PLIST'
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
@@ -85,6 +89,7 @@ plutil -lint "$OUT/Contents/Info.plist" >/dev/null && echo "Info.plist OK"
 /usr/libexec/PlistBuddy -c "Print :LSUIElement" "$OUT/Contents/Info.plist" | grep -q true && echo "LSUIElement=YES OK"
 [[ -x "$OUT/Contents/MacOS/KOSBar" ]] && echo "Executable OK"
 [[ -f "$OUT/Contents/Resources/scripts/kos_pm_poll.py" ]] && echo "Bundled scripts OK"
+[[ -z "$(find "$OUT/Contents/Resources/scripts" -name '__pycache__' -print -quit)" ]] && echo "No __pycache__ OK"
 /usr/libexec/PlistBuddy -c "Print :KOSKitRoot" "$OUT/Contents/Info.plist" >/dev/null && echo "KOSKitRoot OK"
 
 echo "Done: $OUT (launch it, menu bar shows KOS title, no Dock icon)"

@@ -148,10 +148,15 @@ struct ReleasePlateSheet: View {
     private func release(_ m: MemberRecord) async {
         busy = true
         failureText = nil
-        let ok = await model.releaseStuckPlate(name: m.name, task: m.task)
+        let result = await model.releaseStuckPlate(name: m.name, task: m.task)
         busy = false
-        if !ok {
-            failureText = "释放失败：\(m.name)（子进程报错或超时），请查看 stderr 后重试。"
+        if !result.succeeded {
+            // KOS-BAR-POLISH-001：失败附带子进程退出码与 stderr/stdout 摘要
+            var text = "释放失败：\(m.name)"
+            if let detail = result.detail, !detail.isEmpty {
+                text += "（\(detail)）"
+            }
+            failureText = text
         }
     }
 }
