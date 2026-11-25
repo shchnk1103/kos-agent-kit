@@ -1,0 +1,168 @@
+import XCTest
+@testable import KOSBar
+
+/// KOS-BAR-IMPL-001 验收：Codable 解码（正常 JSON、缺省字段容错、low_disk_warning 边界）与
+/// MenuBarLabel 格式化、时间解析辅助。全部基于实测 JSON 契约（设计稿 §1）。
+final class KOSBarTests: XCTestCase {
+
+    // MARK: - PollSnapshot（kos_pm_poll.py --json）
+
+    private let fullPollJSON = """
+    {
+      "work_dir": "/Users/doubleshy0n/.kos-work/Universe-Keyboard",
+      "generated_at": "2026-11-25T11:50:00+0800",
+      "recent_reports": [
+        {"path": "KOS-DEMO-001/reports/demo-r1.md", "modified_at": "2026-11-25T11:49:00+0800",
+         "status": "DONE", "sha256": "abc123", "suggestions": "ok"},
+        {"path": "KOS-DEMO-002/reports/demo-r2.md", "modified_at": "2026-11-25T11:48:00+0800",
+         "status": "FAIL", "sha256": "", "suggestions": "补 SHA"}
+      ],
+      "active_lines": [
+        {"name": "Lucy", "department": "Executor（代码）部门", "status": "工作中",
+         "task": "KOS-DEMO-001", "since": "2026-11-25 11:15", "note": "done=2026-11-25 11:14",
+         "stale_report_warning": false, "line": 1}
+      ],
+      "idle_count": 9,
+      "disk": {"available_gib": 10.19, "total_gib": 460.4, "used_percent": 97.8, "low_disk_warning": true}
+    }
+    """
+
+    func testDecodeFullPollSnapshot() throws {
+        let data = Data(fullPollJSON.utf8)
+        let poll = try JSONDecoder().decode(PollSnapshot.self, from: data)
+        XCTAssertEqual(poll.workDir, "/Users/doubleshy0n/.kos-work/Universe-Keyboard")
+        XCTAssertEqual(poll.recentReports.count, 2)
+        XCTAssertEqual(poll.recentReports[0].status, "DONE")
+        XCTAssertEqual(poll.activeLines.count, 1)
+        XCTAssertEqual(poll.activeLines[0].name, "Lucy")
+        XCTAssertEqual(poll.activeLines[0].department, "Executor（代码）部门")
+        XCTAssertEqual(poll.activeLines[0].line, 1)
+        XCTAssertTrue(poll.activeLines[0].staleReportWarning == false)
+        XCTAssertEqual(poll.idleCount, 9)
+        XCTAssertEqual(poll.disk.availableGib, 10.19, accuracy: 0.001)
+        XCTAssertTrue(poll.disk.lowDiskWarning)
+    }
+
+    func testPollDecodeToleratesMissingFields() throws {
+        // 缺 recent_reports / active_lines / idle_count / disk / 内层可选字段 → 不崩溃，给默认值
+        let json = """
+        {"work_dir": "/tmp/wd", "generated_at": "", "recent_reports": [{}], "active_lines": [{}]}
+        """
+        let poll = try JSONDecoder().decode(PollSnapshot.self, from: Data(json.utf8))
+        XCTAssertEqual(poll.workDir, "/tmp/wd")
+        XCTAssertEqual(poll.idleCount, 0)
+        XCTAssertEqual(poll.disk, DiskInfo())
+        XCTAssertEqual(poll.recentReports[0].path, "")
+        XCTAssertEqual(poll.activeLines[0].name, "")
+        XCTAssertFalse(poll.activeLines[0].staleReportWarning)
+        XCTAssertNil(poll.activeLines[0].line)
+    }
+
+    func testPollDecodeIgnoresUnknownKeys() throws {
+        let json = """
+        {"work_dir": "/tmp/wd", "generated_at": "", "recent_reports": [], "active_lines": [],
+         "idle_count": 3, "disk": {}, "future_field": {"nested": true}}
+        """
+        let poll = try JSONDecoder().decode(PollSnapshot.self, from: Data(json.utf8))
+        XCTAssertEqual(poll.idleCount, 3)
+        XCTAssertEqual(poll.disk, DiskInfo())
+    }
+
+    // MARK: - BoardSnapshot（kos_board.py show --json，实测仅 work_dir / generated_at / members）
+
+    private let fullBoardJSON = """
+    {
+      "work_dir": "/Users/doubleshy0n/.kos-work/Universe-Keyboard",
+      "generated_at": "2026-11-25T11:50:00+0800",
+      "members": [
+        {"name": "Jack", "department": "PM", "status": "空闲", "task": "", "since": "", "note": "", "stale_report_warning": false},
+        {"name": "Lucy", "department": "Executor（代码）部门", "status": "工作中",
+         "task": "KOS-DEMO-001", "since": "2026-11-25 11:15", "note": "执行中", "stale_report_warning": true}
+      ]
+    }
+    """
+
+    func testDecodeBoardSnapshotShowJSON() throws {
+        let board = try JSONDecoder().decode(BoardSnapshot.self, from: Data(fullBoardJSON.utf8))
+        XCTAssertEqual(board.members.count, 2)
+        XCTAssertEqual(board.members[0].department, "PM")
+        XCTAssertTrue(board.members[1].staleReportWarning)
+        XCTAssertNil(board.members[0].line)
+        // 空闲成员由 App 侧过滤派生（设计稿 §1.2 修正项）
+        XCTAssertEqual(board.idleMembers.map { $0.name }, ["Jack"])
+    }
+
+    func testBoardDecodeToleratesMissingFields() throws {
+        let json = """
+        {"work_dir": "", "generated_at": "", "members": [{"name": "Wendy"}]}
+        """
+        let board = try JSONDecoder().decode(BoardSnapshot.self, from: Data(json.utf8))
+        XCTAssertEqual(board.members[0].name, "Wendy")
+        XCTAssertEqual(board.members[0].status, "")
+        XCTAssertFalse(board.members[0].staleReportWarning)
+        XCTAssertEqual(board.idleMembers.count, 0)
+    }
+
+    // MARK: - low_disk_warning 边界（< 15 GiB，严格小于）
+
+    func testDiskLowWarningBoundary() {
+        XCTAssertTrue(DiskInfo.isBelowThreshold(14.99))
+        XCTAssertFalse(DiskInfo.isBelowThreshold(15.0))
+        XCTAssertFalse(DiskInfo.isBelowThreshold(32.5))
+        XCTAssertTrue(DiskInfo.isBelowThreshold(0))
+    }
+
+    func testDiskWarningDecodingBothStates() throws {
+        let low = try JSONDecoder().decode(PollSnapshot.self, from: Data(
+            #"{"disk": {"available_gib": 10.2, "total_gib": 460.4, "used_percent": 97.8, "low_disk_warning": true}}"#.utf8))
+        XCTAssertTrue(low.disk.lowDiskWarning)
+        let ok = try JSONDecoder().decode(PollSnapshot.self, from: Data(
+            #"{"disk": {"available_gib": 39.9, "total_gib": 460.4, "used_percent": 91.3, "low_disk_warning": false}}"#.utf8))
+        XCTAssertFalse(ok.disk.lowDiskWarning)
+    }
+
+    // MARK: - MenuBarLabel 格式化
+
+    func testMenuBarTitleReady() {
+        XCTAssertEqual(MenuBarLabel.title(active: 2, target: 4, lowDiskWarning: false), "KOS 2/4")
+        XCTAssertEqual(MenuBarLabel.title(active: 0, target: 4, lowDiskWarning: false), "KOS 0/4")
+    }
+
+    func testMenuBarTitleLowDiskWarning() {
+        XCTAssertEqual(MenuBarLabel.title(active: 2, target: 4, lowDiskWarning: true), "KOS 2/4 ⚠️")
+        XCTAssertTrue(MenuBarLabel.isWarning(active: 2, target: 4, lowDiskWarning: true))
+        XCTAssertFalse(MenuBarLabel.isWarning(active: 2, target: 4, lowDiskWarning: false))
+    }
+
+    func testMenuBarTitleErrorState() {
+        XCTAssertEqual(MenuBarLabel.title(active: nil, target: nil, lowDiskWarning: false), "KOS --/-")
+        XCTAssertEqual(MenuBarLabel.title(active: nil, target: nil, lowDiskWarning: true), "KOS --/-")
+        XCTAssertFalse(MenuBarLabel.isWarning(active: nil, target: nil, lowDiskWarning: true))
+    }
+
+    // MARK: - 时间解析辅助
+
+    func testMinutesSinceParsing() throws {
+        let now = try XCTUnwrap(TimeFormatting.sinceFormatter.date(from: "2026-11-25 12:15"))
+        XCTAssertEqual(TimeFormatting.minutesSince("2026-11-25 11:15", now: now), "已挂 60 分钟")
+        XCTAssertEqual(TimeFormatting.minutesSince("2026-11-25 12:15", now: now), "已挂 0 分钟")
+        XCTAssertNil(TimeFormatting.minutesSince("garbage", now: now))
+        XCTAssertNil(TimeFormatting.minutesSince("", now: now))
+    }
+
+    func testRelativeTimeParsing() throws {
+        let now = try XCTUnwrap(TimeFormatting.reportFormatter.date(from: "2026-11-25T12:00:00+0800"))
+        XCTAssertEqual(TimeFormatting.relativeTime("2026-11-25T11:57:00+0800", now: now), "3 分钟前")
+        XCTAssertEqual(TimeFormatting.relativeTime("2026-11-25T11:00:00+0800", now: now), "1 小时前")
+        XCTAssertEqual(TimeFormatting.relativeTime("2026-11-25T11:59:30+0800", now: now), "刚刚")
+        XCTAssertNil(TimeFormatting.relativeTime("not-a-date", now: now))
+    }
+
+    func testDoneTimeExtraction() throws {
+        let note = "执行中 done=2026-11-25 11:14"
+        let done = try XCTUnwrap(TimeFormatting.doneTime(from: note))
+        let since = try XCTUnwrap(TimeFormatting.sinceFormatter.date(from: "2026-11-25 11:15"))
+        XCTAssertLessThan(done, since)
+        XCTAssertNil(TimeFormatting.doneTime(from: "无片段"))
+    }
+}
