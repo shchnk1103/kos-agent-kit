@@ -1,12 +1,27 @@
 import Foundation
 
 /// 菜单栏标题计算（纯函数，供单测）。
-/// ready：`KOS <active>/<target>`；low_disk_warning 时追加 ⚠️；
-/// 数据错误/超时（active/target 缺失）：`KOS --/-`。
+/// ready：`KOS <active>/<target>`；追加全忙池提示符 `⚠n`（O124）；
+/// low_disk_warning 时再追加 ⚠️；数据错误/超时（active/target 缺失）：`KOS --/-`。
 enum MenuBarLabel {
-    static func title(active: Int?, target: Int?, lowDiskWarning: Bool) -> String {
+    static func title(active: Int?, target: Int?, lowDiskWarning: Bool, fullyBusyPools: Int = 0) -> String {
         guard let active, let target else { return "KOS --/-" }
-        return lowDiskWarning ? "KOS \(active)/\(target) ⚠️" : "KOS \(active)/\(target)"
+        var text = "KOS \(active)/\(target)"
+        if fullyBusyPools > 0 { text += " ⚠\(fullyBusyPools)" }
+        if lowDiskWarning { text += " ⚠️" }
+        return text
+    }
+
+    /// 菜单栏 tooltip：列出全忙池名（O124）与磁盘告警语义。
+    static func tooltip(fullyBusyPoolNames: [String], lowDiskWarning: Bool) -> String {
+        var lines: [String] = []
+        if !fullyBusyPoolNames.isEmpty {
+            lines.append("全忙池：\(fullyBusyPoolNames.joined(separator: "、"))")
+        }
+        if lowDiskWarning {
+            lines.append("磁盘剩余 < \(Int(DiskInfo.lowThresholdGIB)) GiB")
+        }
+        return lines.isEmpty ? "KOS 看板" : lines.joined(separator: "\n")
     }
 
     /// 标题是否应渲染为红色（warning 态）。

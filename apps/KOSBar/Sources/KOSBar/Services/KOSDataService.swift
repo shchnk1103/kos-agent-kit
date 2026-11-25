@@ -1,4 +1,5 @@
 import Foundation
+import AppKit
 
 /// 子进程调用 kos_pm_poll.py / kos_board.py（10s 超时保护 + 派生队列阻塞执行；
 /// single-flight 防堆积由 AppModel 的 inFlight 标记保证）。
@@ -6,6 +7,8 @@ final class KOSDataService {
     struct Outcome {
         var poll: PollSnapshot?
         var board: BoardSnapshot?
+        /// O124：QUEUE.json 快照（缺失/空/损坏一律空态）。
+        var queue: QueueSnapshot = .empty
         var errorText: String?
         var timedOut: Bool
 
@@ -41,14 +44,16 @@ final class KOSDataService {
     }
 
     /// 拉取 pm_poll 与 board 快照并解码；任一失败保留成功侧，全部失败进 error。
+    /// O124：同时只读加载 QUEUE.json（零脚本调用，失败回空态）。
     func fetchNow() async -> Outcome {
+        let queue = loadQueue(workDir: settings.expandedWorkDir)
         guard let kitRoot = settings.resolvedKitRoot() else {
-            return Outcome(poll: nil, board: nil,
+            return Outcome(poll: nil, board: nil, queue: queue,
                            errorText: "未找到 kos-agent-kit 根目录（需含 scripts/kos_pm_poll.py）。请在「设置」中手工指定 kit 根路径。",
                            timedOut: false)
         }
         guard FileManager.default.fileExists(atPath: settings.pythonPath) else {
-            return Outcome(poll: nil, board: nil,
+            return Outcome(poll: nil, board: nil, queue: queue,
                            errorText: "python3 不存在：\(settings.pythonPath)。请在「设置」中修正 python3 路径。",
                            timedOut: false)
         }
@@ -84,14 +89,75 @@ final class KOSDataService {
             if timedOut {
                 errorParts.insert("子进程超时（> \(Int(Self.timeoutSeconds))s）", at: 0)
             }
-            return Outcome(poll: nil, board: nil,
+            return Outcome(poll: nil, board: nil, queue: queue,
                            errorText: errorParts.isEmpty ? "数据拉取失败（无输出）" : errorParts.joined(separator: "\n"),
                            timedOut: timedOut)
         }
-        return Outcome(poll: poll, board: board,
+        return Outcome(poll: poll, board: board, queue: queue,
                        errorText: errorParts.isEmpty ? nil : errorParts.joined(separator: "\n"),
                        timedOut: timedOut)
     }
+
+    // MARK: - O124：QUEUE.json 只读加载（零脚本调用、零文件写入）
+
+    /// QUEUE.json 查找顺序（注入 home 供单测）：
+    /// 1 `~/QUEUE.json`（设计契约 ~/QUEUE.json）
+    /// 2 `<work_dir>/QUEUE.json`（scripts/kos_board.py 与 tools/kos-board.py 实际读取位置）
+    /// 首个存在的文件生效；两者皆缺失 → 空态。
+    static func queueLookupPaths(workDir: String, home: String = NSHomeDirectory()) -> [String] {
+        var paths = [home + "/QUEUE.json"]
+        let expanded = (workDir as NSString).expandingTildeInPath
+        if !expanded.isEmpty {
+            paths.append(expanded + "/QUEUE.json")
+        }
+        return paths
+    }
+
+    /// 按查找顺序加载首个存在的 QUEUE.json（测试可注入路径列表）。
+    static func queueSnapshot(lookupPaths: [String], workDir: String) -> QueueSnapshot {
+        for path in lookupPaths where FileManager.default.fileExists(atPath: path) {
+            return QueueSnapshot.load(fromPath: path, workDir: workDir)
+        }
+        return .empty
+    }
+
+    /// 只读加载 QUEUE.json 快照：缺失/空/损坏一律空态，不报错、不写任何文件。
+    func loadQueue(workDir: String, home: String = NSHomeDirectory()) -> QueueSnapshot {
+        Self.queueSnapshot(lookupPaths: Self.queueLookupPaths(workDir: workDir, home: home),
+                           workDir: workDir)
+    }
+
+    // MARK: - O124：调度摘要（纯只读 + NSPasteboard，零脚本调用、零文件写入）
+
+    /// 成员行「复制调度信息」摘要：姓名/部门池/status/task/since（+ 备注）。
+    static func dispatchSummaryText(for member: MemberRecord, poolName: String) -> String {
+        [
+            "姓名：\(member.name)",
+            "部门池：\(poolName.isEmpty ? BoardSnapshot.ungroupedPoolName : poolName)",
+            "状态：\(member.status.isEmpty ? "—" : member.status)",
+            "任务：\(member.task.isEmpty ? "—" : member.task)",
+            "挂牌：\(member.since.isEmpty ? "—" : member.since)",
+            "备注：\(member.note.isEmpty ? "—" : member.note)",
+        ].joined(separator: "\n")
+    }
+
+    /// 池行「复制调度信息」摘要：池名 + 忙/空闲汇总（全忙标注）+ 成员明细行。
+    static func dispatchSummaryText(for pool: DepartmentPool) -> String {
+        var lines = ["池：\(pool.name) · 忙 \(pool.busyCount)/\(pool.members.count) · 空闲 \(pool.idleCount)" +
+                     (pool.isFullyBusy ? "（全忙）" : "")]
+        for m in pool.members {
+            lines.append("- \(m.name)｜\(m.status.isEmpty ? "—" : m.status)｜\(m.task.isEmpty ? "—" : m.task)｜\(m.since.isEmpty ? "—" : m.since)")
+        }
+        return lines.joined(separator: "\n")
+    }
+
+    /// 写入系统粘贴板（仅主线程调用）。
+    @MainActor
+    static func copyDispatchSummary(_ text: String) {
+        NSPasteboard.general.clearContents()
+        NSPasteboard.general.setString(text, forType: .string)
+    }
+
 
     /// 唯一写路径：释放卡住的牌子（kos_board.py set <name> idle <task> --keep-done --work-dir <dir>）。
     /// KOS-BAR-POLISH-001：以 `terminationStatus == 0` 严格判成功；失败时附带
