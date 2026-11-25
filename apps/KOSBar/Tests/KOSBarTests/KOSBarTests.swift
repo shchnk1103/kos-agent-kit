@@ -270,3 +270,40 @@ final class SettingsStoreDiscoveryTests: XCTestCase {
                        ["~/Dev/kos-agent-kit", "~/.kos-agent-kit", "~/.local/share/kos-agent-kit"])
     }
 }
+
+// MARK: - KOS-BAR-POLISH-001：exit status 严格校验 + 防 __pycache__ 污染
+
+final class KOSBarPolishTests: XCTestCase {
+
+    /// exitStatus == 0 即成功，即使 stderr 有提示（修掉 stderr.isEmpty 误判）。
+    func testReleaseSucceedsOnZeroExitEvenWithStderrNotes() {
+        XCTAssertTrue(KOSDataService.releaseSucceeded(timedOut: false, exitStatus: 0))
+    }
+
+    /// exitStatus != 0 必须判失败，无论 stderr/stdout 内容如何。
+    func testReleaseFailsOnNonZeroExit() {
+        XCTAssertFalse(KOSDataService.releaseSucceeded(timedOut: false, exitStatus: 1))
+        XCTAssertFalse(KOSDataService.releaseSucceeded(timedOut: false, exitStatus: 2))
+    }
+
+    /// 超时判失败（spawn 失败时 exitStatus 为 nil）。
+    func testReleaseFailsOnTimeoutOrSpawnFailure() {
+        XCTAssertFalse(KOSDataService.releaseSucceeded(timedOut: true, exitStatus: nil))
+        XCTAssertFalse(KOSDataService.releaseSucceeded(timedOut: false, exitStatus: nil))
+    }
+
+    /// 子进程环境注入 PYTHONDONTWRITEBYTECODE=1，防止 .app Resources 生成 __pycache__。
+    func testChildPythonEnvironmentDisablesBytecode() {
+        let env = KOSDataService.childPythonEnvironment(base: ["PATH": "/usr/bin", "HOME": "/tmp"])
+        XCTAssertEqual(env["PYTHONDONTWRITEBYTECODE"], "1")
+        XCTAssertEqual(env["PATH"], "/usr/bin")
+        XCTAssertEqual(env["HOME"], "/tmp")
+    }
+
+    /// 默认基座取当前进程环境。
+    func testChildPythonEnvironmentDefaultsToCurrentProcess() {
+        let env = KOSDataService.childPythonEnvironment()
+        XCTAssertEqual(env["PYTHONDONTWRITEBYTECODE"], "1")
+        XCTAssertFalse(env.isEmpty)
+    }
+}

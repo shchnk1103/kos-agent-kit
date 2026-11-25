@@ -109,10 +109,10 @@ final class AppModel: ObservableObject {
 
     // MARK: - 受控写路径
 
-    func releaseStuckPlate(name: String, task: String) async -> Bool {
-        let ok = await service.releasePlate(name: name, task: task)
+    func releaseStuckPlate(name: String, task: String) async -> KOSDataService.ReleaseResult {
+        let result = await service.releasePlate(name: name, task: task)
         refresh(force: true)
-        return ok
+        return result
     }
 
     func switchWorkDir(to url: URL) {
