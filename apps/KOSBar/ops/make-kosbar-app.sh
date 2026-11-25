@@ -6,6 +6,7 @@
 set -euo pipefail
 
 PKG_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)"
+REPO_ROOT="$(cd -- "$PKG_DIR/../.." && pwd)"
 OUT="/Applications/KOSBar.app"
 
 while [[ $# -gt 0 ]]; do
@@ -26,8 +27,20 @@ BIN="$PKG_DIR/.build/release/KOSBar"
 
 echo "==> Assembling bundle: $OUT"
 rm -rf "$OUT"
-mkdir -p "$OUT/Contents/MacOS" "$OUT/Contents/Resources"
+mkdir -p "$OUT/Contents/MacOS" "$OUT/Contents/Resources/scripts"
 cp "$BIN" "$OUT/Contents/MacOS/KOSBar"
+
+# KOS-BAR-AUTODISCOVER-001 (O117): bundle the data scripts so the installed
+# app works out of the box, and record the build-time repo root as a
+# developer-mode fallback (Info.plist KOSKitRoot).
+for script in kos_board.py kos_pm_poll.py; do
+  if [[ -f "$REPO_ROOT/scripts/$script" ]]; then
+    cp "$REPO_ROOT/scripts/$script" "$OUT/Contents/Resources/scripts/$script"
+  else
+    echo "ERROR: required script missing: $REPO_ROOT/scripts/$script" >&2
+    exit 1
+  fi
+done
 
 cat > "$OUT/Contents/Info.plist" <<'PLIST'
 <?xml version="1.0" encoding="UTF-8"?>
@@ -60,6 +73,10 @@ PLIST
 
 echo "built: $(date '+%Y-%m-%d %H:%M:%S') (swift release)" > "$OUT/Contents/Resources/BUILD.info" || true
 
+# O117: developer-mode fallback root (build-time source repo path)
+/usr/libexec/PlistBuddy -c "Add :KOSKitRoot string $REPO_ROOT" "$OUT/Contents/Info.plist" 2>/dev/null \
+  || /usr/libexec/PlistBuddy -c "Set :KOSKitRoot $REPO_ROOT" "$OUT/Contents/Info.plist"
+
 # Ad-hoc sign for local run (non-fatal if skipped)
 codesign --force -s - "$OUT" >/dev/null 2>&1 || echo "note: ad-hoc codesign skipped"
 
@@ -67,5 +84,7 @@ echo "==> Verifying bundle"
 plutil -lint "$OUT/Contents/Info.plist" >/dev/null && echo "Info.plist OK"
 /usr/libexec/PlistBuddy -c "Print :LSUIElement" "$OUT/Contents/Info.plist" | grep -q true && echo "LSUIElement=YES OK"
 [[ -x "$OUT/Contents/MacOS/KOSBar" ]] && echo "Executable OK"
+[[ -f "$OUT/Contents/Resources/scripts/kos_pm_poll.py" ]] && echo "Bundled scripts OK"
+/usr/libexec/PlistBuddy -c "Print :KOSKitRoot" "$OUT/Contents/Info.plist" >/dev/null && echo "KOSKitRoot OK"
 
 echo "Done: $OUT (launch it, menu bar shows KOS title, no Dock icon)"

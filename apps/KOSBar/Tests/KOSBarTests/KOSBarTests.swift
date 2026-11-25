@@ -166,3 +166,107 @@ final class KOSBarTests: XCTestCase {
         XCTAssertNil(TimeFormatting.doneTime(from: "无片段"))
     }
 }
+
+// MARK: - KOS-BAR-AUTODISCOVER-001（O117）：SettingsStore 自动发现优先级
+
+final class SettingsStoreDiscoveryTests: XCTestCase {
+
+    private let marker = "scripts/kos_pm_poll.py"
+
+    private func makeTempKit(label: String = "kit") -> URL {
+        let dir = FileManager.default.temporaryDirectory
+            .appendingPathComponent("kosbar-discover-\(label)-\(UUID().uuidString)")
+        try? FileManager.default.createDirectory(
+            at: dir.appendingPathComponent("scripts"), withIntermediateDirectories: true)
+        FileManager.default.createFile(
+            atPath: dir.appendingPathComponent(marker).path, contents: Data("# poll\n".utf8))
+        return dir
+    }
+
+    private func freshDefaults() -> UserDefaults {
+        let name = "kosbar-discover-test-\(UUID().uuidString)"
+        let d = UserDefaults(suiteName: name)!
+        d.removePersistentDomain(forName: name)
+        return d
+    }
+
+    /// 五级发现顺序：1 手工 → 2 Bundle Resources → 3 Info.plist KOSKitRoot → 4 常见开发目录 → 5 可执行文件向上。
+    private func makeStore(defaults: UserDefaults,
+                           kitRoot: String = "",
+                           bundleResourceURL: URL? = nil,
+                           infoPlistKitRoot: String? = nil,
+                           devCandidates: [String] = []) -> SettingsStore {
+        let store = SettingsStore(defaults: defaults,
+                                  bundleResourceURL: bundleResourceURL,
+                                  infoPlistKitRoot: infoPlistKitRoot,
+                                  devCandidates: devCandidates)
+        if !kitRoot.isEmpty {
+            store.kitRoot = kitRoot
+        }
+        return store
+    }
+
+    func testPriority1ManualSettingWinsOverEverything() {
+        let manual = makeTempKit(label: "manual")
+        let bundleKit = makeTempKit(label: "bundle")
+        let store = makeStore(defaults: freshDefaults(),
+                              kitRoot: manual.path,
+                              bundleResourceURL: bundleKit,
+                              infoPlistKitRoot: makeTempKit(label: "plist").path,
+                              devCandidates: [makeTempKit(label: "dev").path])
+        XCTAssertEqual(store.resolvedKitRoot(), manual.path)
+        XCTAssertEqual(store.resolvedKitRootSource(), "手动设置")
+    }
+
+    func testPriority2BundleResourcesBeatsInfoPlistAndDevDirs() {
+        let bundleKit = makeTempKit(label: "bundle2")
+        let store = makeStore(defaults: freshDefaults(),
+                              bundleResourceURL: bundleKit,
+                              infoPlistKitRoot: makeTempKit(label: "plist2").path,
+                              devCandidates: [makeTempKit(label: "dev2").path])
+        XCTAssertEqual(store.resolvedKitRoot(), bundleKit.path)
+        XCTAssertEqual(store.resolvedKitRootSource(), "App 内置脚本")
+    }
+
+    func testPriority3InfoPlistKitRootBeatsDevDirs() {
+        let plistKit = makeTempKit(label: "plist3")
+        let store = makeStore(defaults: freshDefaults(),
+                              bundleResourceURL: nil,
+                              infoPlistKitRoot: plistKit.path,
+                              devCandidates: [makeTempKit(label: "dev3").path])
+        XCTAssertEqual(store.resolvedKitRoot(), plistKit.path)
+        XCTAssertEqual(store.resolvedKitRootSource(), "Info.plist KOSKitRoot")
+    }
+
+    func testPriority4CommonDevDirectoryUsedWhenNothingElseSet() {
+        let devKit = makeTempKit(label: "dev4")
+        let store = makeStore(defaults: freshDefaults(),
+                              bundleResourceURL: nil,
+                              infoPlistKitRoot: nil,
+                              devCandidates: ["/nonexistent/kos-agent-kit", devKit.path])
+        XCTAssertEqual(store.resolvedKitRoot(), devKit.path)
+        XCTAssertEqual(store.resolvedKitRootSource(), "常见开发目录")
+    }
+
+    func testInvalidManualSettingFallsThroughToBundle() {
+        let bundleKit = makeTempKit(label: "bundle5")
+        let store = makeStore(defaults: freshDefaults(),
+                              kitRoot: "/nonexistent/kit-root",
+                              bundleResourceURL: bundleKit)
+        XCTAssertEqual(store.resolvedKitRoot(), bundleKit.path)
+    }
+
+    func testNothingFoundReturnsNil() {
+        // 测试进程可执行文件向上目录里没有 scripts/kos_pm_poll.py
+        let store = makeStore(defaults: freshDefaults(),
+                              bundleResourceURL: nil,
+                              infoPlistKitRoot: nil,
+                              devCandidates: [])
+        XCTAssertNil(store.resolvedKitRoot())
+    }
+
+    func testDefaultDevCandidatesIncludeStandardLocations() {
+        XCTAssertEqual(SettingsStore.defaultDevCandidates,
+                       ["~/Dev/kos-agent-kit", "~/.kos-agent-kit", "~/.local/share/kos-agent-kit"])
+    }
+}

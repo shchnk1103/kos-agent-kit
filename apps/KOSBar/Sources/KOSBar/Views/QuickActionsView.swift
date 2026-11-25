@@ -35,6 +35,16 @@ struct QuickActionsView: View {
                 TextField("如 /Users/you/Dev/kos-agent-kit", text: $model.settings.kitRoot)
                     .font(.caption)
             }
+            // KOS-BAR-AUTODISCOVER-001（O117）：只读展示当前实际命中的根路径与来源
+            Group {
+                if let hit = model.settings.resolvedKitRootWithSource() {
+                    Text("当前命中：\(hit.root)（来源：\(hit.source)）")
+                        .font(.caption2).foregroundColor(.secondary)
+                } else {
+                    Text("未找到 kos-agent-kit 根目录（需含 scripts/kos_pm_poll.py）")
+                        .font(.caption2).foregroundColor(.red)
+                }
+            }
             HStack {
                 Text("python3 路径").font(.caption).fixedSize()
                 TextField("/usr/bin/python3", text: $model.settings.pythonPath)
