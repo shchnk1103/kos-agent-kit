@@ -296,6 +296,153 @@ class TestKosSuggest(unittest.TestCase):
         self.assertEqual(proc.returncode, 0, proc.stdout + proc.stderr)
         self.assertIn("意见重复 2 次：dup", proc.stdout)
 
+    # ---- r2: KOS-SUGGEST-AUTO-PROMOTE-001（auto_register / AUTO_STATUS / 独立提及去重）----
+
+    REGISTER_NAME = "KOS-IMPROVEMENT-REGISTER.md"
+    REGISTER_HEADER = (
+        "# KOS-IMPROVEMENT-REGISTER\n\n"
+        "| ID | 事项 | 优先级 | 备注 | 状态 | 挂接 | 来源 | 拍板 |\n"
+        "|---|---|---|---|---|---|---|---|\n"
+    )
+
+    def seed_register(self):
+        reg = self.root / self.REGISTER_NAME
+        reg.write_text(
+            self.REGISTER_HEADER
+            + "| O2 | 既有登记项 | G6 | 既有备注 | 待Human拍板 | — | 既有来源 | 待 Human 决定 |\n",
+            encoding="utf-8",
+        )
+        return reg
+
+    def add_three(self, topic, report):
+        procs = []
+        for i in range(3):
+            proc = run_cli("kos_suggest.py", ["--root", str(self.root), "add",
+                                              "--task", f"T-{i}", "--report", str(report),
+                                              "--text", f"第{i}次独立提出", "--topic", topic])
+            procs.append(proc)
+        return procs
+
+    def test_third_mention_auto_registers_oxx_row(self):
+        self.use_root()
+        reg = self.seed_register()
+        report = self.root / "rep.md"
+        report.write_text("DONE\n身份行\n", encoding="utf-8")
+        procs = self.add_three("autodemo", report)
+        for proc in procs:
+            self.assertEqual(proc.returncode, 0, proc.stdout + proc.stderr)
+        self.assertIn("自动入账", procs[-1].stdout)
+        reg_text = reg.read_text(encoding="utf-8")
+        self.assertIn("| O3 |", reg_text)
+        self.assertIn("autodemo", reg_text)
+        self.assertIn(kos_suggest.AUTO_STATUS, reg_text)
+        self.assertEqual(kos_suggest.AUTO_STATUS, "待Human拍板")
+        db = json.loads((self.root / "SUGGESTIONS.json").read_text(encoding="utf-8"))
+        self.assertEqual(db["topics"]["autodemo"]["count"], 3)
+        self.assertEqual(db["topics"]["autodemo"]["link"], "O3")
+
+    def test_auto_register_without_register_file_keeps_topic_unlinked(self):
+        self.use_root()
+        report = self.root / "rep.md"
+        report.write_text("DONE\n身份行\n", encoding="utf-8")
+        procs = self.add_three("noreg", report)
+        self.assertEqual(procs[-1].returncode, 0, procs[-1].stdout + procs[-1].stderr)
+        self.assertIn("无法自动入账", procs[-1].stdout)
+        self.assertFalse((self.root / self.REGISTER_NAME).exists())
+        db = json.loads((self.root / "SUGGESTIONS.json").read_text(encoding="utf-8"))
+        self.assertEqual(db["topics"]["noreg"]["count"], 3)
+        self.assertEqual(db["topics"]["noreg"]["link"], "")
+
+    def test_auto_register_skips_oxx_named_topic(self):
+        self.use_root()
+        reg = self.seed_register()
+        report = self.root / "rep.md"
+        report.write_text("DONE\n身份行\n", encoding="utf-8")
+        procs = self.add_three("O2", report)
+        self.assertEqual(procs[-1].returncode, 0, procs[-1].stdout + procs[-1].stderr)
+        reg_text = reg.read_text(encoding="utf-8")
+        self.assertNotIn("| O3 |", reg_text)
+        db = json.loads((self.root / "SUGGESTIONS.json").read_text(encoding="utf-8"))
+        self.assertEqual(db["topics"]["O2"]["count"], 3)
+        self.assertEqual(db["topics"]["O2"]["link"], "")
+
+    def test_same_task_repeat_not_double_counted(self):
+        self.use_root()
+        report = self.root / "rep.md"
+        report.write_text("DONE\n身份行\n", encoding="utf-8")
+        proc1 = run_cli("kos_suggest.py", ["--root", str(self.root), "add",
+                                           "--task", "T-1", "--report", str(report),
+                                           "--text", "句子甲", "--topic", "dedup"])
+        self.assertEqual(proc1.returncode, 0, proc1.stdout + proc1.stderr)
+        proc2 = run_cli("kos_suggest.py", ["--root", str(self.root), "add",
+                                           "--task", "T-1", "--report", str(report),
+                                           "--text", "句子乙", "--topic", "dedup"])
+        self.assertEqual(proc2.returncode, 0, proc2.stdout + proc2.stderr)
+        self.assertIn("不重复计数", proc2.stdout)
+        db = json.loads((self.root / "SUGGESTIONS.json").read_text(encoding="utf-8"))
+        self.assertEqual(db["topics"]["dedup"]["count"], 1)
+
+    # ---- r2: link_ok 同时支持 kos-q id 与登记簿 Oxx 编号（KOS-SUGGEST-LINK-001 / O94）----
+
+    def test_link_ok_accepts_oxx_and_queue_ids(self):
+        self.use_root()
+        self.seed_register()
+        self.assertTrue(kos_suggest.link_ok("O2"))
+        self.assertFalse(kos_suggest.link_ok("O3"))
+        (self.root / "QUEUE.json").write_text(
+            json.dumps({"items": [{"id": "Q-1", "zone": "queue", "rank": 5}]}, ensure_ascii=False),
+            encoding="utf-8",
+        )
+        self.assertTrue(kos_suggest.link_ok("Q-1"))
+        self.assertFalse(kos_suggest.link_ok("Q-404"))
+        report = self.root / "rep.md"
+        report.write_text("DONE\n身份行\n", encoding="utf-8")
+        proc = run_cli("kos_suggest.py", ["--root", str(self.root), "add",
+                                          "--task", "T-1", "--report", str(report),
+                                          "--text", "要挂接的建议", "--topic", "linkdemo"])
+        self.assertEqual(proc.returncode, 0, proc.stdout + proc.stderr)
+        proc = run_cli("kos_suggest.py", ["--root", str(self.root), "link", "linkdemo", "O9"])
+        self.assertEqual(proc.returncode, 2, proc.stdout + proc.stderr)
+        proc = run_cli("kos_suggest.py", ["--root", str(self.root), "link", "linkdemo", "O2"])
+        self.assertEqual(proc.returncode, 0, proc.stdout + proc.stderr)
+        db = json.loads((self.root / "SUGGESTIONS.json").read_text(encoding="utf-8"))
+        self.assertEqual(db["topics"]["linkdemo"]["link"], "O2")
+
+    def test_add_accepts_oxx_link(self):
+        self.use_root()
+        self.seed_register()
+        report = self.root / "rep.md"
+        report.write_text("DONE\n身份行\n", encoding="utf-8")
+        proc = run_cli("kos_suggest.py", ["--root", str(self.root), "add",
+                                          "--task", "T-1", "--report", str(report),
+                                          "--text", "带 Oxx 挂接", "--topic", "oxlink",
+                                          "--link", "O9"])
+        self.assertEqual(proc.returncode, 2, proc.stdout + proc.stderr)
+        self.assertIn("O9", proc.stderr)
+        proc = run_cli("kos_suggest.py", ["--root", str(self.root), "add",
+                                          "--task", "T-1", "--report", str(report),
+                                          "--text", "带 Oxx 挂接", "--topic", "oxlink",
+                                          "--link", "O2"])
+        self.assertEqual(proc.returncode, 0, proc.stdout + proc.stderr)
+        db = json.loads((self.root / "SUGGESTIONS.json").read_text(encoding="utf-8"))
+        self.assertEqual(db["topics"]["oxlink"]["link"], "O2")
+
+    # ---- r2: section_items 多节「观察与改进意见」采集（含子标题穿透）----
+
+    def test_section_items_collects_every_section_with_subheadings(self):
+        self.use_root()
+        report = self.root / "multi.md"
+        report.write_text(
+            "# 报告\n\n身份行\n\n"
+            "## 观察与改进意见\n\n- 建议一\n\n### 子标题一\n\n- 建议二\n\n"
+            "## 其他节\n\n无关内容\n\n"
+            "### 观察与改进意见\n\n- 建议三\n\n"
+            "## 下一站接力（O41）\n\n```text\n交回：X\n```\n",
+            encoding="utf-8",
+        )
+        items = kos_suggest.section_items(str(report))
+        self.assertEqual(items, ["建议一", "建议二", "建议三"])
+
 
 class TestKosReportLint(unittest.TestCase):
     """kos_report_lint.py：摘要报告机械检查；--require-o41 可选；无宿主项目硬编码。"""

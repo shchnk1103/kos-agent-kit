@@ -3,6 +3,8 @@
 
 Human 2026-11-15 approved: suggestions are registered by tool, not by memory; the
 same topic raised again raises the priority of the work item it is linked to.
+KOS-SUGGEST-AUTO-PROMOTE-001: the 3rd independent mention of an unlinked topic is
+auto-registered into KOS-IMPROVEMENT-REGISTER.md as a new Oxx row (待Human拍板).
 
 Root resolution (first match wins):
   1. --root CLI argument
@@ -12,6 +14,7 @@ Root resolution (first match wins):
 
 Data  <root>/SUGGESTIONS.json              one record per topic (count, link, status, sources)
 Log   <root>/PM-LOG/suggestions-ledger.md  append-only human-readable ledger (one row per mention)
+Reg   <root>/KOS-IMPROVEMENT-REGISTER.md   improvement register for auto-promote rows
 
   add --task T --report PATH --text "一句话" --topic KEY [--layer L] [--status S] [--link ID]
         Register one suggestion. Same --topic again = repeat: count +1.
@@ -29,7 +32,6 @@ import hashlib
 import json
 import os
 import re
-import subprocess
 import sys
 import time
 
@@ -39,6 +41,8 @@ CLOSED = ('已拒绝', '不采纳', '已完成', '已关闭', '关闭')
 STATUSES = ('新', '已采纳', '已拒绝', '不采纳', '已完成', '已关闭', '关闭', '需 Human 决定')
 HEADING = '观察与改进意见'
 NONE_WORDS = ('没有', '没有。', '无', '无。', 'None', 'none')
+OXX_RE = re.compile(r'^O\d+$')
+AUTO_STATUS = '待Human拍板'  # KOS-SUGGEST-AUTO-PROMOTE-001: never auto-立项为 待实施
 
 
 def resolve_root(cli_root=None):
@@ -54,15 +58,15 @@ def paths_for(root):
     return {
         'data': os.path.join(root, 'SUGGESTIONS.json'),
         'ledger': os.path.join(root, 'PM-LOG', 'suggestions-ledger.md'),
-        'kosq': os.path.join(root, 'tools', 'kos-q.py'),
         'queue': os.path.join(root, 'QUEUE.json'),
+        'register': os.path.join(root, 'KOS-IMPROVEMENT-REGISTER.md'),
     }
 
 
 def use_root(root):
-    global DATA, LEDGER, KOSQ, QUEUE
+    global DATA, LEDGER, QUEUE, REGISTER
     p = paths_for(root)
-    DATA, LEDGER, KOSQ, QUEUE = p['data'], p['ledger'], p['kosq'], p['queue']
+    DATA, LEDGER, QUEUE, REGISTER = p['data'], p['ledger'], p['queue'], p['register']
 
 
 use_root(resolve_root())
@@ -102,25 +106,83 @@ def queue_item(item_id):
     return None
 
 
+def link_ok(link_id, register=None):
+    """Accept a kos-q id or an Oxx register id (KOS-SUGGEST-LINK-001, fixed here
+    for the in-repo copy which had lost the Oxx half; see O94)."""
+    if queue_item(link_id):
+        return True
+    if OXX_RE.match(link_id):
+        reg = register or REGISTER
+        if os.path.exists(reg):
+            with open(reg, encoding='utf-8') as f:
+                return re.search(r'(?<![A-Za-z0-9])' + re.escape(link_id) + r'(?![0-9])', f.read()) is not None
+    return False
+
+
+def auto_register(register, topic, text, task, rsha, count):
+    """Append a new Oxx row right after the current max Oxx row (KOS-SUGGEST-AUTO-PROMOTE-001).
+
+    Status is fixed to 待Human拍板; no priority or rank is ever touched.
+    Returns the new id, or None when the register cannot be updated.
+    """
+    if OXX_RE.match(topic):
+        return None
+    if not os.path.exists(register):
+        print(f'警告：登记簿不存在，无法自动入账：{register}')
+        return None
+    with open(register, encoding='utf-8') as f:
+        lines = f.read().split('\n')
+    rows = [(i, int(re.match(r'\|\s*O(\d+)\s*\|', l).group(1)))
+            for i, l in enumerate(lines) if re.match(r'\|\s*O\d+\s*\|', l)]
+    new_id = f'O{max(n for _, n in rows) + 1}' if rows else 'O1'
+    source = task or f'报告 {rsha}'
+    row = (f'| {new_id} | **[P3 自动登记]** {topic}：{text[:160]} | G6 | '
+           f'{TODAY} kos-suggest 自动登记（独立提及 {count} 次，最近 {source}） | '
+           f'{AUTO_STATUS} | — | 由 kos_suggest.py 在第 {count} 次独立提及时自动追加，'
+           f'待 Human 拍板立项或关闭，不自动排期 | 待 Human 决定 |')
+    insert_at = (rows[-1][0] + 1) if rows else len(lines)
+    lines.insert(insert_at, row)
+    with open(register, 'w', encoding='utf-8') as f:
+        f.write('\n'.join(lines))
+    return new_id
+
+
+def independent(t, task, rsha):
+    """KOS-SUGGEST-AUTO-PROMOTE-001: a mention counts only once per task; without
+    a task, once per report."""
+    if task:
+        return all(s[0] != task for s in t['sources'])
+    return all(s[1] != rsha for s in t['sources'])
+
+
 def section_items(path):
-    """Return the suggestion lines of a report's 观察与改进意见 section (empty if none/没有)."""
+    """Return the suggestion lines of every 观察与改进意见 section (empty if none/没有).
+
+    Subheadings (### and deeper) inside a section do not stop collection; only a
+    heading of the same or higher level than the section (or a handoff block) does.
+    """
     with open(path, encoding='utf-8') as f:
         lines = f.read().split('\n')
-    start = next((i for i, l in enumerate(lines) if l.startswith('#') and HEADING in l), None)
-    if start is None:
+    starts = [i for i, l in enumerate(lines) if l.startswith('#') and HEADING in l]
+    if not starts:
         return None
     body = []
-    for l in lines[start + 1:]:
-        if l.startswith('#'):
-            break
-        if l.startswith('```'):
-            break
-        if l.startswith('交回：'):
-            break
-        if '报告格式检查' in l or 'kos_report_lint' in l or 'kos-report-lint' in l:
-            continue
-        if l.strip():
-            body.append(l.strip())
+    for start in starts:
+        level = len(lines[start]) - len(lines[start].lstrip('#'))
+        for l in lines[start + 1:]:
+            if l.startswith('```'):
+                break
+            if l.startswith('交回：'):
+                break
+            if l.startswith('#'):
+                l_level = len(l) - len(l.lstrip('#'))
+                if l_level <= level:
+                    break
+                continue
+            if '报告格式检查' in l or 'kos_report_lint' in l or 'kos-report-lint' in l:
+                continue
+            if l.strip():
+                body.append(l.strip())
     items = [re.sub(r'^([-*]|\d+[.、)]|O-?\d+[:：]?)\s*', '', l) for l in body]
     return [i for i in items if i and i not in NONE_WORDS
             and re.fullmatch(r'(?:没有更多|无其他建议|无其它建议)[。.!！]?', i) is None]
@@ -145,8 +207,9 @@ def cmd_add(a, db):
     if a.status not in STATUSES:
         die('status 只能是：' + ' / '.join(STATUSES))
     validate_status(a.status, a.target_task or a.link, ' '.join((a.evidence, a.note)), a.reason)
-    if a.link and not queue_item(a.link):
-        die(f'登记簿里没有 {a.link}；先 kos-q.py add 或换一个 --link')
+    reg = a.register or REGISTER
+    if a.link and not link_ok(a.link, reg):
+        die(f'登记簿里没有 {a.link}（kos-q 或 KOS-IMPROVEMENT-REGISTER.md 的 Oxx 编号）；先登记再 --link')
     if not os.path.exists(a.report):
         die(f'报告不存在：{a.report}')
     rsha = sha8(a.report)
@@ -154,7 +217,9 @@ def cmd_add(a, db):
     key = [a.task, rsha, a.text]
     if any(s[:3] == key for s in t['sources']):
         die(f'已登记过（同一报告同一句）：{a.topic}', 0)
-    t['count'] += 1
+    grew = independent(t, a.task, rsha)
+    if grew:
+        t['count'] += 1
     t['last'] = TODAY
     t['sources'].append(key + [TODAY])
     if a.evidence:
@@ -165,30 +230,38 @@ def cmd_add(a, db):
         t['link'] = a.target_task or a.link
     if a.note:
         t['note'] = a.note
-    if t['count'] > 1 and t['status'] in CLOSED:
+    if grew and t['count'] > 1 and t['status'] in CLOSED:
         print(f'注意：主题 {a.topic} 原状态为「{t["status"]}」却再次被提出，已改回「新」')
         t['status'] = '新'
-    elif t['count'] == 1:
+    elif grew and t['count'] == 1:
         t['status'] = a.status
+    if t['count'] >= 3 and not t['link']:
+        # KOS-SUGGEST-AUTO-PROMOTE-001: auto-register one new Oxx row (待Human拍板)
+        # and bind it; never auto-立项为 待实施, never change any priority/rank.
+        new_id = auto_register(reg, a.topic, a.text, a.task, rsha, t['count'])
+        if new_id:
+            t['link'] = new_id
+            print(f'自动入账：主题「{a.topic}」第 {t["count"]} 次独立提及，已在登记簿追加 {new_id}（{AUTO_STATUS}）并自动挂接')
     save(db)
     os.makedirs(os.path.dirname(LEDGER), exist_ok=True)
     text = a.text.replace('|', '／')
     with open(LEDGER, 'a', encoding='utf-8') as f:
         f.write(f'| {TODAY} | {a.task} | {rsha} | {text} | {a.layer} | {t["status"]}｜主题 {a.topic} 第 {t["count"]} 次｜挂 {t["link"] or "未挂"} |\n')
-    print(f'已登记：{a.topic} 第 {t["count"]} 次（状态 {t["status"]}，挂 {t["link"] or "未挂"}）')
+    if grew:
+        print(f'已登记：{a.topic} 第 {t["count"]} 次（状态 {t["status"]}，挂 {t["link"] or "未挂"}）')
+    else:
+        print(f'已记录转述：{a.topic}（同任务/同报告重复，不重复计数，仍第 {t["count"]} 次；挂 {t["link"] or "未挂"}）')
     if t['count'] >= 3:
-        r = queue_item(t['link']) if t['link'] else None
-        if r and r['zone'] == 'queue' and r['rank'] > 2:
-            if not os.path.exists(KOSQ):
-                print(f'提级：登记簿工具不存在（{KOSQ}），请手动上移 {t["link"]} 的排名')
-            else:
-                new = r['rank'] - 1
-                subprocess.run([sys.executable, KOSQ, 'rank', t['link'], str(new)], check=True, stdout=subprocess.DEVNULL)
-                subprocess.run([sys.executable, KOSQ, 'set', t['link'], '-m', f'kos-suggest: 主题 {a.topic} 第 {t["count"]} 次被提出，上移到第 {new} 位'], check=True, stdout=subprocess.DEVNULL)
-                print(f'提级：{t["link"]} 上移到队列第 {new} 位')
-        elif not t['link']:
-            print('提级：该主题还没挂登记簿任务，先 kos_suggest.py link 再处理')
-        print(f'告诉 Human：主题「{a.topic}」已被提出 {t["count"]} 次')
+        print(f'告诉 Human：主题「{a.topic}」已被独立提出 {t["count"]} 次'
+              + ('' if t['link'] else '，尚未挂登记簿，先 kos_suggest.py link 再处理'))
+
+
+def pending_items(report, db, items):
+    rsha = sha8(report)
+    done = {normalize(s[2]) for t in db['topics'].values() for s in t['sources'] if s[1] == rsha}
+    items = list({normalize(i): i for i in items}.values())
+    matched = {i for i in items if normalize(i) in done}
+    return items, matched
 
 
 def cmd_pending(a, db):
@@ -199,10 +272,7 @@ def cmd_pending(a, db):
     if not items:
         print('无意见需要登记')
         return 0
-    rsha = sha8(a.report)
-    done = {s[2] for t in db['topics'].values() for s in t['sources'] if s[1] == rsha}
-    items = list({normalize(i): i for i in items}.values())
-    matched = {i for i in items if any(normalize(i) == normalize(d) for d in done)}
+    items, matched = pending_items(a.report, db, items)
     n = len(matched)
     if n == len(items):
         print(f'该报告 {len(items)} 条意见均已登记')
@@ -212,6 +282,31 @@ def cmd_pending(a, db):
         print(('  [可能已登记] ' if i in matched else '  - ') + i[:200])
     print('用 kos_suggest.py topics 找已有主题，再 kos_suggest.py add 逐条登记')
     return 1
+
+
+def cmd_check_task(task, db):
+    reports = os.path.join(task, 'reports')
+    if not os.path.exists(reports):
+        return 0
+    if not os.path.isdir(reports):
+        die(f'报告目录不是目录：{reports}')
+    pending = False
+    for name in sorted(os.listdir(reports)):
+        if not name.endswith('.md'):
+            continue
+        report = os.path.join(reports, name)
+        items = section_items(report)
+        if items is None or not items:
+            continue
+        items, matched = pending_items(report, db, items)
+        count = len(items) - len(matched)
+        if count:
+            print(f'{report}: {count} 条未登记意见。待登记原文：')
+            for i in items:
+                if i not in matched:
+                    print('  - ' + i[:200])
+            pending = True
+    return 1 if pending else 0
 
 
 def cmd_digest(db):
@@ -239,11 +334,14 @@ def main():
     a.add_argument('--layer', default='KOS 流程'); a.add_argument('--status', default='新'); a.add_argument('--link', default='')
     a.add_argument('--evidence', default=''); a.add_argument('--reason', default='')
     a.add_argument('--target-task', default=''); a.add_argument('--note', default='')
+    a.add_argument('--register', default='', help='覆盖登记簿路径（默认 <root>/KOS-IMPROVEMENT-REGISTER.md）')
     a = s.add_parser('topics'); a.add_argument('word', nargs='?', default='')
     a = s.add_parser('link'); a.add_argument('topic'); a.add_argument('id')
+    a.add_argument('--register', default='', help='覆盖登记簿路径（默认 <root>/KOS-IMPROVEMENT-REGISTER.md）')
     a = s.add_parser('status'); a.add_argument('topic'); a.add_argument('status')
     a.add_argument('--task', default=''); a.add_argument('--target-task', default=''); a.add_argument('--evidence', default=''); a.add_argument('--note', default=''); a.add_argument('--reason', default='')
     a = s.add_parser('pending'); a.add_argument('report')
+    a = s.add_parser('check-task'); a.add_argument('task_dir')
     s.add_parser('digest')
     a = p.parse_args()
     use_root(resolve_root(a.root))
@@ -258,8 +356,8 @@ def main():
         if a.topic not in db['topics']:
             die(f'没有主题 {a.topic}（kos_suggest.py topics）')
         if a.cmd == 'link':
-            if not queue_item(a.id):
-                die(f'登记簿里没有 {a.id}')
+            if not link_ok(a.id, a.register):
+                die(f'登记簿里没有 {a.id}（kos-q 或 KOS-IMPROVEMENT-REGISTER.md 的 Oxx 编号）')
             db['topics'][a.topic]['link'] = a.id
         else:
             if a.status not in STATUSES:
@@ -277,6 +375,8 @@ def main():
         save(db)
     elif a.cmd == 'pending':
         sys.exit(cmd_pending(a, db))
+    elif a.cmd == 'check-task':
+        sys.exit(cmd_check_task(a.task_dir, db))
     elif a.cmd == 'digest':
         cmd_digest(db)
 
