@@ -55,6 +55,7 @@ def _ensure_writable_task_dir(task_dir):
     live_root = os.path.realpath(
         os.environ.get("KOS_WORK_ROOT")
         or os.environ.get("KOS_WORK_DIR")
+        or os.environ.get("KOS_HOME")
         or os.path.join(os.path.expanduser("~"), ".kos-work", "default")
     )
     if real_dir == live_root or real_dir.startswith(live_root + os.sep):

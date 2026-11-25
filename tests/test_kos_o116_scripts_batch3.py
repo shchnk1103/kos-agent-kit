@@ -280,6 +280,21 @@ class TestKosBlock(unittest.TestCase):
                                          str(self.block)])
         self.assertEqual(proc.returncode, 2)
 
+    def test_resource_fails_closed_when_lock_tool_missing(self):
+        isolated = self.tmp / "scripts"
+        isolated.mkdir()
+        shutil.copy(SCRIPTS / "kos_block.sh", isolated / "kos_block.sh")
+        proc = subprocess.run(
+            ["bash", str(isolated / "kos_block.sh"), "X", "步骤", str(self.pkg),
+             str(self.params), str(self.block), "--resource", "shared",
+             "--task-id", "KOS-DEMO-001"],
+            capture_output=True, text=True, env=clean_env(),
+        )
+        self.assertNotEqual(proc.returncode, 0, proc.stdout + proc.stderr)
+        self.assertIn("kos-lock.py", proc.stderr)
+        self.assertFalse(self.params.exists())
+        self.assertFalse(self.block.exists())
+
     def test_resource_requires_task_id(self):
         proc = run_bash("kos_block.sh", ["X", "步骤", str(self.pkg), str(self.params),
                                          str(self.block), "--resource", "res-1"])
@@ -487,7 +502,7 @@ class TestKosSignals(EnvGuardMixin, unittest.TestCase):
 
 class TestKosCurrent(EnvGuardMixin, unittest.TestCase):
     """kos_current.py：O41 原子 CURRENT.json 状态机；live-root 默认不再硬编码宿主项目路径
-    （KOS_WORK_ROOT > KOS_WORK_DIR > ~/.kos-work/default）。"""
+    （KOS_WORK_ROOT > KOS_WORK_DIR > KOS_HOME > ~/.kos-work/default）。"""
 
     def make_inputs(self, tmp: Path):
         pkg = tmp / "package.md"
@@ -659,6 +674,16 @@ class TestKosCurrent(EnvGuardMixin, unittest.TestCase):
             self.assertEqual(proc.returncode, 7)
         finally:
             shutil.rmtree(tmp, ignore_errors=True)
+
+    def test_kos_home_live_write_denied_and_root_priority(self):
+        os.environ["KOS_HOME"] = "/tmp/kos-live-root"
+        self.assertEqual(kos_current._ensure_writable_task_dir("/tmp/kos-live-root/task-1"), 9)
+        os.environ["KOS_WORK_DIR"] = "/tmp/kos-work-dir"
+        self.assertEqual(kos_current._ensure_writable_task_dir("/tmp/kos-work-dir/task-1"), 9)
+        self.assertEqual(kos_current._ensure_writable_task_dir("/tmp/kos-live-root/task-1"), 0)
+        os.environ["KOS_WORK_ROOT"] = "/tmp/kos-work-root"
+        self.assertEqual(kos_current._ensure_writable_task_dir("/tmp/kos-work-root/task-1"), 9)
+        self.assertEqual(kos_current._ensure_writable_task_dir("/tmp/kos-work-dir/task-1"), 0)
 
     def test_live_write_denied_by_default(self):
         tmp = Path(tempfile.mkdtemp(prefix="kos-current-live-"))

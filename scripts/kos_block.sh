@@ -6,8 +6,8 @@
 # 例：kos_block.sh "Quinn（Quality·原独立质量会话）" "A3 质量复核 M2" /…/task-package-quality.md /…/params-q1.txt /…/next-block-q1.txt \
 #       --next "下一步：贴给 Quinn（Quality·原独立质量会话）" executor_report_path=/…/executor-report-impl.md commit=3513… N=1 K=1
 # 队列把关（kos-q.py gate）与 CURRENT.json 状态机（kos_current.py）都调用同目录脚本；
-# 两者各自按 --work-dir / KOS_WORK_DIR / KOS_QUEUE_ROOT / KOS_HOME / ~/.kos-work/default 解析根目录。
-# 资源锁（--resource）依赖同目录 kos-lock.py：缺失时打印警告并跳过（锁保护不生效），其余功能不受影响。
+# 各脚本按其自身工作根解析规则处理环境变量。
+# 资源锁（--resource）依赖同目录 kos-lock.py：缺失时拒绝生成派发文件。
 set -eu
 SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
 who="$1"; step="$2"; pkg="$3"; params="$4"; block="$5"; shift 5
@@ -70,7 +70,8 @@ if [ "${#resources[@]}" -gt 0 ]; then
   if [ -f "${SCRIPT_DIR}/kos-lock.py" ]; then
     python3 -I -B "${SCRIPT_DIR}/kos-lock.py" acquire --task "$task_id" --session "$session_val" "${resources[@]+"${resources[@]}"}"
   else
-    echo "警告：同目录缺少 kos-lock.py，跳过资源锁获取（--resource 并发保护未生效）：$task_id / $session_val" >&2
+    echo "错误：同目录缺少 kos-lock.py，无法获取资源锁：$task_id / $session_val" >&2
+    exit 2
   fi
 fi
 h() { shasum -a 256 "$1" | cut -d' ' -f1; }
