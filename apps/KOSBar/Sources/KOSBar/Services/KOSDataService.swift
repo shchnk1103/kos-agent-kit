@@ -1,4 +1,5 @@
 import Foundation
+import AppKit
 
 /// 子进程调用 kos_pm_poll.py / kos_board.py（10s 超时保护 + 派生队列阻塞执行；
 /// single-flight 防堆积由 AppModel 的 inFlight 标记保证）。
@@ -6,6 +7,8 @@ final class KOSDataService {
     struct Outcome {
         var poll: PollSnapshot?
         var board: BoardSnapshot?
+        /// O124：QUEUE.json 快照（缺失/空/损坏一律空态）。
+        var queue: QueueSnapshot = .empty
         var errorText: String?
         var timedOut: Bool
 
@@ -41,18 +44,28 @@ final class KOSDataService {
     }
 
     /// 拉取 pm_poll 与 board 快照并解码；任一失败保留成功侧，全部失败进 error。
+    /// O124：同时只读加载 QUEUE.json（零脚本调用，失败回空态）。
     func fetchNow() async -> Outcome {
+        let queue = loadQueue(workDir: settings.expandedWorkDir)
+        let workDir = settings.expandedWorkDir
+        // O124-r2：workDir 有效性前置校验——脚本对无效 work-dir 仍退出码 0 并返回空数据，
+        // 这里直接给出明确错误（state=.error 横幅），杜绝静默「无成员数据」。
+        if !settings.isWorkDirValid() {
+            let candidates = SettingsStore.discoverWorkDirs(kosWorkRoot: settings.kosWorkRoot)
+            return Outcome(poll: nil, board: nil, queue: queue,
+                           errorText: Self.workDirInvalidMessage(workDir: workDir, candidates: candidates),
+                           timedOut: false)
+        }
         guard let kitRoot = settings.resolvedKitRoot() else {
-            return Outcome(poll: nil, board: nil,
+            return Outcome(poll: nil, board: nil, queue: queue,
                            errorText: "未找到 kos-agent-kit 根目录（需含 scripts/kos_pm_poll.py）。请在「设置」中手工指定 kit 根路径。",
                            timedOut: false)
         }
         guard FileManager.default.fileExists(atPath: settings.pythonPath) else {
-            return Outcome(poll: nil, board: nil,
+            return Outcome(poll: nil, board: nil, queue: queue,
                            errorText: "python3 不存在：\(settings.pythonPath)。请在「设置」中修正 python3 路径。",
                            timedOut: false)
         }
-        let workDir = settings.expandedWorkDir
         let pollArgs = ["\(kitRoot)/scripts/kos_pm_poll.py", "--json",
                         "--work-dir", workDir, "--minutes", String(settings.minutes), "--target", String(settings.target)]
         let boardArgs = ["\(kitRoot)/scripts/kos_board.py", "show", "--json", "--work-dir", workDir]
@@ -84,14 +97,109 @@ final class KOSDataService {
             if timedOut {
                 errorParts.insert("子进程超时（> \(Int(Self.timeoutSeconds))s）", at: 0)
             }
-            return Outcome(poll: nil, board: nil,
+            return Outcome(poll: nil, board: nil, queue: queue,
                            errorText: errorParts.isEmpty ? "数据拉取失败（无输出）" : errorParts.joined(separator: "\n"),
                            timedOut: timedOut)
         }
-        return Outcome(poll: poll, board: board,
+        // O124-r2：退出码 0 但「看板 members=0 且窗口内无报告」——实测为 work-dir 配错的典型形态
+        // （脚本静默返回空数据）。不再静默空态，转为明确错误。
+        if let board, Self.isEmptySnapshotSuspicious(boardMembers: board.members.count,
+                                                     recentReportCount: poll?.recentReports.count) {
+            return Outcome(poll: nil, board: nil, queue: queue,
+                           errorText: Self.emptySnapshotMessage(workDir: workDir),
+                           timedOut: timedOut)
+        }
+        return Outcome(poll: poll, board: board, queue: queue,
                        errorText: errorParts.isEmpty ? nil : errorParts.joined(separator: "\n"),
                        timedOut: timedOut)
     }
+
+    // MARK: - O124-r2：明确报错（不再静默空态）
+
+    /// workDir 无效（缺 KOS-ROLES-001/BOARD.md）时的错误文案：含当前路径、有效性标记与探测候选。
+    static func workDirInvalidMessage(workDir: String, candidates: [String]) -> String {
+        var lines = ["工作区目录不是有效 KOS 工作区（缺 \(SettingsStore.workDirMarker)）：\(workDir)"]
+        if candidates.isEmpty {
+            lines.append("未在 ~/.kos-work/ 下发现可用项目目录。请打开「设置」手工指定工作区路径。")
+        } else {
+            lines.append("自动探测到的候选（按最近活跃排序）：")
+            for candidate in candidates.prefix(3) {
+                lines.append("- \(candidate)")
+            }
+        }
+        return lines.joined(separator: "\n")
+    }
+
+    /// 「退出码 0 但全空」可疑判定：members=0 且（无 poll 或窗口内无报告）。
+    static func isEmptySnapshotSuspicious(boardMembers: Int, recentReportCount: Int?) -> Bool {
+        boardMembers == 0 && (recentReportCount == nil || recentReportCount == 0)
+    }
+
+    /// 全空可疑时的错误文案（含 work-dir，便于定位配置错误）。
+    static func emptySnapshotMessage(workDir: String) -> String {
+        "看板数据为空（members=0 且窗口内无报告，脚本退出码 0）。工作区可能配置错误或看板/花名册格式变更：\(workDir)。请检查「设置」中的工作区路径。"
+    }
+
+    // MARK: - O124：QUEUE.json 只读加载（零脚本调用、零文件写入）
+
+    /// QUEUE.json 查找顺序（注入 home 供单测）：
+    /// 1 `~/QUEUE.json`（设计契约 ~/QUEUE.json）
+    /// 2 `<work_dir>/QUEUE.json`（scripts/kos_board.py 与 tools/kos-board.py 实际读取位置）
+    /// 首个存在的文件生效；两者皆缺失 → 空态。
+    static func queueLookupPaths(workDir: String, home: String = NSHomeDirectory()) -> [String] {
+        var paths = [home + "/QUEUE.json"]
+        let expanded = (workDir as NSString).expandingTildeInPath
+        if !expanded.isEmpty {
+            paths.append(expanded + "/QUEUE.json")
+        }
+        return paths
+    }
+
+    /// 按查找顺序加载首个存在的 QUEUE.json（测试可注入路径列表）。
+    static func queueSnapshot(lookupPaths: [String], workDir: String) -> QueueSnapshot {
+        for path in lookupPaths where FileManager.default.fileExists(atPath: path) {
+            return QueueSnapshot.load(fromPath: path, workDir: workDir)
+        }
+        return .empty
+    }
+
+    /// 只读加载 QUEUE.json 快照：缺失/空/损坏一律空态，不报错、不写任何文件。
+    func loadQueue(workDir: String, home: String = NSHomeDirectory()) -> QueueSnapshot {
+        Self.queueSnapshot(lookupPaths: Self.queueLookupPaths(workDir: workDir, home: home),
+                           workDir: workDir)
+    }
+
+    // MARK: - O124：调度摘要（纯只读 + NSPasteboard，零脚本调用、零文件写入）
+
+    /// 成员行「复制调度信息」摘要：姓名/部门池/status/task/since（+ 备注）。
+    static func dispatchSummaryText(for member: MemberRecord, poolName: String) -> String {
+        [
+            "姓名：\(member.name)",
+            "部门池：\(poolName.isEmpty ? BoardSnapshot.ungroupedPoolName : poolName)",
+            "状态：\(member.status.isEmpty ? "—" : member.status)",
+            "任务：\(member.task.isEmpty ? "—" : member.task)",
+            "挂牌：\(member.since.isEmpty ? "—" : member.since)",
+            "备注：\(member.note.isEmpty ? "—" : member.note)",
+        ].joined(separator: "\n")
+    }
+
+    /// 池行「复制调度信息」摘要：池名 + 忙/空闲汇总（全忙标注）+ 成员明细行。
+    static func dispatchSummaryText(for pool: DepartmentPool) -> String {
+        var lines = ["池：\(pool.name) · 忙 \(pool.busyCount)/\(pool.members.count) · 空闲 \(pool.idleCount)" +
+                     (pool.isFullyBusy ? "（全忙）" : "")]
+        for m in pool.members {
+            lines.append("- \(m.name)｜\(m.status.isEmpty ? "—" : m.status)｜\(m.task.isEmpty ? "—" : m.task)｜\(m.since.isEmpty ? "—" : m.since)")
+        }
+        return lines.joined(separator: "\n")
+    }
+
+    /// 写入系统粘贴板（仅主线程调用）。
+    @MainActor
+    static func copyDispatchSummary(_ text: String) {
+        NSPasteboard.general.clearContents()
+        NSPasteboard.general.setString(text, forType: .string)
+    }
+
 
     /// 唯一写路径：释放卡住的牌子（kos_board.py set <name> idle <task> --keep-done --work-dir <dir>）。
     /// KOS-BAR-POLISH-001：以 `terminationStatus == 0` 严格判成功；失败时附带

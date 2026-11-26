@@ -19,10 +19,16 @@ struct PopoverRootView: View {
                     DiskSectionView.banner
                 }
 
+                // O124 分区编排：池 → 队列 → 报告 → 磁盘 → 操作
                 if let board = model.board {
-                    MemberListView(members: board.members)
+                    DepartmentPoolView(pools: board.poolsByDepartment(),
+                                       workDir: model.settings.expandedWorkDir,
+                                       queueOccupiedNames: model.queueOccupiedNames)
                     Divider()
                 }
+                QueueSectionView(items: model.queue.queueItems,
+                                 staleMembers: model.staleMembers)
+                Divider()
                 if let poll = model.poll {
                     ReportListView(reports: poll.recentReports, workDir: model.settings.expandedWorkDir)
                     Divider()

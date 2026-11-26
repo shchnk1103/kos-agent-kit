@@ -16,10 +16,14 @@ struct DiskSectionView: View {
                     .fixedSize()
             }
             if disk.lowDiskWarning {
-                Text("低空间告警：可用 < 15 GiB")
+                Text("低空间告警：可用 < \(Int(DiskInfo.lowThresholdGIB)) GiB")
                     .font(.caption)
                     .foregroundColor(.red)
             }
+            // O114：告警语义透明化——阈值静态标注（与脚本 LOW_DISK_GIB 一致）。
+            Text("预警阈值：\(Int(DiskInfo.lowThresholdGIB)) GiB（可用 < 阈值即告警）")
+                .font(.caption2)
+                .foregroundStyle(.secondary)
         }
     }
 }

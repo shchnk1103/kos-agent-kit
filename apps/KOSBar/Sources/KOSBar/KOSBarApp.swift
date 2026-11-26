@@ -12,6 +12,8 @@ final class AppModel: ObservableObject {
     @Published private(set) var state: DataState = .loading
     @Published private(set) var poll: PollSnapshot?
     @Published private(set) var board: BoardSnapshot?
+    /// O124：QUEUE.json 快照（缺失/空/损坏一律空态）。
+    @Published private(set) var queue: QueueSnapshot = .empty
     @Published private(set) var errorText: String?
     @Published private(set) var lastGeneratedAt: String = ""
     @Published private(set) var refreshing = false
@@ -37,11 +39,23 @@ final class AppModel: ObservableObject {
 
     // MARK: - 菜单栏标题
 
+    /// 全忙池（O124：菜单栏 ⚠n 与 tooltip 数据源；仅 ready 态派生）。
+    var fullyBusyPools: [DepartmentPool] {
+        guard state == .ready, let board else { return [] }
+        return board.poolsByDepartment().filter { $0.isFullyBusy }
+    }
+
     var menuBarTitle: String {
         let active: Int? = state == .ready ? (poll?.activeLines.count ?? 0) : nil
         let target = state == .ready ? settings.target : nil
-        let lowDisk = poll?.disk.lowDiskWarning ?? false
-        return MenuBarLabel.title(active: active, target: target, lowDiskWarning: lowDisk)
+        return MenuBarLabel.title(active: active, target: target,
+                                  lowDiskWarning: poll?.disk.lowDiskWarning ?? false,
+                                  fullyBusyPools: fullyBusyPools.count)
+    }
+
+    var menuBarTooltip: String {
+        MenuBarLabel.tooltip(fullyBusyPoolNames: fullyBusyPools.map { $0.name },
+                             lowDiskWarning: poll?.disk.lowDiskWarning ?? false)
     }
 
     var menuBarIsWarning: Bool {
@@ -51,6 +65,16 @@ final class AppModel: ObservableObject {
     }
 
     // MARK: - 派生数据
+
+    /// O121：真实队列占用成员名单（小写；豁免项与 pm/human/jack 不在内）。
+    var queueOccupiedNames: Set<String> {
+        Set(queue.items.filter { $0.isOccupying }.map { $0.owner.lowercased() })
+    }
+
+    /// stale_report_warning 成员（未交卸告警，池视图与队列段均高亮）。
+    var staleMembers: [MemberRecord] {
+        board?.members.filter { $0.staleReportWarning } ?? []
+    }
 
     var activeTasks: [String] {
         poll?.activeLines.compactMap { $0.task.isEmpty ? nil : $0.task } ?? []
@@ -89,6 +113,7 @@ final class AppModel: ObservableObject {
         refreshing = false
         if let p = outcome.poll { poll = p }
         if let b = outcome.board { board = b }
+        queue = outcome.queue
         if outcome.succeeded {
             state = .ready
             errorText = outcome.errorText
@@ -108,6 +133,20 @@ final class AppModel: ObservableObject {
     }
 
     // MARK: - 受控写路径
+
+    /// O124：复制全部池的调度摘要到粘贴板（纯只读 + NSPasteboard）。
+    func copyPoolsDispatchSummary() {
+        let text = pools.map { KOSDataService.dispatchSummaryText(for: $0) }
+            .joined(separator: "\n\n")
+        guard !text.isEmpty else { return }
+        KOSDataService.copyDispatchSummary(text)
+    }
+
+    /// 当前部门池聚合（仅 ready 态）。
+    var pools: [DepartmentPool] {
+        guard state == .ready, let board else { return [] }
+        return board.poolsByDepartment()
+    }
 
     func releaseStuckPlate(name: String, task: String) async -> KOSDataService.ReleaseResult {
         let result = await service.releasePlate(name: name, task: task)
@@ -142,6 +181,7 @@ struct KOSBarApp: App {
         } label: {
             Text(model.menuBarTitle)
                 .foregroundColor(model.menuBarIsWarning ? Color.red : Color.primary)
+                .help(model.menuBarTooltip)
         }
         .menuBarExtraStyle(.window)
     }

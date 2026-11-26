@@ -12,6 +12,8 @@ struct QuickActionsView: View {
             sectionTitle("快捷操作")
             HStack(spacing: 10) {
                 Button("刷新") { model.refresh(force: true) }
+                Button("复制调度摘要") { model.copyPoolsDispatchSummary() }
+                    .disabled(model.pools.isEmpty)
                 Button("释放卡住牌子") { showReleaseSheet = true }
                     .disabled(model.stuckPlateCandidates.isEmpty)
                 Button("切换项目目录") { chooseDirectory() }

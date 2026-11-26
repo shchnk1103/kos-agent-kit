@@ -75,3 +75,41 @@ struct BoardSnapshot: Codable, Hashable {
         members.filter { $0.status == "空闲" }
     }
 }
+
+// MARK: - O124：部门池聚合（O122-① / O125-①）
+
+/// 部门池：department 聚合结果（纯 App 端派生，脚本零改动）。
+struct DepartmentPool: Hashable, Identifiable {
+    let name: String
+    let members: [MemberRecord]
+
+    /// 工作中成员数（忙 X）。
+    var busyCount: Int { members.filter { $0.status == "工作中" }.count }
+    /// 空闲成员数（空闲 Z）。
+    var idleCount: Int { members.filter { $0.status == "空闲" }.count }
+    /// 全忙：池内全部成员工作中（空池不算）。
+    var isFullyBusy: Bool { !members.isEmpty && busyCount == members.count }
+
+    var id: String { name }
+}
+
+extension BoardSnapshot {
+    /// department 缺失 / 为空的成员归入的兜底池名（不丢行）。
+    static let ungroupedPoolName = "未分组"
+
+    /// 按 department 聚合为部门池（保持出现顺序，PM 组置顶——与既有的 grouped() 排序语义一致）。
+    func poolsByDepartment() -> [DepartmentPool] {
+        var order: [String] = []
+        var dict: [String: [MemberRecord]] = [:]
+        for m in members {
+            let key = m.department.trimmingCharacters(in: .whitespaces).isEmpty
+                ? Self.ungroupedPoolName : m.department
+            if dict[key] == nil { order.append(key) }
+            dict[key, default: []].append(m)
+        }
+        order.sort { lhs, rhs in
+            (lhs.contains("PM") ? 0 : 1) < (rhs.contains("PM") ? 0 : 1)
+        }
+        return order.compactMap { key in dict[key].map { DepartmentPool(name: key, members: $0) } }
+    }
+}
