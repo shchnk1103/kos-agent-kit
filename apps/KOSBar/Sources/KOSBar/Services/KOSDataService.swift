@@ -47,6 +47,15 @@ final class KOSDataService {
     /// O124：同时只读加载 QUEUE.json（零脚本调用，失败回空态）。
     func fetchNow() async -> Outcome {
         let queue = loadQueue(workDir: settings.expandedWorkDir)
+        let workDir = settings.expandedWorkDir
+        // O124-r2：workDir 有效性前置校验——脚本对无效 work-dir 仍退出码 0 并返回空数据，
+        // 这里直接给出明确错误（state=.error 横幅），杜绝静默「无成员数据」。
+        if !settings.isWorkDirValid() {
+            let candidates = SettingsStore.discoverWorkDirs(kosWorkRoot: settings.kosWorkRoot)
+            return Outcome(poll: nil, board: nil, queue: queue,
+                           errorText: Self.workDirInvalidMessage(workDir: workDir, candidates: candidates),
+                           timedOut: false)
+        }
         guard let kitRoot = settings.resolvedKitRoot() else {
             return Outcome(poll: nil, board: nil, queue: queue,
                            errorText: "未找到 kos-agent-kit 根目录（需含 scripts/kos_pm_poll.py）。请在「设置」中手工指定 kit 根路径。",
@@ -57,7 +66,6 @@ final class KOSDataService {
                            errorText: "python3 不存在：\(settings.pythonPath)。请在「设置」中修正 python3 路径。",
                            timedOut: false)
         }
-        let workDir = settings.expandedWorkDir
         let pollArgs = ["\(kitRoot)/scripts/kos_pm_poll.py", "--json",
                         "--work-dir", workDir, "--minutes", String(settings.minutes), "--target", String(settings.target)]
         let boardArgs = ["\(kitRoot)/scripts/kos_board.py", "show", "--json", "--work-dir", workDir]
@@ -93,9 +101,43 @@ final class KOSDataService {
                            errorText: errorParts.isEmpty ? "数据拉取失败（无输出）" : errorParts.joined(separator: "\n"),
                            timedOut: timedOut)
         }
+        // O124-r2：退出码 0 但「看板 members=0 且窗口内无报告」——实测为 work-dir 配错的典型形态
+        // （脚本静默返回空数据）。不再静默空态，转为明确错误。
+        if let board, Self.isEmptySnapshotSuspicious(boardMembers: board.members.count,
+                                                     recentReportCount: poll?.recentReports.count) {
+            return Outcome(poll: nil, board: nil, queue: queue,
+                           errorText: Self.emptySnapshotMessage(workDir: workDir),
+                           timedOut: timedOut)
+        }
         return Outcome(poll: poll, board: board, queue: queue,
                        errorText: errorParts.isEmpty ? nil : errorParts.joined(separator: "\n"),
                        timedOut: timedOut)
+    }
+
+    // MARK: - O124-r2：明确报错（不再静默空态）
+
+    /// workDir 无效（缺 KOS-ROLES-001/BOARD.md）时的错误文案：含当前路径、有效性标记与探测候选。
+    static func workDirInvalidMessage(workDir: String, candidates: [String]) -> String {
+        var lines = ["工作区目录不是有效 KOS 工作区（缺 \(SettingsStore.workDirMarker)）：\(workDir)"]
+        if candidates.isEmpty {
+            lines.append("未在 ~/.kos-work/ 下发现可用项目目录。请打开「设置」手工指定工作区路径。")
+        } else {
+            lines.append("自动探测到的候选（按最近活跃排序）：")
+            for candidate in candidates.prefix(3) {
+                lines.append("- \(candidate)")
+            }
+        }
+        return lines.joined(separator: "\n")
+    }
+
+    /// 「退出码 0 但全空」可疑判定：members=0 且（无 poll 或窗口内无报告）。
+    static func isEmptySnapshotSuspicious(boardMembers: Int, recentReportCount: Int?) -> Bool {
+        boardMembers == 0 && (recentReportCount == nil || recentReportCount == 0)
+    }
+
+    /// 全空可疑时的错误文案（含 work-dir，便于定位配置错误）。
+    static func emptySnapshotMessage(workDir: String) -> String {
+        "看板数据为空（members=0 且窗口内无报告，脚本退出码 0）。工作区可能配置错误或看板/花名册格式变更：\(workDir)。请检查「设置」中的工作区路径。"
     }
 
     // MARK: - O124：QUEUE.json 只读加载（零脚本调用、零文件写入）
