@@ -1194,6 +1194,20 @@ class WaitCiTests(unittest.TestCase):
         payload = json.loads((self.logs / "land-266.json").read_text())
         self.assertEqual(payload["status"], "wait-timeout")
 
+    def test_default_clock_survives_immediate_green_without_injection(self) -> None:
+        """没注入时钟时，checks 已经全绿也应返回 0，不能在 clock.now 上 AttributeError。"""
+        previous = FLOW._WAIT_CLOCK
+        FLOW._WAIT_CLOCK = None
+        try:
+            runner = Queue([
+                (has("pr", "view"), _view()),
+                _json_step([_job("build", "pass", "7", "8")]),
+            ])
+            code = FLOW.main(self._wait(["--wait-timeout", "60"]), runner=runner)
+            self.assertEqual(code, 0)
+        finally:
+            FLOW._WAIT_CLOCK = previous
+
 
 class LandAutoCleanupTests(unittest.TestCase):
     """KOS-PR-WAIT-CLEANUP-001: post-ff auto cleanup tool invocation."""

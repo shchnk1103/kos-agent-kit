@@ -60,6 +60,11 @@ _WAIT_CLOCK = None  # KOS-PR-WAIT-CLEANUP-001: injectable (sleep, print) clock
 
 
 class _DefaultClock:
+    @property
+    def now(self) -> float:
+        # deadline 是「再等多少秒」，要用单调钟，避免墙上时间回拨把等待缩短或拉长。
+        return time.monotonic()
+
     def sleep(self, seconds: float) -> None:
         time.sleep(seconds)
 
