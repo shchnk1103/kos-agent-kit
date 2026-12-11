@@ -421,12 +421,14 @@ def mode_fast_path(ctx: Context, as_of: datetime) -> dict[str, Any]:
                 verdict = "unreadable"
             else:
                 # G33-E owns KOS2114 and KOS2111. G33-J owns KOS2112, KOS2113, KOS2115, and KOS2116.
-                # code is None is not a failure: a missing fence stays docs_only. A kos-record fence nested
-                # inside a generic fence is also code None, and this path does not try to tell them apart.
-                # J does not use a carried envelope (KOS2116 must not become authority_bearing_record). On a
-                # docs_only path the verdict is unreadable. A path that is already outside docs_only_paths
-                # keeps that verdict, so V-ARC-10 still sees outside_docs_only_paths, and still gets the
-                # record_unreadable diagnostic.
+                # code is None with no ```kos-record line is a missing fence and stays docs_only.
+                # The same code with that line present means the fence was ignored (nested inside a
+                # generic fence). B22: that is not a readable document — fail closed as unreadable,
+                # so an authority record cannot hide inside another fence and take the fast path.
+                # J does not use a carried envelope (KOS2116 must not become authority_bearing_record).
+                # On a docs_only path the verdict is unreadable. A path that is already outside
+                # docs_only_paths keeps that verdict, so V-ARC-10 still sees outside_docs_only_paths,
+                # and still gets the record_unreadable diagnostic.
                 failed_extraction = False
                 envelope = None
                 if path.endswith(".md"):
@@ -437,6 +439,11 @@ def mode_fast_path(ctx: Context, as_of: datetime) -> dict[str, Any]:
                         failed_extraction = True
                     elif extracted.code in ("KOS2112", "KOS2113", "KOS2115", "KOS2116"):
                         ctx.add("record_unreadable", path, extracted.message)
+                        if any(kw.path_matches(path, pattern) for pattern in allowed):
+                            verdict = "unreadable"
+                            failed_extraction = True
+                    elif extracted.code is None and extracted.envelope is None and any(line == kw.KOS_RECORD_OPEN for line in text.splitlines()):
+                        ctx.add("record_unreadable", path, "kos-record fence is nested inside another fence and was not read")
                         if any(kw.path_matches(path, pattern) for pattern in allowed):
                             verdict = "unreadable"
                             failed_extraction = True

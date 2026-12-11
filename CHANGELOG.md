@@ -5,6 +5,8 @@ Source of Truth 为准。
 
 ## Unreleased — Optional resource ledger, environment leases and planning lifecycle（`v0.10.0` 为候选名）
 
+- B22：`kos-plan-check --fast-path` 不再把套在别的围栏里的 `kos-record` 当成 docs-only（退出 0）。这类文件在 `docs_only_paths` 上改为 `record_unreadable`（退出 2）。Authorization / Decision / Gate 与 authority 前缀的拒绝不变；没有围栏的普通文档仍可走快路径。
+
 > 候选的 minor 版本，尚未发布：`v0.10.0` 只是候选名，`VERSION` 仍为 `0.9.0`，不 tag、不 Release。条目来自 Assignment
 > [`KOS-WORKSPACE-001`](docs/assignments/KOS-WORKSPACE-001.md) 阶段 R2（phase doc
 > [`kos-workspace-001-phase-R2.md`](docs/design/kos-workspace-001-phase-R2.md)），全部 opt-in。

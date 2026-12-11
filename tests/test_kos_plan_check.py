@@ -347,9 +347,17 @@ class FastPathTests(unittest.TestCase):
         code, data = self.fast("docs/guides/howto.md", "README.md", "docs/notes/n.md")
         self.assertEqual(code, 0, data)
         self.assertEqual({item["verdict"] for item in data["fast_path"]["paths"]}, {"docs_only"})
-        for path, verdict in (("scripts/x.py", "authority_bearing_path"), ("tests/test_x.py", "authority_bearing_path"),
-                              (".github/workflows/tests.yml", "authority_bearing_path"), ("templates/docs/a.md", "authority_bearing_path"),
-                              ("docs/guides/decision.md", "authority_bearing_record"), ("docs/plans/KOS-P-1/plan.md", "outside_docs_only_paths")):
+        guide = self.base / "docs" / "guides"
+        for name, record_type in (("authorization.md", "authorization"), ("gate.md", "gate")):
+            (guide / name).write_text("```kos-record\n{\"record_type\": \"" + record_type + "\"}\n```\n", encoding="utf-8")
+        for path, verdict in (("core/a.py", "authority_bearing_path"), ("ops/contract.md", "authority_bearing_path"),
+                              ("schemas/x.json", "authority_bearing_path"), ("scripts/x.py", "authority_bearing_path"),
+                              ("tests/test_x.py", "authority_bearing_path"), (".github/workflows/tests.yml", "authority_bearing_path"),
+                              ("templates/docs/a.md", "authority_bearing_path"),
+                              ("docs/guides/decision.md", "authority_bearing_record"),
+                              ("docs/guides/authorization.md", "authority_bearing_record"),
+                              ("docs/guides/gate.md", "authority_bearing_record"),
+                              ("docs/plans/KOS-P-1/plan.md", "outside_docs_only_paths")):
             with self.subTest(path=path):
                 code, data = self.fast("docs/guides/howto.md", path)
                 self.assertEqual((code, blocking(data)), (1, ["fast_path_path_out_of_bounds"]))
@@ -401,8 +409,9 @@ class FastPathTests(unittest.TestCase):
 
     def test_fast_path_other_extraction_failures_are_unreadable(self):
         """G33-J: multiple fences (KOS2112), an oversized envelope (KOS2113), a non-object (KOS2115) and a too-deep
-        object (KOS2116) are record_unreadable. code None stays docs_only, including a kos-record line nested in a
-        generic fence and a readable object that is not an authority record."""
+        object (KOS2116) are record_unreadable. A kos-record line nested in a generic fence is also unreadable
+        (B22: the extractor reports no envelope, and the fast path must not treat that as docs_only). A missing
+        fence, and a readable object that is not an authority record, stay docs_only."""
         guide = self.base / "docs" / "guides"
         failures = {
             "array": "```kos-record\n[]\n```\n",
@@ -418,10 +427,13 @@ class FastPathTests(unittest.TestCase):
                 self.assertEqual((code, blocking(data)), (2, ["record_unreadable"]), data)
                 self.assertEqual(data["fast_path"]["paths"][0]["verdict"], "unreadable")
                 self.assertIn(("KOS3419", "record_unreadable"), [(item["code"], item["token"]) for item in data["tool_result"]["diagnostics"]])
+        # B22: a nested fence used to come back as "no record" and take the fast path.
+        (guide / "later.md").write_text("```text\n```kos-record\n{\"record_type\": \"decision\"}\n```\n```\n", encoding="utf-8")
+        code, data = self.fast("docs/guides/later.md")
+        self.assertEqual((code, data["fast_path"]["paths"][0]["verdict"], blocking(data)), (2, "unreadable", ["record_unreadable"]), data)
         readable = {
             "no-fence": "# How to\n",
             "object": "```kos-record\n{}\n```\n",
-            "nested": "```text\n```kos-record\n{\"a\": 1}\n```\n```\n",
         }
         for name, body in readable.items():
             with self.subTest(case=name):
