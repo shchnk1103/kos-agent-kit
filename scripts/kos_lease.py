@@ -40,8 +40,10 @@ adopter's Playbook, design L-02). Subcommands:
                        exclude, lease_id) is written once in ``ops/environment-op-authorization.json``. A free-text
                        scope is undecidable and is denied; it is never parsed into that object. The map itself never
                        grants an operation. A missing or malformed map denies every operation except ``inspect``.
-                       ``inspect`` stays off the allow path. Resolving the base set for every non-read operation and
-                       binding to the default-branch records are not implemented. No ``kos.environment-lease`` binding
+                       ``inspect`` stays off the allow path. B07: every non-read operation resolves the base set before
+                       the adapter (a missing ``--assignment-id`` is ``record_unreadable``); a resolved set records
+                       ``base_set_provenance`` (which rule produced it). Binding the records root to the default-branch
+                       commit is still not implemented. No ``kos.environment-lease`` binding
                        kind is added.
 * ``hold``             resident helper: acquires with its own pid, renews every ``--heartbeat-interval`` seconds
                        (``<= ttl_seconds / 3``) and releases on exit. Clock and sleep are injectable.
@@ -666,6 +668,14 @@ class Lease:
         base = set(o.base_env_id)
         unresolved = lambda message: self.diags.append(kw.diag(BASE_SET_UNRESOLVED_TOKEN, "$.base_env_id", o.resource_id, message))  # noqa: E731
         if not o.assignment_id:
+            # B07: no Assignment means the set cannot be named. Record that, then refuse.
+            self.out["base_set_provenance"] = {
+                "rule": "unresolved_without_assignment",
+                "assignment_id": None,
+                "cli_base_env_id": sorted(set(o.base_env_id)),
+                "reservation_base_env_id": [],
+                "records_binding": "working_tree_profile_roots",
+            }
             unresolved("base set not resolvable: no --assignment-id (the records name the base devices)")
             return None
         project_root = Path(o.project_root).resolve()
@@ -702,10 +712,22 @@ class Lease:
             self.diags.extend(blocking)
             unresolved(f"base set not resolvable: {RESERVATION} of {o.assignment_id} is not interpretable")
             return None
+        from_reservation: set[str] = set()
         for item in reservation["reservations"]:
             if isinstance(item, Mapping) and isinstance(item.get("base_env_id"), str):
+                from_reservation.add(item["base_env_id"])
                 base.add(item["base_env_id"])
+        # B07: the set used to be only ``base_set``. The rule that produced it is recorded beside it.
+        # ``records_binding`` is the working tree under the bound roots, not the default-branch commit
+        # (that binding is still the open half of R2F1-03).
         self.out["base_set"] = sorted(base)
+        self.out["base_set_provenance"] = {
+            "rule": "assignment_reservation_plus_cli",
+            "assignment_id": o.assignment_id,
+            "cli_base_env_id": sorted(set(o.base_env_id)),
+            "reservation_base_env_id": sorted(from_reservation),
+            "records_binding": "working_tree_profile_roots",
+        }
         return base
 
     # ------------------------------------------------------------------ commands
@@ -901,11 +923,25 @@ class Lease:
     def op(self) -> None:
         o = self.o
         base = set(o.base_env_id)
+        # Destructive ops, and any op that names an Assignment, resolve before the lease checks
+        # (FIX-1). boot / shutdown / install / test without an Assignment used to skip this and could
+        # reach the adapter on a base device (B07). They resolve later, after the lease checks, so an
+        # invalid lease still reports the lease diagnostic, and still before the adapter.
         if o.resource_id not in base and (o.op in DESTRUCTIVE_OPS or o.assignment_id):
             resolved = self.base_set()
             if resolved is None:
                 return  # FIX-1 R2S6-01: no destructive operation without a resolvable base set
             base = resolved
+        if o.op not in READ_OPS and o.resource_id in base and "base_set_provenance" not in self.out:
+            # The caller named this device with --base-env-id; the Assignment was not consulted.
+            self.out["base_set"] = sorted(base)
+            self.out["base_set_provenance"] = {
+                "rule": "cli_base_env_id",
+                "assignment_id": o.assignment_id or None,
+                "cli_base_env_id": sorted(base),
+                "reservation_base_env_id": [],
+                "records_binding": "not_consulted",
+            }
         if o.resource_id in base:
             if o.op in DESTRUCTIVE_OPS:
                 self.add("erase_or_delete_base_device", "$.op", f"{o.op} on base device {o.resource_id}", o.resource_id)
@@ -934,6 +970,19 @@ class Lease:
         if lease["mode"] != "exclusive" and o.op not in READ_OPS:
             self.add("operate_non_leased_resource", path, f"{o.op} needs an exclusive lease", o.resource_id)
             return
+        # B07: a non-read op whose target was not already named as base must resolve the set before
+        # any authorization decision or adapter call. Without an Assignment that is record_unreadable.
+        if o.op not in READ_OPS and "base_set_provenance" not in self.out:
+            resolved = self.base_set()
+            if resolved is None:
+                return
+            if o.resource_id in resolved:
+                if o.op in DESTRUCTIVE_OPS:
+                    self.add("erase_or_delete_base_device", "$.op", f"{o.op} on base device {o.resource_id}", o.resource_id)
+                else:
+                    self.add("operate_non_leased_resource", "$.op", f"base device {o.resource_id} is a read-only template; only "
+                             f"{sorted(READ_OPS)} are allowed", o.resource_id)
+                return
         if kw.exit_code_for(self.diags) == kw.EXIT_UNKNOWN:
             return  # FIX-2 QL14 / QL15: decide first; an UNKNOWN diagnostic never reaches the adapter
         mapped = state_changing_ops()

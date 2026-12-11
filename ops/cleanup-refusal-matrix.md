@@ -117,7 +117,7 @@
 | 条件及合同依据 | 诊断码 / token | 静态测试证据 | 缺口或限定 |
 |---|---|---|---|
 | lease 格式或版本无效、owner 不明、非 owner 续租、冲突或不满足回收条件（workspace 6.3–6.4） | KOS3204 `lease_file_invalid`；KOS3206 `lease_owner_identity_unavailable`；KOS3205 `lease_not_owner`；KOS3207 `lease_conflict`；KOS3208 `lease_not_reclaimable` | `tests/test_kos_lease.py:246,256,364–431,511,852–894,958` 涵盖身份、续租、回收、文件和时钟回拨 | 同一 KOS3204 兼用于文件无效、时钟回拨和内部异常，以 message 区分；未来时间 lease 尚不会按建议拒绝（workspace:340–355）。 |
-| base 设备破坏性操作、非租约资源操作、base 集合不可解析（workspace 6.3） | KOS3203 `erase_or_delete_base_device`；KOS3202 `operate_non_leased_resource`；KOS3419 `record_unreadable` | `tests/test_kos_lease.py:569,789–848,1103–1126` 覆盖 base 集合、无记录及 adapter 未被调用 | 不带 assignment ID 的 boot/shutdown/install/test 未解析 base 集合；记录根未绑定默认分支；`op` 尚不核对 AUTH 的 lease binding（workspace:311–313,377,382）。 |
+| base 设备破坏性操作、非租约资源操作、base 集合不可解析（workspace 6.3） | KOS3203 `erase_or_delete_base_device`；KOS3202 `operate_non_leased_resource`；KOS3419 `record_unreadable` | `tests/test_kos_lease.py` 的 `BaseSetB07Tests` 及既有 base 集合用例覆盖无记录、无 assignment 与 adapter 未被调用 | boot/shutdown/install/test 无 assignment 时已以 `record_unreadable` 拒绝；记录根仍未绑定默认分支；`op` 尚不核对 AUTH 的 lease binding（workspace 6.3、§7 R2F1-03）。 |
 | 计划批准前 action 非 plan_only 或 AUTH 缺 source_change exclusion（planning 1） | KOS3303 `pre_approval_action_not_plan_only`；KOS3304 `source_change_exclusion_missing` | `tests/test_kos_plan_check.py:191–215` 断言允许及拒绝分支 | plan_only 本身不授权 source change 或执行阶段。 |
 | phase 文档、Decision、AUTH 与实际文件绑定不一致，或 editorial 修订尚未确认（planning 2–4） | KOS3305 `artifact_binding_mismatch`；KOS3306 `revision_treated_substantive` | `tests/test_kos_plan_check.py:223–270` 枚举多种不一致及确认前后断言 | 试点分步 AUTH 仅通过 History 文字链接，lifecycle 与 validator 不检查（planning:52–56）。 |
 | fast path 的 docs-only 路径不在允许范围或 Profile 无法解析；assignment diff 越界（planning 5–6） | KOS3307 `fast_path_path_out_of_bounds`；KOS3309 `docs_only_paths_unresolved`；KOS3308 `path_outside_allowlist` | `tests/test_kos_plan_check.py:337–389,566–586` 涵盖路径、Profile、提取失败及 allowlist | allowlist 对“测试只插入”“只加一行”未强制，仍靠人工；AUTH 允许字段迁移仍需人工逐行确认（planning:83–93,153–158）。 |
@@ -125,7 +125,7 @@
 ## 文档承认的其他限制
 
 - `--trigger` 与 `--closeout` 只回显，不从记录推导并 fail-closed；receipt 不记录部分调用参数。Profile 的文件系统类型收窄不被读取；上述和 clone 限制仍是解除真实路径 apply 禁令的未满足前置条件（workspace:369–373,393）。
-- 真实 adapter 的未满足前置条件包括不带 assignment ID 时上述非破坏性操作不解析 base 集合；lease 的未来时间、上级路径 symlink、op 不加锁和目录不 fsync 也仍是已知限制（workspace:352–357,377,393）。
+- 真实 adapter 的未满足前置条件包括记录根未绑定默认分支（工作区改过的 Assignment 仍能改变已解析的 base 集合）；无 assignment 的 boot/shutdown/install/test 已不再放行。lease 的未来时间、上级路径 symlink、op 不加锁和目录不 fsync 也仍是已知限制（workspace 6.3、§7 R2F1-03）。
 - T0 分支内登记时间更正次数由工具报告但不阻拦，人工仍是权威；allowlist 的只追加约束亦靠人工（workspace:245–248,384,395–400）。
 - `--consistency` 不复查合同发布前已释放且无 `pr_ref` 的早期行（workspace:387）。
 - cleanup 拒绝条件的总数、已钉数与缺口数不再手写；以文首生成段为准，`tests/test_refusal_matrix.py` 重新统计并在不一致时失败。编号 59–60 不属于拒绝条件。规范与登记表仍是权威来源。

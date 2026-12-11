@@ -65,12 +65,12 @@
 
 ### B07 — base 集合来源与无 Assignment 操作
 
-- 状态：待。限制：不带 `--assignment-id` 的 boot / shutdown / install / test 不解析 base 集合，记录根也未绑定默认分支提交。
+- 状态：部分。已关闭：不带 `--assignment-id` 的 boot / shutdown / install / test 在调用 adapter 之前拒绝（`record_unreadable`，退出 2），lease 文件不改。解析结果写入 `base_set_provenance`（`rule`、`assignment_id`、`cli_base_env_id`、`reservation_base_env_id`、`records_binding`），合同 §6.3 指向该字段。仍开：记录根未绑定默认分支提交；`records_binding` 为 `working_tree_profile_roots` 或 `not_consulted`，工作区里的记录仍可改变集合。要关上这一半，须另有决定：base 集合只从默认分支提交中的记录根读取，工作区改动不算数；在此之前不实现。
 - 来源：[资源合同 §7 R2F1-03 / FIX1-Q-04](../ops/workspace-resources.md#七已知限制与解除禁令的前置条件)，§6.3。
-- 影响及对象：持有 lease 的调用方可能对 base 设备执行非破坏性操作，操作者选择的记录可能改变集合；`kos-sim` / `kos-lease` helper。
-- 验证：覆盖无 Assignment 的四种操作及伪造记录根；未知时 adapter 不应调用，并核对已有兼容用例。
+- 影响及对象：无 Assignment 的非读操作不再打到 base 设备；伪造或改写工作区记录仍可改变已解析的集合；`kos-sim` / `kos-lease` helper。
+- 验证：`tests/test_kos_lease.py` 的 `BaseSetB07Tests`（四种操作各一条拒绝、Assignment 支撑的非 base clone 仍到达授权门、CLI 来源单独成规则）。伪造记录根仍由 FIX-2 的用法错误（64）覆盖。
 - 范围：显式调用相关 lease helper 操作时；L-02 为 opt-in，真实 adapter 操作仍被禁用。
-- 优先级：P1；base 集合解析是解除真实 adapter 禁令的未满足前置条件。
+- 优先级：P1；默认分支绑定仍是解除真实 adapter 禁令的未满足前置条件。
 
 ### B08 — Profile 缺少 base 设备字段
 
