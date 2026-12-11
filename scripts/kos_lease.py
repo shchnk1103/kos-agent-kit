@@ -34,10 +34,13 @@ adopter's Playbook, design L-02). Subcommands:
                        FIX-2 (R2F1-03 part): every ``--records-root`` must be a relative path that stays inside
                        ``--project-root`` and, when the project's Profile (``<project-root>/.kos/project.json``) is
                        readable and lists ``record_envelopes.record_roots``, one of those roots; anything else is a usage
-                       error (64). The adapter is called only when no UNKNOWN diagnostic was recorded (decide first).
-                       Resolving the base set for every non-read operation (not only destructive ones or with
-                       ``--assignment-id``) and binding to the default-branch records are not implemented (known
-                       limitation: existing tests run ``boot`` / ``install`` under a lease without ``--assignment-id``).
+                       error (64). The adapter is called only when no UNKNOWN diagnostic was recorded (decide first) and the
+                       operation is not state-changing. State-changing operations are refused with
+                       ``authorization_action_mismatch`` (KOS3407, exit 2): no registered authorization action covers
+                       them, and a free-text scope is undecidable so it is denied. The map is
+                       ``ops/environment-op-authorization.json``. A missing or malformed map denies every operation
+                       except ``inspect``. Nothing in that file can grant an operation. Resolving the base set for
+                       every non-read operation and binding to the default-branch records are not implemented.
 * ``hold``             resident helper: acquires with its own pid, renews every ``--heartbeat-interval`` seconds
                        (``<= ttl_seconds / 3``) and releases on exit. Clock and sleep are injectable.
 
@@ -96,6 +99,52 @@ RESERVATION = "kos.environment-reservation"
 # forwarded); FORWARDED_TOKENS names them and the FIX-2 guard test checks the tokens actually emitted.
 BASE_SET_UNRESOLVED_TOKEN = "record_unreadable"
 FORWARDED_TOKENS = frozenset({"record_unreadable", "extension_namespace_unknown", "extension_version_unsupported", "extension_schema_invalid"})
+OP_AUTHORIZATION_MAP = Path(__file__).resolve().parent.parent / "ops" / "environment-op-authorization.json"
+
+
+def state_changing_ops() -> frozenset[str] | None:
+    """State-changing operations the map lists, or None when the map cannot be read.
+
+    The map never grants an operation. Admission is decided separately, in code, from the closed
+    action vocabulary and from ``scope_admission == "allow"`` together. A covering action outside
+    that vocabulary, any admission other than ``allow``, or any other value in the file, leaves the
+    row denied. None means the file is missing or malformed, so the caller denies every operation
+    except ``inspect``.
+    """
+    try:
+        data = json.loads(OP_AUTHORIZATION_MAP.read_text(encoding="utf-8"))
+        rows = data["operations"]
+        if not isinstance(rows, list) or not rows:
+            return None
+        changing: set[str] = set()
+        seen: set[str] = set()
+        for row in rows:
+            if not isinstance(row, dict):
+                return None
+            op = row.get("op")
+            if not isinstance(op, str) or op not in ADAPTER_OPS or op in seen:
+                return None
+            if not isinstance(row.get("state_changing"), bool):
+                return None
+            seen.add(op)
+            if row["state_changing"]:
+                changing.add(op)
+        if seen != set(ADAPTER_OPS):
+            return None
+        return frozenset(changing)
+    except (OSError, json.JSONDecodeError, TypeError, KeyError):
+        return None
+
+
+def operation_admitted(row: dict) -> bool:
+    """Always false until a structured scope is authorized.
+
+    Naming a registered action and setting ``scope_admission`` to ``allow`` in the map is not an
+    authorization. It matches no target and no issuer, and the record schema still stores scope as
+    free text. The argument is accepted so a later check has a place to read a row; it is not used.
+    """
+    del row
+    return False
 
 
 class UsageError(Exception):
@@ -841,6 +890,21 @@ class Lease:
             return
         if kw.exit_code_for(self.diags) == kw.EXIT_UNKNOWN:
             return  # FIX-2 QL14 / QL15: decide first; an UNKNOWN diagnostic never reaches the adapter
+        mapped = state_changing_ops()
+        # B13: a state-changing operation does not reach the adapter. No registered action covers it,
+        # and free-text scope is undecidable. Values in the map cannot grant the operation. A map
+        # that cannot be read denies every operation except inspect. inspect stays on the lease rules.
+        if mapped is None:
+            denied = o.op != "inspect"
+            row = None
+        else:
+            row = next(item for item in json.loads(OP_AUTHORIZATION_MAP.read_text(encoding="utf-8"))["operations"] if item["op"] == o.op)
+            denied = row["state_changing"] and not operation_admitted(row)
+        if denied:
+            self.add("authorization_action_mismatch", "$.op",
+                     f"{o.op} has no admitted authorization action; a free-text scope is undecidable and is denied",
+                     o.resource_id)
+            return
         self.out["adapter_call"] = self.adapter.execute(o.op, o.kind, o.resource_id)
 
     def hold(self) -> None:

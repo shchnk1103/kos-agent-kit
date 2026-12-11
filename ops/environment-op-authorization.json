@@ -1,0 +1,29 @@
+{
+  "version": "1",
+  "purpose": "Single reference for whether kos-lease op may admit an environment operation. Code and tests load this file. A row never grants an operation: covering_action stays null, and scope_admission is deny or not_applicable. Changing this file to say allow does not authorize anything.",
+  "scope_format": {
+    "status": "not_adopted",
+    "current_record_shape": "authorization.scope and the human-readable repetition are free text (kos-record-v1 string). Free text is undecidable.",
+    "undecidable": "deny",
+    "silent_upgrade": false,
+    "proposed_schema_delta": {
+      "needs_human_authorization": true,
+      "records": "Do not change kos-record-v1 in this change. A later decision would have to add a structured scope object, for example operations (array of the op names below) and resources (array of resource_id), plus structured exclusions as objects {operation, resource}. A free-text scope would stay undecidable and would not be treated as that object.",
+      "actions": "The closed action vocabulary (plan_only, phase_execution, cleanup_task_resources, delete_task_remote_branch) has no environment operation. Admitting a row requires a new registered action, or an explicit decision that an existing action covers that op. This file does not add one.",
+      "target_and_issuer": "Which record field is the target, and which field is the issuer, is not decided. Null target and issuer below are not a rule.",
+      "binding": "kos.environment-lease would still have to match kind, resource_id and lease_id. That formal binding kind was previously rejected and is not introduced here."
+    }
+  },
+  "operations": [
+    {"op": "inspect", "state_changing": false, "covering_action": null, "target": null, "issuer": null, "scope_admission": "not_applicable", "why": "Read-only. Lease ownership still applies; no authorization admission is claimed."},
+    {"op": "clone", "state_changing": true, "covering_action": null, "target": null, "issuer": null, "scope_admission": "deny", "why": "Creates a clone. No registered action covers it, and scope text cannot prove the resource is included."},
+    {"op": "erase", "state_changing": true, "covering_action": null, "target": null, "issuer": null, "scope_admission": "deny", "why": "Destructive. No registered action covers it."},
+    {"op": "delete", "state_changing": true, "covering_action": null, "target": null, "issuer": null, "scope_admission": "deny", "why": "Destructive. No registered action covers it."},
+    {"op": "erase_clone", "state_changing": true, "covering_action": null, "target": null, "issuer": null, "scope_admission": "deny", "why": "Destructive. No registered action covers it."},
+    {"op": "delete_clone", "state_changing": true, "covering_action": null, "target": null, "issuer": null, "scope_admission": "deny", "why": "Destructive. No registered action covers it."},
+    {"op": "boot", "state_changing": true, "covering_action": null, "target": null, "issuer": null, "scope_admission": "deny", "why": "Changes device state. No registered action covers it."},
+    {"op": "shutdown", "state_changing": true, "covering_action": null, "target": null, "issuer": null, "scope_admission": "deny", "why": "Changes device state. No registered action covers it."},
+    {"op": "install", "state_changing": true, "covering_action": null, "target": null, "issuer": null, "scope_admission": "deny", "why": "Changes device state. No registered action covers it."},
+    {"op": "test", "state_changing": true, "covering_action": null, "target": null, "issuer": null, "scope_admission": "deny", "why": "Changes device state. No registered action covers it."}
+  ]
+}
