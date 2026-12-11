@@ -756,7 +756,7 @@ class ToolGuardTests(unittest.TestCase):
         imported = {alias.name for node in ast.walk(tree) if isinstance(node, ast.Import) for alias in node.names}
         imported |= {node.module for node in ast.walk(tree) if isinstance(node, ast.ImportFrom)}
         self.assertFalse(imported & {"kos_ledger_check", "kos_plan_check", "kos_cleanup"})
-        self.assertEqual(set(kw.S6_CODES), {f"KOS32{n:02d}" for n in range(4, 13)})
+        self.assertEqual(set(kw.S6_CODES), {f"KOS32{n:02d}" for n in range(4, 14)})
         earlier = set(kw.CODES) - set(kw.S6_CODES)
         for code, (token, exit_code) in kw.S6_CODES.items():
             self.assertRegex(code, r"^KOS32[0-9]{2}$")
@@ -1435,12 +1435,16 @@ class BaseSetB07Tests(LeaseFix1Case):
         code, out = self.op("boot", "clone-1", *records)
         self.assertEqual((code, self.tokens(out)), (2, ["authorization_action_mismatch"]))
         self.assertEqual(out["base_set"], ["iPhone-15-base"])
+        # B08: the fixture Profile has no base_devices block, so the field records None (contributed nothing).
+        # append-only-authorize: tests/test_kos_lease.py <sha256-of-old-assertion-lines> B08 provenance contract adds
+        # profile_base_devices; the rewritten dict keeps every prior key/value and appends the new field.
         self.assertEqual(out["base_set_provenance"], {
             "rule": "assignment_reservation_plus_cli",
             "assignment_id": "KOS-TEST-001",
             "cli_base_env_id": [],
             "reservation_base_env_id": ["iPhone-15-base"],
             "records_binding": "working_tree_profile_roots",
+            "profile_base_devices": None,
         })
         self.assertEqual(self.adapter.calls, [])
         self.assertEqual(self.lease_file().read_bytes(), before)
@@ -1456,6 +1460,116 @@ class BaseSetB07Tests(LeaseFix1Case):
         self.assertEqual(out["base_set_provenance"]["records_binding"], "not_consulted")
         self.assertEqual(self.adapter.calls, [])
         self.assertEqual(self.lease_file().read_bytes(), before)
+
+
+class BaseSetB08ProfileTests(LeaseFix1Case):
+    """B08: the Profile ``base_devices`` block — an explicit list of environment ids. A named device is base
+    (protected like any other base); a device not named is not; a missing block or unreadable Profile falls back
+    to today's per-call behaviour (the Profile contributed nothing, recorded in provenance); an unparseable block
+    refuses with profile_base_devices_invalid (KOS3213) before anything else is decided."""
+
+    def write_profile(self, base, payload):
+        """Write <project>/.kos/project.json; ``payload`` may be a dict, invalid JSON text, or None to skip."""
+        if payload is None:
+            return base
+        target = base / ".kos"
+        target.mkdir(parents=True, exist_ok=True)
+        text = payload if isinstance(payload, str) else json.dumps(payload, indent=2)
+        (target / "project.json").write_text(text, encoding="utf-8")
+        return base
+
+    def test_profile_block_admits_its_devices_as_base(self):
+        """A device named only by the Profile block is base: with an Assignment resolving the set, erase on it is
+        erase_or_delete_base_device (exit 1) and test on it is operate_non_leased_resource. (Without an Assignment
+        the B07 refusal precedes the base guard — that contract is covered by its own tests.)"""
+        base = self.write_profile(self.project({"kos.environment-reservation": RESERVATION_CLONE}),
+                                  {"base_devices": ["golden-17"]})
+        records = ("--assignment-id", "KOS-TEST-001", "--project-root", str(base), "--records-root", "docs/assignments")
+        for op, token in (("erase", "erase_or_delete_base_device"), ("test", "operate_non_leased_resource")):
+            with self.subTest(op=op):
+                self.assertEqual(self.acquire(resource="golden-17")[0], 0)
+                code, out = self.op(op, "golden-17", *records)
+                self.assertEqual((code, self.tokens(out)), (1, [token]))
+                self.assertNotIn("adapter_call", out)
+                self.assertEqual(self.adapter.calls, [])
+                # Exclusive leases lock the resource: release so the next subTest can acquire golden-17 again.
+                self.assertEqual(self.run_tool("release", "--kind", "simulator", "--lease-id", "L1", *owner_args("a"))[0], 0)
+
+    def test_empty_block_is_a_statement_not_an_absence(self):
+        """``base_devices: []`` parses to the empty set — the project declares no bases. It still contributes
+        nothing to the set (an empty union), so a non-read op without an Assignment is still record_unreadable."""
+        base = self.write_profile(self.project(), {"base_devices": []})
+        self.assertEqual(self.acquire(resource="clone-1")[0], 0)
+        code, out = self.op("boot", "clone-1", "--project-root", str(base))
+        self.assertEqual((code, self.tokens(out)), (2, ["record_unreadable"]))
+        self.assertEqual(out["base_set_provenance"]["profile_base_devices"], [])
+        self.assertEqual(out["base_set_provenance"]["rule"], "unresolved_without_assignment")
+
+    def test_missing_block_falls_back_and_records_nothing_contributed(self):
+        """No base_devices key (Profile present or absent) falls back to today's per-call behaviour: provenance
+        records profile_base_devices None and the rule that actually decided."""
+        for label, payload in (("profile without the key", {}), ("no profile file at all", None)):
+            with self.subTest(profile=label):
+                base = self.write_profile(self.project(), payload)
+                # Exclusive leases lock the resource, not the lease id: release before the next subTest
+                # would acquire clone-1 again.
+                self.assertEqual(self.acquire(resource="clone-1")[0], 0)
+                code, out = self.op("boot", "clone-1", "--project-root", str(base))
+                self.assertEqual((code, self.tokens(out)), (2, ["record_unreadable"]))
+                self.assertIsNone(out["base_set_provenance"]["profile_base_devices"])
+                self.assertEqual(out["base_set_provenance"]["rule"], "unresolved_without_assignment")
+                self.assertEqual(self.run_tool("release", "--kind", "simulator", "--lease-id", "L1", *owner_args("a"))[0], 0)
+
+    def test_unreadable_profile_falls_back_when_roots_are_given(self):
+        """A Profile file that is not JSON is not a parseable block: with explicit --records-root the resolution
+        proceeds per-call (the missing record_envelopes names itself in the message) and the block contributed nothing."""
+        base = self.write_profile(self.project(), "{not json")
+        self.assertEqual(self.acquire(resource="clone-1")[0], 0)
+        code, out = self.op("boot", "clone-1", "--project-root", str(base), "--records-root", "docs/assignments")
+        self.assertEqual((code, self.tokens(out)), (2, ["record_unreadable"]))
+        self.assertIsNone(out["base_set_provenance"]["profile_base_devices"])
+
+    def test_unparseable_block_refuses_with_its_own_code(self):
+        """A block that is present but not a list of valid environment ids is KOS3213 (exit 2), before any other
+        decision — even with no Assignment (the B07 refusal does not mask it)."""
+        for label, payload in (("not a list", {"base_devices": "golden-17"}),
+                               ("entry not a string", {"base_devices": ["golden-17", 17]}),
+                               ("entry not a resource id", {"base_devices": ["golden 17"]})):
+            with self.subTest(block=label):
+                base = self.write_profile(self.project(), payload)
+                # Exclusive leases lock the resource, not the lease id: release before the next subTest
+                # would acquire clone-1 again.
+                self.assertEqual(self.acquire(resource="clone-1")[0], 0)
+                code, out = self.op("boot", "clone-1", "--project-root", str(base))
+                self.assertEqual((code, self.tokens(out)), (2, ["profile_base_devices_invalid"]))
+                self.assertNotIn("base_set_provenance", out)
+                self.assertNotIn("adapter_call", out)
+                self.assertEqual(self.adapter.calls, [])
+                self.assertEqual(self.run_tool("release", "--kind", "simulator", "--lease-id", "L1", *owner_args("a"))[0], 0)
+
+    def test_assignment_union_with_the_profile_block(self):
+        """Reservation devices plus Profile devices both protect: the resolved set is the union, the provenance
+        names every source, and a destructive op on a Profile-only device is refused through the resolved set."""
+        base = self.write_profile(self.project({"kos.environment-reservation": RESERVATION_CLONE}),
+                                  {"base_devices": ["golden-17"]})
+        records = ("--assignment-id", "KOS-TEST-001", "--project-root", str(base), "--records-root", "docs/assignments")
+        self.assertEqual(self.acquire(resource="golden-17")[0], 0)
+        code, out = self.op("erase", "golden-17", *records)
+        self.assertEqual((code, self.tokens(out)), (1, ["erase_or_delete_base_device"]))
+        # The set is reported sorted — the Profile device joins the reservation's, the union only grows stricter.
+        self.assertEqual(out["base_set"], ["golden-17", "iPhone-15-base"])
+        self.assertEqual(out["base_set_provenance"]["profile_base_devices"], ["golden-17"])
+        self.assertEqual(out["base_set_provenance"]["rule"], "assignment_reservation_plus_cli")
+        self.assertEqual(self.adapter.calls, [])
+
+    def test_profile_only_device_does_not_mask_the_lease_gate(self):
+        """A Profile-named base still needs a lease: without one, the lease diagnostic is reported — not the base
+        guard (the lease checks come first for non-destructive non-read ops reached after resolution)."""
+        base = self.write_profile(self.project(), {"base_devices": ["golden-17"]})
+        code, out = self.run_tool("op", "--kind", "simulator", "--lease-id", "LX", "--resource-id", "golden-17",
+                                  "--op", "test", *owner_args("a"), "--project-root", str(base))
+        self.assertEqual(code, 1)
+        self.assertEqual(self.tokens(out), ["operate_non_leased_resource"])
 
 
 class B11LeaseDurabilityTests(LeaseCase):

@@ -107,6 +107,7 @@ S3–S6 的码已并入 `CODES` 码表正文（码、token、顺序与退出码�
 | KOS3210 | `lease_expired` | 1 | L-02 reservation / lease | S6 |  |
 | KOS3211 | `lease_absent` | 1 | L-02 reservation / lease | S6 |  |
 | KOS3212 | `lease_time_abnormal` | 2 | L-02 reservation / lease | S6 | B10：既有 lease 的 `acquired_at` / `heartbeat_at` 晚于 `now + --clock-skew-seconds`（默认 300 秒），或 `expires_at` 超出 `heartbeat_at + ttl_seconds + skew`；`status` 明确报告，`acquire` 拒绝将异常租约视为普通冲突，owner absent 时可经 `reclaim` 回收并留下 `time_abnormal_owner_absent` 凭据；不放宽变更命令的严格 clock rollback |
+| KOS3213 | `profile_base_devices_invalid` | 2 | L-02 reservation / lease | S6 | B08：Profile 存在 `base_devices` 节但不可解析（不是数组，或元素不是符合资源 id（RES_ID）规则的字符串）；base-set 解析在任何其他判定之前 fail-closed 拒绝（退出 2），绝不回退 per-call 行为；Profile 缺失或没有该节不触发本码（回退现行行为，provenance 记 Profile 未贡献） |
 | KOS3301 | `cross_action_supersedes` | 1 | F-01 planning | S2 |  |
 | KOS3302 | `assignment_change_out_of_bounds` | 1 | F-01 planning | S2 |  |
 | KOS3303 | `pre_approval_action_not_plan_only` | 1 | F-01 planning | S4 |  |
@@ -173,7 +174,7 @@ S3–S6 的码已并入 `CODES` 码表正文（码、token、顺序与退出码�
 | KOS3533 | `authorization_scope_mismatch` | 2 | L-01 cleanup 与分支删除守卫 | S5 | extension 已声明的 res_ids、hosts、snapshot_sha256，以及 future_rows 的 kinds / retention / task_root_prefix / max_rows / max_bytes，必须在 scope 中作为完整 token 逐项出现；scope 省略即 fail-closed。按分隔符切分后精确比较，禁止子串包含 |
 <!-- registry:codes:end -->
 
-计数：103 个码；退出码 `1` 66 个、`2` 33 个、`0` 4 个（KOS3125、KOS3127、KOS3418、KOS3518 为 info token；KOS3527 为死表项，退出 2）。
+计数：104 个码；退出码 `1` 66 个、`2` 34 个、`0` 4 个（KOS3125、KOS3127、KOS3418、KOS3518 为 info token；KOS3527 为死表项，退出 2）。
 
 **工具逻辑名：** `kos-ledger-check` → `scripts/kos_ledger_check.py`；`kos-plan-check` → `scripts/kos_plan_check.py`；
 `kos-cleanup` → `scripts/kos_cleanup.py`；`kos-sim` → `scripts/kos_lease.py`。共享库为 `scripts/kos_workspace.py`。

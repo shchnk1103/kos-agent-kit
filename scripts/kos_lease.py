@@ -40,7 +40,10 @@ adopter's Playbook, design L-02). Subcommands:
                        ``base_env_id`` of the Assignment's ``kos.environment-reservation``; ``--assignment-id`` with
                        ``--records-root`` or the Profile ``record_envelopes.record_roots``); ``--base-env-id`` only adds to
                        it. A destructive operation whose base set cannot be resolved is refused (``record_unreadable``,
-                       exit 2). The Profile defines no base-device field (project-profile-v2), so it only locates records.
+                       exit 2). B08: the Profile may also name base devices in an explicit ``base_devices`` block
+                       (project-profile-v2) — the parsed block's members join the set (union, only stricter); a Profile
+                       without the block (or an unreadable Profile) contributes nothing and today's per-call behaviour
+                       stands; an unparseable block refuses with ``profile_base_devices_invalid`` (KOS3213, exit 2).
                        FIX-2 (R2F1-03 part): every ``--records-root`` must be a relative path that stays inside
                        ``--project-root`` and, when the project's Profile (``<project-root>/.kos/project.json``) is
                        readable and lists ``record_envelopes.record_roots``, one of those roots; anything else is a usage
@@ -764,10 +767,31 @@ class Lease:
 
     def base_set(self) -> set[str] | None:
         """FIX-1 R2S6-01: base devices from the records plus ``--base-env-id``; ``None`` (with diagnostics) when the records
-        cannot be resolved."""
+        cannot be resolved. B08: the Profile ``base_devices`` block, when present, contributes its members too — the union
+        is only ever stricter (more devices are protected as base). A Profile that is absent, unreadable or without the
+        block contributes nothing and today's per-call behaviour stands; a block that is present but unparseable refuses
+        with ``profile_base_devices_invalid`` (KOS3213) before anything else is decided."""
         o = self.o
         base = set(o.base_env_id)
         unresolved = lambda message: self.diags.append(kw.diag(BASE_SET_UNRESOLVED_TOKEN, "$.base_env_id", o.resource_id, message))  # noqa: E731
+        # B08: read the Profile once, up front. The base_devices block is checked before the B07 no-assignment
+        # refusal so an unparseable block always names its own diagnostic code, whatever else is wrong.
+        project_root = Path(o.project_root).resolve()
+        profile_path = Path(o.profile) if o.profile else project_root / ".kos" / "project.json"
+        profile_error = None
+        profile = None
+        if profile_path.exists():
+            try:
+                profile = json.loads(profile_path.read_text(encoding="utf-8"))
+            except (OSError, ValueError) as error:
+                profile_error = str(error)
+        from_profile = kw.profile_base_devices(profile)
+        if from_profile is not None and not isinstance(from_profile, list):
+            self.add("profile_base_devices_invalid", str(profile_path),
+                     f"{profile_path}: base_devices is present but unparseable; base operations are denied")
+            return None
+        if from_profile:
+            base.update(from_profile)
         if not o.assignment_id:
             # B07: no Assignment means the set cannot be named. Record that, then refuse.
             self.out["base_set_provenance"] = {
@@ -776,23 +800,20 @@ class Lease:
                 "cli_base_env_id": sorted(set(o.base_env_id)),
                 "reservation_base_env_id": [],
                 "records_binding": "working_tree_profile_roots",
+                # B08: ``[]`` stays ``[]`` — an explicit empty block is a statement ("no bases"), not an absence.
+                "profile_base_devices": sorted(from_profile) if from_profile is not None else None,
             }
             unresolved("base set not resolvable: no --assignment-id (the records name the base devices)")
             return None
-        project_root = Path(o.project_root).resolve()
         roots = list(o.records_root)
         self.bind_records_roots(project_root, roots)
         if not roots:
-            profile_path = Path(o.profile) if o.profile else project_root / ".kos" / "project.json"
-            try:
-                profile = json.loads(profile_path.read_text(encoding="utf-8"))
-            except (OSError, ValueError) as error:
-                unresolved(f"base set not resolvable: no --records-root and the Profile is not readable ({error})")
-                return None
             envelopes = profile.get("record_envelopes") if isinstance(profile, Mapping) else None
             roots = envelopes.get("record_roots") if isinstance(envelopes, Mapping) else None
             if not (isinstance(roots, list) and roots and all(isinstance(item, str) for item in roots)):
-                unresolved("base set not resolvable: the Profile has no record_envelopes.record_roots")
+                detail = f" ({profile_error})" if profile_error else ""
+                unresolved(f"base set not resolvable: no --records-root and the Profile is not readable or has no "
+                           f"record_envelopes.record_roots{detail}")
                 return None
         records, found = kw.load_records_checked(project_root, roots)
         if found:
@@ -828,6 +849,9 @@ class Lease:
             "cli_base_env_id": sorted(set(o.base_env_id)),
             "reservation_base_env_id": sorted(from_reservation),
             "records_binding": "working_tree_profile_roots",
+            # B08: members contributed by the Profile base_devices block. ``[]`` (an explicit empty block)
+            # is kept as-is — it is a statement, not an absence; None means the Profile contributed nothing.
+            "profile_base_devices": sorted(from_profile) if from_profile is not None else None,
         }
         return base
 
@@ -1060,6 +1084,8 @@ class Lease:
                 "cli_base_env_id": sorted(base),
                 "reservation_base_env_id": [],
                 "records_binding": "not_consulted",
+                # B08: this branch runs before the Profile is consulted, so record "unknown" as None.
+                "profile_base_devices": None,
             }
         if o.resource_id in base:
             if o.op in DESTRUCTIVE_OPS:

@@ -29,6 +29,7 @@ PROFILE_KEYS = {
     "record_envelopes",
     "claims",
     "environments",
+    "base_devices",
     "gate_policies",
     "legacy_exemptions",
     "filesystem",
