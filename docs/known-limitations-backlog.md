@@ -17,7 +17,8 @@
 
 ### B02 — Profile 的文件系统收窄
 
-- 状态：待。限制：Profile 没有文件系统类型字段，其收窄规则不会被读取。
+- 状态：待 Human 决定。Profile 没有获准的文件系统类型字段，其收窄规则不会被读取；按 R2S5-04 不擅自更改 schema 或合同。
+- 证据：`scripts/kos_workspace.py` 的 `CLEANUP_FSTYPE_ALLOWLIST` 和 `scripts/kos_cleanup.py` 的 `path_guards` 将 `--fstype-deny` 从固定允许集合中移除；`tests/test_kos_cleanup.py::GuardTests.test_virtual_or_foreign_mount` 覆盖被拒绝的类型和命令行收窄。仍需 Human 批准字段及其语义，或明确接受该残余限制，才能解除此项阻碍。
 - 来源：[资源合同 §7 R2S5-04](../ops/workspace-resources.md#七已知限制与解除禁令的前置条件)，§3.2。
 - 影响及对象：只能用 `--fstype-deny` 收窄；Project Profile schema、`kos-cleanup`。
 - 验证：若字段经批准引入，测试 Profile 收窄被读取且不能扩大固定下限。
