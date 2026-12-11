@@ -182,12 +182,12 @@
 
 ### B20 — evidence-hold 归档流程实现
 
-- 状态：待。限制：归档—校验—删除流程的实现延后到 R5 或 adopter 按需试点。
+- 状态：归档复制已有参考实现；删除仍未实现，也仍被拒绝。`scripts/kos_evidence_archive.py` 默认 dry-run，`--apply` 需授权文件（`action` = `archive_evidence_hold` 且 `hold_id` 一致）。拒绝条件：无授权、路径越出记录集合、hash 与 hold 不符、归档目标（`.tar.gz` 或 manifest / `files.sha256` / `SHA256SUMS` / receipt）已存在。收据字段：`tool`、`mode`、`hold_id`、`host`、`source_root`、`archive_path`、`authorization_sha256`、`files`（path、sha256、bytes）、`file_count`、`byte_count`、`exclusions`、`archive_sha256`、`manifest_sha256`、`verified`、`originals_retained`、`created_at`。`verified` 只在重读归档和原件都与 hold 一致后为真。原件只复制，不删除。
 - 来源：[资源合同 §3.4](../ops/workspace-resources.md#34-证据归档d-8)；表外补充。
-- 影响及对象：清理工具在此之前一律拒绝 evidence-hold 原件；`kos-cleanup`、归档 manifest。
-- 验证：在隔离 fixture 中核对归档清单、完整解包和逐文件 hash，并验证删除须独立授权。
+- 影响及对象：清理工具仍一律拒绝 evidence-hold 原件；归档工具不代替该拒绝，也不代替删除所需的独立授权。
+- 验证：`tests/test_kos_evidence_archive.py`（临时目录）：dry-run 不落盘、无授权的 `--apply` 拒绝、hash 不符拒绝、目标已存在拒绝、干净一次写出可复核的收据。
 - 范围：采用 L-01 且处理 evidence-hold 原件时；真实删除仍须独立授权和遵守现有禁令。
-- 优先级：P2；缺少规定的自动化流程，但拒绝行为保护原件。
+- 优先级：P2；复制步骤已有参考工具，删除仍不在任何预授权内。
 
 ### B21 — 远端删除残余竞态
 

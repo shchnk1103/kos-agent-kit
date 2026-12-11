@@ -23,6 +23,7 @@ import sys
 import tempfile
 import threading
 import unittest
+import unittest.mock
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
@@ -1455,6 +1456,76 @@ class BaseSetB07Tests(LeaseFix1Case):
         self.assertEqual(out["base_set_provenance"]["records_binding"], "not_consulted")
         self.assertEqual(self.adapter.calls, [])
         self.assertEqual(self.lease_file().read_bytes(), before)
+
+
+class B11LeaseDurabilityTests(LeaseCase):
+    """B11: path, concurrent claim, corrupt/stale files, and what a crash still does not guarantee."""
+
+    def test_parent_symlink_above_lease_root_is_refused(self):
+        """An ancestor of --lease-root that is a symlink is a usage error (64). The link is not followed."""
+        real_parent = Path(self._tmp.name) / "real-parent"
+        real_parent.mkdir()
+        link_parent = Path(self._tmp.name) / "link-parent"
+        os.symlink(real_parent, link_parent)
+        self.root = link_parent / "leases"
+        code, out = self.acquire()
+        self.assertEqual((code, out), (64, None))
+        self.assertEqual(list(real_parent.rglob("*")), [])
+
+    def test_expired_lease_is_not_treated_as_free(self):
+        """A stale (expired, not reclaimed) lease still conflicts. The loser is lease_conflict / KOS3207, exit 1."""
+        self.assertEqual(self.acquire(ttl=60)[0], 0)
+        self.probes.clock = NOW + timedelta(seconds=120)
+        code, out = self.acquire("b", "L2")
+        self.assertEqual((code, self.codes(out), self.tokens(out)), (1, ["KOS3207"], ["lease_conflict"]))
+        self.assertTrue(self.lease_file("L1").exists())
+        self.assertFalse(self.lease_file("L2").exists())
+
+    def test_corrupt_sibling_refuses_acquire_instead_of_looking_free(self):
+        """A corrupt file in the kind directory is KOS3204 (exit 2), never skipped as an absent lease."""
+        self.root.mkdir()
+        kind = self.root / "simulator"
+        kind.mkdir()
+        (kind / "broken.json").write_text("{not-json", encoding="utf-8")
+        code, out = self.acquire("b", "L9", resource="sim-9")
+        self.assertEqual((code, self.codes(out), self.tokens(out)), (2, ["KOS3204"], ["lease_file_invalid"]))
+        self.assertFalse(self.lease_file("L9").exists())
+
+    def test_claim_and_release_cycle(self):
+        """A normal acquire then release exits 0 with no diagnostic and removes the lease file."""
+        code, out = self.acquire()
+        self.assertEqual((code, self.codes(out)), (0, []))
+        self.assertEqual([event["event"] for event in out["events"]], ["acquire"])
+        code, out = self.run_tool("release", "--kind", "simulator", "--lease-id", "L1", *owner_args("a"))
+        self.assertEqual((code, self.codes(out)), (0, []))
+        self.assertEqual([event["event"] for event in out["events"]], ["release"])
+        self.assertFalse(self.lease_file().exists())
+
+    def test_crash_before_link_does_not_publish_a_lease(self):
+        """Dying after the temp file is fsync'd and before link leaves no lease that scan will treat as held."""
+        self.assertEqual(self.acquire()[0], 0)
+        lease = self.read_lease()
+        self.lease_file().unlink()
+        store = kl.Store(self.root, "simulator")
+        store._write_new(store._temp(lease["lease_id"]), lease)
+        self.assertEqual(store.scan(), [])
+        code, out = self.acquire("b", "L2")
+        self.assertEqual((code, self.codes(out)), (0, []))
+
+    def test_create_fsyncs_the_kind_directory(self):
+        """Success is reported only after a directory fsync. Concurrent readers already see a whole file via link."""
+        directory_fsyncs = []
+        real = os.fsync
+
+        def spy(fd):
+            if stat.S_ISDIR(os.fstat(fd).st_mode):
+                directory_fsyncs.append(fd)
+            return real(fd)
+
+        with unittest.mock.patch("os.fsync", spy):
+            self.assertEqual(self.acquire()[0], 0)
+        self.assertGreaterEqual(len(directory_fsyncs), 1)
+        self.assertEqual(kw.evaluate_lease_file(self.read_lease()), [])
 
 
 if __name__ == "__main__":
