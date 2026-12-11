@@ -30,7 +30,7 @@ struct PopoverRootView: View {
                                  staleMembers: model.staleMembers)
                 Divider()
                 if let poll = model.poll {
-                    ReportListView(reports: poll.recentReports, workDir: model.settings.expandedWorkDir)
+                    ReportListView(reports: poll.recentReports, workDir: poll.workDir.isEmpty ? model.settings.expandedWorkDir : poll.workDir)
                     Divider()
                     DiskSectionView(disk: poll.disk)
                     Divider()
