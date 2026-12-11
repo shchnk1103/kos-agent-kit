@@ -364,6 +364,8 @@ owner 元组。需要更强保证的环境须另行设计（例如每个 lease �
 并先做 dry-run，真实 adapter 需另立 Decision。FIX-2 的合并与其后的只读复核都不解除这两项禁令。
 行首编号用来对照既有复核记录。规范要求是表中的限制、前置条件与上面两项禁令。本表仍是规范正文。
 
+非规范跟踪清单见 [Workspace 与 planning 已知限制待办](../docs/known-limitations-backlog.md)；处理限制时同步核对本表与清单。
+
 | ID | 内容 | 承接方 | 前置条件 |
 |---|---|---|---|
 | R2F1-01 / R2S5-02 剩余部分 | `--trigger` / `--closeout` 只回显到 `bound_parameters`，不从记录推出也不 fail-closed；receipt 不记录 task_root / triggers / closeout / host（schema 字段属另行决定，FIX-2 第 3 节 X-3 否） | 已知限制（FIX-2 停止该项：从记录推出的 fail-closed 绑定使既有测试 `test_apply_exit_zero_when_every_due_row_releases` 失败（其 fixture Assignment 为 `active`），FIX-2 不得删改既有测试；承接：R5 或另立 Decision） | `--apply` 禁令（G-1）；**未满足**；R2S5-02 保持部分完成 |

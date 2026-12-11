@@ -31,7 +31,8 @@ Source of Truth 为准。
   [`templates/docs/plans/_phase_template.md`](templates/docs/plans/_phase_template.md)。
 - CI：新增 `.github/workflows/tests.yml`（相对 `v0.9.0` 为新文件）：action 以 commit SHA 固定，含 `actions/setup-python`，在 Python 3.10 与 3.12 上运行。
 - 已知限制与后续：以 FIX-2 合并后的已知限制表（[`ops/workspace-resources.md`](ops/workspace-resources.md) 第七节与
-  [`ops/planning-lifecycle.md`](ops/planning-lifecycle.md) 第十一节）为准。第七节导语已按 FIX-2 合并后的事实改写。
+  [`ops/planning-lifecycle.md`](ops/planning-lifecycle.md) 第十一节）为准；逐项跟踪见非规范清单
+  [`docs/known-limitations-backlog.md`](docs/known-limitations-backlog.md)。第七节导语已按 FIX-2 合并后的事实改写。
 - W-DOC 承载分支规则集（Assignment [`KOS-WORKSPACE-002`](docs/assignments/KOS-WORKSPACE-002.md) 阶段 W-DOC S1，phase doc
   [`kos-workspace-002-phase-W-DOC.md`](docs/design/kos-workspace-002-phase-W-DOC.md)）：`kos-resource-ledger-v1` 加法修订，
   台账级新键 `carrier_rules`（`"t1-t5"` 缺省，即现行规则；或 `"w-doc-1"`）、`carrier_prefix`（只在 `w-doc-1` 下允许且必填）与
