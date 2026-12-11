@@ -608,7 +608,8 @@ class OpGuardTests(LeaseCase):
         self.adapter.calls.clear()
         before = self.lease_file("L2").read_bytes()
         code, out = self.op("boot", name="b", lease_id="L2", resource="clone-2")
-        self.assertEqual((code, self.tokens(out)), (2, ["authorization_action_mismatch"]))
+        # B07: a leased non-read op with no Assignment no longer reaches the authorization gate.
+        self.assertEqual((code, self.tokens(out)), (2, ["record_unreadable"]))
         self.assertNotIn("adapter_call", out)
         self.assertEqual(self.adapter.calls, [])
         self.assertEqual(self.lease_file("L2").read_bytes(), before)
@@ -1314,7 +1315,9 @@ class AuthorizationBoundaryTests(LeaseFix1Case):
             broken = scratch / "broken-map.json"
             broken.write_text("{", encoding="utf-8")
             kl.OP_AUTHORIZATION_MAP = broken
-            code, out = self.op("boot", "clone-1")
+            # B07: boot without an Assignment is record_unreadable before the map is consulted.
+            # Pass the Assignment so this still tests the broken-map denial.
+            code, out = self.op("boot", "clone-1", *records)
             self.assertEqual((code, self.tokens(out)), (2, ["authorization_action_mismatch"]))
             code, out = self.op("inspect", "clone-1")
             self.assertEqual(code, 0, out)
@@ -1400,6 +1403,58 @@ class AuthorizationBoundaryTests(LeaseFix1Case):
         code, out = self.op("boot", "clone-1", *records[:-1], "someone-else")
         self.assertEqual((code, self.tokens(out)), (2, ["authorization_issuer_mismatch"]))
         self.assertEqual(self.adapter.calls, [])
+
+
+class BaseSetB07Tests(LeaseFix1Case):
+    """B07: non-read ops without an Assignment refuse before the adapter; a resolved set names its rule."""
+
+    def test_non_read_ops_without_an_assignment_are_refused(self):
+        """boot / shutdown / install / test with a live exclusive lease but no --assignment-id are
+        record_unreadable (exit 2). The lease file is unchanged and the adapter is not called."""
+        self.assertEqual(self.acquire(resource="clone-1")[0], 0)
+        before = self.lease_file().read_bytes()
+        for op in ("boot", "shutdown", "install", "test"):
+            with self.subTest(op=op):
+                self.adapter.calls.clear()
+                code, out = self.op(op, "clone-1")
+                self.assertEqual((code, self.tokens(out)), (2, ["record_unreadable"]))
+                self.assertEqual(out["base_set_provenance"]["rule"], "unresolved_without_assignment")
+                self.assertNotIn("base_set", out)
+                self.assertNotIn("adapter_call", out)
+                self.assertEqual(self.adapter.calls, [])
+                self.assertEqual(self.lease_file().read_bytes(), before)
+
+    def test_assignment_backed_base_set_still_admits_a_non_base_clone(self):
+        """An Assignment-backed boot of a non-base clone still reaches the authorization gate
+        (not record_unreadable) and records which rule produced the set."""
+        base = self.project({"kos.environment-reservation": RESERVATION_CLONE})
+        records = ("--assignment-id", "KOS-TEST-001", "--project-root", str(base), "--records-root", "docs/assignments")
+        self.assertEqual(self.acquire(resource="clone-1")[0], 0)
+        before = self.lease_file().read_bytes()
+        code, out = self.op("boot", "clone-1", *records)
+        self.assertEqual((code, self.tokens(out)), (2, ["authorization_action_mismatch"]))
+        self.assertEqual(out["base_set"], ["iPhone-15-base"])
+        self.assertEqual(out["base_set_provenance"], {
+            "rule": "assignment_reservation_plus_cli",
+            "assignment_id": "KOS-TEST-001",
+            "cli_base_env_id": [],
+            "reservation_base_env_id": ["iPhone-15-base"],
+            "records_binding": "working_tree_profile_roots",
+        })
+        self.assertEqual(self.adapter.calls, [])
+        self.assertEqual(self.lease_file().read_bytes(), before)
+
+    def test_cli_base_env_id_records_its_own_rule(self):
+        """A device named only by --base-env-id is refused as base without reading an Assignment,
+        and the provenance says the CLI list was the rule."""
+        self.assertEqual(self.acquire(resource="golden-17")[0], 0)
+        before = self.lease_file().read_bytes()
+        code, out = self.op("test", "golden-17", "--base-env-id", "golden-17")
+        self.assertEqual((code, self.tokens(out)), (1, ["operate_non_leased_resource"]))
+        self.assertEqual(out["base_set_provenance"]["rule"], "cli_base_env_id")
+        self.assertEqual(out["base_set_provenance"]["records_binding"], "not_consulted")
+        self.assertEqual(self.adapter.calls, [])
+        self.assertEqual(self.lease_file().read_bytes(), before)
 
 
 if __name__ == "__main__":

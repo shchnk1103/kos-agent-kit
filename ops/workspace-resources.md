@@ -335,7 +335,13 @@ Human 于 2026-12-11 采纳该形状。自由文本不可判定，拒绝，且�
   `--project-root` 之内，且在项目 Profile 列出 `record_envelopes.record_roots` 时为其一，否则用法错误 64）或 Profile 的
   `record_envelopes.record_roots`。无 `--assignment-id`、Profile 不可读或无 `record_roots`、记录加载出错、Assignment 不存在、无
   reservation 或 reservation 不可解释 → `record_unreadable`（退出 2）。任何 adapter 调用之前先完成判定：只要已有 `UNKNOWN`（退出 2）
-  诊断，adapter 不被调用。不带 `--assignment-id` 的非破坏性、非 read 操作不解析 base 集合；记录根未绑定到默认分支提交（第七节 R2F1-03）。
+  诊断，adapter 不被调用。B07：`boot` / `shutdown` / `install` / `test` 同样在调用 adapter 之前解析 base 集合；没有
+  `--assignment-id` 时为 `record_unreadable`（退出 2），不调用 adapter，也不改 lease 文件。读操作（`inspect`、`clone`）
+  仍不解析 base 集合（base 设备本来允许读取或克隆，且仍须持有 lease）。解析成功或因无 Assignment 而拒绝时，输出
+  `base_set_provenance`：`rule`（`assignment_reservation_plus_cli`、`cli_base_env_id` 或 `unresolved_without_assignment`）、
+  `assignment_id`、`cli_base_env_id`、`reservation_base_env_id`、`records_binding`。`records_binding` 为
+  `working_tree_profile_roots` 时，集合来自工作区里已绑定的记录根，**不是**默认分支提交；绑定到默认分支提交仍未实现
+  （第七节 R2F1-03）。
 
 ### 6.4 `lease_file_invalid` 的三种来源
 
@@ -374,7 +380,7 @@ owner 元组。需要更强保证的环境须另行设计（例如每个 lease �
 | R2S5-09 残余窗口 | 身份比对与逐项删除之间仍有极短窗口；目录情形只能删空目录 | 已知限制 | 无（可接受） |
 | R2S5-06 | 非特权账户下路径行的 `--apply` 一定 `tool_unavailable` | 已知限制（第 3.3 节：closeout 方式由 Human 事先决定） | 无（但 closeout 的路径行受 `--apply` 禁令约束） |
 | S6-Q-04 | 在 overlay 等联合文件系统上，同一目录树的 `st_dev` 可能不一致，挂载守卫会误判为外部挂载（fail-closed 的误报） | 已知限制 | 无（误报只会拒绝） |
-| R2F1-03 / FIX1-Q-04 | 不带 `--assignment-id` 时，持有 lease 的调用方可对 base 设备执行非破坏性操作；base 集合来自操作者选择的记录根，伪造记录可改变 base 集合 | 部分修复（FIX-2）：`--records-root` 须为相对路径、在 `--project-root` 之内，且在 Profile 列出 `record_roots` 时为其一，否则用法错误（64）；任何 adapter 调用之前先判定，有 `UNKNOWN` 诊断即不调用（第 6.3 节）。未修：不带 `--assignment-id` 的 boot / shutdown / install / test 不解析 base 集合（既有测试以不带 id 的 boot / install 为通过用例，FIX-2 停止），记录根未绑定到默认分支提交；承接：已知限制（R5） | 真实 adapter 禁令（G-2）；**未满足** |
+| R2F1-03 / FIX1-Q-04 | 不带 `--assignment-id` 时，持有 lease 的调用方可对 base 设备执行非破坏性操作；base 集合来自操作者选择的记录根，伪造记录可改变 base 集合 | 部分修复（FIX-2 + B07）：`--records-root` 须为相对路径、在 `--project-root` 之内，且在 Profile 列出 `record_roots` 时为其一，否则用法错误（64）；任何 adapter 调用之前先判定，有 `UNKNOWN` 诊断即不调用。B07：不带 `--assignment-id` 的 boot / shutdown / install / test 改为 `record_unreadable`（退出 2），并写入 `base_set_provenance`（第 6.3 节）。未修：记录根未绑定到默认分支提交（`records_binding` 仍是 `working_tree_profile_roots`）；承接：已知限制（R5） | 真实 adapter 禁令（G-2）；**未满足**（默认分支绑定仍缺） |
 | R2S6-01 Profile 部分 | Profile 没有 base 设备字段 | 已知限制（FIX-2 第 3 节 X-1 否，不改 Profile schema；承接：R5） | 无（base 集合的解析见上一行） |
 | R2F1-05 | `lease_file_invalid` 的三种来源共用 token（第 6.4 节） | 已评估（FIX-2）：不新增码（共同限定），保持 `message` 前缀约定；评估见 R2 实施证据 FIX-2 节；承接：已知限制（R5） | 无 |
 | R2S6-03 / R2S6-05 | 未来时间 lease；上级 symlink、`op` 无锁、无目录 fsync（第 6.6 节） | 已知限制 | 无 |
@@ -390,7 +396,7 @@ owner 元组。需要更强保证的环境须另行设计（例如每个 lease �
 | R2S3-03 | 谓词 3 的响应体在辅助输出的 `observed` 中以规范化 JSON 文本（键排序）保存，不是平台返回的原始字节。按 Human 裁定 (b)（Human 2026-10-03 15:48 +08:00 裁定，[`human-seen/2026-10-03-1528-S7-premerge-rulings.md`](../docs/product-decisions/human-seen/2026-10-03-1528-S7-premerge-rulings.md)），合同以此现状为准 | 已补（FIX-2）：实时观察时 `observed` 另写各 GET 原始响应体（`gh api --include` 头部之后的 UTF-8 文本）的 SHA-256（`*_body_raw_sha256` 与 `raw_body_sha256_basis`）；注入观察写 `raw_body_sha256: "unavailable: …"`，不伪造 | 无 |
 | KOS3517 / KOS3527 | 见登记表第 2 节附注 | KOS3527：已修复（FIX-2，退出映射 0 → 2，保留码与 token）；KOS3517：FIX-2 评估后保持退出 1（改为 2 会改变既有测试的总退出码），已知限制（R2S3-06 / R2S4-06） | 无 |
 
-**两项禁令的状态（FIX-2 已合并；合并后的只读复核已经完成，复核本身不解除任何禁令）：** 两项禁令均**持续有效**。`--apply` 禁令的前置条件中，清理工具相关的 9 个有意义存活变异已满足（来源见本表清理工具变异那一行）；从记录推出并 fail-closed、Profile 没有文件系统类型字段、以及 clone 守卫不以 `ls-remote` 核对过期的 remote-tracking 引用，仍未满足。真实 adapter 禁令的前置条件中，lease 相关存活变异已满足；不带 `--assignment-id` 的 boot / shutdown / install / test 仍不解析 base 集合。即使全部满足，解除仍须 Human 另签授权（见上文）。
+**两项禁令的状态（FIX-2 已合并；合并后的只读复核已经完成，复核本身不解除任何禁令）：** 两项禁令均**持续有效**。`--apply` 禁令的前置条件中，清理工具相关的 9 个有意义存活变异已满足（来源见本表清理工具变异那一行）；从记录推出并 fail-closed、Profile 没有文件系统类型字段、以及 clone 守卫不以 `ls-remote` 核对过期的 remote-tracking 引用，仍未满足。真实 adapter 禁令的前置条件中，lease 相关存活变异已满足；B07 已让不带 `--assignment-id` 的 boot / shutdown / install / test 在 adapter 之前拒绝，但记录根仍未绑定到默认分支提交。即使全部满足，解除仍须 Human 另签授权（见上文）。
 
 ## 八、人工核对
 
