@@ -200,12 +200,13 @@
 
 ### B22 — docs-only fast path 放宽
 
-- 状态：待。限制：两份、嵌套、过深或过大的 authority 记录在 docs-only 路径上可由退出 1 放宽为 `docs_only` 退出 0。
+- 状态：已修复（实现收紧，不是再放宽）。规则：快路径只接受 Profile `docs_only_paths` 里、且不在 authority 前缀上的路径；文件里没有 `kos-record` 围栏，或围栏能读出来但 `record_type` 不是 authorization / decision / gate。两份围栏、畸形 JSON、未闭合、过大、过深、以及套在别的围栏里的 `kos-record`，在 docs-only 路径上是 `unreadable`（退出 2，`record_unreadable`），不再是 `docs_only` 退出 0。authority 前缀（`core/`、`ops/`、`schemas/`、`scripts/`、`tests/`、`templates/`、`.github/`）和上述三种记录类型仍是 `fast_path_path_out_of_bounds`（退出 1），写进 `docs_only_paths` 也不生效。
 - 来源：[CHANGELOG Unreleased，R2F2-01](../CHANGELOG.md)；规划合同 [§6](../ops/planning-lifecycle.md#六fast-path) 为相关规则，表外补充。
-- 影响及对象：这些异常记录不再按原来的退出 1 提醒；`kos-plan-check --fast-path`。
-- 验证：分别构造四类 authority 记录并对照退出码、分类及正常 docs-only 情形。
+- 影响及对象：异常记录不再被当成普通文档放行；`kos-plan-check --fast-path`。
+- 验证：`tests/test_kos_plan_check.py` 的 `FastPathTests`（`test_fast_path_paths`、`test_fast_path_malformed_or_unclosed_record_is_unreadable`、`test_fast_path_other_extraction_failures_are_unreadable`）。普通文档（无围栏、以及可读但不是上述三种记录的对象）仍为退出 0。
+- 未决、不在本次决定内：`record_type` 为 review、evidence、assignment 的文件，只要路径在 `docs_only_paths` 里且围栏可读，今天仍走快路径。合同 §6 只点名 Authorization / Decision / Gate。把评审报告和冻结任务包也挡在外面，需要 Human 另定一类。
 - 范围：显式调用 fast path 且满足所述路径条件时；F-01 为 opt-in。
-- 优先级：P1；放宽影响 authority 记录识别与 fast path 判断。
+- 优先级：P1；原放宽已按合同收回。
 
 ### B23 — 例外 PR 的人工判定
 
