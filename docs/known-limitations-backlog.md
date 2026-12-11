@@ -233,6 +233,18 @@
 - 范围：选择 `carrier_rules: w-doc-1` 的记录；L-01 为 opt-in。
 - 优先级：P3；合同明确选择人工审阅，自动化需另行决定。
 
+### B24 — kos_state_verify 的秒边界竞态
+
+- 状态：待（既有 flaky，非 B18 引入）。限制：`kos_state_verify.py` 比对两个现场根时，只从 `kos_board.py show --json`
+  的输出里剔除 `work_dir`，却保留了秒级 `generated_at` 时间戳；两次读取一旦跨过秒边界，两个明明相同的现场
+  就会被判为「存在差异」，退出码 1。
+- 来源：B18 任务期间在本机复现（`a5f0814`，不含 B18 改动）：`tests.test_kos_state_home.VerifyToolTests.test_identical_homes_exit_zero`
+  连续 60 次重复中失败 5 次；单次运行常绿，故 CI 多半放行，但会随机变红。
+- 影响及对象：`tests/test_kos_state_home.py` 与 `kos_state_verify.py`；两个现场根内容相同时仍可能报差异。
+- 验证：连续重复该用例足够多次，失败率应降到 0；或让比对忽略 `generated_at` 一类时间戳字段。
+- 范围：状态核验工具与其测试；不影响任何记录的校验语义，也不改变任何退出码契约。
+- 优先级：P2；低频但会让 CI 随机变红，干扰真实失败的识别。
+
 ## 已修复、已满足与决定
 
 以下不是未完成修复条目；保留定位供复核。资源合同 §7 的 FIX1-Q-01 变异前置条件已满足，证据为 [Quality 复跑 §2.2](reviews/KOS-WORKSPACE-001-R2-FIX-2-verification-quality.md)；两项禁令仍有效。FIX1-Q-07 / G-5 的 `--registration --branch` 报告已实现，但只报不拦、人工核对仍权威；R2S5-08 的 AUTH 生命周期字段检查已实现，亦见规划合同 §5 和 §11；R2S4-05 的 fence 提取及 R2F1-08 的私有函数依赖已由共享库公开函数和测试修复。R2S3-03 依 Human 裁定保留规范化 JSON，同时补原始响应 hash；KOS3527 的退出映射已改为 2，且登记表注明它是工具不发出的死表项。以上均见[资源合同 §7](../ops/workspace-resources.md#七已知限制与解除禁令的前置条件)。
