@@ -426,6 +426,24 @@
                   "reported"
                 ]
               },
+              "identity_check": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": ["check", "result", "identity"],
+                "properties": {
+                  "check": {"const": "pre_delete_lstat"},
+                  "result": {"const": "matched"},
+                  "identity": {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "required": ["st_dev", "st_ino"],
+                    "properties": {
+                      "st_dev": {"type": "integer", "minimum": 0},
+                      "st_ino": {"type": "integer", "minimum": 0}
+                    }
+                  }
+                }
+              },
               "token": {
                 "anyOf": [
                   {

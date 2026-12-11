@@ -1779,5 +1779,184 @@ class ScopeExtensionTests(unittest.TestCase):
             self.assertTrue((env.task / "derived").exists())
 
 
+class RealIdentityProbes(FakeProbes):
+    """Real file identities with the fixture's stable clock and host answers."""
+
+    def lstat(self, path):
+        return os.lstat(path)
+
+    # Undo the module-level hermetic-dev patch: identity comparisons must use the same real device the fd path sees.
+    def identity_dev(self, info):
+        return info.st_dev
+
+
+# B04 / R2S5-09: make the residual pre-delete identity window observable without claiming atomicity.
+class B04IdentityWindowTests(unittest.TestCase):
+    def apply(self, env, probes=None, before_delete=None):
+        # Use real file identities, stable clock, and synthetic host answers.
+        # --closeout only exempts ephemeral rows from the 24h guard; identity guards and the apply ban are untouched.
+        return execute(env.argv("--closeout"), probes=probes or RealIdentityProbes(), before_delete=before_delete)
+
+    @staticmethod
+    def only_derived_env(tmp):
+        """Keep one real path row, with the AUTH snapshot and scope adjusted through the normal Env constructors."""
+        def mutate(w):
+            rows = w["assignment"]["extensions"]["kos.resource-ledger"]["rows"]
+            rows[:] = [row for row in rows if row["res_id"] == "RES-1"]
+
+        def auth(w):
+            for item in w["authorizations"]:
+                ext = item.get("extensions", {}).get("kos.resource-ledger")
+                if ext is not None:
+                    ext["res_ids"] = ["RES-1"]
+            # scope must list RES-1 for the snapshot check; swap a different RES-8 reference if present.
+            scope_text = _scope_of(w)["scope"]
+            if "RES-8" in scope_text:
+                _scope_of(w)["scope"] = scope_text.replace("RES-8", "RES-1")
+
+        return Env(tmp, mutate=mutate, auth_mutate=auth)
+
+    @staticmethod
+    def only_bundle_env(tmp):
+        """Keep the single real file row RES-9, with the AUTH snapshot and scope adjusted through Env constructors."""
+        def mutate(w):
+            rows = w["assignment"]["extensions"]["kos.resource-ledger"]["rows"]
+            rows[:] = [row for row in rows if row["res_id"] == "RES-9"]
+
+        def auth(w):
+            for item in w["authorizations"]:
+                ext = item.get("extensions", {}).get("kos.resource-ledger")
+                if ext is not None:
+                    ext["res_ids"] = ["RES-9"]
+            # scope must list RES-9 for the snapshot check; swap the RES-8 reference, keeping every other token.
+            scope_text = _scope_of(w)["scope"]
+            if "RES-8" in scope_text:
+                _scope_of(w)["scope"] = scope_text.replace("RES-8", "RES-9")
+
+        return Env(tmp, mutate=mutate, auth_mutate=auth)
+
+    @staticmethod
+    def identity_rows(out):
+        return {row["res_id"]: row.get("identity_check") for row in out["executed_rows"]}
+
+    def test_b04_matched_check_is_recorded_before_path_deletion(self):
+        """A matched delete-time lstat is recorded in executed_rows and the receipt; the real target is then removed."""
+        with tempfile.TemporaryDirectory() as tmp:
+            env = Env(tmp)
+            target = (env.task / "derived").resolve()
+            expected = os.lstat(target)
+            code, out = self.apply(env)
+            self.assertEqual(code, 1)
+            self.assertEqual(results(out)["RES-1"], ("released", None))
+            self.assertEqual(results(out)["RES-7"], ("release-failed", "tool_unavailable"))  # No real registered worktree.
+            self.assertFalse(target.exists())
+            observation = {
+                "check": "pre_delete_lstat", "result": "matched",
+                "identity": {"st_dev": expected.st_dev, "st_ino": expected.st_ino},
+            }
+            self.assertEqual(self.identity_rows(out)["RES-1"], observation)
+            self.assertEqual(out["receipt"]["rows"][0]["identity_check"], observation)
+            self.assertNotIn("identity_check", out["receipt"]["rows"][5])  # RES-6 is a SHA-checked branch row.
+
+    def test_b04_identity_mismatch_refuses_and_writes_no_check_record(self):
+        """A replacement before the delete-time lstat is still caught; no matched observation is invented and the receipt survives."""
+        with tempfile.TemporaryDirectory() as tmp:
+            env = Env(tmp)
+
+            def swap():
+                path = env.task / "derived"
+                replacement = env.base / "replacement"
+                path.rename(replacement)
+                path.mkdir()
+                (path / "substitute.txt").write_text("substitute\n", encoding="utf-8")
+
+            code, out = self.apply(env, before_delete=swap)
+            self.assertEqual(code, 1)
+            self.assertEqual(results(out)["RES-1"], ("release-failed", "inventory_changed"))
+            self.assertTrue((env.task / "derived" / "substitute.txt").exists())
+            self.assertIsNone(self.identity_rows(out)["RES-1"])
+            self.assertNotIn("identity_check", out["receipt"]["rows"][0])
+            self.assertEqual(out["receipt"]["rows"][0]["token"], "inventory_changed")
+
+    def test_b04_unrecordable_identity_check_refuses_before_any_path_unlink(self):
+        """If recording refuses (here an injected I/O failure), the row is record_unreadable and its target survives."""
+        class RefusingRecorder(RealIdentityProbes):
+            def record_identity_check(self, item, observation):
+                raise OSError("injected identity-record failure")
+
+        with tempfile.TemporaryDirectory() as tmp:
+            env = self.only_derived_env(tmp)
+            code, out = self.apply(env, probes=RefusingRecorder())
+            self.assertEqual(code, 2)
+            self.assertEqual(results(out)["RES-1"], ("release-failed", "record_unreadable"))
+            self.assertTrue((env.task / "derived").exists())  # Nothing was deleted.
+            self.assertEqual(self.identity_rows(out)["RES-1"], None)
+            self.assertEqual(out["receipt"]["rows"][0]["token"], "record_unreadable")
+
+    def test_b04_final_check_to_unlink_is_the_pinned_residual_window(self):
+        """Pin the real file window: replacement after remove_checked's last lstat but before unlink is NOT re-checked.
+        The substitute is removed, while the receipt retains the earlier observed identity for attribution."""
+        class SwapBetweenCheckAndUnlink(RealIdentityProbes):
+            def remove_checked(self, path, identity, is_dir, before_unlink=None, before_rmdir=None):
+                def swap():
+                    replacement = Path(path).with_name("held-original")
+                    os.rename(path, replacement)
+                    Path(path).write_text("replacement after final identity check\n", encoding="utf-8")
+                return super().remove_checked(path, identity, is_dir, before_unlink=swap)
+
+        with tempfile.TemporaryDirectory() as tmp:
+            env = self.only_bundle_env(tmp)
+            target = env.task / "bundle.tar"
+            expected = os.lstat(target)
+            code, out = self.apply(env, probes=SwapBetweenCheckAndUnlink())
+            self.assertEqual(code, 0)
+            self.assertFalse(target.exists())
+            # The substitute is unregistered content, so the run also reports it as an orphan (info only);
+            # the held original keeps the earlier bytes for attribution.
+            self.assertEqual((env.task / "held-original").read_text(encoding="utf-8"), "tar\n")
+            self.assertEqual(self.identity_rows(out)["RES-9"]["identity"], {"st_dev": expected.st_dev, "st_ino": expected.st_ino})
+
+    def test_b04_swap_before_final_check_is_detected(self):
+        """The boundary of that window: a replacement visible to remove_checked's final lstat is refused."""
+        class SwapBeforeFinalCheck(RealIdentityProbes):
+            def remove_checked(self, path, identity, is_dir, before_unlink=None, before_rmdir=None):
+                replacement = Path(path).with_name("held-original")
+                os.rename(path, replacement)
+                Path(path).write_text("replacement before final identity check\n", encoding="utf-8")
+                return super().remove_checked(path, identity, is_dir)
+
+        with tempfile.TemporaryDirectory() as tmp:
+            env = self.only_bundle_env(tmp)
+            code, out = self.apply(env, probes=SwapBeforeFinalCheck())
+            self.assertEqual(code, 1)
+            self.assertEqual(results(out)["RES-9"], ("release-failed", "inventory_changed"))
+            self.assertTrue((env.task / "bundle.tar").exists())
+            # The recorded observation is the earlier, matched lstat; it is not a claim about the final failed check.
+            self.assertEqual(self.identity_rows(out)["RES-9"]["result"], "matched")
+
+    def test_b04_final_check_to_rmdir_is_the_pinned_residual_window(self):
+        """Pin the real directory window: a replacement after the opened-directory fstat but before rmdir is NOT
+        re-checked. ``rmdir`` only removes an empty directory, so an empty substitute is deleted and the receipt
+        retains the earlier observed identity."""
+        class SwapBetweenCheckAndRmdir(RealIdentityProbes):
+            def remove_checked(self, path, identity, is_dir, before_unlink=None, before_rmdir=None):
+                def swap():
+                    # The original has already been emptied through the descriptor; replace it with a new empty dir.
+                    replacement = Path(path).with_name("held-original-dir")
+                    os.rename(path, replacement)
+                    os.mkdir(path)
+                return super().remove_checked(path, identity, is_dir, before_rmdir=swap)
+
+        with tempfile.TemporaryDirectory() as tmp:
+            env = self.only_derived_env(tmp)
+            target = env.task / "derived"
+            expected = os.lstat(target)
+            code, out = self.apply(env, probes=SwapBetweenCheckAndRmdir())
+            self.assertEqual(code, 0)
+            self.assertFalse(target.exists())  # The empty substitute was removed by rmdir.
+            self.assertTrue((env.task / "held-original-dir").is_dir())
+            self.assertEqual(self.identity_rows(out)["RES-1"]["identity"], {"st_dev": expected.st_dev, "st_ino": expected.st_ino})
+
+
 if __name__ == "__main__":
     unittest.main()
