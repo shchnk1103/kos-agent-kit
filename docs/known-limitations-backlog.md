@@ -235,7 +235,7 @@
 
 ### B24 — kos_state_verify 的秒边界竞态
 
-- 状态：修复候选（PR #92；合并并验证主干前不视为关闭，既有 flaky，非 B18 引入）。限制：修复前 `kos_state_verify.py` 比对两个现场根时，只从 `kos_board.py show --json`
+- 状态：已修复（PR #92，合并提交 `68707025`；主干 Python 3.10 / 3.12 CI 通过，既有 flaky，非 B18 引入）。证据：https://github.com/shchnk1103/kos-agent-kit/actions/runs/48791902721 。限制：修复前 `kos_state_verify.py` 比对两个现场根时，只从 `kos_board.py show --json`
   的输出里剔除 `work_dir`，却保留了秒级 `generated_at` 时间戳；两次读取一旦跨过秒边界，两个明明相同的现场
   就会被判为「存在差异」，退出码 1。
 - 来源：B18 任务期间在本机复现（`a5f0814`，不含 B18 改动）：`tests.test_kos_state_home.VerifyToolTests.test_identical_homes_exit_zero`
