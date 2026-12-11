@@ -5,10 +5,10 @@
 | Field | Value |
 |---|---|
 | Lifecycle | Assigned；本记录于实现及初次复核之后补建，不宣称此前满足 Ready 或 Active |
-| Current Phase | 修复已合并，主干验证及收尾进行中 |
-| Material non-claims | 未证明曾领牌；初次复核未预先冻结 packet，不作为正式门禁 |
-| Next handoff / decision | 核验最终主干、清理本任务产物并交付 Human Product Owner |
-| Residuals | 最终记录提交的主干验证和工作区清理以交付报告为准 |
+| Current Phase | 终态：修复已合并，最终主干 `d6d9ee4e777c16ee8aeaea5ae97770269284f3d9` 上验证通过，本任务产物已清理 |
+| Material non-claims | 未证明曾领牌；初次复核未预先冻结 packet，不作为正式门禁；未倒填任何生命周期状态 |
+| Next handoff / decision | 交回 Human Product Owner；本任务无待办决策 |
+| Residuals | 两项未覆盖事实见 History 中 21:19–21:23 CST 的复核条目：跨秒回归为函数级模拟，未强制真实子进程跨秒；架构复验未独立确认会话身份归属 |
 
 ## Authority and responsibility
 
@@ -43,3 +43,6 @@
 - 同一候选及复核包，2026-12-11 21:19–21:20 CST，Quality Reviewer `a27cfc61020229ed0` 通过范围内质量复核，独立运行目标测试 20 项通过；未独立重跑完整套件或强制真实子进程跨秒。首次误在主工作区运行的 19 项不作为候选证据。
 - 2026-12-11 21:23 CST，Architecture Reviewer 对 `d107d8860d5a672f3d6f4a4e0c5475c43bdbd969` 复验两项记录问题通过，确认相对 `f5bff1d` 仅任务记录改变；未独立确认会话身份归属或重跑测试。该候选的 Python 3.10、3.12 检查通过：https://github.com/shchnk1103/kos-agent-kit/actions/runs/48791594744 。
 - PR #92 已合并，合并提交 `68707025ba554f9667a9dfa5668014e1f6a9a1e5`：https://github.com/shchnk1103/kos-agent-kit/pull/92 。该提交的主干 CI 通过：https://github.com/shchnk1103/kos-agent-kit/actions/runs/48791902721 。
+- PR #93 已合并，合并提交即最终主干 `d6d9ee4e777c16ee8aeaea5ae97770269284f3d9`：https://github.com/shchnk1103/kos-agent-kit/pull/93 。该最终主干的 CI（tests 3.10 与 3.12 均 success）为 https://github.com/shchnk1103/kos-agent-kit/actions/runs/48792801182 。
+- 2026-12-11 21:35 CST 前后，在隔离工作区对最终主干 `d6d9ee4` 运行完整测试：795 项通过，2 项因 macOS 不提供 Linux `/proc` 而跳过；测试后工作区干净。随后删除本任务的本地与远端分支 `fix/b24-state-verify-time`、`docs/b24-closeout` 及隔离工作区，主检出的未跟踪 `.claude/` 保留原样。
+- 2026-12-11 21:38 CST 终态补充：本条及上表为记录性补充，未改动任何已审代码与测试，不倒填任何生命周期声明；`Lifecycle` 仍为补建时的 `Assigned`，未推进至其他状态。
