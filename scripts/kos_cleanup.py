@@ -71,7 +71,57 @@ from typing import Any, Callable, Iterable, Mapping
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
+import re
+
 import kos_workspace as kw  # noqa: E402
+
+# Scope is free text. Tokens are pieces between separators, compared whole, so a shorter id cannot hide inside a longer one.
+_SCOPE_SPLIT = re.compile(r"[\s,;:()\[\]{}]+")
+
+
+def scope_tokens(scope: str) -> set[str]:
+    return {piece for piece in _SCOPE_SPLIT.split(scope) if piece}
+
+
+def _absent(tokens: set[str], values: Iterable[Any]) -> list[str]:
+    """Values the extension grants that are not whole scope tokens. ``RES-1`` does not cover ``RES-10``."""
+    return [str(value) for value in values if str(value) not in tokens]
+
+
+def scope_extension_mismatches(scope: str, tokens: set[str], ext: Mapping[str, Any]) -> list[str]:
+    """Fail closed: every checkable grant in the extension must appear as an exact scope token.
+
+    A field the scope simply omits is a mismatch, not a pass. Comparison is whole tokens split on
+    separators, never a substring.
+    """
+    mismatches: list[str] = []
+    if not isinstance(scope, str):
+        return ["scope is not text"]
+    missing_ids = _absent(tokens, ext.get("res_ids") or [])
+    if missing_ids:
+        mismatches.append("res_ids not named in scope: " + ", ".join(missing_ids))
+    missing_hosts = _absent(tokens, ext.get("hosts") or [])
+    if missing_hosts:
+        mismatches.append("hosts not named in scope: " + ", ".join(missing_hosts))
+    digest = ext.get("snapshot_sha256")
+    if isinstance(digest, str) and digest and digest not in tokens:
+        mismatches.append("snapshot_sha256 in scope is not the extension digest")
+    future = ext.get("future_rows")
+    if isinstance(future, Mapping):
+        missing_kinds = _absent(tokens, future.get("kinds") or [])
+        if missing_kinds:
+            mismatches.append("future_rows.kinds not named in scope: " + ", ".join(missing_kinds))
+        retention = future.get("retention")
+        if isinstance(retention, str) and retention not in tokens:
+            mismatches.append(f"future_rows.retention {retention!r} is not a scope token")
+        prefix = future.get("task_root_prefix")
+        if isinstance(prefix, str) and prefix not in tokens:
+            mismatches.append("future_rows.task_root_prefix is not a scope token")
+        for key in ("max_rows", "max_bytes"):
+            value = future.get(key)
+            if value is not None and str(value) not in tokens:
+                mismatches.append(f"future_rows.{key} {value!r} is not a scope token")
+    return mismatches
 
 TOOL = "kos-cleanup"
 LEDGER = "kos.resource-ledger"
@@ -573,6 +623,7 @@ class Cleanup:
                      "the AUTH carries no cleanup_task_resources kos.resource-ledger form")
             return
         self.ext = ext
+        self.check_scope_matches_extension()
         if blobs is not None:
             body = self.auth.get("authorization") or {}
             ids = [assignment.get("record_id"), self.o.auth, *resolution.chain, body.get("decision_source")]
@@ -580,6 +631,24 @@ class Cleanup:
                 if isinstance(record_id, str):
                     path, blob = blobs.get(record_id, ("", None))
                     self.chain.append({"record_id": record_id, "path": path or "(not found)", "git_blob": blob})
+
+    def check_scope_matches_extension(self) -> None:
+        """Fail closed unless every checkable extension grant is an exact scope token: res_ids, hosts,
+        snapshot_sha256, and, when future_rows is present, its kinds, retention, task_root_prefix,
+        max_rows and max_bytes. Omitting the field from the scope is a mismatch. ``RES-1`` does not grant
+        ``RES-10`` or match ``XRES-1``. ``1 MB`` is not the token ``1048576``."""
+        if self.ext is None or self.auth is None:
+            return
+        scope = (self.auth.get("authorization") or {}).get("scope")
+        if not isinstance(scope, str) or not scope.strip():
+            self.add("authorization_scope_mismatch", f"$.{self.o.auth}.scope",
+                     "cleanup AUTH scope is missing; it cannot be checked against the extension")
+            return
+        tokens = scope_tokens(scope)
+        mismatches = scope_extension_mismatches(scope, tokens, self.ext)
+        if mismatches:
+            self.add("authorization_scope_mismatch", f"$.{self.o.auth}.scope",
+                     "scope text does not restate the cleanup extension: " + "; ".join(mismatches))
 
     def check_snapshot(self, rows: list[Mapping[str, Any]], assignment_path: str | None) -> None:
         if self.ext is None or self.o.snapshot_commit is None:

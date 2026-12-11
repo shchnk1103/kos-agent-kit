@@ -328,9 +328,11 @@ class RenewTests(LeaseCase):
                                   "--task", "T", "--lane", "executor", "--runtime-instance", "r", "--beats", "1", probes=probes)
         self.assertEqual((code, probes.slept), (0, [300]))
         self.assertEqual(sorted(os.listdir(self.root / "port")), [".lock"])
+        before = {path.name: path.read_bytes() for path in self.root.rglob("*.json")}
         code, out = self.run_tool("hold", "--kind", "port", "--resource-id", "8082", "--purpose", "dev", "--task", "T", "--lane",
                                   "executor", "--runtime-instance", "r", "--owner-pid", "4101", "--beats", "1", probes=probes)
-        self.assertEqual(code, 64)
+        self.assertEqual((code, out), (64, None))
+        self.assertEqual({path.name: path.read_bytes() for path in self.root.rglob("*.json")}, before)
 
     def test_hold_stops_when_the_lease_is_lost_and_releases_on_interrupt(self):
         """V-L02-10, V-L02-12: a hold whose lease disappears stops renewing (lease_absent, exit 1); an interrupted hold releases
@@ -500,11 +502,14 @@ class TransferTests(LeaseCase):
         self.assertEqual(self.run_tool("offer-transfer", "--kind", "simulator", "--lease-id", "L1", *owner_args("a"), "--to-task",
                                        "KOS-TEST-001", "--to-lane", "quality")[0], 0)
         self.probes.clock = NOW + timedelta(seconds=60)
+        before = self.lease_file().read_bytes()
         code, out = self.run_tool("accept-transfer", "--kind", "simulator", "--lease-id", "L1", *owner_args("b"))
         self.assertEqual((code, self.tokens(out)), (1, ["lease_expired"]))
+        self.assertEqual(self.lease_file().read_bytes(), before)
         code, out = self.run_tool("offer-transfer", "--kind", "simulator", "--lease-id", "L1", *owner_args("a"), "--to-task", "X",
                                   "--to-lane", "Y")
         self.assertEqual((code, self.tokens(out)), (1, ["lease_expired"]))
+        self.assertEqual(self.lease_file().read_bytes(), before)
 
 
 class InvalidFileTests(LeaseCase):
@@ -577,10 +582,12 @@ class OpGuardTests(LeaseCase):
             with self.subTest(op=op):
                 code, out = self.op(op, resource="golden-17", base=["golden-17"])
                 self.assertEqual((code, self.codes(out)), (1, ["KOS3203"]))
+        before = {path.name: path.read_bytes() for path in self.root.glob("*.json")}
         for op in ("boot", "install", "test", "shutdown"):
             with self.subTest(op=op):
                 code, out = self.op(op, resource="golden-17", base=["golden-17"])
                 self.assertEqual((code, self.codes(out)), (1, ["KOS3202"]))
+                self.assertEqual({path.name: path.read_bytes() for path in self.root.glob("*.json")}, before)
         code, out = self.op("clone", resource="golden-17", base=["golden-17"])
         self.assertEqual(code, 0, out)
         self.assertEqual(self.adapter.calls, [{"adapter": "fake", "op": "clone", "kind": "simulator", "resource_id": "golden-17", "performed": False}])
@@ -602,7 +609,10 @@ class OpGuardTests(LeaseCase):
         self.assertEqual(out["adapter_call"], {"adapter": "fake", "op": "boot", "kind": "simulator", "resource_id": "clone-2", "performed": False})
         code, out = self.op("boot", name="b", lease_id="L2", resource="clone-2", probes=FakeProbes(now=NOW + timedelta(seconds=900)))
         self.assertEqual((code, self.tokens(out)), (1, ["lease_expired"]))
-        self.assertEqual(self.op("format", resource="clone-2")[0], 64)
+        before = {path.name: path.read_bytes() for path in self.root.glob("*.json")}
+        code, out = self.op("format", resource="clone-2")
+        self.assertEqual((code, out), (64, None))
+        self.assertEqual({path.name: path.read_bytes() for path in self.root.glob("*.json")}, before)
         code, out = self.run_tool("op", "--kind", "simulator", "--lease-id", "L2", "--resource-id", "clone-2", "--op", "boot",
                                   "--adapter", "simctl", *owner_args("b"))
         self.assertEqual((code, out), (64, None))
