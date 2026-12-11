@@ -345,7 +345,10 @@
         "triggered_by",
         "snapshot_sha256",
         "executed_at",
-        "rows"
+        "rows",
+        "trigger",
+        "evidence",
+        "scope_hash"
       ],
       "properties": {
         "report_type": {
@@ -377,6 +380,20 @@
         "executed_at": {
           "$ref": "#/$defs/datetime"
         },
+        "trigger": {
+          "type": "string",
+          "enum": ["assignment_close", "handoff", "phase_exit", "pr_merge"]
+        },
+        "evidence": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["path", "sha256"],
+          "properties": {
+            "path": {"$ref": "#/$defs/text"},
+            "sha256": {"$ref": "#/$defs/sha256"}
+          }
+        },
+        "scope_hash": {"$ref": "#/$defs/sha256"},
         "rows": {
           "type": "array",
           "items": {

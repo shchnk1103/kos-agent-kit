@@ -2347,7 +2347,13 @@
       "result": "skipped",
       "token": "remote_branch_delete"
      }
-    ]
+    ],
+    "trigger": "assignment_close",
+    "evidence": {
+     "path": "docs/authorizations/x.md",
+     "sha256": "16382c62f2f9446d1f35967969f351eeb56d79311d76c731613e6af023f6c40e"
+    },
+    "scope_hash": "16382c62f2f9446d1f35967969f351eeb56d79311d76c731613e6af023f6c40e"
    },
    "valid": true
   },
@@ -2374,7 +2380,13 @@
       "result": "skipped",
       "token": "remote_branch_delete"
      }
-    ]
+    ],
+    "trigger": "handoff",
+    "evidence": {
+     "path": "docs/x.md",
+     "sha256": "16382c62f2f9446d1f35967969f351eeb56d79311d76c731613e6af023f6c40e"
+    },
+    "scope_hash": "16382c62f2f9446d1f35967969f351eeb56d79311d76c731613e6af023f6c40e"
    },
    "valid": false
   },

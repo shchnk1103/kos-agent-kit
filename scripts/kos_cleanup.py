@@ -54,6 +54,7 @@ Python >= 3.10.
 from __future__ import annotations
 
 import argparse
+import hashlib
 import os
 import re
 import shutil
@@ -516,6 +517,12 @@ class Options:
     default_branch: str = "main"
     provider_roots: list[str] = field(default_factory=list)
     triggers: list[str] = field(default_factory=list)
+    # Receipt fields are operator-supplied and never defaulted. A cleanup receipt names exactly one
+    # closed-set trigger; the repeatable --trigger list still decides which rows have fired.
+    receipt_trigger: str | None = None
+    evidence: str | None = None
+    evidence_sha256: str | None = None
+    scope_hash: str | None = None
     closeout: bool = False
     snapshot_commit: str | None = None
     triggered_by: str | None = None
@@ -1261,11 +1268,43 @@ class Cleanup:
                     item.action, item.result = "skip", "skipped"
                     item.token, item.message = None, "not deleted: operator parameters do not match the AUTH"
         if o.apply and not self.binding_failed:
-            self.delete()
+            # Refuse the receipt before any deletion. Missing or unmatched fields are not filled in.
+            self._receipt_checked = self.receipt_inputs()
+            if self._receipt_checked[3]:
+                gaps = ", ".join(self._receipt_checked[3])
+                self.add("record_unreadable", "$receipt", f"cleanup receipt refused: {gaps} not established")
+            else:
+                self.delete()
         for item in self.items:
             if item.token is not None:
                 self.add(item.token, f"$.rows.{item.res_id}", item.message, item.res_id)
         return self.finish(as_of)
+
+    def receipt_inputs(self) -> tuple[str | None, dict[str, str] | None, str | None, list[str]]:
+        """Closed-set trigger, evidence whose sha256 matches the file, and scope_hash. No defaults."""
+        missing: list[str] = []
+        trigger = self.o.receipt_trigger
+        if trigger not in kw.TERMINAL_TRIGGERS:
+            missing.append("trigger")
+            trigger = None
+        evidence = None
+        claimed = self.o.evidence_sha256
+        if not self.o.evidence or not claimed or kw.SHA256.fullmatch(claimed) is None:
+            missing.append("evidence")
+        else:
+            try:
+                actual = hashlib.sha256(Path(self.o.evidence).read_bytes()).hexdigest()
+            except OSError:
+                actual = None
+            if actual != claimed:
+                missing.append("evidence")
+            else:
+                evidence = {"path": self.o.evidence, "sha256": actual}
+        scope = self.o.scope_hash
+        if not scope or kw.SHA256.fullmatch(scope) is None:
+            missing.append("scope_hash")
+            scope = None
+        return trigger, evidence, scope, missing
 
     def finish(self, as_of: datetime) -> dict[str, Any]:
         rows = [{"res_id": item.res_id, "action": item.action, "result": item.result, "token": item.token,
@@ -1273,11 +1312,13 @@ class Cleanup:
                 for item in self.items]
         if self.o.apply:
             receipt = None
-            if self.default_commit and self.snapshot_digest and self.chain:
+            trigger, evidence, scope_hash, gaps = getattr(self, "_receipt_checked", None) or self.receipt_inputs()
+            if self.default_commit and self.snapshot_digest and self.chain and not gaps:
                 receipt = {
                     "report_type": "cleanup_receipt", "run_id": self.o.run_id or uuid.uuid4().hex, "auth_id": self.o.auth,
                     "a01_chain": self.chain, "default_branch_commit": self.default_commit, "triggered_by": self.o.triggered_by,
                     "snapshot_sha256": self.snapshot_digest, "executed_at": self.probes.now().astimezone().isoformat(timespec="seconds"),
+                    "trigger": trigger, "evidence": evidence, "scope_hash": scope_hash,
                     "rows": [{key: row[key] for key in ("res_id", "action", "result", "token")} for row in rows],
                 }
                 errors = kw.evaluate_report(receipt)
@@ -1286,8 +1327,10 @@ class Cleanup:
             self.output["receipt"] = receipt
             if receipt is None:
                 # FIX-1 S5-Q-05: say deterministically that no receipt was produced and why; never exit 0 / 1 without one
+                _trigger, _evidence, _scope, gaps = getattr(self, "_receipt_checked", None) or self.receipt_inputs()
                 missing = [name for name, value in (("default_branch_commit", self.default_commit), ("snapshot_sha256", self.snapshot_digest),
                                                     ("a01_chain", self.chain)) if not value]
+                missing.extend(gap for gap in gaps if gap not in missing)
                 self.output["receipt_status"] = {"produced": False, "missing": missing,
                                                  "reason": "no cleanup_receipt: " + ", ".join(missing) + " not established"}
                 if kw.exit_code_for(self.diagnostics) != kw.EXIT_UNKNOWN:
@@ -1343,6 +1386,10 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--default-branch", default="main")
     parser.add_argument("--provider-root", action="append", default=[])
     parser.add_argument("--trigger", action="append", default=[], help="a release trigger that has fired (repeatable)")
+    parser.add_argument("--receipt-trigger", help="the single closed-set trigger recorded on the cleanup receipt")
+    parser.add_argument("--evidence", help="path of the evidence file named on the receipt")
+    parser.add_argument("--evidence-sha256", help="sha256 the evidence file must match; never computed as a default")
+    parser.add_argument("--scope-hash", help="sha256 over the cleanup scope this run covers")
     parser.add_argument("--closeout", action="store_true")
     parser.add_argument("--snapshot-commit")
     parser.add_argument("--triggered-by")
@@ -1372,6 +1419,8 @@ def parse_options(argv: list[str] | None) -> Options:
                    project_root=args.project_root, git_dir=args.git_dir, auth=args.auth, apply=args.apply,
                    accept_proposed=args.accept_proposed, as_of=as_of, remote=args.remote, default_branch=args.default_branch,
                    provider_roots=list(args.provider_root), triggers=list(args.trigger), closeout=args.closeout,
+                   receipt_trigger=args.receipt_trigger, evidence=args.evidence,
+                   evidence_sha256=args.evidence_sha256, scope_hash=args.scope_hash,
                    snapshot_commit=args.snapshot_commit, triggered_by=args.triggered_by, run_id=args.run_id, host=args.host,
                    fstype_deny=list(args.fstype_deny))
 
