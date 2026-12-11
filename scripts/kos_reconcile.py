@@ -214,8 +214,21 @@ def format_report(result):
     return "\n".join(lines)
 
 
+def _is_forwarder(path):
+    """现场短脚本用 os.execv 转到仓库脚本时，哈希不同是设计，不是旧副本。"""
+    try:
+        text = path.read_text(encoding="utf-8")
+    except (OSError, UnicodeError):
+        return False
+    return len(text) <= 4096 and "os.execv(" in text
+
+
 def collect_live_drift(deploy_dir, scripts_dir):
-    """只按文件名比 sha256。不复制、不删除。"""
+    """只按文件名比 sha256。不复制、不删除。
+
+    kind 为 content、deploy-missing、repo-missing 或 forwarder。
+    forwarder 表示现场是转到仓库的短入口，两边本就该不同。
+    """
     deploy = Path(deploy_dir)
     scripts = Path(scripts_dir)
 
@@ -233,19 +246,40 @@ def collect_live_drift(deploy_dir, scripts_dir):
                 return None
             return hashlib.sha256(path.read_bytes()).hexdigest()
 
-        left = digest(deploy_files.get(name))
-        right = digest(repo_files.get(name))
-        if left != right:
-            diffs.append(dict(file=name, deploy=left, repo=right))
+        deployed = deploy_files.get(name)
+        repo = repo_files.get(name)
+        left = digest(deployed)
+        right = digest(repo)
+        if left == right:
+            continue
+        if deployed is not None and repo is not None and _is_forwarder(deployed):
+            kind = "forwarder"
+        elif deployed is None:
+            kind = "deploy-missing"
+        elif repo is None:
+            kind = "repo-missing"
+        else:
+            kind = "content"
+        diffs.append(dict(file=name, deploy=left, repo=right, kind=kind))
     return SimpleNamespace(diffs=diffs)
 
 
+def actionable_live_diffs(diffs):
+    """转发器不算必须处理的漂移。缺文件和内容不同仍然算。"""
+    return [item for item in diffs if item.get("kind") != "forwarder"]
+
+
 def format_live_report(result):
-    if not result.diffs:
-        lines = ["RECONCILE-LIVE: OK"]
+    actionable = actionable_live_diffs(result.diffs)
+    forwarders = [item for item in result.diffs if item.get("kind") == "forwarder"]
+    if not actionable:
+        lines = [f"RECONCILE-LIVE: OK forwarders={len(forwarders)}"]
     else:
-        lines = [f"RECONCILE-LIVE: DRIFT {len(result.diffs)}"]
+        lines = [f"RECONCILE-LIVE: DRIFT {len(actionable)}"]
     for item in result.diffs:
+        if item.get("kind") == "forwarder":
+            lines.append(f"- {item['file']} | 本就不同 | 现场是转到仓库脚本的转发器")
+            continue
         left = "#" + item["deploy"][:12] if item["deploy"] else "缺失"
         right = "#" + item["repo"][:12] if item["repo"] else "缺失"
         lines.append(f"- {item['file']} | deploy={left} | repo={right}")
@@ -271,7 +305,7 @@ def main(argv=None):
         scripts = args.scripts_dir or str(Path(__file__).resolve().parent)
         result = collect_live_drift(args.deploy_dir, scripts)
         print(format_live_report(result))
-        drift = result.diffs
+        drift = actionable_live_diffs(result.diffs)
     else:
         work = kos_board.resolve_work_dir(argparse.Namespace(work_dir=args.work_dir))
         result = collect_drifts(work)
