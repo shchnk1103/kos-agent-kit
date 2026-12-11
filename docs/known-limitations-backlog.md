@@ -128,7 +128,7 @@
 
 ### B14 — 测试与 allowlist 的只追加约束
 
-- 状态：待。限制：“测试只插入”和“allowlist 只加一行”仍靠人工核对，工具不强制。
+- 状态：部分。新增独立 diff 检查器及 CI 检查，识别部分测试、fixture 和 allowlist 的删除与断言改写；有疑义的测试代码改写只报告。历史 FIX-1 / FIX-2 的特定授权范围、结构化 step 条目数量与语义削弱仍须人工核对，不能将新检查视为完整执行原合同。范围、基线、例外标记及检测边界见 [检查说明](append-only-check.md)。
 - 来源：[资源合同 §7 R2F1-06 / FIX1-Q-03](../ops/workspace-resources.md#七已知限制与解除禁令的前置条件)；[规划合同 §11 R2F1-06](../ops/planning-lifecycle.md#十一已知限制)。两处描述同一限制，合并跟踪。
 - 影响及对象：违规修改可能只靠人工发现；`kos-plan-check --assignment-diff` 和 allowlist fixture。
 - 验证：构造删除、改写及多行追加的 diff，并验证工具按经批准的约束识别；合法追加通过。
