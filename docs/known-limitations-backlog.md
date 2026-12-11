@@ -85,12 +85,12 @@
 
 ### B09 — lease 错误共用诊断码
 
-- 状态：待。限制：格式错误、时钟回拨和内部异常共用 `lease_file_invalid` token。
+- 状态：部分。已关闭：三种来源的 `message` 前缀成为约定接口并写入登记表（B09）：lease 文件不合规以 `invalid lease file:` 开头（原先是无前缀的裸错误列表，不可区分）；时钟回拨以 `clock rollback:` 开头；内部异常以 `internal error <类型>:` 开头（后两者原有前缀由常量固定）。`tests/test_kos_lease.py` 的 `B09LeaseInvalidPrefixTests` 逐来源断言精确前缀，并以 AST 守卫覆盖全部发射点（每处 message 必须出自文档化前缀全集）。仍开（须合同决定）：新增专用诊断码（独立的 `lease_file_invalid` 拆分码）——FIX-2 已按共同限定评估为不新增码（R2F1-05）；在决定改变之前，前缀是唯一区分手段，新码须先经合同要求的决定并验证兼容性。
 - 来源：[资源合同 §7 R2F1-05](../ops/workspace-resources.md#七已知限制与解除禁令的前置条件)，§6.4。
-- 影响及对象：调用方须解析 message 前缀区分原因；`kos-lease` 及诊断登记表。
-- 验证：三种来源分别生成对应 message 前缀；若将来改变码，须先取得合同要求的决定并验证兼容性。
+- 影响及对象：调用方现可靠文档化前缀区分三种原因，不再依赖偶然格式；`kos-lease` 及诊断登记表。
+- 验证：`tests/test_kos_lease.py` 的 `B09LeaseInvalidPrefixTests`（renew / release / reclaim / accept-transfer / op / status / acquire 各路径上的 `invalid lease file:` 前缀；回拨与内部异常前缀；前缀常量与登记表 KOS3204 行一致；AST 完备性守卫）。
 - 范围：调用 lease 工具时；L-02 为 opt-in。
-- 优先级：P3；FIX-2 已评估维持同一 token，现有前缀可区分。
+- 优先级：P2；可区分性已交付；专用新码仍受 FIX-2 共同限定约束。
 
 ### B10 — 未来时间的 lease
 

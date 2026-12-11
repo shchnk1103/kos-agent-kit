@@ -1628,5 +1628,125 @@ class B10LeaseTimeGuardTests(LeaseCase):
         self.assertEqual(self.lease_file().read_bytes(), before)
 
 
+class B09LeaseInvalidPrefixTests(LeaseCase):
+    """B09 / R2F1-05: the three sources of lease_file_invalid (KOS3204, exit 2) are distinguishable by the
+    documented message prefixes (contract-registry KOS3204 row, workspace-resources section 6.4). The
+    PREFIX_* constants are the complete, tested interface; every emission path is covered."""
+
+    INVALID = kl.PREFIX_INVALID_FILE
+    ROLLBACK = kl.PREFIX_CLOCK_ROLLBACK
+    INTERNAL = kl.PREFIX_INTERNAL_ERROR
+
+    def message(self, out):
+        return out["tool_result"]["diagnostics"][0]["message"]
+
+    def assert_prefix(self, out, prefix):
+        self.assertEqual((self.codes(out), self.tokens(out)), (["KOS3204"], ["lease_file_invalid"]), out)
+        message = self.message(out)
+        self.assertTrue(message.startswith(prefix), f"{message!r} does not start with {prefix!r}")
+        return message
+
+    def test_invalid_file_source_carries_the_documented_prefix(self):
+        """A structurally broken lease file yields the ``invalid lease file:`` prefix on every command
+        that loads it (renew, release, reclaim, accept-transfer, op, status, acquire), the same way the
+        other two sources are prefixed."""
+        self.assertEqual(self.acquire(ttl=900)[0], 0)
+        good = self.read_lease()
+        del good["purpose"]
+        path = self.write_lease(good)
+        before = path.read_bytes()
+        for argv in (["renew", "--kind", "simulator", "--lease-id", "L1", *owner_args("a")],
+                     ["release", "--kind", "simulator", "--lease-id", "L1", *owner_args("a")],
+                     ["reclaim", "--kind", "simulator", "--lease-id", "L1", *owner_args("c")],
+                     ["accept-transfer", "--kind", "simulator", "--lease-id", "L1", *owner_args("b")],
+                     ["op", "--kind", "simulator", "--lease-id", "L1", "--resource-id", "sim-1", "--op", "boot", *owner_args("a")],
+                     ["status", "--kind", "simulator"],
+                     ["acquire", "--kind", "simulator", "--lease-id", "L9", "--resource-id", "sim-9", "--purpose", "p", *owner_args("b")]):
+            with self.subTest(command=argv[0]):
+                code, out = self.run_tool(*argv, probes=FakeProbes(now=NOW + timedelta(seconds=7200)))
+                self.assert_prefix(out, self.INVALID)
+                self.assertEqual(path.read_bytes(), before)
+
+    def test_invalid_file_prefix_lists_the_schema_reason(self):
+        """The prefix is followed by the underlying errors, so diagnosis keeps the detail."""
+        path = self.lease_file()
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text("not json at all\n", encoding="utf-8")
+        code, out = self.run_tool("renew", "--kind", "simulator", "--lease-id", "L1", *owner_args("a"))
+        message = self.assert_prefix(out, self.INVALID)
+        self.assertIn("not JSON", message)
+
+    def test_clock_rollback_source_carries_the_documented_prefix(self):
+        """A clock earlier than a lease timestamp yields the ``clock rollback:`` prefix."""
+        self.assertEqual(self.acquire()[0], 0)
+        code, out = self.run_tool("renew", "--kind", "simulator", "--lease-id", "L1", *owner_args("a"),
+                                  probes=FakeProbes(now=NOW - timedelta(seconds=30)))
+        self.assert_prefix(out, self.ROLLBACK)
+
+    def test_internal_error_source_carries_the_documented_prefix(self):
+        """An internal exception yields the ``internal error <Type>:`` prefix."""
+        self.assertEqual(self.acquire()[0], 0)
+        original = kl.Store.replace
+
+        def broken(store, value):
+            raise OSError("disk full (injected)")
+
+        kl.Store.replace = broken
+        try:
+            code, out = self.run_tool("renew", "--kind", "simulator", "--lease-id", "L1", *owner_args("a"),
+                                      probes=FakeProbes(now=NOW + timedelta(seconds=60)))
+        finally:
+            kl.Store.replace = original
+        message = self.assert_prefix(out, self.INTERNAL)
+        self.assertTrue(message.startswith("internal error OSError:"), message)
+
+    def test_prefix_constants_are_the_documented_set(self):
+        """The constants are exactly the prefixes the registry row documents, and the excluded
+        prefix ``internal error`` does not swallow a different prefix by accident."""
+        self.assertEqual(self.INVALID, "invalid lease file: ")
+        self.assertEqual(self.ROLLBACK, "clock rollback: ")
+        self.assertEqual(self.INTERNAL, "internal error ")
+        # The registry row names all three prefixes verbatim.
+        registry = (ROOT / "ops" / "contract-registry.md").read_text(encoding="utf-8")
+        row = next(line for line in registry.splitlines() if line.startswith("| KOS3204 |"))
+        for prefix in (self.INVALID.strip(), self.ROLLBACK.strip(), "internal error <"):
+            self.assertIn(f"`{prefix}", row)
+
+    def test_documented_prefix_set_is_complete_over_all_emission_paths(self):
+        """Every lease_file_invalid emission path in kos_lease.py goes through a documented prefix:
+        the guard parses the AST and asserts (a) every Lease.add call with the lease_file_invalid
+        literal builds its message from a documented PREFIX_* expression, and (b) the invalid-file
+        helper (the one emitter for that source, used by existing / acquire / status / op) is the
+        only other construction site (B09 completeness)."""
+        source = (ROOT / "scripts" / "kos_lease.py").read_text(encoding="utf-8")
+        tree = ast.parse(source)
+        documented = {"PREFIX_INVALID_FILE", "PREFIX_CLOCK_ROLLBACK", "PREFIX_INTERNAL_ERROR"}
+        add_sites = 0
+        helper_calls = 0
+        for node in ast.walk(tree):
+            if not (isinstance(node, ast.Call) and isinstance(node.func, ast.Attribute)):
+                continue
+            if node.func.attr == "add" and len(node.args) >= 3:
+                token_node, message_node = node.args[0], node.args[2]
+                if not (isinstance(token_node, ast.Constant) and token_node.value == "lease_file_invalid"):
+                    continue
+                add_sites += 1
+                if isinstance(message_node, ast.BinOp) and isinstance(message_node.op, ast.Add) \
+                        and isinstance(message_node.left, ast.Name):
+                    self.assertIn(message_node.left.id, documented)
+                elif isinstance(message_node, ast.BinOp) and isinstance(message_node.op, ast.Add) \
+                        and isinstance(message_node.left, ast.Constant):
+                    self.assertTrue(message_node.left.value.startswith(self.INTERNAL), message_node.left.value)
+                else:
+                    self.fail(f"lease_file_invalid message at line {node.lineno} is not built from a documented prefix")
+            elif node.func.attr == "invalid_file" and isinstance(node.func.value, ast.Name) \
+                    and node.func.value.id == "self":
+                helper_calls += 1
+        # Direct: the invalid-file helper, the clock-rollback check and the execute() catch.
+        self.assertEqual(add_sites, 3, f"expected 3 direct emission sites, found {add_sites}")
+        # Via the helper: existing(), the acquire scan, the status scan and op().
+        self.assertEqual(helper_calls, 4, f"expected 4 invalid_file call sites, found {helper_calls}")
+
+
 if __name__ == "__main__":
     unittest.main()
