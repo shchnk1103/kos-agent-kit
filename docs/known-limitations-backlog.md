@@ -29,12 +29,12 @@
 
 ### B03 — clone 的远端与子模块检查
 
-- 状态：待。限制：clone 守卫未用 `ls-remote` 核对过期 remote-tracking，也未逐个子模块递归检查未推送提交。
+- 状态：实现待复核。clone 守卫核对远端追踪引用与远端实际引用，并递归检查子模块未推送提交；无法可靠检查时拒绝。合同 §7 的前置条件状态仍为未满足，不能据此解除禁令。
 - 来源：[资源合同 §7 R2F1-02](../ops/workspace-resources.md#七已知限制与解除禁令的前置条件)，§3.2。
 - 影响及对象：可能漏掉未推送提交；`kos-cleanup` clone 守卫。
-- 验证：分别构造过期远端引用和子模块未推送提交，断言清理被拒绝；检查探针失败时 fail-closed。
+- 验证：`tests/test_kos_cleanup.py::CleanupFix1Tests.test_b03_remote_and_submodule_guards` 覆盖远端引用不一致、子模块未推送提交、stash、路径歧义、探针失败和合法模拟案例；仅使用临时 fixture。
 - 范围：显式检查或清理 clone 行时；L-01 为 opt-in。
-- 优先级：P1；这是解除 apply 禁令的未满足前置条件。
+- 优先级：P1；真实 task 的 apply 禁令仍须另行解除。
 
 ### B04 — 删除前身份检查的残余窗口
 
@@ -220,6 +220,6 @@
 
 以下不是未完成修复条目；保留定位供复核。资源合同 §7 的 FIX1-Q-01 变异前置条件已满足，证据为 [Quality 复跑 §2.2](reviews/KOS-WORKSPACE-001-R2-FIX-2-verification-quality.md)；两项禁令仍有效。FIX1-Q-07 / G-5 的 `--registration --branch` 报告已实现，但只报不拦、人工核对仍权威；R2S5-08 的 AUTH 生命周期字段检查已实现，亦见规划合同 §5 和 §11；R2S4-05 的 fence 提取及 R2F1-08 的私有函数依赖已由共享库公开函数和测试修复。R2S3-03 依 Human 裁定保留规范化 JSON，同时补原始响应 hash；KOS3527 的退出映射已改为 2，且登记表注明它是工具不发出的死表项。以上均见[资源合同 §7](../ops/workspace-resources.md#七已知限制与解除禁令的前置条件)。
 
-R2F1-02 的 tag / notes 检查、子模块状态探针和 `GIT_*` 隔离、R2F1-03 的记录根约束及 UNKNOWN 阻止 adapter、R2F1-06 的 A-01 解析和 token 核对、R2S4-04 的 A-01 解析与 fixture 去重均为部分修复，未修部分分别保留在 B03、B07、B14、B17。
+R2F1-02 的 tag / notes、远端引用及递归子模块检查和 `GIT_*` 隔离已实现；R2F1-03 的记录根约束及 UNKNOWN 阻止 adapter、R2F1-06 的 A-01 解析和 token 核对、R2S4-04 的 A-01 解析与 fixture 去重均为部分修复，未修部分分别保留在 B07、B14、B17。
 
 规划合同 §9 建议使用独立账号或签名提交，是仓库与账号结构的长期建议，合同明确只能建议；不作为 Kit 缺陷。资源合同 §3.3 的非特权拒绝、§6.5 的协作式 lease，以及 §5 的人工判定均为明确设计边界，分别保留在 B05、B12、B23 跟踪其限制。§4 的规范化响应格式是 Human 已裁定的存储选择，不作为缺陷。

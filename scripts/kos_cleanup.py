@@ -44,9 +44,7 @@ limitation: deriving them fail-closed from the records fails existing ``--apply`
 ``active`` and whose rows need not record a merged PR, and those tests may only be appended to). The clone probe for
 unpushed commits also counts commits reachable only from tags, notes or other non-remote refs (``--exclude=refs/remotes/*
 --exclude=refs/stash --all``), and both ``git status`` probes run with ``--ignore-submodules=none``. Every git
-subprocess runs without inherited ``GIT_*`` variables (``GIT_DIR`` / ``GIT_WORK_TREE`` injection). Stale
-remote-tracking refs (``ls-remote``) and a per-submodule recursive check are not implemented (known limitation: a new
-probe would fail the existing clean-clone test, which may not be edited).
+subprocess runs without inherited ``GIT_*`` variables (``GIT_DIR`` / ``GIT_WORK_TREE`` injection). Clone cleanup also verifies remote-tracking refs against the remote and checks recursive submodule commits.
 
 Exit codes (section 3.3): 0 pass (info tokens such as ``orphan_reported`` allowed), 1 at least one blocking token,
 2 UNKNOWN, 64 usage. Output is deterministic JSON (sorted keys) with a ``tool_result``. Standard library only;
@@ -57,6 +55,7 @@ from __future__ import annotations
 
 import argparse
 import os
+import re
 import shutil
 import socket
 import stat
@@ -809,6 +808,117 @@ class Cleanup:
             return
         item.detail["main"] = main
 
+    def clone_remote_guards(self, item: Item, repo: str) -> bool:
+        """Verify every tracking ref against its configured remote before trusting it."""
+        code, out, _ = self.git(git_cmd(repo, "for-each-ref", "--format=%(refname) %(objectname) %(symref)", "refs/remotes/"))
+        if code:
+            item.stop("tool_unavailable", "cannot enumerate remote-tracking refs")
+            return False
+        refs = []
+        for line in out.splitlines():
+            parts = line.split()
+            if len(parts) == 3:  # symbolic refs such as origin/HEAD are not evidence
+                continue
+            if len(parts) != 2:
+                item.stop("tool_unavailable", "invalid remote-tracking ref output")
+                return False
+            refs.append(parts)
+        if not refs:
+            return True
+        code, out, _ = self.git(git_cmd(repo, "remote"))
+        if code:
+            item.stop("tool_unavailable", "cannot enumerate remotes")
+            return False
+        mappings = []
+        for remote in out.splitlines():
+            code, specs, _ = self.git(git_cmd(repo, "config", "--get-all", "remote." + remote + ".fetch"))
+            if code not in (0, 1):
+                item.stop("tool_unavailable", "cannot read remote fetch configuration")
+                return False
+            for spec in specs.splitlines():
+                spec = spec.lstrip("+")
+                if spec.startswith("^") or spec.count(":") != 1:
+                    item.stop("tool_unavailable", "unsupported remote fetch configuration")
+                    return False
+                src, dst = spec.split(":")
+                if src.count("*") != dst.count("*") or src.count("*") > 1:
+                    item.stop("tool_unavailable", "unsupported remote fetch mapping")
+                    return False
+                mappings.append((remote, src, dst))
+        advertised = {}
+        for ref, oid in refs:
+            matches = []
+            for remote, src, dst in mappings:
+                if "*" in dst:
+                    prefix, suffix = dst.split("*")
+                    if not ref.startswith(prefix) or not ref.endswith(suffix) or len(ref) < len(prefix) + len(suffix):
+                        continue
+                    part = ref[len(prefix):len(ref)-len(suffix) if suffix else None]
+                    matches.append((remote, src.replace("*", part)))
+                elif ref == dst:
+                    matches.append((remote, src))
+            if len(matches) != 1:
+                item.stop("tool_unavailable", "remote-tracking ref has no unique fetch mapping")
+                return False
+            remote, source = matches[0]
+            if remote not in advertised:
+                code, listing, _ = self.git(git_cmd(repo, "ls-remote", "--refs", remote))
+                if code:
+                    item.stop("tool_unavailable", "cannot query remote refs")
+                    return False
+                advertised[remote] = {}
+                for line in listing.splitlines():
+                    fields = line.split()
+                    if len(fields) != 2 or fields[1] in advertised[remote]:
+                        item.stop("tool_unavailable", "invalid remote ref output")
+                        return False
+                    advertised[remote][fields[1]] = fields[0]
+            if advertised[remote].get(source) != oid:
+                item.stop("dirty_worktree", "remote-tracking ref differs from remote")
+                return False
+        return True
+
+    def clone_submodule_guards(self, item: Item, repo: str) -> bool:
+        code, out, _ = self.git(git_cmd(repo, "submodule", "status", "--recursive"))
+        if code:
+            item.stop("tool_unavailable", "cannot inspect recursive submodules")
+            return False
+        for line in out.splitlines():
+            if not line or line[0] not in " +":
+                item.stop("tool_unavailable", "submodule is uninitialized or conflicted")
+                return False
+            # Git appends one trailing description. A path containing parentheses cannot be
+            # separated from that description, so those lines fail closed instead of checking another directory.
+            match = re.fullmatch(r"[ +][0-9a-fA-F]+ (.+) \([^()\n]*\)", line)
+            if not match or "(" in match.group(1) or ")" in match.group(1):
+                item.stop("tool_unavailable", "ambiguous or invalid submodule path")
+                return False
+            path = os.path.realpath(os.path.join(repo, match.group(1)))
+            if not within(path, os.path.realpath(repo)) or not os.path.isdir(path):
+                item.stop("tool_unavailable", "invalid submodule path")
+                return False
+            code, top, _ = self.git(cmd_toplevel(path))
+            if code or os.path.realpath(top.strip()) != path:
+                item.stop("tool_unavailable", "submodule is not an independent worktree")
+                return False
+            if not self.clone_remote_guards(item, path):
+                return False
+            code, commits, _ = self.git(cmd_unpushed(path))
+            if code:
+                item.stop("tool_unavailable", "cannot inspect submodule commits")
+                return False
+            if commits.strip():
+                item.stop("dirty_worktree", "submodule contains unpushed commits")
+                return False
+            code, stashes, _ = self.git(cmd_stash_list(path))
+            if code:
+                item.stop("tool_unavailable", "cannot inspect submodule stash")
+                return False
+            if stashes.strip():
+                item.stop("dirty_worktree", "submodule contains stash entries")
+                return False
+        return True
+
     def clone_guards(self, item: Item) -> None:
         """FIX-1 R2S5-01: a clone is deleted only when git proves it clean: the target is its own work-tree top level, and
         there is nothing uncommitted / untracked (``dirty_worktree``), no ignored file (``ignored_files_in_worktree``), no
@@ -832,6 +942,8 @@ class Cleanup:
             return
         if any(line.startswith("!! ") for line in out.splitlines()):
             item.stop("ignored_files_in_worktree")
+            return
+        if not self.clone_remote_guards(item, target) or not self.clone_submodule_guards(item, target):
             return
         code, out, _err = self.git(cmd_unpushed(target))
         if code != 0:
