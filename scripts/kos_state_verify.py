@@ -78,12 +78,13 @@ def normalized_board_json(home):
 def compare_tool_reads(home_a, home_b):
     """同一工具在两个根上各读一次，比较规范化 JSON。
 
-    ``work_dir`` 是工具自报的读取路径，本来就该不同，剔除后比较。
+    排除读取路径和生成时间：它们描述本次读取，而非现场状态。
     """
     a = normalized_board_json(home_a)
     b = normalized_board_json(home_b)
-    a.pop("work_dir", None)
-    b.pop("work_dir", None)
+    for key in ("work_dir", "generated_at"):
+        a.pop(key, None)
+        b.pop(key, None)
     return {"tool": "kos_board.py show --json", "identical": a == b, "output_a": a, "output_b": b}
 
 
