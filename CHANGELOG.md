@@ -58,6 +58,7 @@ Source of Truth 为准。
   - `kos-plan-check --fast-path` 遇到两份、嵌套、过深或过大的 authority 记录时，在 docs-only 路径上由退出 1 变为 `docs_only` 退出 0
     （R2F2-01，已知放宽）。
   对真实路径执行 `kos-cleanup --apply` 与任何真实 lease / adapter 操作，在这些前置条件满足并另行授权之前不应使用。
+- 新增只读参考工具 `kos-inventory`（[`scripts/kos_inventory.py`](scripts/kos_inventory.py)）：对工作区给出 non-authoritative 的派生视图，包括 worktree（保留 `prunable` / `locked` 与原因）、本地分支与承载 PR、远端分支分类（`registered` / `open_pr_head` / `carrier_merged_not_deleted` / `default` / `unregistered`）、登记 locator 的深度 1 条目，以及一次 `kos-cleanup` dry-run 的 eligibility（永不 `--apply`）。git 只跑只读命令，托管查询只读 GET，失败时退出 2 且不输出部分报告。它不写文件，也不作为 reconcile、closeout 或清理门禁的输入。从 PR #53 抽出的工具与测试，不含当时未合入主线的阶段文档与授权收尾记录。
 - Ledger archive：第一批已归档 RES-8..22。生效时刻 `2026-10-10T14:42:11+08:00`。生效后的 envelope 预算仍是 49152 字节，硬上限仍是 65536 字节。
 - Upgrade impact：兼容的 minor 候选。新合同、schema 与工具只在 adopter 自己的 Upgrade Review / Upgrade Assignment 明确采用后生效；
   不自动迁移既有 adopter 或 Active Assignment；不改冻结 KOS 2.0 `core/`、`schemas/kos-record-v1.schema.json`、Project Profile schema、

@@ -1,0 +1,60 @@
+{
+  "version": 1,
+  "w": {
+    "assignment_path": "docs/assignments/KOS-WORKSPACE-002.md",
+    "evidence_path": "docs/evidence/KOS-WORKSPACE-002-WDOC.md",
+    "envelope_fields": [
+      "updated_at",
+      "current_phase",
+      "extensions.kos.resource-ledger"
+    ],
+    "sections": [
+      "## Current Status",
+      "## Resource Ledger",
+      "## History"
+    ],
+    "append_only_sections": [
+      "## History"
+    ],
+    "append_only_paths": []
+  },
+  "steps": {
+    "S1": {
+      "authorization_ref": "AUTH-KOS-WORKSPACE-002-W1",
+      "envelope_fields": [
+        "authorization_refs",
+        "extensions.kos.planning"
+      ],
+      "sections": [
+        "## Gates",
+        "## Authorization frontier"
+      ],
+      "lifecycle": [],
+      "paths": [
+        "docs/design/kos-workspace-002-phase-W1.md",
+        "docs/product-decisions/KOS-WORKSPACE-002-phase-W1-approval.md",
+        "docs/authorizations/KOS-WORKSPACE-002-W1.md",
+        "scripts/kos_inventory.py",
+        "tests/test_kos_inventory.py",
+        "tests/fixtures/kos_plan_w1_allowlist.json",
+        "docs/evidence/KOS-WORKSPACE-002-W1-inventory.md",
+        "tests/fixtures/kos_workspace_vrows.json",
+        "CHANGELOG.md",
+        "tests/test_kos_contract_registry.py",
+        "ops/contract-registry.md",
+        "tests/test_kos_cleanup.py",
+        "docs/product-decisions/human-seen/*-KW002-W1-WA-rev*.md.txt",
+        "docs/product-decisions/human-seen/*-KW002-W1-CF-confirmation.md",
+        "docs/product-decisions/human-seen/2026-10-16-2203-KW002-Human-quotes-2130-2136.md",
+        "docs/reviews/KOS-WORKSPACE-002-WDOC-S1-finalH-check-quality.md",
+        "docs/reviews/KOS-WORKSPACE-002-W1-quality.md",
+        "docs/reviews/KOS-WORKSPACE-002-W1-architecture.md",
+        "docs/reviews/KOS-WORKSPACE-002-W1-Rev*-quality.md",
+        "docs/reviews/KOS-WORKSPACE-002-W1-Rev*-architecture.md",
+        "docs/reviews/KOS-WORKSPACE-002-W1-S1-quality.md",
+        "docs/reviews/KOS-WORKSPACE-002-W1-S1-architecture.md",
+        "docs/reviews/KOS-WORKSPACE-002-W1-S1-rereview-*.md"
+      ]
+    }
+  }
+}
