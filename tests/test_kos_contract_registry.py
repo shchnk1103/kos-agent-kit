@@ -82,7 +82,7 @@ class CodeRegistryTests(unittest.TestCase):
         registry = self.registry_codes()
         self.assertEqual(set(kw.CODES) - set(registry), set(), "codes missing from ops/contract-registry.md")
         self.assertEqual(set(registry) - set(kw.CODES), set(), "registry codes unknown to kos_workspace.CODES")
-        self.assertEqual(len(registry), 103)  # KOS3212 lease_time_abnormal (future timestamps / distant expiry)
+        self.assertEqual(len(registry), 104)  # KOS3313 B18 authorization_history reachability
 
     def test_token_and_exit_code_of_every_code_match(self):
         """V-REG-1: each registered code carries exactly the token and exit code of CODES."""
@@ -120,7 +120,7 @@ class CodeRegistryTests(unittest.TestCase):
         tally = {}
         for _token, exit_code in registry.values():
             tally[exit_code] = tally.get(exit_code, 0) + 1
-        self.assertEqual(tally, {1: 66, 2: 33, 0: 4})
+        self.assertEqual(tally, {1: 66, 2: 34, 0: 4})
         zero = {code for code, (_token, exit_code) in registry.items() if exit_code == 0}
         self.assertEqual(zero, {"KOS3125", "KOS3127", "KOS3418", "KOS3518"})
         self.assertEqual(registry["KOS3527"], ("remote_head_unverifiable", 2))
@@ -130,7 +130,7 @@ class CodeRegistryTests(unittest.TestCase):
     def test_stated_counts_match_the_table(self):
         """V-REG-1: the count sentence under the code table states the actual totals."""
         text = RegistryText.text()
-        self.assertIn("计数：103 个码；退出码 `1` 66 个、`2` 33 个、`0` 4 个", text)
+        self.assertIn("计数：104 个码；退出码 `1` 66 个、`2` 34 个、`0` 4 个", text)
 
     def test_forwarded_record_loading_tokens_are_named(self):
         """V-REG-1: the kos-sim forwarded record-loading tokens (FIX1-Q-03; FIX-2 R2F1-06: four, KOS3418 is filtered) are

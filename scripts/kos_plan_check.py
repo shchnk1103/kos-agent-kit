@@ -41,6 +41,20 @@ TOOL = "kos-plan-check"
 MODES = ("lifecycle", "fast_path", "assignment_diff")
 PLANNING = "kos.planning"
 
+# B18: authorization_history state compatibility rules.
+# A declared state of "consumed" is satisfied by record status "consumed" or "superseded" — a consumed AUTH may
+# legitimately be superseded after the successor was issued (planning spec §5 R2S5-08).
+# A declared state of "superseded" requires record status "superseded" exactly.
+COMPATIBLE_STATUS: dict[str, set[str]] = {
+    "consumed": {"consumed", "superseded"},
+    "superseded": {"superseded"},
+}
+# Expected consumption_state for each declared history state.
+EXPECTED_CONSUMPTION: dict[str, str] = {
+    "consumed": "consumed",
+    "superseded": "unconsumed",
+}
+
 
 class UsageError(Exception):
     pass
@@ -324,6 +338,128 @@ def check_phase_authority(ctx: Context, planning: Mapping[str, Any] | None, auth
     report.setdefault("bindings", []).extend(checked)
 
 
+def envelope_auth_refs(ctx: Context, planning: Mapping[str, Any] | None) -> set[str]:
+    """Every AUTH reference the Assignment envelope declares, in every slot.
+
+    The reachability question of B18: an AUTH that appears in none of these slots is not reachable from the envelope
+    at all — it can only be found by scanning the records directory."""
+    assignment = ctx.assignment
+    refs: set[str] = {ref for ref in (assignment.get("authorization_refs") or []) if isinstance(ref, str)}
+    extensions = assignment.get("extensions") if isinstance(assignment.get("extensions"), Mapping) else {}
+    ledger = extensions.get("kos.resource-ledger") if isinstance(extensions, Mapping) else None
+    if isinstance(ledger, Mapping):
+        refs.update(ref for ref in (ledger.get("authorization_refs") or []) if isinstance(ref, str))
+    for entry in (planning or {}).get("authorization_history") or []:
+        ref = entry.get("auth_ref") if isinstance(entry, Mapping) else None
+        if isinstance(ref, str):
+            refs.add(ref)
+    return refs
+
+
+def check_authorization_history(ctx: Context, planning: Mapping[str, Any] | None, all_auths: list[Mapping[str, Any]]) -> dict[str, Any]:
+    """B18 / R2S4-08: make the phased AUTHs of ``authorization_history`` machine-reachable.
+
+    The lifecycle report resolved only the top-level ``authorization_refs`` (the A-01 slot). The phased AUTHs of
+    ``authorization_history`` had no machine path: they were visible in the History prose only. This traversal walks
+    every declared history entry and states, per AUTH, whether the record was found and what its status is.
+
+    Rules (deliberately narrow, so the A-01 semantics stay untouched):
+    - Only entries that are *not* the Assignment's live top-level ``authorization_refs`` are verified here. The live
+      slot belongs to the A-01 resolver (reported under ``authorizations``), so it is not verified twice.
+    - The declared ``state`` is the AUTH record's own ``status`` at the time the successor was issued (planning spec
+      §5 R2S5-08: a signed AUTH becomes ``consumed`` once used, ``superseded`` once replaced). A ``consumed`` AUTH may
+      since have been superseded by its successor, so ``consumed`` is satisfied by ``consumed`` or ``superseded``;
+      ``consumption_state`` must match the declared state exactly.
+    - Fail-closed: a missing record, or any disagreement, is reported as ``authorization_history_unverifiable``
+      (exit 2). An unverifiable entry is never reported as verified, nor as absent-and-fine.
+    - AUTHs that target the Assignment but are declared in no envelope slot are listed under ``unregistered_auths``
+      with ``reachable_via: "record_scan_only"`` — reachable by scanning the records, not through the envelope."""
+    history_entries = [entry for entry in (planning or {}).get("authorization_history") or [] if isinstance(entry, Mapping)]
+    live_refs = {ref for ref in (ctx.assignment.get("authorization_refs") or []) if isinstance(ref, str)}
+    declared_refs = envelope_auth_refs(ctx, planning)
+    result: dict[str, Any] = {"declared_entries": [], "unregistered_auths": []}
+    tally = {"verified": 0, "unverifiable": 0, "live_slot": 0}
+
+    for entry in history_entries:
+        auth_ref = entry.get("auth_ref")
+        declared_action = entry.get("action")
+        declared_state = entry.get("state")
+        where = f"$assignment.extensions[{PLANNING!r}].authorization_history[{auth_ref}]"
+        item: dict[str, Any] = {
+            "auth_ref": auth_ref, "declared_action": declared_action, "declared_state": declared_state,
+            "decision_ref": entry.get("decision_ref"), "replaced_by": entry.get("replaced_by"),
+            "found": False, "coverage": "unverifiable", "checked_by": "authorization_history",
+        }
+        auth = ctx.index.get(auth_ref) if isinstance(auth_ref, str) else None
+        if auth is None or auth.get("record_type") != "authorization":
+            if auth_ref in live_refs:
+                # The live slot is the A-01 resolver's business; it already reports a missing live AUTH.
+                item.update(coverage="live_slot", checked_by="a01_resolver", failure=None)
+                result["declared_entries"].append(item)
+                tally["live_slot"] += 1
+                continue
+            ctx.add("authorization_history_unverifiable", where,
+                    f"{auth_ref} record is missing or is not an authorization record")
+            item["failure"] = "record_missing"
+            result["declared_entries"].append(item)
+            tally["unverifiable"] += 1
+            continue
+        body = auth.get("authorization") if isinstance(auth.get("authorization"), Mapping) else {}
+        item.update(found=True, actual_action=body.get("action"), actual_status=auth.get("status"),
+                    actual_consumption_state=body.get("consumption_state"))
+        if auth_ref in live_refs:
+            # Still the live authorization: the A-01 resolver governs it, the history snapshot may lag behind it.
+            item.update(coverage="live_slot", checked_by="a01_resolver", failure=None)
+            if auth.get("status") != declared_state:
+                item["note"] = (f"declared state {declared_state!r} differs from the live record status "
+                                f"{auth.get('status')!r}; the live slot governs")
+            result["declared_entries"].append(item)
+            tally["live_slot"] += 1
+            continue
+        # The declared state is the record's status at replacement time; consumption_state must match it exactly.
+        compatible = COMPATIBLE_STATUS.get(declared_state, {declared_state})
+        expected_consumption = EXPECTED_CONSUMPTION.get(declared_state)
+        if body.get("action") != declared_action:
+            ctx.add("authorization_history_unverifiable", where,
+                    f"{auth_ref} action {body.get('action')!r} != declared {declared_action!r}")
+            item["failure"] = "action_mismatch"
+        elif auth.get("status") not in compatible:
+            ctx.add("authorization_history_unverifiable", where,
+                    f"{auth_ref} status {auth.get('status')!r} is not compatible with the declared state {declared_state!r}")
+            item["failure"] = "status_mismatch"
+        elif expected_consumption is not None and body.get("consumption_state") != expected_consumption:
+            ctx.add("authorization_history_unverifiable", where,
+                    f"{auth_ref} consumption_state {body.get('consumption_state')!r} != expected "
+                    f"{expected_consumption!r} (declared state {declared_state!r})")
+            item["failure"] = "consumption_mismatch"
+        else:
+            item.update(coverage="verified", failure=None)
+            tally["verified"] += 1
+            result["declared_entries"].append(item)
+            continue
+        tally["unverifiable"] += 1
+        result["declared_entries"].append(item)
+
+    # AUTHs that target this Assignment but are declared in no envelope slot: reachable by scanning the records only.
+    for auth in all_auths:
+        auth_ref = auth.get("record_id")
+        if auth_ref in declared_refs:
+            continue
+        body = auth.get("authorization") if isinstance(auth.get("authorization"), Mapping) else {}
+        result["unregistered_auths"].append({
+            "auth_ref": auth_ref, "action": body.get("action"), "actual_status": auth.get("status"),
+            "actual_consumption_state": body.get("consumption_state"), "reachable_via": "record_scan_only",
+        })
+    result["summary"] = {
+        "declared_total": len(result["declared_entries"]),
+        "verified": tally["verified"],
+        "unverifiable": tally["unverifiable"],
+        "live_slot": tally["live_slot"],
+        "unregistered_total": len(result["unregistered_auths"]),
+    }
+    return result
+
+
 def mode_lifecycle(ctx: Context, as_of: datetime) -> dict[str, Any]:
     assignment = ctx.assignment
     assignment_id = assignment["record_id"]
@@ -370,6 +506,9 @@ def mode_lifecycle(ctx: Context, as_of: datetime) -> dict[str, Any]:
         if result.authorization is not None and action != "plan_only" and approved:
             check_phase_authority(ctx, planning, result.authorization, report)
     report["authorizations"] = resolved
+    # B18 / R2S4-08: traverse authorization_history entries from the envelope and report per-AUTH status.
+    if planning is not None:
+        report["authorization_history_coverage"] = check_authorization_history(ctx, planning, auths)
     return {"lifecycle": report}
 
 

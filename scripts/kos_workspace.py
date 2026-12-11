@@ -153,6 +153,11 @@ CODES: dict[str, tuple[str, int]] = {
     "KOS3310": ("append_only_violation", EXIT_BLOCKED),
     "KOS3311": ("updated_at_after_commit", EXIT_BLOCKED),
     "KOS3312": ("allowlist_invalid", EXIT_UNKNOWN),
+    # B18: authorization_history reachability (S4 addition).
+    # KOS3313: a declared history entry cannot be machine-verified (AUTH record missing, or the actual
+    # action/status/consumption_state disagrees with the values declared in authorization_history) — exit 2.
+    # Fail-closed: an unverifiable entry is never reported as verified, nor as absent-and-fine.
+    "KOS3313": ("authorization_history_unverifiable", EXIT_UNKNOWN),
     # S5 (kos-cleanup)
     "KOS3528": ("snapshot_digest_mismatch", EXIT_UNKNOWN),
     "KOS3529": ("snapshot_row_changed", EXIT_UNKNOWN),
@@ -182,7 +187,7 @@ def _step_codes(*codes: str) -> dict[str, tuple[str, int]]:
 
 # The per-step views keep their S3-S6 names (read-only views of CODES; FIX-2 code-table fold).
 S3_CODES: dict[str, tuple[str, int]] = _step_codes("KOS3111", "KOS3112", "KOS3113", "KOS3114", "KOS3115", "KOS3116", "KOS3117", "KOS3118")
-S4_CODES: dict[str, tuple[str, int]] = _step_codes("KOS3303", "KOS3304", "KOS3305", "KOS3306", "KOS3307", "KOS3308", "KOS3309", "KOS3310", "KOS3311", "KOS3312")
+S4_CODES: dict[str, tuple[str, int]] = _step_codes("KOS3303", "KOS3304", "KOS3305", "KOS3306", "KOS3307", "KOS3308", "KOS3309", "KOS3310", "KOS3311", "KOS3312", "KOS3313")
 S5_CODES: dict[str, tuple[str, int]] = _step_codes("KOS3528", "KOS3529", "KOS3530", "KOS3531", "KOS3532", "KOS3533")
 S6_CODES: dict[str, tuple[str, int]] = _step_codes("KOS3204", "KOS3205", "KOS3206", "KOS3207", "KOS3208", "KOS3209", "KOS3210", "KOS3211", "KOS3212")
 
