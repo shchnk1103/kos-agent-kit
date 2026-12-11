@@ -352,10 +352,12 @@ Human 于 2026-12-11 采纳该形状。自由文本不可判定，拒绝，且�
 
 ### 6.4 `lease_file_invalid` 的三种来源
 
-`KOS3204` / `lease_file_invalid`（退出 2）目前有三种来源：lease 文件本身不合 `kos-lease-file-v1`（`message` 为 schema 或语义错误）；
-时钟回拨（当前时刻早于文件中的时间，状态无法安全判定，`message` 以 `clock rollback:` 开头，不写入任何文件）；工具内部异常
-（fail-closed 兜底，`message` 以 `internal error <异常类型名>:` 开头）。三者共用同一 token，只能以 `message` 前缀区分。FIX-2 已完成专用
-token 的评估：不新增码，仍以 `message` 前缀区分（见第七节 R2F1-05 行）。
+`KOS3204` / `lease_file_invalid`（退出 2）有三种来源，各自以 `message` 前缀区分，前缀是约定接口（B09 / R2F1-05）：lease 文件本身不合
+`kos-lease-file-v1`（`message` 以 `invalid lease file:` 开头，后接 schema 或语义错误列表）；时钟回拨（当前时刻早于文件中的时间，
+状态无法安全判定，`message` 以 `clock rollback:` 开头，不写入任何文件）；工具内部异常（fail-closed 兜底，`message` 以
+`internal error <异常类型名>:` 开头）。三者共用同一 token；专用 token 经 FIX-2 评估不新增（共同限定：不新增码），保持 `message`
+前缀约定（见第七节 R2F1-05 行）。前缀全集即上述三项；`tests/test_kos_lease.py` 的 `B09LeaseInvalidPrefixTests` 固定每个来源的
+前缀，并以 AST 守卫断言 `kos_lease.py` 中每个 `lease_file_invalid` 发射点都出自该全集。
 
 ### 6.5 威胁模型
 

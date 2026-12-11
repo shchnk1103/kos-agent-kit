@@ -100,6 +100,13 @@ DEFAULT_LEASE_ROOT = "~/.kos/leases"
 RECLAIMED_DIR = "_reclaimed"
 LOCK_NAME = ".lock"
 MAX_LEASE_BYTES = 65536
+# B09 / R2F1-05: the three sources of lease_file_invalid (KOS3204, exit 2) share one token and are
+# distinguished only by the documented message prefix. These are the complete set; every emission
+# path in this file goes through invalid_lease_file_message(), clock_rolled_back() or the
+# execute() catch, each of which applies exactly one of them.
+PREFIX_INVALID_FILE = "invalid lease file: "
+PREFIX_CLOCK_ROLLBACK = "clock rollback: "
+PREFIX_INTERNAL_ERROR = "internal error "
 # B10: tolerate a small, explicit host-clock difference when classifying existing files.
 # 300 seconds is the L-02 section 6.6 allowance: long enough for routine host-clock drift,
 # and bounded rather than accepting a timestamp that could occupy a resource indefinitely.
@@ -683,10 +690,15 @@ class Lease:
         lease, errors = self.store.load(lease_id) if self.store.exists() else (None, [])
         path = str(self.store.path(lease_id))
         if errors:
-            self.add("lease_file_invalid", path, "; ".join(errors), lease_id)
+            self.invalid_file(path, errors, lease_id)
         elif lease is None:
             self.add("lease_absent", path, "no lease file", lease_id)
         return lease
+
+    def invalid_file(self, path: str, errors: list[str], lease_id: str | None = None) -> None:
+        """The one emitter for the invalid-file source of lease_file_invalid (B09 / R2F1-05): the message
+        carries the documented ``invalid lease file:`` prefix so callers can tell the three sources apart."""
+        self.add("lease_file_invalid", path, PREFIX_INVALID_FILE + "; ".join(errors), lease_id)
 
     def _checked(self, lease: Mapping[str, Any]) -> dict[str, Any]:
         errors = kw.evaluate_lease_file(lease)
@@ -703,7 +715,8 @@ class Lease:
             moments.append(("transfer_offer.offered_at", offer.get("offered_at")))
         for name, value in moments:
             if isinstance(value, str) and now < kw.parse_datetime(value):
-                self.add("lease_file_invalid", path, f"clock rollback: now {iso(now)} is earlier than {name} {value}; nothing written",
+                self.add("lease_file_invalid", path,
+                         PREFIX_CLOCK_ROLLBACK + f"now {iso(now)} is earlier than {name} {value}; nothing written",
                          lease.get("lease_id"))
                 return True
         return False
@@ -834,7 +847,7 @@ class Lease:
             for lease_id, value, errors in self.store.scan():
                 path = str(self.store.path(lease_id))
                 if errors:
-                    self.add("lease_file_invalid", path, "; ".join(errors), lease_id)
+                    self.invalid_file(path, errors, lease_id)
                     continue
                 abnormal = self.time_abnormal(value, now)
                 if abnormal is not None:
@@ -1017,7 +1030,7 @@ class Lease:
         if self.store.exists():
             for lease_id, value, errors in self.store.scan():
                 if errors:
-                    self.add("lease_file_invalid", str(self.store.path(lease_id)), "; ".join(errors), lease_id)
+                    self.invalid_file(str(self.store.path(lease_id)), errors, lease_id)
                     continue
                 abnormal = self.time_abnormal(value, now)
                 if abnormal is not None:
@@ -1069,7 +1082,7 @@ class Lease:
             lease, errors = self.store.load(o.lease_id)
             path = str(self.store.path(o.lease_id))
             if errors:
-                self.add("lease_file_invalid", path, "; ".join(errors), o.lease_id)
+                self.invalid_file(path, errors, o.lease_id)
                 return
             if lease is None or lease["resource_id"] != o.resource_id or not same_owner(caller, lease["owner"]):
                 self.add("operate_non_leased_resource", path, f"the caller holds no lease {o.lease_id} on {o.resource_id}", o.resource_id)
@@ -1167,7 +1180,8 @@ class Lease:
         except UsageError:
             raise
         except Exception as error:  # noqa: BLE001  FIX-1 R2S6-02 / S6-Q-03: never exit 1 without JSON
-            self.add("lease_file_invalid", "$", f"internal error {type(error).__name__}: {error}; the command did not complete")
+            self.add("lease_file_invalid", "$",
+                     PREFIX_INTERNAL_ERROR + f"{type(error).__name__}: {error}; the command did not complete")
         output = {"tool_result": kw.tool_result(TOOL, self.o.command, self.diags, non_authoritative=False), "events": self.events}
         output.update(self.out)
         return output
