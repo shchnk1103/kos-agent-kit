@@ -1,0 +1,39 @@
+{
+  "version": "1",
+  "purpose": "Single write-up of the environment-lease authorization scope, adopted by Human decision on 2026-12-11. Code loads the operation list from this file. A row never grants an operation by itself: scope_admission is never allow. Admission is a real authorization record whose scope object matches the schema below. Changing a row to allow does not authorize anything. Free text is not parsed into that object.",
+  "scope_format": {
+    "status": "adopted",
+    "adopted_on": "2026-12-11",
+    "action": "environment_lease_op",
+    "undecidable": "deny",
+    "silent_upgrade": false,
+    "exclusion_wins": true,
+    "schema": {
+      "action": "environment_lease_op",
+      "operations": ["clone", "boot"],
+      "resources": ["sim-KOS-2"],
+      "exclude": [{"operation": "erase", "resource": "sim-KOS-2"}],
+      "lease_id": "lease-17"
+    },
+    "rules": [
+      "scope is this object or, for older actions, a string. A string on environment_lease_op is undecidable and is denied. A sentence is never parsed into the object.",
+      "action is only environment_lease_op. cleanup_task_resources and every other existing action do not cover these operations.",
+      "operations names come from the state-changing rows below. inspect is not state-changing and is not an allowed operation name.",
+      "resources are resource_id values. exclude entries are {operation, resource} only. An exclusion wins over an inclusion.",
+      "The record action must be environment_lease_op. The record target must be the resource_id being operated on. issuer_role must equal the caller --issuer-role. scope.lease_id must equal the live lease id, and that lease's resource_id must be the resource being operated on. A missing or mismatched field denies.",
+      "No kos.environment-lease binding kind is added. The lease binding lives in this scope object."
+    ]
+  },
+  "operations": [
+    {"op": "inspect", "state_changing": false, "covering_action": null, "target": null, "issuer": null, "scope_admission": "not_applicable", "why": "Read-only. Lease ownership still applies. inspect is not on the allow path."},
+    {"op": "clone", "state_changing": true, "covering_action": "environment_lease_op", "target": "resource_id", "issuer": "issuer_role", "scope_admission": "record", "why": "Creates a clone. Admitted only by a matching environment_lease_op record."},
+    {"op": "erase", "state_changing": true, "covering_action": "environment_lease_op", "target": "resource_id", "issuer": "issuer_role", "scope_admission": "record", "why": "Destructive. Admitted only by a matching environment_lease_op record."},
+    {"op": "delete", "state_changing": true, "covering_action": "environment_lease_op", "target": "resource_id", "issuer": "issuer_role", "scope_admission": "record", "why": "Destructive. Admitted only by a matching environment_lease_op record."},
+    {"op": "erase_clone", "state_changing": true, "covering_action": "environment_lease_op", "target": "resource_id", "issuer": "issuer_role", "scope_admission": "record", "why": "Destructive. Admitted only by a matching environment_lease_op record."},
+    {"op": "delete_clone", "state_changing": true, "covering_action": "environment_lease_op", "target": "resource_id", "issuer": "issuer_role", "scope_admission": "record", "why": "Destructive. Admitted only by a matching environment_lease_op record."},
+    {"op": "boot", "state_changing": true, "covering_action": "environment_lease_op", "target": "resource_id", "issuer": "issuer_role", "scope_admission": "record", "why": "Changes device state. Admitted only by a matching environment_lease_op record."},
+    {"op": "shutdown", "state_changing": true, "covering_action": "environment_lease_op", "target": "resource_id", "issuer": "issuer_role", "scope_admission": "record", "why": "Changes device state. Admitted only by a matching environment_lease_op record."},
+    {"op": "install", "state_changing": true, "covering_action": "environment_lease_op", "target": "resource_id", "issuer": "issuer_role", "scope_admission": "record", "why": "Changes device state. Admitted only by a matching environment_lease_op record."},
+    {"op": "test", "state_changing": true, "covering_action": "environment_lease_op", "target": "resource_id", "issuer": "issuer_role", "scope_admission": "record", "why": "Changes device state. Admitted only by a matching environment_lease_op record."}
+  ]
+}

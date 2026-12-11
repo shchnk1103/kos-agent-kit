@@ -34,10 +34,15 @@ adopter's Playbook, design L-02). Subcommands:
                        FIX-2 (R2F1-03 part): every ``--records-root`` must be a relative path that stays inside
                        ``--project-root`` and, when the project's Profile (``<project-root>/.kos/project.json``) is
                        readable and lists ``record_envelopes.record_roots``, one of those roots; anything else is a usage
-                       error (64). The adapter is called only when no UNKNOWN diagnostic was recorded (decide first).
-                       Resolving the base set for every non-read operation (not only destructive ones or with
-                       ``--assignment-id``) and binding to the default-branch records are not implemented (known
-                       limitation: existing tests run ``boot`` / ``install`` under a lease without ``--assignment-id``).
+                       error (64). The adapter is called only when no UNKNOWN diagnostic was recorded (decide first) and the
+                       operation is not state-changing, or the state-changing operation has no matching
+                       ``environment_lease_op`` authorization. The scope object (action, operations, resources,
+                       exclude, lease_id) is written once in ``ops/environment-op-authorization.json``. A free-text
+                       scope is undecidable and is denied; it is never parsed into that object. The map itself never
+                       grants an operation. A missing or malformed map denies every operation except ``inspect``.
+                       ``inspect`` stays off the allow path. Resolving the base set for every non-read operation and
+                       binding to the default-branch records are not implemented. No ``kos.environment-lease`` binding
+                       kind is added.
 * ``hold``             resident helper: acquires with its own pid, renews every ``--heartbeat-interval`` seconds
                        (``<= ttl_seconds / 3``) and releases on exit. Clock and sleep are injectable.
 
@@ -96,6 +101,94 @@ RESERVATION = "kos.environment-reservation"
 # forwarded); FORWARDED_TOKENS names them and the FIX-2 guard test checks the tokens actually emitted.
 BASE_SET_UNRESOLVED_TOKEN = "record_unreadable"
 FORWARDED_TOKENS = frozenset({"record_unreadable", "extension_namespace_unknown", "extension_version_unsupported", "extension_schema_invalid"})
+OP_AUTHORIZATION_MAP = Path(__file__).resolve().parent.parent / "ops" / "environment-op-authorization.json"
+ENVIRONMENT_LEASE_OP = "environment_lease_op"
+SCOPE_KEYS = frozenset({"action", "operations", "resources", "exclude", "lease_id"})
+
+
+def state_changing_ops() -> frozenset[str] | None:
+    """State-changing operations the map lists, or None when the map cannot be read.
+
+    The map never grants an operation. None means the file is missing or malformed, so the caller
+    denies every operation except ``inspect``.
+    """
+    try:
+        data = json.loads(OP_AUTHORIZATION_MAP.read_text(encoding="utf-8"))
+        rows = data["operations"]
+        if not isinstance(rows, list) or not rows:
+            return None
+        changing: set[str] = set()
+        seen: set[str] = set()
+        for row in rows:
+            if not isinstance(row, dict):
+                return None
+            op = row.get("op")
+            if not isinstance(op, str) or op not in ADAPTER_OPS or op in seen:
+                return None
+            if not isinstance(row.get("state_changing"), bool):
+                return None
+            seen.add(op)
+            if row["state_changing"]:
+                changing.add(op)
+        if seen != set(ADAPTER_OPS):
+            return None
+        return frozenset(changing)
+    except (OSError, json.JSONDecodeError, TypeError, KeyError):
+        return None
+
+
+def operation_admitted(row: dict) -> bool:
+    """A map row never admits an operation.
+
+    Naming ``environment_lease_op`` or setting ``scope_admission`` to ``allow`` in the map is not an
+    authorization. Admission is ``environment_scope_denial`` on a real record. The argument is unused.
+    """
+    del row
+    return False
+
+
+def environment_scope_denial(record: Mapping[str, Any] | None, *, op: str, resource_id: str, lease_id: str,
+                             issuer: str | None, allowed_ops: frozenset[str]) -> tuple[str, str] | None:
+    """None when the record admits ``op``; otherwise ``(token, message)``.
+
+    Free text is denied and never parsed. An exclusion wins. A missing or mismatched action, target,
+    issuer, operation, resource, or lease id denies. ``inspect`` is not an admissible operation name.
+    """
+    if not isinstance(record, Mapping):
+        return ("authorization_action_mismatch", f"{op} has no authorization record; a missing field is denied")
+    body = record.get("authorization")
+    if not isinstance(body, Mapping):
+        return ("authorization_action_mismatch", f"{op} authorization has no body")
+    if body.get("action") != ENVIRONMENT_LEASE_OP:
+        return ("authorization_action_mismatch", f"action {body.get('action')!r} != {ENVIRONMENT_LEASE_OP!r}")
+    if body.get("target") != resource_id:
+        return ("authorization_target_mismatch", f"target {body.get('target')!r} != resource {resource_id!r}")
+    if not isinstance(issuer, str) or not issuer or body.get("issuer_role") != issuer:
+        return ("authorization_issuer_mismatch", f"issuer_role {body.get('issuer_role')!r} != {issuer!r}")
+    scope = body.get("scope")
+    if isinstance(scope, str) or not isinstance(scope, Mapping):
+        return ("authorization_action_mismatch", f"{op} free-text scope is undecidable and is denied")
+    if set(scope) != SCOPE_KEYS or scope.get("action") != ENVIRONMENT_LEASE_OP:
+        return ("authorization_action_mismatch", f"{op} scope is not the adopted environment_lease_op object")
+    operations = scope.get("operations")
+    resources = scope.get("resources")
+    exclude = scope.get("exclude")
+    if (not isinstance(operations, list) or not isinstance(resources, list) or not isinstance(exclude, list)
+            or any(not isinstance(name, str) or name not in allowed_ops for name in operations)
+            or any(not isinstance(name, str) or not name for name in resources)):
+        return ("authorization_action_mismatch", f"{op} scope lists an operation or resource the map does not admit")
+    for item in exclude:
+        if not isinstance(item, Mapping) or set(item) != {"operation", "resource"}:
+            return ("authorization_action_mismatch", f"{op} exclude entry is not {{operation, resource}}")
+        if item.get("operation") == op and item.get("resource") == resource_id:
+            return ("authorization_action_mismatch", f"{op} on {resource_id} is excluded and exclusion wins")
+    if op not in operations:
+        return ("authorization_action_mismatch", f"{op} is not in scope.operations")
+    if resource_id not in resources:
+        return ("authorization_target_mismatch", f"{resource_id} is not in scope.resources")
+    if scope.get("lease_id") != lease_id:
+        return ("authorization_action_mismatch", f"lease_id {scope.get('lease_id')!r} != live lease {lease_id!r}")
+    return None
 
 
 class UsageError(Exception):
@@ -454,6 +547,8 @@ def build_parser() -> argparse.ArgumentParser:
     op.add_argument("--profile")
     op.add_argument("--accept-proposed", action="store_true")
     op.add_argument("--adapter", choices=["fake"], default="fake")
+    op.add_argument("--authorization-id", type=_text, help="authorization record that must admit a state-changing op")
+    op.add_argument("--issuer-role", type=_text, help="must equal that record's issuer_role")
     return parser
 
 
@@ -841,7 +936,41 @@ class Lease:
             return
         if kw.exit_code_for(self.diags) == kw.EXIT_UNKNOWN:
             return  # FIX-2 QL14 / QL15: decide first; an UNKNOWN diagnostic never reaches the adapter
+        mapped = state_changing_ops()
+        # B13: the map never grants. inspect is not state-changing and skips this gate. Every other
+        # operation needs a real environment_lease_op record. A map that cannot be read denies those too.
+        if mapped is None:
+            if o.op != "inspect":
+                self.add("authorization_action_mismatch", "$.op",
+                         f"{o.op} has no admitted authorization action; a free-text scope is undecidable and is denied",
+                         o.resource_id)
+                return
+        elif o.op in mapped:
+            denial = environment_scope_denial(
+                self.authorization_record(), op=o.op, resource_id=o.resource_id, lease_id=lease["lease_id"],
+                issuer=o.issuer_role, allowed_ops=mapped)
+            if denial is not None:
+                token, message = denial
+                self.add(token, "$.op", message, o.resource_id)
+                return
         self.out["adapter_call"] = self.adapter.execute(o.op, o.kind, o.resource_id)
+
+    def authorization_record(self) -> dict[str, Any] | None:
+        """The named authorization record, or None when it cannot be read. Never raises into a grant."""
+        o = self.o
+        if not o.authorization_id or not o.records_root:
+            return None
+        project_root = Path(o.project_root).resolve()
+        roots = list(o.records_root)
+        try:
+            self.bind_records_roots(project_root, roots)
+        except UsageError:
+            return None
+        records, found = kw.load_records_checked(project_root, roots)
+        if found:
+            return None
+        return next((item for item in records
+                     if item.get("record_id") == o.authorization_id and item.get("record_type") == "authorization"), None)
 
     def hold(self) -> None:
         pid = os.getpid()

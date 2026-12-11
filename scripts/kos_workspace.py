@@ -198,7 +198,10 @@ PHASE_EXCLUSIONS: tuple[str, ...] = (
     "host_or_environment_action", "real_environment_operation", "cleanup_task_resources", "remote_branch_delete",
     "version_change", "merge", "tag", "release",
 )
-ACTIONS: tuple[str, ...] = ("plan_only", "phase_execution", "cleanup_task_resources", "delete_task_remote_branch")
+ACTIONS: tuple[str, ...] = (
+    "plan_only", "phase_execution", "cleanup_task_resources", "delete_task_remote_branch",
+    "environment_lease_op",
+)
 EXTENSION_SLOT_ACTIONS: frozenset[str] = frozenset({"cleanup_task_resources", "delete_task_remote_branch"})
 # Phase doc section 6.3 trigger vocabulary.
 TRIGGERS: tuple[str, ...] = (

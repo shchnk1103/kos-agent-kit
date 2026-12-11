@@ -588,10 +588,11 @@ class OpGuardTests(LeaseCase):
                 code, out = self.op(op, resource="golden-17", base=["golden-17"])
                 self.assertEqual((code, self.codes(out)), (1, ["KOS3202"]))
                 self.assertEqual({path.name: path.read_bytes() for path in self.root.glob("*.json")}, before)
+        before = self.lease_file().read_bytes()
         code, out = self.op("clone", resource="golden-17", base=["golden-17"])
-        self.assertEqual(code, 0, out)
-        self.assertEqual(self.adapter.calls, [{"adapter": "fake", "op": "clone", "kind": "simulator", "resource_id": "golden-17", "performed": False}])
-        self.adapter.calls.clear()
+        self.assertEqual((code, self.tokens(out)), (2, ["authorization_action_mismatch"]))
+        self.assertEqual(self.adapter.calls, [])
+        self.assertEqual(self.lease_file().read_bytes(), before)
         code, out = self.op("boot", lease_id="NONE", resource="clone-1")
         self.assertEqual((code, self.tokens(out)), (1, ["operate_non_leased_resource"]))
         self.assertEqual(self.acquire("b", "L2", resource="clone-2")[0], 0)
@@ -604,9 +605,13 @@ class OpGuardTests(LeaseCase):
         self.assertEqual((code, self.tokens(out)), (1, ["operate_non_leased_resource"]))
         self.assertEqual(self.adapter.calls, [])
         self.assertEqual(self.op("inspect", name="c", lease_id="L3", resource="clone-4")[0], 0)
+        self.adapter.calls.clear()
+        before = self.lease_file("L2").read_bytes()
         code, out = self.op("boot", name="b", lease_id="L2", resource="clone-2")
-        self.assertEqual(code, 0, out)
-        self.assertEqual(out["adapter_call"], {"adapter": "fake", "op": "boot", "kind": "simulator", "resource_id": "clone-2", "performed": False})
+        self.assertEqual((code, self.tokens(out)), (2, ["authorization_action_mismatch"]))
+        self.assertNotIn("adapter_call", out)
+        self.assertEqual(self.adapter.calls, [])
+        self.assertEqual(self.lease_file("L2").read_bytes(), before)
         code, out = self.op("boot", name="b", lease_id="L2", resource="clone-2", probes=FakeProbes(now=NOW + timedelta(seconds=900)))
         self.assertEqual((code, self.tokens(out)), (1, ["lease_expired"]))
         before = {path.name: path.read_bytes() for path in self.root.glob("*.json")}
@@ -765,7 +770,7 @@ class ToolGuardTests(unittest.TestCase):
                  and node.func.attr == "add" and node.args and isinstance(node.args[0], ast.Constant)]
         literals = {node.args[0].value for node in calls if isinstance(node.args[0].value, str)}
         self.assertEqual(sorted(literal for literal in literals if literal not in kw.TOKEN_TO_CODE), [])
-        self.assertEqual(literals, {token for token, _ in kw.S6_CODES.values()} | {"erase_or_delete_base_device", "operate_non_leased_resource"})
+        self.assertEqual(literals, {token for token, _ in kw.S6_CODES.values()} | {"erase_or_delete_base_device", "operate_non_leased_resource", "authorization_action_mismatch"})
         self.assertEqual((kw.LEASE_TTL_MIN, kw.LEASE_TTL_MAX, kw.LEASE_TTL_DEFAULT, kw.LEASE_HEARTBEAT_DIVISOR), (60, 3600, 900, 3))
         self.assertTrue(os.access(ROOT / "scripts" / "kos_lease.py", os.X_OK))
 
@@ -811,10 +816,12 @@ class BaseSetFix1Tests(LeaseFix1Case):
         code, out = self.op("boot", "iPhone-15-base", *records)
         self.assertEqual((code, self.tokens(out)), (1, ["operate_non_leased_resource"]))
         self.assertEqual(self.acquire("a", "L2", resource="extra-base")[0], 0)
+        before = self.lease_file("L2").read_bytes()
         code, out = self.op("erase", "extra-base", *records, "--base-env-id", "other", lease_id="L2")
-        self.assertEqual(code, 0, out)  # "other" adds to the set; extra-base is not a base device
+        self.assertEqual((code, self.tokens(out)), (2, ["authorization_action_mismatch"]))
         self.assertEqual(out["base_set"], ["iPhone-15-base", "other"])
-        self.assertEqual(self.adapter.calls, [{"adapter": "fake", "op": "erase", "kind": "simulator", "resource_id": "extra-base", "performed": False}])
+        self.assertEqual(self.adapter.calls, [])
+        self.assertEqual(self.lease_file("L2").read_bytes(), before)
         code, out = self.op("erase", "extra-base", *records, "--base-env-id", "extra-base", lease_id="L2")
         self.assertEqual((code, self.tokens(out)), (1, ["erase_or_delete_base_device"]))
         profile = Path(self._tmp.name) / "profile.json"
@@ -1067,7 +1074,7 @@ class ToolGuardFix1Tests(unittest.TestCase):
                     and node.func.attr in ("add", "diag") and node.args and isinstance(node.args[0], ast.Constant)
                     and isinstance(node.args[0].value, str)}
         literals.add(kl.BASE_SET_UNRESOLVED_TOKEN)
-        expected = {token for token, _ in kw.S6_CODES.values()} | {"erase_or_delete_base_device", "operate_non_leased_resource", "record_unreadable"}
+        expected = {token for token, _ in kw.S6_CODES.values()} | {"erase_or_delete_base_device", "operate_non_leased_resource", "record_unreadable", "authorization_action_mismatch"}
         self.assertEqual(literals, expected)
         self.assertEqual(sorted(token for token in literals if token not in kw.TOKEN_TO_CODE), [])
         self.assertEqual(kw.CODES[kw.TOKEN_TO_CODE[kl.BASE_SET_UNRESOLVED_TOKEN]], ("record_unreadable", 2))
@@ -1143,10 +1150,12 @@ class LeaseFix2Tests(LeaseFix1Case):
                 code, out = self.op(op, "clone-1")
                 self.assertEqual((code, self.tokens(out)), (2, ["record_unreadable"]))
                 self.assertEqual(self.adapter.calls, [])
+        before = self.lease_file().read_bytes()
         code, out = self.op("erase_clone", "clone-1", *self.records(base))
-        self.assertEqual(code, 0, out)
+        self.assertEqual((code, self.tokens(out)), (2, ["authorization_action_mismatch"]))
         self.assertEqual(out["base_set"], ["iPhone-15-base"])
-        self.assertEqual(len(self.adapter.calls), 1)
+        self.assertEqual(self.adapter.calls, [])
+        self.assertEqual(self.lease_file().read_bytes(), before)
 
     def test_fix2_decide_before_call(self):
         """QL14 / QL15 (code): an UNKNOWN diagnostic recorded before the adapter call stops the operation; the adapter is
@@ -1232,7 +1241,7 @@ class LeaseFix2Tests(LeaseFix1Case):
                 emitted[name] = set(self.tokens(out))
                 if name == "record_unreadable":
                     (base / "docs" / "assignments" / "zz-broken.md").unlink()
-                self.assertEqual(code, 2 if name != "proposed" else 0, out)
+                self.assertEqual(code, 2, out)
                 self.assertEqual(self.adapter.calls if code == 2 else [], [])
                 self.adapter.calls.clear()
         everything = set().union(*emitted.values())
@@ -1253,6 +1262,144 @@ class LeaseFix2Tests(LeaseFix1Case):
         self.assertEqual(self.adapter.calls, [])
         code, out = self.op("erase", "iPhone-15-base", *self.records(base, "docs/assignments"))
         self.assertEqual((code, self.tokens(out)), (1, ["erase_or_delete_base_device"]))
+
+
+class AuthorizationBoundaryTests(LeaseFix1Case):
+    def test_each_state_changing_row_is_denied_and_a_free_text_scope_cannot_pass(self):
+        """B13: every state-changing row in the map is denied with authorization_action_mismatch. The lease file
+        is unchanged and the adapter is not called. A free-text scope is undecidable, so it is denied too.
+        A positive pass is not claimed: no registered action can admit these operations yet."""
+        mapped = json.loads(kl.OP_AUTHORIZATION_MAP.read_text(encoding="utf-8"))
+        rows = {row["op"]: row for row in mapped["operations"]}
+        self.assertEqual(set(rows), set(kl.ADAPTER_OPS))
+        base = self.project({"kos.environment-reservation": RESERVATION_CLONE})
+        records = ("--assignment-id", "KOS-TEST-001", "--project-root", str(base), "--records-root", "docs/assignments")
+        self.assertEqual(self.acquire(resource="clone-1")[0], 0)
+        before = self.lease_file().read_bytes()
+        for op, row in rows.items():
+            with self.subTest(op=op):
+                if not row["state_changing"]:
+                    self.assertIsNone(row["covering_action"])
+                    self.assertEqual(row["scope_admission"], "not_applicable")
+                    self.assertEqual(self.op(op, "clone-1", *records)[0], 0)
+                    continue
+                self.assertEqual(row["covering_action"], "environment_lease_op")
+                self.assertEqual(row["target"], "resource_id")
+                self.assertEqual(row["issuer"], "issuer_role")
+                self.assertEqual(row["scope_admission"], "record")
+                code, out = self.op(op, "clone-1", *records)
+                self.assertEqual((code, self.codes(out)), (2, ["KOS3407"]))
+                self.assertNotIn("adapter_call", out)
+                self.assertEqual(self.lease_file().read_bytes(), before)
+        self.assertEqual(self.adapter.calls, [{"adapter": "fake", "op": "inspect", "kind": "simulator", "resource_id": "clone-1", "performed": False}])
+        # No single value in the map admits an operation: allow with no registered action, and a
+        # registered action with any admission other than allow, both stay denied.
+        self.assertFalse(kl.operation_admitted({"covering_action": None, "scope_admission": "allow"}))
+        self.assertFalse(kl.operation_admitted({"covering_action": "not_an_action", "scope_admission": "allow"}))
+        self.assertFalse(kl.operation_admitted({"covering_action": "phase_execution", "scope_admission": "allow"}))
+        original = kl.OP_AUTHORIZATION_MAP
+        scratch = Path(self._tmp.name)
+        try:
+            allowed = json.loads(original.read_text(encoding="utf-8"))
+            for row in allowed["operations"]:
+                if row["op"] == "clone":
+                    row["covering_action"] = "phase_execution"
+                    row["scope_admission"] = "allow"
+            forged = scratch / "forged-map.json"
+            forged.write_text(json.dumps(allowed), encoding="utf-8")
+            kl.OP_AUTHORIZATION_MAP = forged
+            self.assertIsNotNone(kl.state_changing_ops())
+            code, out = self.op("clone", "clone-1")
+            self.assertEqual((code, self.tokens(out)), (2, ["authorization_action_mismatch"]))
+            broken = scratch / "broken-map.json"
+            broken.write_text("{", encoding="utf-8")
+            kl.OP_AUTHORIZATION_MAP = broken
+            code, out = self.op("boot", "clone-1")
+            self.assertEqual((code, self.tokens(out)), (2, ["authorization_action_mismatch"]))
+            code, out = self.op("inspect", "clone-1")
+            self.assertEqual(code, 0, out)
+        finally:
+            kl.OP_AUTHORIZATION_MAP = original
+        self.assertEqual(self.lease_file().read_bytes(), before)
+
+    def write_auth(self, base, op, resource="clone-1", *, operations=None, resources=None, exclude=None,
+                   lease_id="L1", target=None, issuer="environment-approver", scope=None, record_id="AUTH-ENV-1"):
+        """One authorization record. ``scope`` replaces the object; a string stays free text and must be denied."""
+        if scope is None:
+            scope = {
+                "action": "environment_lease_op",
+                "operations": [op] if operations is None else operations,
+                "resources": [resource] if resources is None else resources,
+                "exclude": [] if exclude is None else exclude,
+                "lease_id": lease_id,
+            }
+        body = {
+            "action": "environment_lease_op", "target": resource if target is None else target, "scope": scope,
+            "exclusions": [], "issuer_role": issuer, "decision_source": "human-2026-12-11",
+            "issued_at": "2026-12-11T00:00:00+08:00", "consumption_state": "not_applicable",
+        }
+        record = {"record_id": record_id, "record_type": "authorization", "status": "active", "authorization": body}
+        (base / "docs" / "assignments" / f"{record_id}.md").write_text(
+            f"# {record_id}\n\n```kos-record\n{json.dumps(record)}\n```\n", encoding="utf-8")
+
+    def test_each_state_changing_op_passes_only_a_matching_scope(self):
+        """B13: one positive case per state-changing op reaches the adapter. The same op is denied when the
+        operation is missing, the resource is absent, an exclusion names the pair, or lease_id mismatches.
+        Free text stays denied and is not parsed."""
+        base = self.project({"kos.environment-reservation": RESERVATION_CLONE})
+        records = ("--assignment-id", "KOS-TEST-001", "--project-root", str(base), "--records-root", "docs/assignments",
+                   "--authorization-id", "AUTH-ENV-1", "--issuer-role", "environment-approver")
+        self.assertEqual(self.acquire(resource="clone-1")[0], 0)
+        mapped = {row["op"]: row for row in json.loads(kl.OP_AUTHORIZATION_MAP.read_text(encoding="utf-8"))["operations"]}
+        for op, row in mapped.items():
+            if not row["state_changing"]:
+                continue
+            with self.subTest(op=op, case="pass"):
+                self.write_auth(base, op)
+                self.adapter.calls.clear()
+                code, out = self.op(op, "clone-1", *records)
+                self.assertEqual(code, 0, out)
+                self.assertEqual(self.adapter.calls, [{"adapter": "fake", "op": op, "kind": "simulator", "resource_id": "clone-1", "performed": False}])
+            with self.subTest(op=op, case="missing-operation"):
+                self.write_auth(base, op, operations=["boot"] if op != "boot" else ["clone"])
+                self.adapter.calls.clear()
+                code, out = self.op(op, "clone-1", *records)
+                self.assertEqual((code, self.tokens(out)), (2, ["authorization_action_mismatch"]))
+                self.assertEqual(self.adapter.calls, [])
+            with self.subTest(op=op, case="resource"):
+                self.write_auth(base, op, resources=["other-device"])
+                self.adapter.calls.clear()
+                code, out = self.op(op, "clone-1", *records)
+                self.assertEqual((code, self.tokens(out)), (2, ["authorization_target_mismatch"]))
+                self.assertEqual(self.adapter.calls, [])
+            with self.subTest(op=op, case="exclude"):
+                self.write_auth(base, op, exclude=[{"operation": op, "resource": "clone-1"}])
+                self.adapter.calls.clear()
+                code, out = self.op(op, "clone-1", *records)
+                self.assertEqual((code, self.tokens(out)), (2, ["authorization_action_mismatch"]))
+                self.assertEqual(self.adapter.calls, [])
+            with self.subTest(op=op, case="lease"):
+                self.write_auth(base, op, lease_id="lease-other")
+                self.adapter.calls.clear()
+                code, out = self.op(op, "clone-1", *records)
+                self.assertEqual((code, self.tokens(out)), (2, ["authorization_action_mismatch"]))
+                self.assertEqual(self.adapter.calls, [])
+        self.write_auth(base, "boot", scope="please boot clone-1")
+        self.adapter.calls.clear()
+        code, out = self.op("boot", "clone-1", *records)
+        self.assertEqual((code, self.tokens(out)), (2, ["authorization_action_mismatch"]))
+        self.assertIn("free-text", out["tool_result"]["diagnostics"][0]["message"])
+        self.assertEqual(self.adapter.calls, [])
+        self.write_auth(base, "boot", target="other-device")
+        self.adapter.calls.clear()
+        code, out = self.op("boot", "clone-1", *records)
+        self.assertEqual((code, self.tokens(out)), (2, ["authorization_target_mismatch"]))
+        self.assertEqual(self.adapter.calls, [])
+        self.write_auth(base, "boot")
+        self.adapter.calls.clear()
+        code, out = self.op("boot", "clone-1", *records[:-1], "someone-else")
+        self.assertEqual((code, self.tokens(out)), (2, ["authorization_issuer_mismatch"]))
+        self.assertEqual(self.adapter.calls, [])
 
 
 if __name__ == "__main__":

@@ -119,10 +119,10 @@
 
 ### B13 — op 未检查 AUTH 绑定
 
-- 状态：待。限制：`kos-lease op` 不检查 AUTH 中的 `kos.environment-lease` 绑定。
-- 来源：[资源合同 §7 op 绑定](../ops/workspace-resources.md#七已知限制与解除禁令的前置条件)，§6.2。
-- 影响及对象：工具不能据此确认授权绑定与持有租约一致；`kos-lease`、environment lease extension schema。
-- 验证：正式 binding kind 经决定后，测试匹配、缺失及不匹配绑定；后两者应按新规则拒绝。
+- 状态：部分。限制：状态变更的 `kos-lease op` 只在一份 `environment_lease_op` 授权的结构化 `scope` 对上动作、目标、签发人、操作、资源与租约时才调用适配器；否则拒绝。自由文本仍不可判定并拒绝。映射表不能把任何操作改成允许。`kos.environment-lease` 正式 binding kind 仍未引入，租约绑定写在 scope 对象里。只读的 `inspect` 不走允许路径。
+- 来源：[环境操作授权映射](../ops/environment-op-authorization.json)（schema 只写这一处）；[资源合同 §7 op 绑定](../ops/workspace-resources.md#七已知限制与解除禁令的前置条件)，§6.2。结构化 scope 由 Human 于 2026-12-11 决定采纳。
+- 影响及对象：正确范围的授权可以放行对应操作；缺字段、排除项、租约号或资源对不上则拒绝。对象是 `kos-lease` 与授权记录的 `scope`。
+- 验证：每个状态变更操作有一条正向用例（适配器被调用），以及缺操作、资源不在列表、排除项、租约号不符各一条拒绝。自由文本范围仍拒绝。无授权时租约文件不变。
 - 范围：显式调用 `kos-lease op`；L-02 为 opt-in，真实操作仍被禁用。
 - 优先级：P1；涉及状态变更操作的授权关联。
 
