@@ -1321,7 +1321,7 @@ def _report_cleanup(errors: _Errors, value: dict[str, Any], path: str) -> None:
 
     def row(item: Any, item_path: str) -> None:
         keys = ["res_id", "action", "result", "token"]
-        if _obj(errors, item, item_path, keys, keys):
+        if _obj(errors, item, item_path, keys, keys + ["identity_check"]):
             if "res_id" in item:
                 _text(errors, item["res_id"], item_path + ".res_id")
             if "action" in item:
@@ -1330,6 +1330,16 @@ def _report_cleanup(errors: _Errors, value: dict[str, Any], path: str) -> None:
                 _enum(errors, item["result"], item_path + ".result", {"released", "release-failed", "skipped", "reported"})
             if "token" in item:
                 _token(errors, item["token"], item_path + ".token", nullable=True)
+            if "identity_check" in item:
+                observed = item["identity_check"]
+                observed_path = item_path + ".identity_check"
+                if _obj(errors, observed, observed_path, ["check", "result", "identity"], ["check", "result", "identity"]):
+                    _enum(errors, observed["check"], observed_path + ".check", {"pre_delete_lstat"})
+                    _enum(errors, observed["result"], observed_path + ".result", {"matched"})
+                    identity_path = observed_path + ".identity"
+                    if _obj(errors, observed["identity"], identity_path, ["st_dev", "st_ino"], ["st_dev", "st_ino"]):
+                        _int(errors, observed["identity"]["st_dev"], identity_path + ".st_dev", minimum=0)
+                        _int(errors, observed["identity"]["st_ino"], identity_path + ".st_ino", minimum=0)
 
     if "a01_chain" in value:
         _array(errors, value["a01_chain"], path + ".a01_chain", chain, min_items=1, max_items=20)

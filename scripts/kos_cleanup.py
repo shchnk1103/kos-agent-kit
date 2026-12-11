@@ -388,13 +388,24 @@ class Probes:
     def fstat(self, fd: int) -> os.stat_result:
         return os.fstat(fd)
 
-    def remove_checked(self, path: str, identity: tuple[int, int], is_dir: bool) -> None:
-        """FIX-1 R2S5-09: delete ``path`` only if the object opened *now* (``O_NOFOLLOW``, relative to its parent's
-        descriptor) still has ``identity``; directories are emptied through descriptors (``os.scandir(fd)``, ``dir_fd``),
-        never by path, and no directory on another device is entered. Raises ``ChangedError`` when the identity differs
-        or a descendant is on another device. Residual window (documented in the FIX-1 evidence): the final ``rmdir`` /
-        ``unlink`` of the top entry is by name relative to the parent descriptor; ``rmdir`` only removes an empty
-        directory, so a swap in that window can at most remove an empty directory."""
+    def record_identity_check(self, item: "Item", observation: dict[str, Any]) -> None:
+        """Persist the delete-time identity observation on the row (B04).
+
+        Called after the matched re-lstat and before any deletion. A refusal here must abort the row:
+        deleting without a recordable identity observation is not allowed.
+        """
+        item.detail["identity_check"] = observation
+
+    def remove_checked(self, path: str, identity: tuple[int, int], is_dir: bool,
+                       before_unlink: Callable[[], None] | None = None,
+                       before_rmdir: Callable[[], None] | None = None) -> None:
+        """Delete only after comparing the opened / parent-relative object with ``identity``.
+
+        ``before_unlink`` / ``before_rmdir`` are test seams between the final identity check and its name-based
+        unlink / rmdir. No production callback is supplied: these seams do not add a lock or make the two system
+        calls atomic. Directories are emptied through descriptors and never across a device. The final unlink /
+        rmdir remains a documented, bounded name-resolution window (R2S5-09, B04).
+        """
         parent, name = os.path.split(path.rstrip(os.sep))
         parent_fd = os.open(parent or os.sep, os.O_RDONLY | os.O_DIRECTORY)
         try:
@@ -402,6 +413,8 @@ class Probes:
                 info = os.lstat(name, dir_fd=parent_fd)
                 if stat.S_ISLNK(info.st_mode) or (self.identity_dev(info), info.st_ino) != identity:
                     raise ChangedError("target was replaced right before unlink")
+                if before_unlink is not None:
+                    before_unlink()
                 os.unlink(name, dir_fd=parent_fd)
                 return
             fd = os.open(name, os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW, dir_fd=parent_fd)
@@ -412,6 +425,8 @@ class Probes:
                 self._empty_dir(fd, os.fstat(fd).st_dev)
             finally:
                 os.close(fd)
+            if before_rmdir is not None:
+                before_rmdir()
             os.rmdir(name, dir_fd=parent_fd)
         finally:
             os.close(parent_fd)
@@ -1203,6 +1218,21 @@ class Cleanup:
             if stat.S_ISLNK(again.st_mode) or (again.st_dev, again.st_ino) != item.identity:
                 item.stop("inventory_changed", "target was replaced between inventory and delete")
                 continue
+            # B04: persist the exact identity observed at the delete-time lstat, not just the earlier inventory.
+            # Recording goes through probes so a test (or a future durable recorder) can refuse; a refusal aborts
+            # the row before any unlink. The observation covers this lstat only, never the later name-based syscall.
+            observation = {
+                "check": "pre_delete_lstat",
+                "result": "matched",
+                "identity": {"st_dev": again.st_dev, "st_ino": again.st_ino},
+            }
+            try:
+                if not isinstance(again.st_dev, int) or not isinstance(again.st_ino, int):
+                    raise TypeError("lstat identity is not an integer pair")
+                self.probes.record_identity_check(item, observation)
+            except (TypeError, ValueError, OverflowError, OSError) as error:
+                item.stop("record_unreadable", f"identity check could not be recorded: {error}")
+                continue
             if kind == "worktree":
                 code, _out, err = self.git(cmd_worktree_remove(item.detail["main"], target))
                 if code != 0:
@@ -1339,7 +1369,8 @@ class Cleanup:
 
     def finish(self, as_of: datetime) -> dict[str, Any]:
         rows = [{"res_id": item.res_id, "action": item.action, "result": item.result, "token": item.token,
-                 "message": item.message, "coverage": item.coverage, **({"visibility": item.detail["visibility"]} if "visibility" in item.detail else {})}
+                 "message": item.message, "coverage": item.coverage, **({"visibility": item.detail["visibility"]} if "visibility" in item.detail else {}),
+                 **({"identity_check": item.detail["identity_check"]} if "identity_check" in item.detail else {})}
                 for item in self.items]
         if self.o.apply:
             receipt = None
@@ -1350,7 +1381,7 @@ class Cleanup:
                     "a01_chain": self.chain, "default_branch_commit": self.default_commit, "triggered_by": self.o.triggered_by,
                     "snapshot_sha256": self.snapshot_digest, "executed_at": self.probes.now().astimezone().isoformat(timespec="seconds"),
                     "trigger": trigger, "evidence": evidence, "scope_hash": scope_hash,
-                    "rows": [{key: row[key] for key in ("res_id", "action", "result", "token")} for row in rows],
+                    "rows": [{key: row[key] for key in ("res_id", "action", "result", "token", "identity_check") if key in row} for row in rows],
                 }
                 errors = kw.evaluate_report(receipt)
                 if errors:

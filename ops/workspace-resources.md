@@ -148,8 +148,10 @@ PR 合并时触发（分支类资源的推荐值）；`handoff` / `phase_exit` �
 - **固定下限 exclusions（18 个，adopter 只能增加）：** 见登记表第 3.2 节 `cleanup_task_resources` 列；
 - **签发时点：** Assignment 进入 `ready` 时随任务签发；Plan Approval 不签发 cleanup AUTH；
 - **消费模型：** 一份 AUTH 可覆盖任务期内多次执行。每次 `--apply` 输出一份 receipt（run ID、AUTH ID、已解析 A-01 链的记录 ID 与
-  blob、默认分支 commit、触发者、快照 digest、逐行 `res_id / action / result / token`、`bound_parameters`），由 writer 追加到
-  History 或提交为 `evidence` 记录。AUTH 在此期间保持 `unconsumed`，closeout 的最后一次执行后标 `consumed`；
+  blob、默认分支 commit、触发者、快照 digest、逐行 `res_id / action / result / token`、`bound_parameters`；路径行在删除前身份
+  复核匹配时另附 optional `identity_check`：`{"check": "pre_delete_lstat", "result": "matched", "identity": {st_dev, st_ino}}`，
+  记录的是检查时刻的事实、不等于删除是原子的），由 writer 追加到 History 或提交为 `evidence` 记录。AUTH 在此期间保持
+  `unconsumed`，closeout 的最后一次执行后标 `consumed`；
 - **trigger：** `resource_ledger_changed` 只在已授权行的 kind / host / locator / retention 改变，或快照与有界类别之外的行将被纳入
   时触发；新增行本身不触发。
 
@@ -160,7 +162,7 @@ PR 合并时触发（分支类资源的推荐值）；`handoff` / `phase_exit` �
 | clone 行的 git 状态（FIX-1 R2S5-01；FIX-2 R2F1-02 部分） | 目标须为其自身 work tree 的顶层；`git status --porcelain --untracked-files=all --ignore-submodules=none` 无输出；`--ignored` 无 `!!` 行；没有任何远端跟踪 ref 不包含的提交（本地分支、HEAD 以及 tag、notes 等除 `refs/remotes/*` 与 `refs/stash` 外全部 ref 可达的提交，减去 `--remotes`）；无 stash；git 子进程不继承任何 `GIT_*` 环境变量。任一探针失败为 `tool_unavailable`。过期 remote-tracking 与子模块内的未推送提交未覆盖（第七节 R2F1-02） | `dirty_worktree`、`ignored_files_in_worktree`、`tool_unavailable` |
 | 虚拟 / 外部挂载 | 目标及全部后代与 task root 同一设备；目标内任一挂载点即拒绝；文件系统类型 allowlist（初值为常见本地磁盘文件系统，网络、FUSE、overlay、内存与自动挂载类型均拒绝）；只能收窄，不能扩大 | `virtual_or_foreign_mount` |
 | 24 小时无写入 | 递归 `lstat` 取 `max(mtime, ctime)`；距今不足 86400 s 即命中；任一时间戳晚于 `now + 300 s` 拒绝 | `recent_write_24h`、`clock_skew` |
-| symlink / 竞态 | realpath 须在 task root（或已登记的 provider 根）内；目标本身为 symlink 即拒绝；删除前重新 `lstat` 并比对盘点时的 `(st_dev, st_ino)`；删除以父目录描述符加不跟随 symlink 的方式逐项进行 | `symlink_or_root_escape`、`inventory_changed` |
+| symlink / 竞态 | realpath 须在 task root（或已登记的 provider 根）内；目标本身为 symlink 即拒绝；删除前重新 `lstat` 并比对盘点时的 `(st_dev, st_ino)`；匹配即把检查结果与目标身份写入 receipt 行的 `identity_check`（branch 行走 Git ref 锁内比较，无此字段）；检查结果无法记录时拒绝该行（`record_unreadable`，exit 2）；删除以父目录描述符加不跟随 symlink 的方式逐项进行；最后一次身份检查到按名删除之间仍是文档化的有界残余窗口（第七节 R2S5-09） | `symlink_or_root_escape`、`inventory_changed`、`record_unreadable` |
 | dirty / ignored worktree | 无未提交、未跟踪或被忽略的文件；非主 worktree；未 locked；不带 force 类参数删除 | `dirty_worktree`、`ignored_files_in_worktree` |
 | 本地分支 | 分支须为最新默认分支的 ancestor，或已推送的归档 tag 指向其 head；不得被任何 worktree 检出或为当前 HEAD；以比较后删除的方式删除 | `unmerged_or_unarchived_branch`、`branch_checked_out` |
 | 远端分支 | 清理工具永不删除远端分支（见第四节） | `remote_branch_delete` |
@@ -384,7 +386,7 @@ owner 元组。需要更强保证的环境须另行设计（例如每个 lease �
 | R2F1-01 / R2S5-02 剩余部分 | `--trigger` / `--closeout` 只回显到 `bound_parameters`，不从记录推出也不 fail-closed；receipt 不记录 task_root / triggers / closeout / host（schema 字段属另行决定，FIX-2 第 3 节 X-3 否） | 已知限制（FIX-2 停止该项：从记录推出的 fail-closed 绑定使既有测试 `test_apply_exit_zero_when_every_due_row_releases` 失败（其 fixture Assignment 为 `active`），FIX-2 不得删改既有测试；承接：R5 或另立 Decision） | `--apply` 禁令（G-1）；**未满足**；R2S5-02 保持部分完成 |
 | R2S5-04 | Profile 没有文件系统类型字段；只能用 `--fstype-deny` 在 CLI 收窄；adopter 在 Profile 中的收窄不会被读取 | 已知限制（FIX-2 第 3 节 X-1 否，不改 Profile schema；承接：R5） | `--apply` 禁令（G-1）；**未满足**，R2 内不能以“已修复”满足，只能由 Human 另行接受为残余 |
 | R2F1-02 | clone 守卫的三种绕过：过期的 remote-tracking 引用使未推送提交被当作已推送；只被本地 tag 或其他 ref 引用的提交不在检查范围；子模块的 ignore 设置隐藏修改与未推送提交；另 git 继承 `GIT_*` 环境变量 | 部分修复（FIX-2）：tag / notes 等非远端 ref 可达的提交计入未推送检查，两个 `git status` 探针带 `--ignore-submodules=none`，`kos-cleanup` 与 `kos-ledger-check` 的 git 子进程不继承 `GIT_*`（第 3.2 节）。未修：以 `ls-remote` 核对过期 remote-tracking、逐个子模块递归核对未推送提交（任一新探针都使既有测试 `test_fix1_clone_rows_require_clean_git_state` 的 fake git 序列失败，FIX-2 停止）；承接：已知限制（R5） | `--apply` 禁令（G-2）；**未满足** |
-| R2S5-09 残余窗口 | 身份比对与逐项删除之间仍有极短窗口；目录情形只能删空目录 | 已知限制 | 无（可接受） |
+| R2S5-09 残余窗口 | 身份比对与逐项删除之间仍有极短窗口；目录情形只能删空目录。B04 已实测并以测试固定（`tests/test_kos_cleanup.py` 的 `B04IdentityWindowTests`）：删除前 re-lstat 匹配即记录 `identity_check`，无法记录即 `record_unreadable` 拒绝删除；最终身份检查到按名 unlink / rmdir 之间的替换不再被复核——窗口内换入的替换物会被删除而记录仍是旧身份（目录换入空目录时同理，属有界残余）。决定：继续接受该有记录、有界的残余；不加锁、不声称原子性（POSIX 无按 inode 的 unlink） | 已知限制（B04 已实现记录与拒绝语义） | 无（可接受） |
 | R2S5-06 | 非特权账户下路径行的 `--apply` 一定 `tool_unavailable` | 已知限制（第 3.3 节：closeout 方式由 Human 事先决定） | 无（但 closeout 的路径行受 `--apply` 禁令约束） |
 | S6-Q-04 | 在 overlay 等联合文件系统上，同一目录树的 `st_dev` 可能不一致，挂载守卫会误判为外部挂载（fail-closed 的误报） | 已知限制 | 无（误报只会拒绝） |
 | R2F1-03 / FIX1-Q-04 | 不带 `--assignment-id` 时，持有 lease 的调用方可对 base 设备执行非破坏性操作；base 集合来自操作者选择的记录根，伪造记录可改变 base 集合 | 部分修复（FIX-2 + B07）：`--records-root` 须为相对路径、在 `--project-root` 之内，且在 Profile 列出 `record_roots` 时为其一，否则用法错误（64）；任何 adapter 调用之前先判定，有 `UNKNOWN` 诊断即不调用。B07：不带 `--assignment-id` 的 boot / shutdown / install / test 改为 `record_unreadable`（退出 2），并写入 `base_set_provenance`（第 6.3 节）。未修：记录根未绑定到默认分支提交（`records_binding` 仍是 `working_tree_profile_roots`）；承接：已知限制（R5） | 真实 adapter 禁令（G-2）；**未满足**（默认分支绑定仍缺） |
