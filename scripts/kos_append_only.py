@@ -70,8 +70,10 @@ def inspect(base, head):
                 level, reason = "BLOCK", "测试或断言被删除或改写，可能削弱覆盖"
             elif ALLOWLIST.match(path) or FIXTURE.match(path):
                 # JSON formatting often changes a trailing comma on insertion.
-                equivalent = any(s.strip().rstrip(",") == stripped.rstrip(",") for s in change["added"])
-                if equivalent:
+                equivalent = next((s for s, count in additions.items()
+                                   if count and s.strip().rstrip(",") == stripped.rstrip(",")), None)
+                if equivalent is not None:
+                    additions[equivalent] -= 1
                     continue
                 level, reason = "BLOCK", "允许清单中的已有内容被删除或改写"
             elif not change["added"]:
