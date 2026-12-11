@@ -23,6 +23,7 @@ S3-S6 only append constants and functions; existing signatures do not change.
 from __future__ import annotations
 
 import hashlib
+import os
 import json
 import re
 import sys
@@ -1897,6 +1898,28 @@ def profile_limits(profile: Mapping[str, Any] | None) -> dict[str, int]:
     envelopes = profile.get("record_envelopes") if isinstance(profile.get("record_envelopes"), Mapping) else {}
     limits = envelopes.get("limits") if isinstance(envelopes, Mapping) and isinstance(envelopes.get("limits"), Mapping) else {}
     return {key: value for key, value in limits.items() if key in DEFAULT_LIMITS and isinstance(value, int) and not isinstance(value, bool)}
+
+
+def profile_filesystem(profile: Mapping[str, Any] | None) -> tuple[list[str], list[str]] | None:
+    """``filesystem`` block of a Profile as ``(allowed_roots, deny)``.
+
+    ``None`` means the block is absent (no Profile, or no ``filesystem`` key) and callers keep today's behaviour.
+    ``()`` means the block is present but unparseable — not an object, a list that is not non-empty absolute paths —
+    and callers deny every file-system-touching clean-up. A present block never means allow by default."""
+    if not isinstance(profile, Mapping) or "filesystem" not in profile:
+        return None
+    block = profile.get("filesystem")
+    if not isinstance(block, Mapping):
+        return ()
+    parsed: list[list[str]] = []
+    for key in ("allowed_roots", "deny"):
+        paths = block.get(key)
+        if (not isinstance(paths, list)
+                or not all(isinstance(item, str) and item.startswith(os.sep) and os.sep + ".." + os.sep not in item + os.sep
+                           and not item.endswith(os.sep + "..") for item in paths)):
+            return ()
+        parsed.append([os.path.normpath(item) for item in paths])
+    return parsed[0], parsed[1]
 
 
 def read_profile(project_root: Path) -> tuple[dict[str, Any] | None, list[Diagnostic]]:

@@ -452,6 +452,57 @@ class GuardTests(unittest.TestCase):
             self.assertEqual(results(out)["RES-1"], ("release-failed", "virtual_or_foreign_mount"))
         self.assertEqual(kw.CLEANUP_FSTYPE_ALLOWLIST, frozenset({"ext4", "xfs", "btrfs", "apfs", "hfs"}))
 
+    def write_filesystem(self, env, allowed, deny):
+        """Write a Profile whose only extra content is the filesystem block under test."""
+        path = env.repo / ".kos" / "project.json"
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(json.dumps({"filesystem": {"allowed_roots": allowed, "deny": deny}}), encoding="utf-8")
+
+    def test_filesystem_scope_narrowing(self):
+        """B02: the Profile filesystem block narrows path clean-up and fails closed.
+
+        A target outside every allowed root, one reached through a symlink that resolves outside, and one inside a deny
+        path are refused with symlink_or_root_escape and left untouched on disk. deny wins over an allowed root that
+        also covers the target. A block that is not an object, a relative path and a non-string entry all deny rather
+        than allow. An absent block adds no narrowing, and a target inside an allowed root is admitted."""
+        cases = {
+            "outside-allow": lambda env: ([[str(env.base / "elsewhere")], []], "symlink_or_root_escape"),
+            "denied": lambda env: ([[str(env.task)], [str(env.task / "derived")]], "symlink_or_root_escape"),
+            "deny-wins": lambda env: ([[str(env.base)], [str(env.task)]], "symlink_or_root_escape"),
+            "no-block": lambda env: (None, None),
+            "not-object": lambda env: ("garbage", "symlink_or_root_escape"),
+            "relative": lambda env: ([["task"], []], "symlink_or_root_escape"),
+            "non-string": lambda env: ([[str(env.task), 7], []], "symlink_or_root_escape"),
+            "admitted": lambda env: ([[str(env.task)], [str(env.task / "unrelated")]], None),
+        }
+        for name, build in cases.items():
+            with self.subTest(case=name), tempfile.TemporaryDirectory() as tmp:
+                env = Env(tmp)
+                spec, token = build(env)
+                if spec == "garbage":
+                    path = env.repo / ".kos" / "project.json"
+                    path.parent.mkdir(parents=True, exist_ok=True)
+                    path.write_text(json.dumps({"filesystem": "garbage"}), encoding="utf-8")
+                elif spec is not None:
+                    self.write_filesystem(env, *spec)
+                target = env.task / "derived" / "a.txt"
+                before = target.read_bytes()
+                code, out = self.apply(env)
+                self.assertEqual(results(out)["RES-1"], ("release-failed", token) if token else ("released", None))
+                if token:
+                    self.assertEqual(target.read_bytes(), before)
+        with self.subTest(case="symlink-escape"), tempfile.TemporaryDirectory() as tmp:
+            env = Env(tmp)
+            outside = env.base / "outside"
+            (env.task / "derived").rename(outside)
+            link = env.task / "derived"
+            link.symlink_to(outside, target_is_directory=True)
+            self.write_filesystem(env, [str(link)], [])
+            before = (outside / "a.txt").read_bytes()
+            code, out = self.apply(env)
+            self.assertEqual(results(out)["RES-1"], ("release-failed", "symlink_or_root_escape"))
+            self.assertEqual((outside / "a.txt").read_bytes(), before)
+
     def test_symlink_root_escape_and_provider_roots(self):
         """V-L01-3: a target that is a symlink, a realpath outside the task root, the task root itself and an unregistered
         provider root are refused; a provider root that is itself a ledger row admits the rows inside it."""

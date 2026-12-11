@@ -31,6 +31,7 @@ PROFILE_KEYS = {
     "environments",
     "gate_policies",
     "legacy_exemptions",
+    "filesystem",
     "extensions",
 }
 ENVELOPE_KEYS = {
