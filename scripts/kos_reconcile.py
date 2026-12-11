@@ -43,10 +43,16 @@ _PACKET_HEADING = re.compile(r"你的角色\s*[：:]\s*([^。\n*]+)")
 
 
 def canonical_role(value):
-    """先去掉空白，再用小写别名表折成规范角色。对不上就保留原文。"""
+    """先去掉空白和结尾的「部门」，再用小写别名表折成规范角色。
+
+    CURRENT 和任务包常写成「Quality 部门」。部门只是后缀，不是另一个角色。
+    对不上别名表就保留去掉后缀后的原文。
+    """
     if value is None:
         return None
     text = str(value).strip()
+    if text.endswith("部门"):
+        text = text[:-2].strip()
     if not text:
         return None
     return kos_board.ROLE_ALIASES.get(text.lower(), text)

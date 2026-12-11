@@ -260,6 +260,18 @@ class BoardCurrentReconcileTest(ReconcileTestBase):
         out = module.format_report(result)
         self.assertIn("任务包", out)
 
+    def test_department_suffix_is_the_same_role(self):
+        # 「Quality 部门」和任务包里的「Quality」是同一个角色，不能报漂移。
+        packet = self.work / "TASK-1" / "packet.md"
+        self.write_current(
+            "TASK-1", state="CLAIMED", claimed_by="Cole",
+            claimed_at="2026-12-10T09:55:00+08:00",
+            role="Quality 部门", package_path="TASK-1/packet.md",
+        )
+        packet.write_text("- 角色：Quality\n", encoding="utf-8")
+        _module, result = self.collect()
+        self.assertNotIn("role-mismatch-packet", self.kinds(result))
+
     def test_packet_heading_longest_prefix(self):
         packet = self.work / "TASK-1" / "packet.md"
         self.write_current(
