@@ -16,6 +16,7 @@ import sys
 import tempfile
 import unittest
 from pathlib import Path
+from unittest.mock import patch
 
 ROOT = Path(__file__).resolve().parent.parent
 SCRIPTS = ROOT / "scripts"
@@ -23,6 +24,7 @@ sys.path.insert(0, str(SCRIPTS))
 
 import kos_state_home  # noqa: E402
 import kos_board  # noqa: E402
+import kos_state_verify  # noqa: E402
 
 VERIFY = SCRIPTS / "kos_state_verify.py"
 
@@ -208,6 +210,17 @@ class VerifyToolTests(unittest.TestCase):
                  "--legacy", str(root / "a" / "kanban")],
                 capture_output=True, text=True)
             self.assertEqual(proc.returncode, 2)
+
+    def test_tool_comparison_ignores_read_metadata_but_detects_state_changes(self):
+        first = {"work_dir": "a", "generated_at": "00:00:00", "members": ["Alice"]}
+        second = {"work_dir": "b", "generated_at": "00:00:01", "members": ["Alice"]}
+        with patch.object(kos_state_verify, "normalized_board_json", side_effect=[first, second]):
+            self.assertTrue(kos_state_verify.compare_tool_reads("a", "b")["identical"])
+
+        first = {"generated_at": "00:00:00", "members": ["Alice"]}
+        second = {"generated_at": "00:00:01", "members": ["Bob"]}
+        with patch.object(kos_state_verify, "normalized_board_json", side_effect=[first, second]):
+            self.assertFalse(kos_state_verify.compare_tool_reads("a", "b")["identical"])
 
     def test_work_dir_key_excluded_from_tool_compare(self):
         """work_dir 是工具自报路径，剔除后不影响一致性判定。"""
