@@ -11,9 +11,10 @@
 | tests/test_kos_contract_registry.py | `tally, {1: 66, 2: 33, 0: 4}` | `{1: 66, 2: 34, 0: 4}` | KOS3313 退出 2 |
 | tests/test_kos_contract_registry.py | `计数：103 个码…2\` 33 个…` | `104 … 34 …` | registry 计数行同步 |
 
-新增测试类 `AuthorizationHistoryCoverageTests`（7 个用例）随本 PR 一并加入，覆盖远超被改写断言失去的守护面：
-分步 AUTH 逐条报告、live 槽位不重复校验、缺失记录 fail-closed、action 不符 fail-closed、
-consumed 声明接受 superseded 记录状态、未注册 AUTH 只报告不拦截、summary 计数与声明条数一致。
+新增测试类 `AuthorizationHistoryCoverageTests`（9 个用例）随本 PR 一并加入，覆盖远超被改写断言失去的守护面：
+分步 AUTH 逐条报告、live 槽位不重复校验、缺失记录 fail-closed、action 不符 fail-closed、status 不符 fail-closed、
+consumption_state 不符 fail-closed、consumed 声明接受 superseded 记录状态、未注册 AUTH 只报告不拦截、
+summary 计数与声明条数一致。
 
 以上改写为 B18 任务（维护者派发）直接要求的结果；本文件即为审查依据。
 append-only-authorize: tests/test_kos_contract_registry.py 68dbd40d8844143169547af9328451e9e6f05a35742051e6e50bf455693fe00e B18 adds KOS3313 to the code table; count guards updated to the new totals per docs/append-only-review-b18.md (assertions strengthened, not weakened)

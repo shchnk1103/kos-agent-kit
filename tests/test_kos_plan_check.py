@@ -1331,6 +1331,33 @@ class AuthorizationHistoryCoverageTests(unittest.TestCase):
             self.assertEqual(unreg[0]["reachable_via"], "record_scan_only")
             self.assertNotIn("authorization_history_unverifiable", tokens_of(data))
 
+    def test_status_mismatch_in_history_is_exit2(self):
+        """A history entry whose AUTH record status is incompatible with the declared state → KOS3313 exit 2."""
+        w = pworld()
+        # AUTH-P-PLAN is declared state="consumed"; a revoked record is neither consumed nor superseded.
+        auth(w, "AUTH-P-PLAN")["status"] = "revoked"
+        with tempfile.TemporaryDirectory() as tmp:
+            code, data = run_plan(write_plan_project(tmp, w), "--lifecycle")
+            self.assertEqual(code, 2)
+            self.assertIn("authorization_history_unverifiable", tokens_of(data))
+            cov = self._cov(data)
+            entry = next(e for e in cov["declared_entries"] if e["auth_ref"] == "AUTH-P-PLAN")
+            self.assertEqual(entry["failure"], "status_mismatch")
+            self.assertEqual(entry["coverage"], "unverifiable")
+
+    def test_consumption_state_mismatch_in_history_is_exit2(self):
+        """A history entry whose AUTH consumption_state disagrees with the declared state → KOS3313 exit 2."""
+        w = pworld()
+        # Declared state="consumed" requires consumption_state="consumed".
+        auth(w, "AUTH-P-PLAN")["authorization"]["consumption_state"] = "unconsumed"
+        with tempfile.TemporaryDirectory() as tmp:
+            code, data = run_plan(write_plan_project(tmp, w), "--lifecycle")
+            self.assertEqual(code, 2)
+            self.assertIn("authorization_history_unverifiable", tokens_of(data))
+            cov = self._cov(data)
+            entry = next(e for e in cov["declared_entries"] if e["auth_ref"] == "AUTH-P-PLAN")
+            self.assertEqual(entry["failure"], "consumption_mismatch")
+
     def test_coverage_summary_counts_match_declared_entries(self):
         """The summary section in authorization_history_coverage is internally consistent."""
         w = pworld()
