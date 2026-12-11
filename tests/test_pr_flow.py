@@ -1485,5 +1485,39 @@ class PortabilityTests(unittest.TestCase):
             self.assertNotIn(word, text)
 
 
+class ArchiveExtractionTests(unittest.TestCase):
+    """KOS-TEST-BASELINE-001: ``filter="data"`` is missing on older patch levels.
+
+    Python 3.12+（以及 3.9.17+/3.10.12+/3.11.4+）才有该关键字；更早的
+    3.10/3.11 补丁版本会抛 TypeError，必须退回普通提取。
+    """
+
+    class _ModernTar:
+        def __init__(self):
+            self.calls = []
+
+        def extractall(self, dest, filter=None):  # noqa: A002 - mirrors tarfile
+            self.calls.append((str(dest), filter))
+
+    class _LegacyTar:
+        def __init__(self):
+            self.calls = []
+
+        def extractall(self, dest, **kwargs):
+            if kwargs:
+                raise TypeError("extractall() got an unexpected keyword argument 'filter'")
+            self.calls.append((str(dest), None))
+
+    def test_uses_data_filter_when_supported(self):
+        tar = self._ModernTar()
+        FLOW._extract_archive(tar, Path("/tmp/x"))
+        self.assertEqual(tar.calls, [("/tmp/x", "data")])
+
+    def test_falls_back_when_filter_is_unsupported(self):
+        tar = self._LegacyTar()
+        FLOW._extract_archive(tar, Path("/tmp/x"))
+        self.assertEqual(tar.calls, [("/tmp/x", None)])
+
+
 if __name__ == "__main__":
     unittest.main()
