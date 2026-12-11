@@ -1,0 +1,222 @@
+# Workspace 与 planning 已知限制待办
+
+本页是跟踪清单，不是合同、授权或修复决定。状态为「待」表示来源所述限制仍需处理或明确接受；优先级只是建议。合同原文及其禁令仍是权威，处理完成时应同时核对并更新对应来源和本页，记录证据与决定，避免两处漂移。真实路径 `kos-cleanup --apply` 和真实 lease / adapter 操作的禁令及额外授权要求仍以资源合同第七节为准。
+
+范围逐项说明：L-01、L-02、F-01 合同由 adopter 选择采用；这里的工具限制仅在对应工具或模式被调用时出现。涉及试点记录的条目只针对所述记录；不由此推断其他 validator 或项目的默认行为。
+
+## 待处理
+
+### B01 — 清理触发条件与 receipt
+
+- 状态：待。限制：`--trigger` / `--closeout` 只回显，不从记录推导并 fail-closed；receipt 缺 task root、trigger、closeout 和 host。
+- 来源：[资源合同 §7 R2F1-01 / R2S5-02](../ops/workspace-resources.md#七已知限制与解除禁令的前置条件)，另见 §3.1；receipt schema 字段另待决定。
+- 影响及对象：触发条件不能由工具可靠绑定，审计信息不完整；`kos-cleanup`、workspace reports schema。
+- 验证：构造记录与参数不一致的情况应拒绝，并核对 receipt 与批准后的字段约定；兼顾现有 active Assignment fixture。
+- 范围：显式调用清理工具时；适用 opt-in L-01，默认 dry-run，真实 apply 仍被禁用。
+- 优先级：P1；这是解除 apply 禁令的未满足前置条件。
+
+### B02 — Profile 的文件系统收窄
+
+- 状态：待。限制：Profile 没有文件系统类型字段，其收窄规则不会被读取。
+- 来源：[资源合同 §7 R2S5-04](../ops/workspace-resources.md#七已知限制与解除禁令的前置条件)，§3.2。
+- 影响及对象：只能用 `--fstype-deny` 收窄；Project Profile schema、`kos-cleanup`。
+- 验证：若字段经批准引入，测试 Profile 收窄被读取且不能扩大固定下限。
+- 范围：显式使用清理工具及相关 Profile 时；L-01 为 opt-in。
+- 优先级：P1；这是解除 apply 禁令的未满足前置条件，或须由 Human 接受残余。
+
+### B03 — clone 的远端与子模块检查
+
+- 状态：待。限制：clone 守卫未用 `ls-remote` 核对过期 remote-tracking，也未逐个子模块递归检查未推送提交。
+- 来源：[资源合同 §7 R2F1-02](../ops/workspace-resources.md#七已知限制与解除禁令的前置条件)，§3.2。
+- 影响及对象：可能漏掉未推送提交；`kos-cleanup` clone 守卫。
+- 验证：分别构造过期远端引用和子模块未推送提交，断言清理被拒绝；检查探针失败时 fail-closed。
+- 范围：显式检查或清理 clone 行时；L-01 为 opt-in。
+- 优先级：P1；这是解除 apply 禁令的未满足前置条件。
+
+### B04 — 删除前身份检查的残余窗口
+
+- 状态：待。限制：身份比对与逐项删除之间仍有短窗口，目录只能删除空目录。
+- 来源：[资源合同 §7 R2S5-09](../ops/workspace-resources.md#七已知限制与解除禁令的前置条件)，§3.2。
+- 影响及对象：删除期间对象可能变化，非空目录不能按该方式删除；`kos-cleanup`。
+- 验证：在检查与删除之间替换目标并验证处理结果；覆盖空目录和非空目录。
+- 范围：显式执行清理路径行时；L-01 为 opt-in，真实 apply 仍被禁用。
+- 优先级：P2；合同将其列为可接受残余，仍需保留跟踪。
+
+### B05 — 非特权路径清理
+
+- 状态：待。限制：非特权账户下路径行的 `--apply` 返回 `tool_unavailable`。
+- 来源：[资源合同 §7 R2S5-06](../ops/workspace-resources.md#七已知限制与解除禁令的前置条件)，§3.3。
+- 影响及对象：无法确认全局打开文件时无法自动清理；`kos-cleanup` 打开文件探针。
+- 验证：在权限不足及全局可见两种环境验证拒绝与探针结果；人工替代方案须有等价 receipt。
+- 范围：显式对路径行执行 apply 时；L-01 为 opt-in。
+- 优先级：P3；这是 fail-closed 的预期边界，合同已有人工 closeout 方案，不应放宽探针。
+
+### B06 — 联合文件系统误报
+
+- 状态：待。限制：overlay 等联合文件系统同一目录树的 `st_dev` 可不一致。
+- 来源：[资源合同 §7 S6-Q-04](../ops/workspace-resources.md#七已知限制与解除禁令的前置条件)，§3.2。
+- 影响及对象：挂载守卫可能误判为外部挂载而拒绝；`kos-cleanup`。
+- 验证：在代表性联合文件系统构造不同设备号，验证诊断；任何改进仍须拒绝真实外部挂载。
+- 范围：调用清理挂载守卫时；L-01 为 opt-in。
+- 优先级：P3；误报会拒绝而非放行，且合同默认拒绝 overlay 类型。
+
+### B07 — base 集合来源与无 Assignment 操作
+
+- 状态：待。限制：不带 `--assignment-id` 的 boot / shutdown / install / test 不解析 base 集合，记录根也未绑定默认分支提交。
+- 来源：[资源合同 §7 R2F1-03 / FIX1-Q-04](../ops/workspace-resources.md#七已知限制与解除禁令的前置条件)，§6.3。
+- 影响及对象：持有 lease 的调用方可能对 base 设备执行非破坏性操作，操作者选择的记录可能改变集合；`kos-sim` / `kos-lease` helper。
+- 验证：覆盖无 Assignment 的四种操作及伪造记录根；未知时 adapter 不应调用，并核对已有兼容用例。
+- 范围：显式调用相关 lease helper 操作时；L-02 为 opt-in，真实 adapter 操作仍被禁用。
+- 优先级：P1；base 集合解析是解除真实 adapter 禁令的未满足前置条件。
+
+### B08 — Profile 缺少 base 设备字段
+
+- 状态：待。限制：Profile 没有 base 设备字段。
+- 来源：[资源合同 §7 R2S6-01 Profile 部分](../ops/workspace-resources.md#七已知限制与解除禁令的前置条件)，§6.3。
+- 影响及对象：不能通过 Profile 声明 base 集合；Project Profile schema 与 lease helper，集合解析的独立问题见 B07。
+- 验证：如经批准增加字段，验证读取、合并与拒绝 base 操作，覆盖缺失和无效输入。
+- 范围：使用 L-02 Profile 与 lease helper 时；L-02 为 opt-in。
+- 优先级：P2；影响集中配置，合同未列为解除禁令的独立前置条件。
+
+### B09 — lease 错误共用诊断码
+
+- 状态：待。限制：格式错误、时钟回拨和内部异常共用 `lease_file_invalid` token。
+- 来源：[资源合同 §7 R2F1-05](../ops/workspace-resources.md#七已知限制与解除禁令的前置条件)，§6.4。
+- 影响及对象：调用方须解析 message 前缀区分原因；`kos-lease` 及诊断登记表。
+- 验证：三种来源分别生成对应 message 前缀；若将来改变码，须先取得合同要求的决定并验证兼容性。
+- 范围：调用 lease 工具时；L-02 为 opt-in。
+- 优先级：P3；FIX-2 已评估维持同一 token，现有前缀可区分。
+
+### B10 — 未来时间的 lease
+
+- 状态：待。限制：合同称远在未来的有效 lease 可长期不可回收，`status` 不提示。
+- 来源：[资源合同 §7 R2S6-03 / R2S6-05](../ops/workspace-resources.md#七已知限制与解除禁令的前置条件)，§6.6。
+- 影响及对象：租约可能阻塞资源回收；`kos-lease`、lease 文件 schema。现有部分操作已对早于 `acquired_at` / `heartbeat_at` 的时钟回拨拒绝，不能据此推断所有路径均无检查。
+- 验证：分别对未来 `heartbeat_at` 和 `expires_at` 测试 status、获取及回收，核对回拨分支和合同建议的 300 秒阈值。
+- 范围：显式使用 lease 工具时；L-02 为 opt-in。
+- 优先级：P2；异常时间可能长期占用共享资源。
+
+### B11 — lease 路径、并发与持久性
+
+- 状态：待。限制：lease 不检查上级路径 symlink，`op` 读 lease 无锁，link / replace 后不对目录 fsync。
+- 来源：[资源合同 §7 R2S6-03 / R2S6-05](../ops/workspace-resources.md#七已知限制与解除禁令的前置条件)，§6.6。
+- 影响及对象：路径、并发读取和崩溃持久性缺少这些保证；`kos-lease`。
+- 验证：分别测试上级 symlink、并发 op 与状态变更，并以适用平台的故障注入验证目录持久性。
+- 范围：显式使用 lease 工具时；L-02 为 opt-in。
+- 优先级：P2；涉及租约状态可靠性，但不是表列解除禁令的前置条件。
+
+### B12 — lease 的协作边界
+
+- 状态：待（设计边界）。限制：owner 元组由调用方自报，同 uid 的进程可冒用，lease 不是认证或安全边界。
+- 来源：[资源合同 §7 R2S6-04 / S6-Q-06](../ops/workspace-resources.md#七已知限制与解除禁令的前置条件)，§6.5。
+- 影响及对象：不能用 lease 抵御同 uid 恶意进程；`kos-lease` 和 lease 文件 schema。
+- 验证：复现相同 uid 冒用；若另行设计认证，验证凭证不可由未持有者使用并明确新威胁模型。
+- 范围：使用 L-02 lease 的环境；合同为 opt-in，更强保证明确不在现合同范围。
+- 优先级：P3；这是明确的协作式设计选择，任何增强需另行设计。
+
+### B13 — op 未检查 AUTH 绑定
+
+- 状态：待。限制：`kos-lease op` 不检查 AUTH 中的 `kos.environment-lease` 绑定。
+- 来源：[资源合同 §7 op 绑定](../ops/workspace-resources.md#七已知限制与解除禁令的前置条件)，§6.2。
+- 影响及对象：工具不能据此确认授权绑定与持有租约一致；`kos-lease`、environment lease extension schema。
+- 验证：正式 binding kind 经决定后，测试匹配、缺失及不匹配绑定；后两者应按新规则拒绝。
+- 范围：显式调用 `kos-lease op`；L-02 为 opt-in，真实操作仍被禁用。
+- 优先级：P1；涉及状态变更操作的授权关联。
+
+### B14 — 测试与 allowlist 的只追加约束
+
+- 状态：待。限制：“测试只插入”和“allowlist 只加一行”仍靠人工核对，工具不强制。
+- 来源：[资源合同 §7 R2F1-06 / FIX1-Q-03](../ops/workspace-resources.md#七已知限制与解除禁令的前置条件)；[规划合同 §11 R2F1-06](../ops/planning-lifecycle.md#十一已知限制)。两处描述同一限制，合并跟踪。
+- 影响及对象：违规修改可能只靠人工发现；`kos-plan-check --assignment-diff` 和 allowlist fixture。
+- 验证：构造删除、改写及多行追加的 diff，并验证工具按经批准的约束识别；合法追加通过。
+- 范围：显式使用相关修复批次 allowlist 检查时；F-01 为 opt-in，人工核对仍有效。
+- 优先级：P2；影响受约束变更的自动核对。
+
+### B15 — 早期已释放行的一致性
+
+- 状态：待。限制：`--consistency` 不复查合同发布前已释放且无 `pr_ref` 的早期行。
+- 来源：[资源合同 §7 `--consistency` 与早期行](../ops/workspace-resources.md#七已知限制与解除禁令的前置条件)，§2.1。
+- 影响及对象：这部分历史行缺少该工具复查；`kos-ledger-check --consistency`、资源台账。
+- 验证：用符合描述的历史行测试检查范围和明确报告，避免把缺失的历史证据当作已核实。
+- 范围：显式使用一致性检查且记录包含这些早期行时；L-01 为 opt-in。
+- 优先级：P3；仅影响特定历史记录。
+
+### B16 — KOS3517 退出码
+
+- 状态：待。限制：`tool_unavailable` KOS3517 保持退出 1 而非 2。
+- 来源：[资源合同 §7 KOS3517 / KOS3527](../ops/workspace-resources.md#七已知限制与解除禁令的前置条件)；[登记表 §2](../ops/contract-registry.md)。
+- 影响及对象：调用方不能仅凭退出码将该探针不可用情况与其他退出 1 情况区分；`kos-cleanup`、`kos-ledger-check --registration`、诊断登记表。
+- 验证：覆盖相关调用点及总退出码；若改变码，先取得登记表要求的 substantive 决定并验证兼容性。
+- 范围：显式调用受影响工具路径时；不改变 validator 默认行为。
+- 优先级：P3；FIX-2 已评估维持现状，调用点仍 fail-closed。
+
+### B17 — supplements 命名
+
+- 状态：待。限制：`--assignment-diff` allowlist 中以 AUTH ID 为键的 `supplements` 有术语风险，键和字段尚未改名。
+- 来源：[规划合同 §11 R2S4-04 / S4-Q-03](../ops/planning-lifecycle.md#十一已知限制)。
+- 影响及对象：步骤补充路径容易被误认为补充授权；`kos-plan-check` 与 `tests/fixtures/kos_plan_r2_allowlist.json`。
+- 验证：经决定改名后核对 fixture、调用者和兼容性，确认 A-01 检查仍有效。
+- 范围：使用该 allowlist 与 `--assignment-diff` 时；F-01 为 opt-in。
+- 优先级：P3；属于术语歧义，权威范围仍靠人工核对。
+
+### B18 — 试点分步 AUTH 可达性
+
+- 状态：待。限制：本 Kit 试点 Assignment 的分步 AUTH 只经 History 文字链到达。
+- 来源：[规划合同 §11 R2S4-08](../ops/planning-lifecycle.md#十一已知限制)，§3。
+- 影响及对象：`--lifecycle` 与 validator 不检查这些 AUTH 的状态；试点 Assignment、`kos.planning.authorization_history`、`kos-plan-check` 和 validator。
+- 验证：按适用授权处理试点记录后，从 envelope 追踪每个分步 AUTH，并验证两个检查器的实际覆盖与未覆盖范围。
+- 范围：仅所述试点记录；涉及 validator 对该记录的检查覆盖，不能概括为只有 opt-in 工具受影响。
+- 优先级：P2；影响试点授权历史的机器可达性。
+
+### B19 — 被绑定文档的定义与 verdict
+
+- 状态：待。限制：被绑定 plan 与设计正文尚未同步 verdict 映射和 substantive 定义。
+- 来源：[规划合同 §11 第 22、23 项](../ops/planning-lifecycle.md#十一已知限制)，§4.1、§4.3。
+- 影响及对象：阅读者须跨文档采用较严格解释；被绑定 plan、设计正文及其 Decision digest。
+- 验证：各自下一次 substantive revision 时对照合同逐项核对并重新完成必要批准与绑定。
+- 范围：所述被绑定文档及其采用的 F-01 流程；不涉及 validator 默认行为。
+- 优先级：P3；合同已规定较严格者优先并明确延后时机。
+
+### B20 — evidence-hold 归档流程实现
+
+- 状态：待。限制：归档—校验—删除流程的实现延后到 R5 或 adopter 按需试点。
+- 来源：[资源合同 §3.4](../ops/workspace-resources.md#34-证据归档d-8)；表外补充。
+- 影响及对象：清理工具在此之前一律拒绝 evidence-hold 原件；`kos-cleanup`、归档 manifest。
+- 验证：在隔离 fixture 中核对归档清单、完整解包和逐文件 hash，并验证删除须独立授权。
+- 范围：采用 L-01 且处理 evidence-hold 原件时；真实删除仍须独立授权和遵守现有禁令。
+- 优先级：P2；缺少规定的自动化流程，但拒绝行为保护原件。
+
+### B21 — 远端删除残余竞态
+
+- 状态：待。限制：远端 ref 检查与删除之间有窗口，事后 SHA 可能不可验证。
+- 来源：[资源合同 §4](../ops/workspace-resources.md#四delete_task_remote_branch已合并-pr-head-分支的删除)；表外补充。
+- 影响及对象：删除可能针对检查后发生变化的 ref；远端分支删除流程与 `kos-ledger-check --branch-delete-check`。
+- 验证：模拟检查后 ref 变化、activity 缺失与 before 不匹配，核对停止、重试及 receipt 规则。
+- 范围：执行该远端删除流程或 w-doc-1 合并时删除时；L-01 为 opt-in，动作需独立授权。
+- 优先级：P2；涉及外部删除，合同已有事后核对与 Human 处置。
+
+### B22 — docs-only fast path 放宽
+
+- 状态：待。限制：两份、嵌套、过深或过大的 authority 记录在 docs-only 路径上可由退出 1 放宽为 `docs_only` 退出 0。
+- 来源：[CHANGELOG Unreleased，R2F2-01](../CHANGELOG.md)；规划合同 [§6](../ops/planning-lifecycle.md#六fast-path) 为相关规则，表外补充。
+- 影响及对象：这些异常记录不再按原来的退出 1 提醒；`kos-plan-check --fast-path`。
+- 验证：分别构造四类 authority 记录并对照退出码、分类及正常 docs-only 情形。
+- 范围：显式调用 fast path 且满足所述路径条件时；F-01 为 opt-in。
+- 优先级：P1；放宽影响 authority 记录识别与 fast path 判断。
+
+### B23 — 例外 PR 的人工判定
+
+- 状态：待（设计边界）。限制：w-doc-1 的例外名单与违规记录 PR 由文本审阅发现，工具不判定。
+- 来源：[资源合同 §5 w-doc-1](../ops/workspace-resources.md#五承载分支规则t0t5)；表外补充。
+- 影响及对象：须依赖合并前与 closeout 人工核对；承载 PR 流程、`kos-ledger-check`。
+- 验证：准备四类合法例外及一类违规记录 PR，核对人工清单；若另决定自动化，再测试对应分类。
+- 范围：选择 `carrier_rules: w-doc-1` 的记录；L-01 为 opt-in。
+- 优先级：P3；合同明确选择人工审阅，自动化需另行决定。
+
+## 已修复、已满足与决定
+
+以下不是未完成修复条目；保留定位供复核。资源合同 §7 的 FIX1-Q-01 变异前置条件已满足，证据为 [Quality 复跑 §2.2](reviews/KOS-WORKSPACE-001-R2-FIX-2-verification-quality.md)；两项禁令仍有效。FIX1-Q-07 / G-5 的 `--registration --branch` 报告已实现，但只报不拦、人工核对仍权威；R2S5-08 的 AUTH 生命周期字段检查已实现，亦见规划合同 §5 和 §11；R2S4-05 的 fence 提取及 R2F1-08 的私有函数依赖已由共享库公开函数和测试修复。R2S3-03 依 Human 裁定保留规范化 JSON，同时补原始响应 hash；KOS3527 的退出映射已改为 2，且登记表注明它是工具不发出的死表项。以上均见[资源合同 §7](../ops/workspace-resources.md#七已知限制与解除禁令的前置条件)。
+
+R2F1-02 的 tag / notes 检查、子模块状态探针和 `GIT_*` 隔离、R2F1-03 的记录根约束及 UNKNOWN 阻止 adapter、R2F1-06 的 A-01 解析和 token 核对、R2S4-04 的 A-01 解析与 fixture 去重均为部分修复，未修部分分别保留在 B03、B07、B14、B17。
+
+规划合同 §9 建议使用独立账号或签名提交，是仓库与账号结构的长期建议，合同明确只能建议；不作为 Kit 缺陷。资源合同 §3.3 的非特权拒绝、§6.5 的协作式 lease，以及 §5 的人工判定均为明确设计边界，分别保留在 B05、B12、B23 跟踪其限制。§4 的规范化响应格式是 Human 已裁定的存储选择，不作为缺陷。

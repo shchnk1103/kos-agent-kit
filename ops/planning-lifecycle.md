@@ -148,6 +148,8 @@ G-4 追认为偏差（D-13 (a)）；今后此类推广先列入 Decision。
 
 行首编号用来对照既有复核记录。规范要求是内容列与承接方列。本表仍是规范正文。两项禁令不在本表改写。
 
+非规范跟踪清单见 [Workspace 与 planning 已知限制待办](../docs/known-limitations-backlog.md)；处理限制时同步核对本表与清单。
+
 | ID | 内容 | 承接方 |
 |---|---|---|
 | R2S4-04 / S4-Q-03 | `--assignment-diff` 的 allowlist 以 AUTH ID 为键的 `supplements` 条目有术语风险（它是步骤的补充路径，不是补充授权）。FIX-2 已做：`authorization_ref`（步骤行与补充条目）经 A-01 解析（存在、`active`、未过期，否则既有 `authorization_*` token，exit 2），fixture 中重复的 human-seen 路径已去重；未做：键与字段改名（既有测试按现名读取 fixture，FIX-2 不得改既有测试，停止）。allowlist 只是辅助，不是权威范围，以人工核对为准 | 改名：已知限制（承接：R5） |
