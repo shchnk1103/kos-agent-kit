@@ -756,7 +756,7 @@ class ToolGuardTests(unittest.TestCase):
         imported = {alias.name for node in ast.walk(tree) if isinstance(node, ast.Import) for alias in node.names}
         imported |= {node.module for node in ast.walk(tree) if isinstance(node, ast.ImportFrom)}
         self.assertFalse(imported & {"kos_ledger_check", "kos_plan_check", "kos_cleanup"})
-        self.assertEqual(set(kw.S6_CODES), {f"KOS32{n:02d}" for n in range(4, 12)})
+        self.assertEqual(set(kw.S6_CODES), {f"KOS32{n:02d}" for n in range(4, 13)})
         earlier = set(kw.CODES) - set(kw.S6_CODES)
         for code, (token, exit_code) in kw.S6_CODES.items():
             self.assertRegex(code, r"^KOS32[0-9]{2}$")
@@ -1526,6 +1526,106 @@ class B11LeaseDurabilityTests(LeaseCase):
             self.assertEqual(self.acquire()[0], 0)
         self.assertGreaterEqual(len(directory_fsyncs), 1)
         self.assertEqual(kw.evaluate_lease_file(self.read_lease()), [])
+
+
+class B10LeaseTimeGuardTests(LeaseCase):
+    """B10: future start times and implausibly distant expiries fail closed with a dedicated diagnostic.
+
+    The clock-skew allowance classifies pre-existing lease files only; it does not weaken the strict
+    renew/operation rollback checks. Reclaiming an abnormal lease still requires an absent owner and
+    writes the ordinary reclaim record before removing the file.
+    """
+
+    def abnormal_lease(self, seconds=301):
+        """Write a structurally valid lease whose heartbeat lies beyond now + the default allowance."""
+        self.assertEqual(self.acquire(ttl=3600)[0], 0)
+        lease = self.read_lease()
+        heartbeat = NOW + timedelta(seconds=seconds)
+        lease["heartbeat_at"] = kl.iso(heartbeat)
+        lease["expires_at"] = kl.iso(heartbeat + timedelta(seconds=lease["ttl_seconds"]))
+        path = self.write_lease(lease)
+        return lease, path
+
+    def status(self, *extra, probes=None):
+        return self.run_tool("status", "--kind", "simulator", *extra, probes=probes)
+
+    def test_future_start_and_distant_expiry_are_reported_and_refused(self):
+        """Future heartbeat and a far-future expiry produce KOS3212 / lease_time_abnormal (exit 2),
+        while acquire never treats the abnormal resource as free."""
+        for seconds in (301, 3600 * 24 * 365):
+            with self.subTest(seconds=seconds):
+                lease, path = self.abnormal_lease(seconds)
+                before = path.read_bytes()
+                code, out = self.status()
+                self.assertEqual((code, self.codes(out)), (2, ["KOS3212"]), out)
+                self.assertEqual(self.tokens(out), ["lease_time_abnormal"])
+                self.assertEqual([(item["lease"]["lease_id"], item["time_abnormal"]) for item in out["leases"]], [("L1", True)])
+                self.assertEqual(path.read_bytes(), before)
+                code, out = self.acquire("b", "L2")
+                self.assertEqual((code, self.codes(out)), (2, ["KOS3212"]), out)
+                self.assertEqual(path.read_bytes(), before)
+                os.unlink(path)
+
+    def test_future_acquired_at_is_independently_abnormal(self):
+        """A future acquisition gets the precise acquired_at reason. Schema-valid files also
+        have a future heartbeat, since heartbeat_at must not precede acquired_at."""
+        self.assertEqual(self.acquire(ttl=60)[0], 0)
+        lease = self.read_lease()
+        lease["acquired_at"] = kl.iso(NOW + timedelta(seconds=301))
+        lease["heartbeat_at"] = lease["acquired_at"]
+        lease["expires_at"] = kl.iso(NOW + timedelta(seconds=361))
+        self.write_lease(lease)
+        self.assertEqual(kw.evaluate_lease_file(lease), [])
+        code, out = self.status()
+        self.assertEqual((code, self.tokens(out)), (2, ["lease_time_abnormal"]), out)
+        self.assertIn("acquired_at", out["tool_result"]["diagnostics"][0]["message"])
+        self.assertTrue(out["leases"][0]["time_abnormal"])
+        code, out = self.acquire("b", "L2")
+        self.assertEqual((code, self.tokens(out)), (2, ["lease_time_abnormal"]), out)
+
+    def test_skew_within_allowance_is_accepted_and_configurable(self):
+        """A 300-second heartbeat skew is tolerated by read-only status by default; an explicit
+        smaller allowance changes that decision, and a negative allowance is a usage error."""
+        self.abnormal_lease(300)
+        code, out = self.status()
+        self.assertEqual((code, self.tokens(out)), (0, []), out)
+        self.assertEqual(out["leases"][0]["time_abnormal"], False)
+        code, out = self.status("--clock-skew-seconds", "299")
+        self.assertEqual((code, self.tokens(out)), (2, ["lease_time_abnormal"]), out)
+        with self.assertRaises(kl.UsageError):
+            kl.parse_options(["status", "--kind", "simulator", "--clock-skew-seconds", "-1"])
+
+    def test_abnormal_unexpired_lease_is_reclaimable_only_when_owner_is_absent(self):
+        """An abnormal lease need not expire, but a live/unknown owner still blocks reclaim. With the
+        owner absent, reclaim writes time_abnormal_owner_absent evidence, removes the lease and frees the resource."""
+        self.abnormal_lease(3600)
+        code, out = self.run_tool("reclaim", "--kind", "simulator", "--lease-id", "L1", *owner_args("c"))
+        self.assertEqual((code, self.codes(out), out["owner_state"]), (1, ["KOS3208"], "present"), out)
+        self.assertTrue(self.lease_file().exists())
+        gone = FakeProbes(procs={4103: OWNERS["c"]["pid_start_time"]}, liveness_unknown=True)
+        code, out = self.run_tool("reclaim", "--kind", "simulator", "--lease-id", "L1", *owner_args("c"), probes=gone)
+        self.assertEqual((code, self.codes(out), out["owner_state"]), (2, ["KOS3206"], "unknown"), out)
+        self.assertTrue(self.lease_file().exists())
+        absent = FakeProbes(procs={4103: OWNERS["c"]["pid_start_time"]})
+        code, out = self.run_tool("reclaim", "--kind", "simulator", "--lease-id", "L1", *owner_args("c"), probes=absent)
+        self.assertEqual((code, out["owner_state"]), (0, "absent"), out)
+        record = out["reclaim_record"]
+        self.assertEqual(record["reason"], "time_abnormal_owner_absent")
+        self.assertEqual(kw.evaluate_reclaim_record(record), [])
+        self.assertEqual(out["events"][0]["detail"]["reason"], "time_abnormal_owner_absent")
+        self.assertFalse(self.lease_file().exists())
+        self.assertEqual(self.acquire("c", "L2", probes=absent)[0], 0)
+
+    def test_skew_allowance_does_not_relax_clock_rollback(self):
+        """The pre-existing strict 30-second rollback refusal remains unchanged by the skew allowance."""
+        self.assertEqual(self.acquire(ttl=900)[0], 0)
+        before = self.lease_file().read_bytes()
+        rolled_back = FakeProbes(now=NOW - timedelta(seconds=30))
+        code, out = self.run_tool("renew", "--kind", "simulator", "--lease-id", "L1", "--clock-skew-seconds", "300",
+                                  *owner_args("a"), probes=rolled_back)
+        self.assertEqual((code, self.tokens(out)), (2, ["lease_file_invalid"]), out)
+        self.assertIn("clock rollback", out["tool_result"]["diagnostics"][0]["message"])
+        self.assertEqual(self.lease_file().read_bytes(), before)
 
 
 if __name__ == "__main__":

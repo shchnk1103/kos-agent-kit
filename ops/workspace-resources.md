@@ -324,7 +324,12 @@ Human 于 2026-12-11 采纳该形状。自由文本不可判定，拒绝，且�
   启动时间不同为 `absent`；`unknown` 时不回收（`lease_owner_identity_unavailable`，退出 2）；
 - **移交：** 原 owner 写 transfer offer，新 owner 以 receiver 确认原子接管；不等 TTL；移交事件写 `inherits_authorization: false`，
   不继承任何授权；
-- **回收：** 仅当已过期且 owner 为 `absent`；先写 `<lease_root>/<kind>/_reclaimed/<lease_id>.<UTC 时间>.json` 再删除；
+- **回收：** 通常仅当已过期且 owner 为 `absent`；时间异常的 lease 即使尚未到期，也必须确认 owner 为 `absent` 后才可回收。
+  先写 `<lease_root>/<kind>/_reclaimed/<lease_id>.<UTC 时间>.json` 再删除；异常时间的默认回收理由为 `time_abnormal_owner_absent`；
+- **时间异常（B10）：** `--clock-skew-seconds` 显式配置允许的时钟偏差，默认 300 秒。`acquired_at` / `heartbeat_at` 晚于
+  `now + skew`，或 `expires_at` 晚于 `heartbeat_at + ttl_seconds + skew`，报 `lease_time_abnormal`（退出 2）。`status` 以
+  `time_abnormal` 标出并给出诊断；`acquire` 不把异常 lease 当成普通冲突或空闲资源。容差仅用于既有文件分类，不放宽 renew /
+  transfer / op 的严格 clock rollback；
 - **审计：** acquire / 最后一次 renew / release / transfer / reclaim 事件以 `kos-workspace-reports-v1` 输出到 stdout，由记录 writer
   追加到 History 或 `evidence` 记录；`status` 只读，不创建目录；
 - **base 环境只读：** base（golden）环境只能读取或克隆，不得 erase、delete 或用于测试启动；非租约资源不可操作
@@ -357,10 +362,12 @@ owner 元组。需要更强保证的环境须另行设计（例如每个 lease �
 
 ### 6.6 已知限制（G-6）
 
-- **未来时间的 lease：** 结构有效但 `heartbeat_at` / `expires_at` 远在未来的 lease 永不过期、不可回收，`status` 目前不提示。建议的
-  判定：时间戳晚于 `now + 300 s` 视为时钟偏差并按 `lease_file_invalid` 拒绝；参考实现**尚未实现**，为已知限制；
-- **上级路径与持久性：** 只检查 lease root、kind 目录与 `_reclaimed` 本身是否为 symlink，不检查上级路径；`op` 读 lease 时不加
-  锁；`link` / `replace` 之后不对目录 `fsync`。均为已知限制。
+- **未来时间的 lease（B10 已修复）：** 结构有效但 `acquired_at` / `heartbeat_at` 晚于 `now + 300 s`，或 `expires_at` 超出
+  `heartbeat_at + ttl_seconds + 300 s` 的 lease，按专用 `lease_time_abnormal`（KOS3212，退出 2）报告并拒绝普通获取；
+  300 秒是显式可配置的小幅主机时钟漂移容差（`--clock-skew-seconds`），不是变更命令回拨保护的宽限期。`status` 输出
+  `time_abnormal`；确认 owner absent 后，`reclaim` 即使面对未到期异常 lease 也可回收并保留凭据，不需手改文件；
+- **上级路径与持久性（B11 已修复）：** lease root / kind / `_reclaimed` 的上级路径检查、`op` 读 lease 的锁与
+  `link` / `replace` 后的目录 `fsync` 已由 B11 补齐。
 
 ## 七、已知限制与解除禁令的前置条件
 
@@ -383,7 +390,7 @@ owner 元组。需要更强保证的环境须另行设计（例如每个 lease �
 | R2F1-03 / FIX1-Q-04 | 不带 `--assignment-id` 时，持有 lease 的调用方可对 base 设备执行非破坏性操作；base 集合来自操作者选择的记录根，伪造记录可改变 base 集合 | 部分修复（FIX-2 + B07）：`--records-root` 须为相对路径、在 `--project-root` 之内，且在 Profile 列出 `record_roots` 时为其一，否则用法错误（64）；任何 adapter 调用之前先判定，有 `UNKNOWN` 诊断即不调用。B07：不带 `--assignment-id` 的 boot / shutdown / install / test 改为 `record_unreadable`（退出 2），并写入 `base_set_provenance`（第 6.3 节）。未修：记录根未绑定到默认分支提交（`records_binding` 仍是 `working_tree_profile_roots`）；承接：已知限制（R5） | 真实 adapter 禁令（G-2）；**未满足**（默认分支绑定仍缺） |
 | R2S6-01 Profile 部分 | Profile 没有 base 设备字段 | 已知限制（FIX-2 第 3 节 X-1 否，不改 Profile schema；承接：R5） | 无（base 集合的解析见上一行） |
 | R2F1-05 | `lease_file_invalid` 的三种来源共用 token（第 6.4 节） | 已评估（FIX-2）：不新增码（共同限定），保持 `message` 前缀约定；评估见 R2 实施证据 FIX-2 节；承接：已知限制（R5） | 无 |
-| R2S6-03 / R2S6-05 | 未来时间 lease；上级 symlink、`op` 无锁、无目录 fsync（第 6.6 节） | 已知限制 | 无 |
+| R2S6-03 / R2S6-05 | B10 未来时间 lease 已修复（第 6.3 / 6.6 节）：超容差的未来时间 / 异常远期到期报 KOS3212，可经 status 识别、owner absent 后经 reclaim 回收；owner present / unknown 仍拒绝，时钟回拨仍走 KOS3204。B11 上级 symlink、`op` 无锁、无目录 fsync 已修复 | 已修复（B10 / B11） | 无 |
 | R2S6-04 / S6-Q-06 | lease 不是安全边界（第 6.5 节） | 已知限制 | 无 |
 | `op` 绑定 | 状态变更的 `kos-lease op` 按 [environment-op-authorization.json](environment-op-authorization.json) 的结构化 scope 放行或拒绝（第 6.2 节）。正式 `kos.environment-lease` binding kind 仍不引入 | 已按 2026-12-11 的 Human 决定采纳 scope；映射表本身仍不能放行 | 无 |
 | FIX1-Q-01 | Quality lane 的独立变异中有 20 个有意义的存活（cleanup 9、lease 6、`kos-ledger-check` 4、`kos-plan-check` 1） | FIX-2 已补测试：按 FIX-2 合并前提交的 git-archive 副本复现，19 个被杀死。QK14 是 CLI 不可达的防御检查（schema 要求 `pr_ref.number` 为 ≥ 1 的整数，非整数先报 `extension_schema_invalid`，调用点的整数检查不可达，有用例锁住）。“已满足”的来源是 Assignment History 2026-10-08 的 R2F2-06 (1)，以及 [`docs/reviews/KOS-WORKSPACE-001-R2-FIX-2-verification-quality.md`](../docs/reviews/KOS-WORKSPACE-001-R2-FIX-2-verification-quality.md) 第 2.2 节的 Quality 复跑。见 R2 实施证据 FIX-2 节。该来源仍受 `--apply` 禁令约束 | 清理工具相关的 9 个存活变异须已杀死（含 QB4c、QH6）方可解除 `--apply` 禁令：**已满足**（来源见本行；禁令仍受本表其他未满足行约束）；QL14、QL15 等 lease 项为解除真实 adapter 禁令的前置条件：**已满足**（禁令仍受本表其他行约束，且须 Human 另签授权） |

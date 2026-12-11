@@ -694,12 +694,14 @@ class CodeTableFix2Tests(unittest.TestCase):
         import hashlib
 
         # R5 S1 c3 adds KOS3119–KOS3124. G33-B adds KOS3125. KOS-WORKSPACE-002 W-DOC S1 adds KOS3126 / KOS3127.
-        # KOS3533 is the AUTH scope mismatch. These stay out of this hash so the 19f61e2 pin does not move.
+        # KOS3533 is the AUTH scope mismatch. B10 adds KOS3212 (lease_time_abnormal).
+        # These stay out of this hash so the 19f61e2 pin does not move.
         rows = sorted([code, token, 0 if code == "KOS3527" else exit_code] for code, (token, exit_code) in kw.CODES.items()
                       if not token.startswith("archive_") and token not in (
-                          "pr_ref_awaiting_number", "branch_lingering", "open_pr_head", "authorization_scope_mismatch"))
+                          "pr_ref_awaiting_number", "branch_lingering", "open_pr_head", "authorization_scope_mismatch",
+                          "lease_time_abnormal"))
         self.assertEqual(hashlib.sha256(json.dumps(rows, separators=(",", ":")).encode()).hexdigest(), FIX2_PRE_FOLD_TABLE_SHA256)
-        self.assertEqual(len(kw.CODES), 102)
+        self.assertEqual(len(kw.CODES), 103)  # KOS3212 lease_time_abnormal (future timestamps / distant expiry)
         self.assertEqual(kw.CODES["KOS3527"], ("remote_head_unverifiable", 2))
         self.assertEqual(kw.UNVERIFIABLE_EXIT0_EXCEPTIONS, frozenset())
         self.assertEqual(kw.TOKEN_TO_CODE, {token: code for code, (token, _exit) in kw.CODES.items()})
@@ -709,7 +711,7 @@ class CodeTableFix2Tests(unittest.TestCase):
                 self.assertEqual(kw.CODES[code], value)
                 self.assertNotIn(code, views)
                 views[code] = name
-        self.assertEqual(len(views), 8 + 10 + 6 + 8)
+        self.assertEqual(len(views), 8 + 10 + 6 + 9)
         for code, (token, exit_code) in kw.CODES.items():
             if re.search(r"unverifiable|unavailable", token) and code != "KOS3517":
                 with self.subTest(code=code):

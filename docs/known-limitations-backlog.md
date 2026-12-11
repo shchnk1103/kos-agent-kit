@@ -92,12 +92,13 @@
 
 ### B10 — 未来时间的 lease
 
-- 状态：待。限制：合同称远在未来的有效 lease 可长期不可回收，`status` 不提示。
-- 来源：[资源合同 §7 R2S6-03 / R2S6-05](../ops/workspace-resources.md#七已知限制与解除禁令的前置条件)，§6.6。
-- 影响及对象：租约可能阻塞资源回收；`kos-lease`、lease 文件 schema。现有部分操作已对早于 `acquired_at` / `heartbeat_at` 的时钟回拨拒绝，不能据此推断所有路径均无检查。
-- 验证：分别对未来 `heartbeat_at` 和 `expires_at` 测试 status、获取及回收，核对回拨分支和合同建议的 300 秒阈值。
-- 范围：显式使用 lease 工具时；L-02 为 opt-in。
-- 优先级：P2；异常时间可能长期占用共享资源。
+- 状态：实现待复核。正常 acquire 只采用探针时钟，TTL 限为 60–3600 秒，不接受外部传入的时间戳；既有结构合法但时间异常的 lease 现在明确报 `lease_time_abnormal`（KOS3212，退出 2），不再仅显示普通冲突。`acquired_at` / `heartbeat_at` 晚于 `now + --clock-skew-seconds`，或 `expires_at` 晚于 `heartbeat_at + ttl_seconds + skew`，即拒绝普通获取；`status` 另以 `time_abnormal: true` 标出。默认容差 300 秒，沿用合同 §6.6 的小幅主机时钟漂移建议，显式可配置；它不放宽 renew / transfer / op 的严格时钟回拨拒绝。
+- 来源：[资源合同 §7 R2S6-03 / R2S6-05](../ops/workspace-resources.md#七已知限制与解除禁令的前置条件)，§6.3、§6.6。
+- 影响及对象：异常 lease 不再静默无限占用资源；`kos-lease`、诊断登记表。恢复路径是 `status` 识别异常 → 确认 owner 已不存在 → `reclaim`：即使 lease 尚未到期也可回收，先写默认理由为 `time_abnormal_owner_absent` 的 reclaim record，再删除 lease 并发事件，无需手改文件。
+- 仍待 Human / 操作者决定：owner 存活时不能回收（`lease_not_reclaimable`），owner 身份不可观察时 fail-closed（`lease_owner_identity_unavailable`）；异常时间本身不构成强制回收授权。lease schema 的跨字段等式仍要求 `expires_at = heartbeat_at + ttl_seconds`，因此不能直接以不符合 schema 的远未来 expiry 作为测试 fixture；通过合法文件配合 fake clock 覆盖获取时间、心跳时间及远期到期情形。
+- 验证：`tests/test_kos_lease.py::B10LeaseTimeGuardTests` 使用临时 lease root 与 fake clock，覆盖超容差的未来获取时间 / 心跳、远期到期、300 秒内接受、显式缩窄容差、负容差拒绝、owner absent 后可回收，以及原 30 秒回拨拒绝不变。未修改 cleanup apply 禁令、B11 实现或授权映射。
+- 范围：显式使用 lease 工具时；L-02 为 opt-in，真实 lease / adapter 操作仍被禁用。
+- 优先级：P2；原异常占用已有工具内恢复路径，owner 身份与存活判定仍需人工确认。
 
 ### B11 — lease 路径、并发与持久性
 

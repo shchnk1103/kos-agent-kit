@@ -23,11 +23,16 @@ adopter's Playbook, design L-02). Subcommands:
                        takes the lease over atomically without waiting for the TTL (``lease_transfer_unconfirmed``
                        otherwise). Only the owner tuple changes: the lease carries no authorization, so nothing else is
                        inherited.
-* ``reclaim``          only when ``expires_at`` has passed **and** the owner no longer exists (pid not alive, or alive with
-                       a different ``pid_start_time`` / ``boot_id``); writes the reclaim record
-                       ``<kind>/_reclaimed/<lease_id>.<UTC>.json`` before removing the lease. If the owner identity cannot
-                       be observed (other host, probe missing) nothing is reclaimed (``lease_owner_identity_unavailable``).
-* ``status``           read-only listing (never creates a directory).
+* ``reclaim``          normally requires both an expired lease and an absent owner (pid not alive, or alive with
+                       a different ``pid_start_time`` / ``boot_id``). B10: a future ``acquired_at`` / ``heartbeat_at``
+                       or a distant ``expires_at`` beyond the explicit ``--clock-skew-seconds`` allowance (default 300)
+                       is reported as ``lease_time_abnormal`` (KOS3212). Such a lease need not expire for reclaim, but
+                       an absent owner is still required. The reclaim record is written to
+                       ``<kind>/_reclaimed/<lease_id>.<UTC>.json`` before removing the lease, with the default reason
+                       ``time_abnormal_owner_absent``. If the owner identity cannot be observed (other host, probe
+                       missing) nothing is reclaimed (``lease_owner_identity_unavailable``).
+* ``status``           read-only listing (never creates a directory); abnormal-time leases carry ``time_abnormal: true``
+                       and the dedicated KOS3212 diagnostic.
 * ``op``               environment operation through the adapter: refused on a base device for erase / delete
                        (``erase_or_delete_base_device``) and for every non-read operation, and refused unless the caller
                        owns a live lease on the resource (``operate_non_leased_resource``; ``shared-read`` allows only
@@ -95,6 +100,11 @@ DEFAULT_LEASE_ROOT = "~/.kos/leases"
 RECLAIMED_DIR = "_reclaimed"
 LOCK_NAME = ".lock"
 MAX_LEASE_BYTES = 65536
+# B10: tolerate a small, explicit host-clock difference when classifying existing files.
+# 300 seconds is the L-02 section 6.6 allowance: long enough for routine host-clock drift,
+# and bounded rather than accepting a timestamp that could occupy a resource indefinitely.
+# It is not a grace period for the strict mutating-command rollback checks.
+DEFAULT_CLOCK_SKEW_SECONDS = 300
 LEASE_ID = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$")
 OWNER_KEYS = ("task", "lane", "host", "runtime_instance", "pid", "pid_start_time", "boot_id")
 READ_OPS = frozenset({"inspect", "clone"})
@@ -508,6 +518,16 @@ def _ttl(text: str) -> int:
     return value
 
 
+def _clock_skew(text: str) -> int:
+    try:
+        value = int(text)
+    except ValueError as error:
+        raise argparse.ArgumentTypeError("must be an integer") from error
+    if value < 0:
+        raise argparse.ArgumentTypeError("must be >= 0")
+    return value
+
+
 def _lease_id(text: str) -> str:
     if not LEASE_ID.match(text):
         raise argparse.ArgumentTypeError("must match [A-Za-z0-9][A-Za-z0-9._-]{0,127}")
@@ -543,6 +563,8 @@ def build_parser() -> argparse.ArgumentParser:
 
     def common(sub: argparse.ArgumentParser, *, owner: bool = True, lease_id: bool = True) -> None:
         sub.add_argument("--lease-root", default=DEFAULT_LEASE_ROOT, help="lease root (default ~/.kos/leases)")
+        sub.add_argument("--clock-skew-seconds", type=_clock_skew, default=DEFAULT_CLOCK_SKEW_SECONDS,
+                         help=f"allowed future timestamp drift when inspecting existing leases (default {DEFAULT_CLOCK_SKEW_SECONDS})")
         sub.add_argument("--kind", required=True, type=_kind)
         if lease_id:
             sub.add_argument("--lease-id", required=True, type=_lease_id)
@@ -686,6 +708,27 @@ class Lease:
                 return True
         return False
 
+    def time_abnormal(self, lease: Mapping[str, Any], now: datetime) -> str | None:
+        """Return the abnormal-time reason, or None for a lease within the configured skew.
+
+        A normal lease expires one TTL after its last heartbeat. Thus an acquisition or
+        heartbeat beyond now + skew, or an expiry beyond heartbeat + TTL + skew, is not
+        normal clock drift.
+        The skew allowance classifies existing files only; it never weakens clock_rolled_back.
+        """
+        skew = timedelta(seconds=self.o.clock_skew_seconds)
+        heartbeat = kw.parse_datetime(lease["heartbeat_at"])
+        acquired = kw.parse_datetime(lease["acquired_at"])
+        # The schema requires heartbeat >= acquired, so check acquisition first to avoid
+        # having the necessarily future heartbeat hide the more precise acquisition reason.
+        if acquired > now + skew:
+            return f"acquired_at {lease['acquired_at']} is later than now {iso(now)} plus clock skew {self.o.clock_skew_seconds}s"
+        if heartbeat > now + skew:
+            return f"heartbeat_at {lease['heartbeat_at']} is later than now {iso(now)} plus clock skew {self.o.clock_skew_seconds}s"
+        if kw.parse_datetime(lease["expires_at"]) > heartbeat + timedelta(seconds=lease["ttl_seconds"]) + skew:
+            return f"expires_at {lease['expires_at']} is unreasonably far beyond heartbeat_at plus ttl_seconds"
+        return None
+
     def bind_records_roots(self, project_root: Path, roots: list[str]) -> None:
         """FIX-2 R2F1-03 / FIX1-Q-04 (record-root part): an operator-chosen ``--records-root`` cannot point the base-set
         lookup at records outside the project: each root must be relative, resolve inside ``project_root`` and, when the
@@ -789,10 +832,17 @@ class Lease:
         })
         with self.store.lock():
             for lease_id, value, errors in self.store.scan():
+                path = str(self.store.path(lease_id))
                 if errors:
-                    self.add("lease_file_invalid", str(self.store.path(lease_id)), "; ".join(errors), lease_id)
+                    self.add("lease_file_invalid", path, "; ".join(errors), lease_id)
+                    continue
+                abnormal = self.time_abnormal(value, now)
+                if abnormal is not None:
+                    # An abnormal timestamp must not masquerade as an ordinary conflict:
+                    # that would leave the resource unusable with no documented recovery.
+                    self.add("lease_time_abnormal", path, abnormal + "; inspect with status and reclaim after confirming the owner is absent", lease_id)
                 elif value["resource_id"] == lease["resource_id"] and (lease["mode"] == "exclusive" or value["mode"] == "exclusive"):
-                    self.add("lease_conflict", str(self.store.path(lease_id)),
+                    self.add("lease_conflict", path,
                              f"{value['mode']} lease {lease_id} holds {value['resource_id']}; requested {lease['mode']}", lease_id)
             if self.diags:
                 return None
@@ -929,7 +979,8 @@ class Lease:
                 return
             now = self.now()
             path = str(self.store.path(self.o.lease_id))
-            if not lease_expired(lease, now):
+            abnormal = self.time_abnormal(lease, now)
+            if abnormal is None and not lease_expired(lease, now):
                 self.add("lease_not_reclaimable", path, f"not expired (expires_at {lease['expires_at']})", self.o.lease_id)
                 return
             state = owner_state(lease["owner"], self.probes)
@@ -940,8 +991,14 @@ class Lease:
             if state == "present":
                 self.add("lease_not_reclaimable", path, "owner still exists (pid, pid_start_time and boot_id match)", self.o.lease_id)
                 return
+            if abnormal is not None:
+                # status gives the full abnormal-time diagnosis. Reclaim's result is the
+                # recovery decision: this lease was reclaimed despite being unexpired.
+                reason = "time_abnormal_owner_absent" if self.o.reason == "expired_and_owner_absent" else self.o.reason
+            else:
+                reason = self.o.reason
             record = {"version": kw.SUPPORTED_VERSION, "lease_id": lease["lease_id"], "kind": lease["kind"], "resource_id": lease["resource_id"],
-                      "original_owner": lease["owner"], "reason": self.o.reason, "reclaimed_by": reclaimer, "reclaimed_at": iso(now)}
+                      "original_owner": lease["owner"], "reason": reason, "reclaimed_by": reclaimer, "reclaimed_at": iso(now)}
             if kw.evaluate_reclaim_record(record):
                 raise RuntimeError("kos-sim built an invalid reclaim record")
             written = self.store.write_reclaim(record, now)
@@ -949,7 +1006,7 @@ class Lease:
                 self.add("lease_conflict", path, "a reclaim record for this lease and second already exists", self.o.lease_id)
                 return
             self.store.remove(self.o.lease_id)
-        self.event("reclaim", lease, lease["owner"], now, {"reason": self.o.reason, "reclaim_record": str(written),
+        self.event("reclaim", lease, lease["owner"], now, {"reason": reason, "reclaim_record": str(written),
                                                            "reclaimed_by_task": reclaimer["task"], "reclaimed_by_lane": reclaimer["lane"]})
         self.out["reclaim_record"] = record
         self.out["reclaim_record_path"] = str(written)
@@ -962,7 +1019,11 @@ class Lease:
                 if errors:
                     self.add("lease_file_invalid", str(self.store.path(lease_id)), "; ".join(errors), lease_id)
                     continue
-                leases.append({"lease": value, "expired": lease_expired(value, now), "owner_state": owner_state(value["owner"], self.probes)})
+                abnormal = self.time_abnormal(value, now)
+                if abnormal is not None:
+                    self.add("lease_time_abnormal", str(self.store.path(lease_id)), abnormal, lease_id)
+                leases.append({"lease": value, "expired": lease_expired(value, now), "owner_state": owner_state(value["owner"], self.probes),
+                               "time_abnormal": abnormal is not None})
         self.out["leases"] = leases
 
     def op(self) -> None:
