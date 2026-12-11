@@ -5,10 +5,10 @@
 | Field | Value |
 |---|---|
 | Lifecycle | Assigned；本记录于实现及初次复核之后补建，不宣称此前满足 Ready 或 Active |
-| Current Phase | 冻结候选并独立复审，等待 PR 门禁 |
-| Material non-claims | 未证明曾领牌；初次复核未预先冻结 packet，不作为正式门禁；不声称已合并 |
-| Next handoff / decision | 完成独立 Architecture 与 Quality 复核、检查并交付 Human Product Owner |
-| Residuals | 合并后更新此记录和 B24 台账的状态需由合并事实验证；提交内不得预称已合并 |
+| Current Phase | 修复已合并，主干验证及收尾进行中 |
+| Material non-claims | 未证明曾领牌；初次复核未预先冻结 packet，不作为正式门禁 |
+| Next handoff / decision | 核验最终主干、清理本任务产物并交付 Human Product Owner |
+| Residuals | 最终记录提交的主干验证和工作区清理以交付报告为准 |
 
 ## Authority and responsibility
 
@@ -41,3 +41,5 @@
 - 用户随后要求继续，明确要求补齐可补的记录、如实保留遗漏、必要时重做审查并在门禁后合并。
 - 对候选 `f5bff1d19642447348e548dcfd58ba3ba3dcf235`，预冻结复核包 SHA-256 为 `4a1cf1c17cfcc1ffe17ba3e3af4132366031b82f593333fd40e16ff055a508d7`。2026-12-11 21:19–21:20 CST，Architecture Reviewer `a8b9b30d7a9009414` 未通过：复核者身份未明确列出，History 前缺少分隔线；未独立运行测试。此记录随后补正两项，等待该复核者复验。
 - 同一候选及复核包，2026-12-11 21:19–21:20 CST，Quality Reviewer `a27cfc61020229ed0` 通过范围内质量复核，独立运行目标测试 20 项通过；未独立重跑完整套件或强制真实子进程跨秒。首次误在主工作区运行的 19 项不作为候选证据。
+- 2026-12-11 21:23 CST，Architecture Reviewer 对 `d107d8860d5a672f3d6f4a4e0c5475c43bdbd969` 复验两项记录问题通过，确认相对 `f5bff1d` 仅任务记录改变；未独立确认会话身份归属或重跑测试。该候选的 Python 3.10、3.12 检查通过：https://github.com/shchnk1103/kos-agent-kit/actions/runs/48791594744 。
+- PR #92 已合并，合并提交 `68707025ba554f9667a9dfa5668014e1f6a9a1e5`：https://github.com/shchnk1103/kos-agent-kit/pull/92 。该提交的主干 CI 通过：https://github.com/shchnk1103/kos-agent-kit/actions/runs/48791902721 。
