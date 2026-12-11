@@ -693,6 +693,20 @@ def _append_record(path: Path | None, text: str) -> None:
         handle.write("\n" + text + "\n")
 
 
+def _extract_archive(tar: tarfile.TarFile, dest: Path) -> None:
+    """Extract a ``git archive`` payload into *dest*.
+
+    ``filter="data"`` 只在 Python 3.12+（以及 3.9.17+/3.10.12+/3.11.4+ 的
+    安全补丁）可用；更早的 3.10/3.11 补丁版本会以 TypeError 拒绝该关键字。
+    这些版本仍在支持范围内，因此退回不带过滤的提取。归档来自本地
+    ``git archive``，内容受信任。
+    """
+    try:
+        tar.extractall(dest, filter="data")
+    except TypeError:
+        tar.extractall(dest)
+
+
 def _export_archive(runner, main_checkout: str, head: str, dest: Path) -> Result:
     archived = runner.run(["git", "-C", main_checkout, "archive", head])
     if archived.code != 0:
@@ -700,7 +714,7 @@ def _export_archive(runner, main_checkout: str, head: str, dest: Path) -> Result
     raw = archived.out if isinstance(archived.out, bytes) else archived.out.encode("utf-8")
     dest.mkdir(parents=True, exist_ok=True)
     with tarfile.open(fileobj=BytesIO(raw), mode="r:*") as tar:
-        tar.extractall(dest, filter="data")
+        _extract_archive(tar, dest)
     return Result(0, "", "")
 
 
