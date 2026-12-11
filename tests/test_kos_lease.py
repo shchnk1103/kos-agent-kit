@@ -1436,8 +1436,7 @@ class BaseSetB07Tests(LeaseFix1Case):
         self.assertEqual((code, self.tokens(out)), (2, ["authorization_action_mismatch"]))
         self.assertEqual(out["base_set"], ["iPhone-15-base"])
         # B08: the fixture Profile has no base_devices block, so the field records None (contributed nothing).
-        # append-only-authorize: tests/test_kos_lease.py <sha256-of-old-assertion-lines> B08 provenance contract adds
-        # profile_base_devices; the rewritten dict keeps every prior key/value and appends the new field.
+        # The rewritten dict keeps every prior key/value and appends the new provenance field.
         self.assertEqual(out["base_set_provenance"], {
             "rule": "assignment_reservation_plus_cli",
             "assignment_id": "KOS-TEST-001",
