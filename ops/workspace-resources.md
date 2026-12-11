@@ -184,7 +184,7 @@ PR 合并时触发（分支类资源的推荐值）；`handoff` / `phase_exit` �
 或 Python 标准库 `tarfile` / `gzip`）；`zstd` 可选，须外部 `zstd ≥ 1.4` 或 Python ≥ 3.14 的 `compression.zstd`，所用格式与依赖版本
 写入 `manifest.json`。归档须附逐文件 SHA-256 清单、机器可读 manifest（源路径、host、时间、文件数、字节数、排除类别及理由）与
 `SHA256SUMS`；完整解包到临时校验目录并逐项核对后，原件才可删除；指针更新以追加方式写入；归档本身登记为新行（`kind: export`、
-`keep`），关闭前移交。**归档—校验—删除流程的实现延后到 R5 或 adopter 试点按需**；在此之前清理工具对 `evidence-hold` 原件一律拒绝。
+`keep`），关闭前移交。参考实现 `scripts/kos_evidence_archive.py` 只做其中的复制与校验：默认 dry-run，`--apply` 必须带 `action` 为 `archive_evidence_hold` 且 `hold_id` 一致的授权文件；目标已存在、路径不在记录集合内、或 SHA-256 与 hold 不一致时拒绝，不留下归档。它从不删除原件。删除原件仍是独立的 Human AUTH，不在本工具内，清理工具对 `evidence-hold` 原件仍一律拒绝。
 
 ## 四、`delete_task_remote_branch`：已合并 PR head 分支的删除
 

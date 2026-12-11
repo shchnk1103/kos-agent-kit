@@ -7,9 +7,14 @@ overrides it) and drives environment operations only through an adapter. The onl
 **fake** adapter: it records the requested call and touches nothing on the host (real platform adapters stay in the
 adopter's Playbook, design L-02). Subcommands:
 
-* ``acquire``          atomic exclusive create (temporary file + ``link``; an existing file is never overwritten) under a
+* ``acquire``          exclusive create (temporary file + ``link``; an existing file is never overwritten) under a
                        per-kind ``flock``; ``exclusive`` conflicts with every other lease on the same ``resource_id``,
-                       several ``shared-read`` leases may coexist (``lease_conflict``).
+                       several ``shared-read`` leases may coexist (``lease_conflict``, KOS3207). The directory is
+                       ``fsync``'d after the link. A crash before ``link`` leaves only a dotfile, which is not a lease.
+                       A crash after ``link`` and before that ``fsync`` can drop the directory entry on power loss;
+                       concurrent readers still never see a partial JSON file. A corrupt or unreadable file in the kind
+                       directory refuses the acquire (``lease_file_invalid``, KOS3204); it is never treated as free.
+                       An expired lease is also not free: it still conflicts until reclaim.
 * ``renew``            heartbeat by the owner only (the full owner tuple must be equal, ``lease_not_owner``); a lapsed
                        lease is not renewed (``lease_expired``); ``expires_at = heartbeat_at + ttl_seconds``.
 * ``release``          by the owner only.
@@ -314,9 +319,22 @@ class Store:
         self.dir = root / kind
 
     def _check_dirs(self) -> None:
+        """Refuse a symlink at the lease root, the kind directory, ``_reclaimed``, or any ancestor of the root.
+
+        Ancestors are checked with ``lstat`` (``Path.is_symlink``), not ``resolve()``, so a parent link is not followed.
+        """
         for path in (self.root, self.dir, self.dir / RECLAIMED_DIR):
             if path.is_symlink():
                 raise UsageError(f"{path} is a symlink")
+        parent = self.root.parent
+        seen: set[Path] = set()
+        while parent not in seen:
+            seen.add(parent)
+            if parent.is_symlink():
+                raise UsageError(f"{parent} is a symlink")
+            if parent.parent == parent:
+                break
+            parent = parent.parent
 
     def ensure(self) -> None:
         self._check_dirs()
@@ -382,28 +400,54 @@ class Store:
             handle.flush()
             os.fsync(handle.fileno())
 
+    def _fsync_dir(self, directory: Path) -> None:
+        """Durability of the directory entry. Not atomic with the preceding link/replace/unlink.
+
+        If this fails or the process dies before it returns, the caller must not treat the update as durable.
+        The name swap itself (``link`` / ``replace``) is still atomic for concurrent readers on the same filesystem.
+        """
+        fd = os.open(directory, os.O_RDONLY | os.O_DIRECTORY)
+        try:
+            os.fsync(fd)
+        finally:
+            os.close(fd)
+
     def _temp(self, lease_id: str) -> Path:
         return self.dir / f".{lease_id}.{uuid.uuid4().hex}.tmp"
 
     def create(self, value: Mapping[str, Any]) -> bool:
-        """Exclusive create: the complete file appears atomically or not at all; an existing lease is never replaced."""
+        """Exclusive create: the complete file appears via ``link`` or not at all; an existing lease is never replaced.
+
+        Returns True only after the kind directory has been ``fsync``'d. False means the final name already existed
+        (the loser of a same-``lease_id`` race). A crash before ``link`` does not publish a lease.
+        """
         temp = self._temp(value["lease_id"])
         self._write_new(temp, value)
+        linked = False
         try:
             os.link(temp, self.path(value["lease_id"]))
+            linked = True
         except FileExistsError:
             return False
         finally:
-            os.unlink(temp)
+            try:
+                os.unlink(temp)
+            except FileNotFoundError:
+                pass
+        if linked:
+            self._fsync_dir(self.dir)
         return True
 
     def replace(self, value: Mapping[str, Any]) -> None:
         temp = self._temp(value["lease_id"])
         self._write_new(temp, value)
         os.replace(temp, self.path(value["lease_id"]))
+        # Readers see the old file or the new file, never a torn write. Durability of the new name waits for this fsync.
+        self._fsync_dir(self.dir)
 
     def remove(self, lease_id: str) -> None:
         os.unlink(self.path(lease_id))
+        self._fsync_dir(self.dir)
 
     def write_reclaim(self, record: Mapping[str, Any], moment: datetime) -> Path | None:
         directory = self.dir / RECLAIMED_DIR
@@ -413,6 +457,7 @@ class Store:
             self._write_new(path, record)
         except FileExistsError:
             return None
+        self._fsync_dir(directory)
         return path
 
 
@@ -953,56 +998,63 @@ class Lease:
         caller = self.caller()
         if caller is None:
             return
-        lease, errors = self.store.load(o.lease_id) if self.store.exists() else (None, [])
-        path = str(self.store.path(o.lease_id))
-        if errors:
-            self.add("lease_file_invalid", path, "; ".join(errors), o.lease_id)
+        if not self.store.exists():
+            self.add("operate_non_leased_resource", str(self.store.path(o.lease_id)),
+                     f"the caller holds no lease {o.lease_id} on {o.resource_id}", o.resource_id)
             return
-        if lease is None or lease["resource_id"] != o.resource_id or not same_owner(caller, lease["owner"]):
-            self.add("operate_non_leased_resource", path, f"the caller holds no lease {o.lease_id} on {o.resource_id}", o.resource_id)
-            return
-        now = self.now()
-        if self.clock_rolled_back(lease, now, path):
-            return
-        if lease_expired(lease, now):
-            self.add("lease_expired", path, f"lease expired at {lease['expires_at']}", o.lease_id)
-            return
-        if lease["mode"] != "exclusive" and o.op not in READ_OPS:
-            self.add("operate_non_leased_resource", path, f"{o.op} needs an exclusive lease", o.resource_id)
-            return
-        # B07: a non-read op whose target was not already named as base must resolve the set before
-        # any authorization decision or adapter call. Without an Assignment that is record_unreadable.
-        if o.op not in READ_OPS and "base_set_provenance" not in self.out:
-            resolved = self.base_set()
-            if resolved is None:
+        # Hold the kind lock from the lease read through the adapter call so a concurrent release/replace
+        # cannot make this op act on a lease that is already gone. The lock is advisory (same-uid cooperation).
+        with self.store.lock():
+            lease, errors = self.store.load(o.lease_id)
+            path = str(self.store.path(o.lease_id))
+            if errors:
+                self.add("lease_file_invalid", path, "; ".join(errors), o.lease_id)
                 return
-            if o.resource_id in resolved:
-                if o.op in DESTRUCTIVE_OPS:
-                    self.add("erase_or_delete_base_device", "$.op", f"{o.op} on base device {o.resource_id}", o.resource_id)
-                else:
-                    self.add("operate_non_leased_resource", "$.op", f"base device {o.resource_id} is a read-only template; only "
-                             f"{sorted(READ_OPS)} are allowed", o.resource_id)
+            if lease is None or lease["resource_id"] != o.resource_id or not same_owner(caller, lease["owner"]):
+                self.add("operate_non_leased_resource", path, f"the caller holds no lease {o.lease_id} on {o.resource_id}", o.resource_id)
                 return
-        if kw.exit_code_for(self.diags) == kw.EXIT_UNKNOWN:
-            return  # FIX-2 QL14 / QL15: decide first; an UNKNOWN diagnostic never reaches the adapter
-        mapped = state_changing_ops()
-        # B13: the map never grants. inspect is not state-changing and skips this gate. Every other
-        # operation needs a real environment_lease_op record. A map that cannot be read denies those too.
-        if mapped is None:
-            if o.op != "inspect":
-                self.add("authorization_action_mismatch", "$.op",
-                         f"{o.op} has no admitted authorization action; a free-text scope is undecidable and is denied",
-                         o.resource_id)
+            now = self.now()
+            if self.clock_rolled_back(lease, now, path):
                 return
-        elif o.op in mapped:
-            denial = environment_scope_denial(
-                self.authorization_record(), op=o.op, resource_id=o.resource_id, lease_id=lease["lease_id"],
-                issuer=o.issuer_role, allowed_ops=mapped)
-            if denial is not None:
-                token, message = denial
-                self.add(token, "$.op", message, o.resource_id)
+            if lease_expired(lease, now):
+                self.add("lease_expired", path, f"lease expired at {lease['expires_at']}", o.lease_id)
                 return
-        self.out["adapter_call"] = self.adapter.execute(o.op, o.kind, o.resource_id)
+            if lease["mode"] != "exclusive" and o.op not in READ_OPS:
+                self.add("operate_non_leased_resource", path, f"{o.op} needs an exclusive lease", o.resource_id)
+                return
+            # B07: a non-read op whose target was not already named as base must resolve the set before
+            # any authorization decision or adapter call. Without an Assignment that is record_unreadable.
+            if o.op not in READ_OPS and "base_set_provenance" not in self.out:
+                resolved = self.base_set()
+                if resolved is None:
+                    return
+                if o.resource_id in resolved:
+                    if o.op in DESTRUCTIVE_OPS:
+                        self.add("erase_or_delete_base_device", "$.op", f"{o.op} on base device {o.resource_id}", o.resource_id)
+                    else:
+                        self.add("operate_non_leased_resource", "$.op", f"base device {o.resource_id} is a read-only template; only "
+                                 f"{sorted(READ_OPS)} are allowed", o.resource_id)
+                    return
+            if kw.exit_code_for(self.diags) == kw.EXIT_UNKNOWN:
+                return  # FIX-2 QL14 / QL15: decide first; an UNKNOWN diagnostic never reaches the adapter
+            mapped = state_changing_ops()
+            # B13: the map never grants. inspect is not state-changing and skips this gate. Every other
+            # operation needs a real environment_lease_op record. A map that cannot be read denies those too.
+            if mapped is None:
+                if o.op != "inspect":
+                    self.add("authorization_action_mismatch", "$.op",
+                             f"{o.op} has no admitted authorization action; a free-text scope is undecidable and is denied",
+                             o.resource_id)
+                    return
+            elif o.op in mapped:
+                denial = environment_scope_denial(
+                    self.authorization_record(), op=o.op, resource_id=o.resource_id, lease_id=lease["lease_id"],
+                    issuer=o.issuer_role, allowed_ops=mapped)
+                if denial is not None:
+                    token, message = denial
+                    self.add(token, "$.op", message, o.resource_id)
+                    return
+            self.out["adapter_call"] = self.adapter.execute(o.op, o.kind, o.resource_id)
 
     def authorization_record(self) -> dict[str, Any] | None:
         """The named authorization record, or None when it cannot be read. Never raises into a grant."""
