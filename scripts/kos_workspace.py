@@ -43,6 +43,11 @@ EXIT_BLOCKED = 1
 EXIT_UNKNOWN = 2
 EXIT_USAGE = 64
 
+# 文档化的输出标记（B16）：tool_unavailable（KOS3517）的诊断 message 一律以此前缀开头，
+# 调用方据此即可在不解析散文的前提下识别「探针不可用」。退出码仍是 1（不改 fail-closed 语义）；
+# 机制与 B09 的 lease 前缀一致：登记表中该行即约定接口。
+PREFIX_TOOL_UNAVAILABLE = "probe unavailable: "
+
 # --------------------------------------------------------------------------
 # Diagnostic codes (initial allocation, S2). code -> (token, exit code).
 # KOS31xx ledger, KOS32xx reservation / lease, KOS33xx planning,

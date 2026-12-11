@@ -1958,5 +1958,124 @@ class B04IdentityWindowTests(unittest.TestCase):
             self.assertEqual(self.identity_rows(out)["RES-1"]["identity"], {"st_dev": expected.st_dev, "st_ino": expected.st_ino})
 
 
+class B16ToolUnavailablePrefixTests(GuardTests):
+    """B16: tool_unavailable (KOS3517, exit 1) shares its exit code with every other blocked token, so
+    callers distinguish it by the documented message prefix ``probe unavailable: `` (contract-registry
+    KOS3517 row; the PREFIX_* form mirrors the B09 lease_file_invalid prefixes). The prefix is a
+    documented contract interface: every emission carries it, no other token's message does, and the
+    exit code itself is unchanged (FIX-2 evaluation stands)."""
+
+    PREFIX = kw.PREFIX_TOOL_UNAVAILABLE
+
+    def messages_of(self, out):
+        return [item["message"] for item in out["tool_result"]["diagnostics"] if item["token"] == "tool_unavailable"]
+
+    def test_tool_unavailable_messages_carry_the_documented_prefix(self):
+        """The four probe-unavailable guard paths (fstype missing, holder probe failed, partial visibility,
+        git missing) each emit tool_unavailable whose message starts with the documented prefix."""
+        cases = [FakeProbes(fstype=None), FakeProbes(holders=(None, "global")), FakeProbes(holders=([], "partial"))]
+        for probes in cases:
+            with self.subTest(probes=vars(probes)), tempfile.TemporaryDirectory() as tmp:
+                env = Env(tmp)
+                code, out = self.apply(env, probes=probes)
+                self.assertEqual(results(out)["RES-1"], ("release-failed", "tool_unavailable"))
+                messages = self.messages_of(out)
+                self.assertTrue(messages, "expected at least one tool_unavailable diagnostic")
+                for message in messages:
+                    self.assertTrue(message.startswith(self.PREFIX), f"{message!r} does not start with {self.PREFIX!r}")
+        with tempfile.TemporaryDirectory() as tmp:
+            env = Env(tmp)
+            runner = FakeGit({" status ": (127, "", "git: not found")})
+            code, out = self.apply(env, runner=runner)
+            self.assertEqual(results(out)["RES-7"], ("release-failed", "tool_unavailable"))
+            for message in self.messages_of(out):
+                self.assertTrue(message.startswith(self.PREFIX), f"{message!r} does not start with {self.PREFIX!r}")
+
+    def test_other_exit_1_tokens_do_not_carry_the_prefix(self):
+        """Blocking tokens that are not tool_unavailable (recent_write_24h, clock_skew, open_files,
+        target_absent) keep their prose messages without the prefix. Per-diagnostic filter: the default
+        world legitimately emits a prefixed tool_unavailable on RES-7, so only non-tool_unavailable
+        diagnostics are checked here."""
+        with tempfile.TemporaryDirectory() as tmp:
+            env = Env(tmp)
+            now = datetime.now(timezone.utc) + timedelta(seconds=30)
+            code, out = self.apply(env, probes=FakeProbes(now=now))
+            self.assertEqual(code, 1)
+            self.assertEqual(results(out)["RES-1"], ("release-failed", "recent_write_24h"))
+            for item in out["tool_result"]["diagnostics"]:
+                if item["token"] != "tool_unavailable":
+                    self.assertFalse(item["message"].startswith(self.PREFIX), f"unexpected prefix on {item['message']!r}")
+        with tempfile.TemporaryDirectory() as tmp:
+            env = Env(tmp)
+            code, out = self.apply(env, probes=FakeProbes(now=datetime.now(timezone.utc) - timedelta(days=1)))
+            self.assertEqual(results(out)["RES-1"], ("release-failed", "clock_skew"))
+            for item in out["tool_result"]["diagnostics"]:
+                if item["token"] != "tool_unavailable":
+                    self.assertFalse(item["message"].startswith(self.PREFIX), f"unexpected prefix on {item['message']!r}")
+        # target_absent (exit 1): run apply, then run again after RES-1 is gone.
+        with tempfile.TemporaryDirectory() as tmp:
+            env = Env(tmp)
+            self.apply(env)  # first run deletes RES-1
+            code, out = self.apply(env)
+            self.assertEqual(results(out)["RES-1"], ("release-failed", "target_absent"))
+            self.assertEqual(code, 1)
+            for item in out["tool_result"]["diagnostics"]:
+                if item["token"] != "tool_unavailable":
+                    self.assertFalse(item["message"].startswith(self.PREFIX), f"unexpected prefix on {item['message']!r}")
+
+    def test_exit_code_unchanged_and_prefix_is_documented_constant(self):
+        """KOS3517 keeps exit code 1 (FIX-2 evaluation), the constant equals the documented string,
+        and the registry row declares the prefix verbatim."""
+        self.assertEqual(kw.CODES[kw.TOKEN_TO_CODE["tool_unavailable"]][1], 1)
+        self.assertEqual(self.PREFIX, "probe unavailable: ")
+        registry = (ROOT / "ops" / "contract-registry.md").read_text(encoding="utf-8")
+        row = next(line for line in registry.splitlines() if line.startswith("| KOS3517 |"))
+        self.assertIn("`probe unavailable:`", row)
+        self.assertIn("B16", row)
+
+    def test_documented_prefix_set_is_complete_over_all_emission_paths(self):
+        """AST guard: every tool_unavailable emission in kos_cleanup.py and kos_ledger_check.py builds
+        its message from kw.PREFIX_TOOL_UNAVAILABLE. Covers .stop(token, message), .add(token, path,
+        message), and .diag(token, path, message=). Count is locked at 44 (42 cleanup + 2 ledger)."""
+        documented = "PREFIX_TOOL_UNAVAILABLE"
+
+        def is_prefixed(message_node):
+            m = message_node
+            while isinstance(m, ast.BinOp) and isinstance(m.op, ast.Add):
+                if isinstance(m.left, ast.Attribute) and m.left.attr == documented:
+                    return True
+                m = m.right
+            return False
+
+        total = 0
+        for module in ("kos_cleanup.py", "kos_ledger_check.py"):
+            source = (ROOT / "scripts" / module).read_text(encoding="utf-8")
+            for node in ast.walk(ast.parse(source)):
+                if not (isinstance(node, ast.Call) and isinstance(node.func, ast.Attribute)):
+                    continue
+                attr = node.func.attr
+                if attr not in ("stop", "add", "diag"):
+                    continue
+                if not node.args:
+                    continue
+                token_node = node.args[0]
+                if not (isinstance(token_node, ast.Constant) and token_node.value == "tool_unavailable"):
+                    continue
+                # Determine message node: keyword first, then positional.
+                # .stop(token, message) -> args[1]
+                # .add(token, path, message) -> args[2]
+                # .diag(token, path, message=...) -> keyword "message"
+                message_node = next((k.value for k in node.keywords if k.arg == "message"), None)
+                if message_node is None:
+                    pos = 1 if attr == "stop" else 2
+                    message_node = node.args[pos] if len(node.args) > pos else None
+                if message_node is None:
+                    continue
+                total += 1
+                self.assertTrue(is_prefixed(message_node),
+                                f"{module}:{node.lineno} tool_unavailable message not built from {documented}")
+        self.assertEqual(total, 44, f"expected 44 prefixed emission sites, found {total}")
+
+
 if __name__ == "__main__":
     unittest.main()

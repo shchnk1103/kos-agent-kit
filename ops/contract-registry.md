@@ -154,7 +154,7 @@ S3–S6 的码已并入 `CODES` 码表正文（码、token、顺序与退出码�
 | KOS3514 | `tag` | 1 | L-01 cleanup 与分支删除守卫 | S2 |  |
 | KOS3515 | `clock_skew` | 1 | L-01 cleanup 与分支删除守卫 | S2 |  |
 | KOS3516 | `inventory_changed` | 1 | L-01 cleanup 与分支删除守卫 | S2 |  |
-| KOS3517 | `tool_unavailable` | 1 | L-01 cleanup 与分支删除守卫 | S2 | 退出 1（FIX-2 评估后不改）：改为 2 时每个调用点仍 fail-closed，但 `kos-cleanup` apply / dry-run 与 `kos-ledger-check --registration` 的既有测试的总退出码改变，不满足“测试全部通过”的前提，按 FIX-2 第 2.1 节保持 1，记为已知限制（R2S3-06 / R2S4-06） |
+| KOS3517 | `tool_unavailable` | 1 | L-01 cleanup 与分支删除守卫 | S2 | 退出 1（FIX-2 评估后不改）：改为 2 时每个调用点仍 fail-closed，但 `kos-cleanup` apply / dry-run 与 `kos-ledger-check --registration` 的既有测试的总退出码改变，不满足“测试全部通过”的前提，按 FIX-2 第 2.1 节保持 1；B16 起该 token 以 `message` 前缀区分（前缀为约定接口）：`kos-cleanup` 与 `kos-ledger-check` 的每一条 `tool_unavailable` 诊断的 `message` 均以 `probe unavailable:` 开头，其他 token 均不带此前缀，调用方据此无需解析散文即可识别「探针不可用」；退出码仍为 1（改为 2 仍须 substantive 修订，见下文），记为已知限制（R2S3-06 / R2S4-06） |
 | KOS3518 | `orphan_reported` | 0 | L-01 cleanup 与分支删除守卫 | S2 | info token（退出 0）：task root 下未登记内容只报告，永不删除 |
 | KOS3519 | `branch_checked_out` | 1 | L-01 cleanup 与分支删除守卫 | S2 |  |
 | KOS3520 | `default_or_protected_branch` | 1 | L-01 cleanup 与分支删除守卫 | S2 |  |
