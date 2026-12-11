@@ -179,7 +179,37 @@
         "action": {"type": "string", "minLength": 1},
         "target": {"type": "string", "minLength": 1},
         "artifact_bindings": {"type": "array", "items": {"$ref": "#/$defs/binding"}},
-        "scope": {"type": "string", "minLength": 1},
+        "scope": {
+          "oneOf": [
+            {"type": "string", "minLength": 1},
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["action", "operations", "resources", "exclude", "lease_id"],
+              "properties": {
+                "action": {"const": "environment_lease_op"},
+                "operations": {
+                  "type": "array",
+                  "items": {"enum": ["clone", "erase", "delete", "erase_clone", "delete_clone", "boot", "shutdown", "install", "test"]}
+                },
+                "resources": {"type": "array", "items": {"type": "string", "minLength": 1}},
+                "exclude": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "required": ["operation", "resource"],
+                    "properties": {
+                      "operation": {"enum": ["clone", "erase", "delete", "erase_clone", "delete_clone", "boot", "shutdown", "install", "test"]},
+                      "resource": {"type": "string", "minLength": 1}
+                    }
+                  }
+                },
+                "lease_id": {"type": "string", "minLength": 1}
+              }
+            }
+          ]
+        },
         "exclusions": {"type": "array", "items": {"type": "string", "minLength": 1}},
         "issuer_role": {"type": "string", "minLength": 1},
         "decision_source": {"type": "string", "minLength": 1},

@@ -308,11 +308,9 @@ Assignment 以 `extensions["kos.environment-reservation"]` 声明所需环境（
 
 ### 6.2 Authorization 绑定
 
-对共享环境的破坏性或会改变状态的操作，AUTH 以 `extensions["kos.environment-lease"]` 写明租约绑定，并在 `scope` 中重复。正式的
-binding kind 延后到 R5（extension → 正式字段的迁移），本次不新增该 kind，也不改记录 schema。唯一对照表是
-[`environment-op-authorization.json`](environment-op-authorization.json)：每个会改变状态的操作都没有已登记的覆盖动作，
-自由文本 `scope` 不可判定，因此 `kos-lease op` 在既有租约与 base 判定之后、调用适配器之前拒绝
-（`authorization_action_mismatch`，退出 2）。只读的 `inspect` 不走这道授权拒绝。映射表里的任何值都不能单独把操作改成允许。
+对共享环境的破坏性或会改变状态的操作，授权动作是 `environment_lease_op`（不复用 `cleanup_task_resources` 或其他既有动作）。结构化 `scope` 只在
+[`environment-op-authorization.json`](environment-op-authorization.json) 写一次：`action`、`operations`、`resources`、`exclude`（`{operation, resource}`）、`lease_id`。
+Human 于 2026-12-11 采纳该形状。自由文本不可判定，拒绝，且不会被解析成这个对象。排除项压过包含项。记录的 `action` 必须是该动作，`target` 必须是正在操作的 `resource_id`，`issuer_role` 必须等于调用方给出的 `--issuer-role`，`scope.lease_id` 与租约的 `resource_id` 必须对上正在生效的租约。缺字段或对不上就拒绝。不新增 `kos.environment-lease` 正式 binding kind。映射表本身不能把操作改成允许。只读的 `inspect` 不走允许路径。
 
 ### 6.3 Host-local lease 文件
 
@@ -381,7 +379,7 @@ owner 元组。需要更强保证的环境须另行设计（例如每个 lease �
 | R2F1-05 | `lease_file_invalid` 的三种来源共用 token（第 6.4 节） | 已评估（FIX-2）：不新增码（共同限定），保持 `message` 前缀约定；评估见 R2 实施证据 FIX-2 节；承接：已知限制（R5） | 无 |
 | R2S6-03 / R2S6-05 | 未来时间 lease；上级 symlink、`op` 无锁、无目录 fsync（第 6.6 节） | 已知限制 | 无 |
 | R2S6-04 / S6-Q-06 | lease 不是安全边界（第 6.5 节） | 已知限制 | 无 |
-| `op` 绑定 | 状态变更的 `kos-lease op` 按 [environment-op-authorization.json](environment-op-authorization.json) 拒绝（第 6.2 节）；正式 binding kind、结构化 scope、覆盖动作以及目标与签发人仍未决定 | 部分修复（fail-closed 拒绝；正向放行仍欠。承接：R5，正式 binding kind） | 无 |
+| `op` 绑定 | 状态变更的 `kos-lease op` 按 [environment-op-authorization.json](environment-op-authorization.json) 的结构化 scope 放行或拒绝（第 6.2 节）。正式 `kos.environment-lease` binding kind 仍不引入 | 已按 2026-12-11 的 Human 决定采纳 scope；映射表本身仍不能放行 | 无 |
 | FIX1-Q-01 | Quality lane 的独立变异中有 20 个有意义的存活（cleanup 9、lease 6、`kos-ledger-check` 4、`kos-plan-check` 1） | FIX-2 已补测试：按 FIX-2 合并前提交的 git-archive 副本复现，19 个被杀死。QK14 是 CLI 不可达的防御检查（schema 要求 `pr_ref.number` 为 ≥ 1 的整数，非整数先报 `extension_schema_invalid`，调用点的整数检查不可达，有用例锁住）。“已满足”的来源是 Assignment History 2026-10-08 的 R2F2-06 (1)，以及 [`docs/reviews/KOS-WORKSPACE-001-R2-FIX-2-verification-quality.md`](../docs/reviews/KOS-WORKSPACE-001-R2-FIX-2-verification-quality.md) 第 2.2 节的 Quality 复跑。见 R2 实施证据 FIX-2 节。该来源仍受 `--apply` 禁令约束 | 清理工具相关的 9 个存活变异须已杀死（含 QB4c、QH6）方可解除 `--apply` 禁令：**已满足**（来源见本行；禁令仍受本表其他未满足行约束）；QL14、QL15 等 lease 项为解除真实 adapter 禁令的前置条件：**已满足**（禁令仍受本表其他行约束，且须 Human 另签授权） |
 | FIX1-Q-07 / G-5 | T0 “只可更正一次”无工具检查；`--registration` 不报告分支内的多次改写（第五节） | 已修复（FIX-2）：`--registration --branch` 输出 `branch_rewrites`（每次 `created_at` / `created_at_source` 改变，`t0_correction` / `rewrite`），只报不拦、无新 token；人工核对仍为权威 | 无 |
 | R2F1-06 / FIX1-Q-03 | allowlist 步骤行的 `authorization_ref`、“测试只插入”“allowlist 只加一行”、`kos-sim` token 守卫的覆盖 | 部分修复（FIX-2）：步骤行与补充条目的 `authorization_ref` 经 A-01 解析（失败为既有 `authorization_*` token，exit 2）；token 守卫按实际发出的 token 核对（4 个转发 token，见登记表第 2 节）。“测试只插入”“allowlist 只加一行”仍靠人工核对（已知限制） | 无 |

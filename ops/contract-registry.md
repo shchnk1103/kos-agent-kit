@@ -196,6 +196,7 @@ KOS3418 不出现），不再称“完整集合”。
 | `phase_execution` | 阶段执行 AUTH（F-01） | Assignment 顶层 `authorization_refs` |
 | `cleanup_task_resources` | 预授权任务资源清理 AUTH（L-01） | `extensions["kos.resource-ledger"].authorization_refs` |
 | `delete_task_remote_branch` | 已合并 PR head 分支删除 AUTH（L-01） | `extensions["kos.resource-ledger"].authorization_refs` |
+| `environment_lease_op` | 环境租约状态变更 AUTH（L-02） | 授权记录 `authorization.action`；结构化 `scope` 只写在 [environment-op-authorization.json](environment-op-authorization.json) |
 <!-- registry:actions:end -->
 
 ### 3.2 Exclusion token
