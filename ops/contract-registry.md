@@ -169,9 +169,10 @@ S3–S6 的码已并入 `CODES` 码表正文（码、token、顺序与退出码�
 | KOS3530 | `main_or_locked_worktree` | 1 | L-01 cleanup 与分支删除守卫 | S5 |  |
 | KOS3531 | `target_absent` | 1 | L-01 cleanup 与分支删除守卫 | S5 |  |
 | KOS3532 | `future_rows_bound_exceeded` | 1 | L-01 cleanup 与分支删除守卫 | S5 |  |
+| KOS3533 | `authorization_scope_mismatch` | 2 | L-01 cleanup 与分支删除守卫 | S5 | extension 已声明的 res_ids、hosts、snapshot_sha256，以及 future_rows 的 kinds / retention / task_root_prefix / max_rows / max_bytes，必须在 scope 中作为完整 token 逐项出现；scope 省略即 fail-closed。按分隔符切分后精确比较，禁止子串包含 |
 <!-- registry:codes:end -->
 
-计数：101 个码；退出码 `1` 66 个、`2` 31 个、`0` 4 个（KOS3125、KOS3127、KOS3418、KOS3518 为 info token；KOS3527 为死表项，退出 2）。
+计数：102 个码；退出码 `1` 66 个、`2` 32 个、`0` 4 个（KOS3125、KOS3127、KOS3418、KOS3518 为 info token；KOS3527 为死表项，退出 2）。
 
 **工具逻辑名：** `kos-ledger-check` → `scripts/kos_ledger_check.py`；`kos-plan-check` → `scripts/kos_plan_check.py`；
 `kos-cleanup` → `scripts/kos_cleanup.py`；`kos-sim` → `scripts/kos_lease.py`。共享库为 `scripts/kos_workspace.py`。

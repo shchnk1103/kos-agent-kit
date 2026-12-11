@@ -604,7 +604,10 @@ class GuardTests(unittest.TestCase):
             env = Env(tmp)
             self.assertEqual(results(self.apply(env)[1])["RES-9"], ("skipped", "row_outside_snapshot_or_bounds"))
         with tempfile.TemporaryDirectory() as tmp:
-            env = Env(tmp, auth_mutate=lambda w: w["authorizations"][1]["extensions"]["kos.resource-ledger"].update(hosts=["elsewhere", "github.com"]))
+            env = Env(tmp, auth_mutate=lambda w: (
+                w["authorizations"][1]["extensions"]["kos.resource-ledger"].update(hosts=["elsewhere", "github.com"]),
+                _scope_of(w).__setitem__("scope", _scope_of(w)["scope"].replace(HOST, "elsewhere", 1)),
+            ))
             out = self.apply(env)[1]
             self.assertEqual(results(out)["RES-1"], ("skipped", "row_outside_snapshot_or_bounds"))
             self.assertTrue((env.task / "derived").exists())
@@ -620,7 +623,13 @@ class GuardTests(unittest.TestCase):
             out = self.apply(env)[1]
             self.assertEqual({results(out)[f"RES-F{index}"] for index in range(4)}, {("release-failed", "future_rows_bound_exceeded")})
             self.assertTrue((env.task / "cache-0").exists())
-        for auth_mutate in (lambda w: w["authorizations"][1]["extensions"]["kos.resource-ledger"].update(snapshot_sha256="5" * 64),
+        def digest_only(w):
+            ext = w["authorizations"][1]["extensions"]["kos.resource-ledger"]
+            old = ext["snapshot_sha256"]
+            ext["snapshot_sha256"] = "5" * 64
+            _scope_of(w)["scope"] = _scope_of(w)["scope"].replace(old, "5" * 64, 1)
+
+        for auth_mutate in (digest_only,
                             lambda w: w["authorizations"][1]["authorization"]["artifact_bindings"][0].update(sha256="5" * 64)):
             with tempfile.TemporaryDirectory() as tmp:
                 env = Env(tmp, auth_mutate=auth_mutate)
@@ -782,7 +791,7 @@ class ToolGuardTests(unittest.TestCase):
         imported = {alias.name for node in ast.walk(tree) if isinstance(node, ast.Import) for alias in node.names}
         imported |= {node.module for node in ast.walk(tree) if isinstance(node, ast.ImportFrom)}
         self.assertFalse(imported & {"kos_ledger_check", "kos_plan_check"})
-        self.assertEqual(set(kw.S5_CODES), {"KOS3528", "KOS3529", "KOS3530", "KOS3531", "KOS3532"})
+        self.assertEqual(set(kw.S5_CODES), {"KOS3528", "KOS3529", "KOS3530", "KOS3531", "KOS3532", "KOS3533"})
         earlier = set(kw.CODES) - set(kw.S5_CODES)
         for code, (token, exit_code) in kw.S5_CODES.items():
             self.assertRegex(code, r"^KOS35[0-9]{2}$")
@@ -881,6 +890,7 @@ class CleanupFix1Tests(unittest.TestCase):
 
         def auth(w):
             fix1_ext(w)["res_ids"].append("RES-C")
+            _scope_of(w)["scope"] = _scope_of(w)["scope"].replace("RES-8", "RES-8, RES-C", 1)
         env = Env(tmp, mutate=mutate, auth_mutate=auth)
         clone = env.task / "clone"
         clone.mkdir()
@@ -938,7 +948,10 @@ class CleanupFix1Tests(unittest.TestCase):
         a mismatch is authorization_target_mismatch (exit 2), an AUTH without a task root is record_unreadable, and nothing
         is deleted; the operator parameters are echoed in bound_parameters (--trigger / --closeout are not bound)."""
         with tempfile.TemporaryDirectory() as tmp:
-            env = Env(tmp, auth_mutate=lambda w: fix1_ext(w).update(hosts=["elsewhere", "github.com"]))
+            env = Env(tmp, auth_mutate=lambda w: (
+                fix1_ext(w).update(hosts=["elsewhere", "github.com"]),
+                _scope_of(w).__setitem__("scope", _scope_of(w)["scope"].replace(HOST, "elsewhere", 1)),
+            ))
             code, out = self.apply(env)
             self.assertEqual(code, 2)
             self.assertIn("authorization_target_mismatch", tokens(out))
@@ -946,7 +959,10 @@ class CleanupFix1Tests(unittest.TestCase):
             self.assertIn("kos-t-1/merged", tlc.git(env.repo, "branch", "--list"))
             self.assertIs(out["bound_parameters"]["bound"]["host"], False)
         with tempfile.TemporaryDirectory() as tmp:
-            env = Env(tmp, auth_mutate=lambda w: fix1_ext(w)["future_rows"].update(task_root_prefix=str(Path(tmp).resolve() / "other")))
+            env = Env(tmp, auth_mutate=lambda w: (
+                fix1_ext(w)["future_rows"].update(task_root_prefix=str(Path(tmp).resolve() / "other")),
+                _scope_of(w).__setitem__("scope", _scope_of(w)["scope"].replace(str(Path(tmp).resolve() / "task"), str(Path(tmp).resolve() / "other"), 1)),
+            ))
             code, out = self.apply(env)
             self.assertEqual(code, 2)
             self.assertIn("authorization_target_mismatch", tokens(out))
@@ -1099,7 +1115,10 @@ class CleanupFix1Tests(unittest.TestCase):
         """S5-Q-01 G14: a snapshot row whose host is another AUTH host (not --host) is row_outside_snapshot_or_bounds."""
         with tempfile.TemporaryDirectory() as tmp:
             env = Env(tmp, mutate=lambda w: fix1_rows(w)[0].update(host="other-host"),
-                      auth_mutate=lambda w: fix1_ext(w)["hosts"].append("other-host"))
+                      auth_mutate=lambda w: (
+                          fix1_ext(w)["hosts"].append("other-host"),
+                          _scope_of(w).__setitem__("scope", _scope_of(w)["scope"].replace("github.com", "github.com and other-host", 1)),
+                      ))
             code, out = self.apply(env)
             self.assertEqual(results(out)["RES-1"], ("skipped", "row_outside_snapshot_or_bounds"))
             self.assertTrue((env.task / "derived").exists())
@@ -1111,7 +1130,10 @@ class CleanupFix1Tests(unittest.TestCase):
             rows = fix1_rows(w)
             rows.append(dict(copy.deepcopy(rows[1]), res_id="RES-F0", locator=f"{rows[1]['locator']}-0"))
         with tempfile.TemporaryDirectory() as tmp:
-            env = Env(tmp, mutate=future, auth_mutate=lambda w: fix1_ext(w)["future_rows"].update(max_bytes=4))
+            env = Env(tmp, mutate=future, auth_mutate=lambda w: (
+                fix1_ext(w)["future_rows"].update(max_bytes=4),
+                _scope_of(w).__setitem__("scope", _scope_of(w)["scope"].replace("1048576", "4", 1)),
+            ))
             (env.task / "cache-0").mkdir()
             (env.task / "cache-0" / "big.bin").write_text("x" * 64, encoding="utf-8")
             code, out = self.apply(env)
@@ -1338,6 +1360,9 @@ class CleanupFix2Tests(unittest.TestCase):
                 total = sum(info.st_size for _path, info in kc.tree_entries(FakeProbes(), str(target)))
                 ext = env.world["authorizations"][1]["extensions"]["kos.resource-ledger"]
                 ext["future_rows"]["max_bytes"] = total + slack
+                # The bound is part of the AUTH scope. Changing it without restating it is a scope mismatch, not this case.
+                scope = _scope_of(env.world)
+                scope["scope"] = scope["scope"].replace("1048576", str(total + slack), 1)
                 env.write_records()
                 env.commit("max_bytes")
                 tlc.git(env.repo, "push", "-q", "origin", "main")
@@ -1447,7 +1472,10 @@ class CleanupFix2Tests(unittest.TestCase):
         """QH6: --task-root must equal the AUTH task_root_prefix; a task root below the prefix (prefix match) is
         authorization_target_mismatch (exit 2) and nothing is deleted."""
         with tempfile.TemporaryDirectory() as tmp:
-            env = Env(tmp, auth_mutate=lambda w: fix1_ext(w)["future_rows"].update(task_root_prefix=str(Path(tmp).resolve())))
+            env = Env(tmp, auth_mutate=lambda w: (
+                fix1_ext(w)["future_rows"].update(task_root_prefix=str(Path(tmp).resolve())),
+                _scope_of(w).__setitem__("scope", _scope_of(w)["scope"].replace(str(Path(tmp).resolve() / "task"), str(Path(tmp).resolve()), 1)),
+            ))
             code, out = self.apply(env)
             self.assertEqual(code, 2)
             self.assertIn("authorization_target_mismatch", tokens(out))
@@ -1467,6 +1495,98 @@ class CleanupFix2Tests(unittest.TestCase):
             code, out = self.apply(env)
             self.assertEqual(code, 2)
             self.assertEqual(out["receipt_status"]["missing"], ["default_branch_commit", "snapshot_sha256", "a01_chain"])
+
+
+class RecordingProbes(FakeProbes):
+    """Interpose every delete entry point. These tests must not unlink or rmdir anything, even under tmp."""
+
+    def __init__(self):
+        super().__init__()
+        self.removed = []
+
+    def remove_checked(self, path, identity, is_dir):
+        self.removed.append(("remove_checked", path))
+
+    def remove_file(self, path):
+        self.removed.append(("remove_file", path))
+
+    def remove_tree(self, path):
+        self.removed.append(("remove_tree", path))
+
+
+def _scope_of(world):
+    return world["authorizations"][1]["authorization"]
+
+
+class ScopeExtensionTests(unittest.TestCase):
+    def test_scope_res_id_mismatch_refuses_and_records_no_delete(self):
+        """The extension may grant RES-B only when the scope whitelist names RES-B. A scope that names only RES-A is exit 2 and no probe delete runs."""
+        def auth_mutate(w):
+            ext = w["authorizations"][1]["extensions"]["kos.resource-ledger"]
+            ext["res_ids"] = ["RES-1"]
+            _scope_of(w)["scope"] = f"KOS-T-1 resource ledger rows RES-A only on host {HOST} and github.com"
+
+        with tempfile.TemporaryDirectory() as tmp:
+            env = Env(tmp, auth_mutate=auth_mutate)
+            probes = RecordingProbes()
+            code, out = execute(env.argv(), probes=probes)
+            self.assertEqual(code, 2)
+            self.assertIn("authorization_scope_mismatch", tokens(out))
+            self.assertEqual(out["executed_rows"], [])
+            self.assertEqual(probes.removed, [])
+            self.assertTrue((env.task / "derived").exists())
+
+    def test_substring_res_id_does_not_grant_a_longer_id(self):
+        """``RES-1`` inside the scope must not authorize ``RES-10``, and ``XRES-1`` must not count as ``RES-1``."""
+        def auth_mutate(w):
+            ext = w["authorizations"][1]["extensions"]["kos.resource-ledger"]
+            ext["res_ids"] = ["RES-10"]
+            _scope_of(w)["scope"] = f"KOS-T-1 resource ledger rows RES-1, XRES-1 on host {HOST} and github.com"
+
+        with tempfile.TemporaryDirectory() as tmp:
+            env = Env(tmp, auth_mutate=auth_mutate)
+            probes = RecordingProbes()
+            code, out = execute(env.argv(), probes=probes)
+            self.assertEqual(code, 2)
+            self.assertIn("authorization_scope_mismatch", tokens(out))
+            self.assertEqual(probes.removed, [])
+
+    def test_matching_scope_reports_no_mismatch(self):
+        """A scope that restates the extension's checkable fields is not a mismatch. This does not run cleanup, so nothing is deleted."""
+        ext = {
+            "hosts": [HOST, "github.com"],
+            "snapshot_sha256": "ab" * 32,
+            "res_ids": ["RES-1"],
+            "future_rows": {
+                "kinds": ["derived_data", "cache"],
+                "retention": "ephemeral",
+                "task_root_prefix": "/tmp/task",
+                "max_rows": 3,
+                "max_bytes": 1048576,
+            },
+        }
+        scope = (
+            f"KOS-T-1 resource ledger rows RES-1 on host {HOST} and github.com, snapshot {'ab' * 32}, plus future rows of kind "
+            "derived_data or cache, retention ephemeral, under task root /tmp/task, at most 3 rows and 1048576 bytes"
+        )
+        self.assertEqual(kc.scope_extension_mismatches(scope, kc.scope_tokens(scope), ext), [])
+
+    def test_scope_that_names_no_resource_id_does_not_grant_the_extension(self):
+        """The reproduced hole: a scope that never names RES-B must not let extension res_ids=[RES-B] through."""
+        def auth_mutate(w):
+            ext = w["authorizations"][1]["extensions"]["kos.resource-ledger"]
+            ext["res_ids"] = ["RES-B"]
+            _scope_of(w)["scope"] = f"KOS-T-1 cleanup on host {HOST} and github.com"
+
+        with tempfile.TemporaryDirectory() as tmp:
+            env = Env(tmp, auth_mutate=auth_mutate)
+            probes = RecordingProbes()
+            code, out = execute(env.argv(), probes=probes)
+            self.assertEqual(code, 2)
+            self.assertIn("authorization_scope_mismatch", tokens(out))
+            self.assertEqual(out["executed_rows"], [])
+            self.assertEqual(probes.removed, [])
+            self.assertTrue((env.task / "derived").exists())
 
 
 if __name__ == "__main__":

@@ -188,10 +188,13 @@ class CloseoutTests(unittest.TestCase):
             with self.subTest(case=name), tempfile.TemporaryDirectory() as tmp:
                 w = terminal_world()
                 mutate(row(w, "RES-1"))
-                code, data = run_cli(write_project(tmp, w), "--closeout")
+                base = write_project(tmp, w)
+                before = tree_digest(base)
+                code, data = run_cli(base, "--closeout")
                 self.assertEqual(code, 1, data)
                 self.assertIn(token, tokens_of(data))
                 self.assertEqual({item["res_id"] for item in data["tool_result"]["diagnostics"]}, {"RES-1"})
+                self.assertEqual(tree_digest(base), before)
 
     def test_closeout_24h_rule_and_exemption(self):
         """V-L01-23: a non-exempt row written within 24h blocks (recent_write_24h); an ephemeral derived_data / cache row

@@ -153,6 +153,7 @@ CODES: dict[str, tuple[str, int]] = {
     "KOS3530": ("main_or_locked_worktree", EXIT_BLOCKED),
     "KOS3531": ("target_absent", EXIT_BLOCKED),
     "KOS3532": ("future_rows_bound_exceeded", EXIT_BLOCKED),
+    "KOS3533": ("authorization_scope_mismatch", EXIT_UNKNOWN),
     # S6 (kos-sim, scripts/kos_lease.py)
     "KOS3204": ("lease_file_invalid", EXIT_UNKNOWN),
     "KOS3205": ("lease_not_owner", EXIT_BLOCKED),
@@ -175,7 +176,7 @@ def _step_codes(*codes: str) -> dict[str, tuple[str, int]]:
 # The per-step views keep their S3-S6 names (read-only views of CODES; FIX-2 code-table fold).
 S3_CODES: dict[str, tuple[str, int]] = _step_codes("KOS3111", "KOS3112", "KOS3113", "KOS3114", "KOS3115", "KOS3116", "KOS3117", "KOS3118")
 S4_CODES: dict[str, tuple[str, int]] = _step_codes("KOS3303", "KOS3304", "KOS3305", "KOS3306", "KOS3307", "KOS3308", "KOS3309", "KOS3310", "KOS3311", "KOS3312")
-S5_CODES: dict[str, tuple[str, int]] = _step_codes("KOS3528", "KOS3529", "KOS3530", "KOS3531", "KOS3532")
+S5_CODES: dict[str, tuple[str, int]] = _step_codes("KOS3528", "KOS3529", "KOS3530", "KOS3531", "KOS3532", "KOS3533")
 S6_CODES: dict[str, tuple[str, int]] = _step_codes("KOS3204", "KOS3205", "KOS3206", "KOS3207", "KOS3208", "KOS3209", "KOS3210", "KOS3211")
 
 # Design Rev 3 fixed floor for cleanup_task_resources (18 tokens; D-10 (a)).

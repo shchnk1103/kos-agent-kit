@@ -237,15 +237,21 @@ class LifecycleTests(unittest.TestCase):
             with self.subTest(case=name), tempfile.TemporaryDirectory() as tmp:
                 w = pworld()
                 mutate(w)
-                code, data = run_plan(write_plan_project(tmp, w), "--lifecycle")
+                base = write_plan_project(tmp, w)
+                before = tlc.tree_digest(base)
+                code, data = run_plan(base, "--lifecycle")
                 self.assertEqual(code, 2, data)
                 self.assertIn("artifact_binding_mismatch", blocking(data))
+                self.assertEqual(tlc.tree_digest(base), before)
         with tempfile.TemporaryDirectory() as tmp:
             w = pworld()
             auth(w, "AUTH-P-PHASE1")["authorization"]["artifact_bindings"] = []
-            code, data = run_plan(write_plan_project(tmp, w), "--lifecycle")
+            base = write_plan_project(tmp, w)
+            before = tlc.tree_digest(base)
+            code, data = run_plan(base, "--lifecycle")
             self.assertEqual(code, 2)
             self.assertIn("authorization_bindings_empty", tokens_of(data))
+            self.assertEqual(tlc.tree_digest(base), before)
 
     def test_unconfirmed_revision_is_substantive(self):
         """V-F01-3: phase doc bytes that differ from the binding are treated as substantive (exit 2 revision_treated_substantive)
@@ -350,13 +356,18 @@ class FastPathTests(unittest.TestCase):
                 self.assertEqual(data["fast_path"]["paths"][1]["verdict"], verdict)
         (self.base / "docs" / "notes" / "deep").mkdir()
         (self.base / "docs" / "notes" / "deep" / "n.md").write_text("x\n", encoding="utf-8")
-        self.assertEqual(self.fast("docs/notes/deep/n.md")[0], 1)
+        before = tlc.tree_digest(self.base)
+        code, data = self.fast("docs/notes/deep/n.md")
+        self.assertEqual((code, blocking(data)), (1, ["fast_path_path_out_of_bounds"]))
+        self.assertEqual(tlc.tree_digest(self.base), before)
 
     def test_fast_path_needs_profile_and_readable_git(self):
         """V-F01-6: without a Profile kos.planning.docs_only_paths the fast path is UNKNOWN (exit 2 docs_only_paths_unresolved); in
         git mode the changed paths come from git diff base..head, and an unreadable revision is exit 2 (record_unreadable), never 0."""
+        before = tlc.tree_digest(self.base)
         code, data = self.fast("README.md", profile=False)
         self.assertEqual((code, blocking(data)), (2, ["docs_only_paths_unresolved"]))
+        self.assertEqual(tlc.tree_digest(self.base), before)
         init_repo(self.base, "-b", "main")
         base_sha = commit_all(self.base, "base")
         (self.base / "docs" / "guides" / "howto.md").write_text("# How to\n\nmore\n", encoding="utf-8")
@@ -364,8 +375,10 @@ class FastPathTests(unittest.TestCase):
         code, data = run_plan(self.base, "--fast-path", "--profile", self.profile, "--base", base_sha, "--head", "HEAD", "--git-dir", str(self.base))
         self.assertEqual(code, 0, data)
         self.assertEqual([item["path"] for item in data["fast_path"]["paths"]], ["docs/guides/howto.md"])
+        before = tlc.tree_digest(self.base)
         code, data = run_plan(self.base, "--fast-path", "--profile", self.profile, "--base", "0" * 40, "--git-dir", str(self.base))
         self.assertEqual((code, blocking(data)), (2, ["record_unreadable"]))
+        self.assertEqual(tlc.tree_digest(self.base), before)
 
     def test_fast_path_malformed_or_unclosed_record_is_unreadable(self):
         """G33-E: on a docs_only path, malformed JSON (KOS2114) and an unclosed fence (KOS2111) are record_unreadable
@@ -521,8 +534,8 @@ class AssignmentDiffTests(unittest.TestCase):
         path.write_text(path.read_text(encoding="utf-8").replace("| R2 Mirror | active |", "| R2 Mirror | S4 in progress |"), encoding="utf-8")
         commit_all(self.base, "sync")
         code, data = self.diff("S4")
-        self.assertEqual(code, 1)
-        self.assertIn("path_outside_allowlist", blocking(data))
+        self.assertEqual((code, sorted(set(blocking(data)))), (1, ["assignment_change_out_of_bounds", "path_outside_allowlist"]))
+        self.assertEqual(git(self.base, "status", "--porcelain"), "")
         code, data = self.diff("S4", "--supplement", "SUPP-1")
         self.assertEqual(code, 0, data)
         path.write_text(path.read_text(encoding="utf-8").replace("| P1 Fixture | active |", "| P1 Fixture | done |"), encoding="utf-8")
