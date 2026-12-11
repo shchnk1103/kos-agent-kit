@@ -14,8 +14,8 @@
 
 - Assignment Authority / Product Approver / Domain Owner：Human Product Owner，以 KOS Kit Product Lead 身份；用户于 2026-12-11 Asia/Shanghai 明确要求修复 B24、独立审查并授权 PR 合并，随后要求如实补齐记录和门禁。
 - Executor / Environment Executor：当前协调与实现会话，限定于 KOS Agent Kit 隔离工作区和本任务 GitHub PR。
-- Architecture Reviewer：针对冻结候选派发的独立只读复核者；不得为 Executor 或 Quality Reviewer。
-- Quality Reviewer：针对相同冻结候选派发的独立只读复核者；不得为 Executor 或 Architecture Reviewer。
+- Architecture Reviewer：独立只读复核会话 `a8b9b30d7a9009414`；不同于 Executor 和 Quality Reviewer。
+- Quality Reviewer：独立只读复核会话 `a27cfc61020229ed0`；不同于 Executor 和 Architecture Reviewer。
 - Human Dependency：权限或权威不明、无法关闭的阻塞 finding、需要扩大范围或 GitHub 拒绝合并时停止。
 
 ## Scope and gates
@@ -29,6 +29,8 @@
 - Handoff：Human Product Owner；报告 PR、审查与测试证据、合并提交、清理和剩余事项。
 - Revalidation：候选代码、测试或主干发生影响判断的变化；记录性后续提交须核对不改变已审代码和测试。
 
+---
+
 ## History — 事实记录
 
 - 2026-12-11 Asia/Shanghai：用户授权修复、提交、推送、PR 和合并。初次调查在 `origin/main` 74dd1cd 上确认 B24，CI 失败见 https://github.com/shchnk1103/kos-agent-kit/actions/runs/48757530040；可控模拟证实读取生成时间跨秒造成假差异。
@@ -37,3 +39,5 @@
 - 目标测试 20 项通过；本机完整套件 795 项通过、2 项因 Linux `/proc` 不可用跳过。PR #92 对上述候选的 Python 3.10 / 3.12 CI 通过。
 - 未确认 KOS Kit 的独立工牌现场或本任务曾领牌；没有冒称领取或归还，也未操作 Universe Keyboard 工牌。后续只按可确认且适用的项目流程操作。
 - 用户随后要求继续，明确要求补齐可补的记录、如实保留遗漏、必要时重做审查并在门禁后合并。
+- 对候选 `f5bff1d19642447348e548dcfd58ba3ba3dcf235`，预冻结复核包 SHA-256 为 `4a1cf1c17cfcc1ffe17ba3e3af4132366031b82f593333fd40e16ff055a508d7`。2026-12-11 21:19–21:20 CST，Architecture Reviewer `a8b9b30d7a9009414` 未通过：复核者身份未明确列出，History 前缺少分隔线；未独立运行测试。此记录随后补正两项，等待该复核者复验。
+- 同一候选及复核包，2026-12-11 21:19–21:20 CST，Quality Reviewer `a27cfc61020229ed0` 通过范围内质量复核，独立运行目标测试 20 项通过；未独立重跑完整套件或强制真实子进程跨秒。首次误在主工作区运行的 19 项不作为候选证据。
