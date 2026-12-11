@@ -902,7 +902,9 @@ class CleanupFix1Tests(unittest.TestCase):
                 f"-C {clone} status --porcelain --untracked-files=all": (0, "", ""),
                 f"-C {clone} status --porcelain --ignored": (0, "", ""),
                 f"-C {clone} rev-list --branches HEAD --not --remotes": (0, "", ""),
-                f"-C {clone} stash list": (0, "", "")}
+                f"-C {clone} stash list": (0, "", ""),
+                f"-C {clone} for-each-ref": (0, "", ""),
+                f"-C {clone} submodule status --recursive": (0, "", "")}
 
     def test_fix1_clone_rows_require_clean_git_state(self):
         """R2S5-01: a clone row is deleted only when git proves it clean; uncommitted / untracked changes, unpushed commits
@@ -934,6 +936,60 @@ class CleanupFix1Tests(unittest.TestCase):
             code, out = self.apply(env, runner=FakeGit(clean))
             self.assertEqual(results(out)["RES-C"], ("released", None))
             self.assertFalse(os.path.exists(clone))
+
+    def test_b03_remote_and_submodule_guards(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            env, clone = self.clone_env(tmp)
+            child = os.path.join(clone, "nested")
+            os.mkdir(child)
+            oid = "a" * 40
+            refs = f"-C {clone} for-each-ref"
+            remote = f"-C {clone} remote"
+            config = f"-C {clone} config --get-all remote.origin.fetch"
+            lsremote = f"-C {clone} ls-remote --refs origin"
+            subs = f"-C {clone} submodule status --recursive"
+            childrefs = f"-C {child} for-each-ref"
+            childtop = f"-C {child} rev-parse --show-toplevel"
+            childcommits = f"-C {child} rev-list --branches HEAD --not --remotes"
+            childstash = f"-C {child} stash list"
+            spaced = os.path.join(clone, "nested dir")
+            os.mkdir(spaced)
+            decoy = os.path.join(clone, "sub")
+            os.mkdir(decoy)
+            clean = {**self.clone_answers(clone), refs: (0, f"refs/remotes/origin/main {oid}\n", ""),
+                     remote: (0, "origin\n", ""), config: (0, "+refs/heads/*:refs/remotes/origin/*\n", ""),
+                     lsremote: (0, f"{oid}\trefs/heads/main\n", ""),
+                     subs: (0, f" {oid} nested (heads/main)\n", ""),
+                     childtop: (0, child + "\n", ""), childrefs: (0, "", ""), childcommits: (0, "", ""),
+                     childstash: (0, "", "")}
+            cases = [({lsremote: (0, f"{'b' * 40}\trefs/heads/main\n", "")}, "dirty_worktree"),
+                     ({lsremote: (1, "", "failed")}, "tool_unavailable"),
+                     ({refs: (1, "", "failed")}, "tool_unavailable"),
+                     ({subs: (1, "", "failed")}, "tool_unavailable"),
+                     ({subs: (0, f"-{oid} nested\n", "")}, "tool_unavailable"),
+                     ({subs: (0, f" {oid} sub (x) (heads/main)\n", ""),
+                       f"-C {decoy} rev-parse --show-toplevel": (0, decoy + "\n", ""),
+                       f"-C {decoy} for-each-ref": (0, "", ""),
+                       f"-C {decoy} rev-list --branches HEAD --not --remotes": (0, "", ""),
+                       f"-C {decoy} stash list": (0, "", "")}, "tool_unavailable"),
+                     ({childcommits: (0, oid + "\n", "")}, "dirty_worktree"),
+                     ({childcommits: (1, "", "failed")}, "tool_unavailable"),
+                     ({childstash: (0, "stash@{0}: WIP\n", "")}, "dirty_worktree"),
+                     ({childstash: (1, "", "failed")}, "tool_unavailable")]
+            for change, token in cases:
+                with self.subTest(change=change):
+                    _, out = self.apply(env, runner=FakeGit({**clean, **change}))
+                    self.assertEqual(results(out)["RES-C"], ("release-failed", token))
+            spaced_top = f"-C {spaced} rev-parse --show-toplevel"
+            legal = {**clean, subs: (0, f" {oid} nested dir (heads/main)\n", ""),
+                     spaced_top: (0, spaced + "\n", ""),
+                     f"-C {spaced} for-each-ref": (0, "", ""),
+                     f"-C {spaced} rev-list --branches HEAD --not --remotes": (0, "", ""),
+                     f"-C {spaced} stash list": (0, "", "")}
+            _, out = execute(env.argv(apply=False), probes=FakeProbes(), runner=FakeGit(legal))
+            self.assertEqual(results(out)["RES-C"], ("would_release", None))
+            _, out = self.apply(env, runner=FakeGit(clean))
+            self.assertEqual(results(out)["RES-C"], ("released", None))
 
     def test_fix1_clone_without_git_answers_is_not_clean(self):
         """R2S5-01: a clone directory that is not a git work tree is never treated as clean (real git, no fake answers)."""
