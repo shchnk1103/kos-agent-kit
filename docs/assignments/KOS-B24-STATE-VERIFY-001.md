@@ -5,10 +5,10 @@
 | Field | Value |
 |---|---|
 | Lifecycle | Assigned；本记录于实现及初次复核之后补建，不宣称此前满足 Ready 或 Active |
-| Current Phase | 终态：修复已合并，最终主干 `d6d9ee4e777c16ee8aeaea5ae97770269284f3d9` 上验证通过，本任务产物已清理 |
+| Current Phase | 终态：修复已合并，最终主干 `d6d9ee4e777c16ee8aeaea5ae97770269284f3d9` 上验证通过（主干 CI tests 3.10 与 3.12 均 success）；先前两个分支与两个隔离工作区已清理，本记录自身的分支与工作区在本 PR 合并后删除 |
 | Material non-claims | 未证明曾领牌；初次复核未预先冻结 packet，不作为正式门禁；未倒填任何生命周期状态 |
 | Next handoff / decision | 交回 Human Product Owner；本任务无待办决策 |
-| Residuals | 两项未覆盖事实见 History 中 21:19–21:23 CST 的复核条目：跨秒回归为函数级模拟，未强制真实子进程跨秒；架构复验未独立确认会话身份归属 |
+| Residuals | 三项未覆盖事实：(1) 见 History 中 21:19–21:23 CST 的复核条目——跨秒回归为函数级模拟，未强制真实子进程跨秒；架构复验未独立确认会话身份归属；(2) 本机完整套件的通过结论属会话内观察，原始输出未随仓库留档；可独立核实的是 PR #94 的 CI（记录提交 `387026f` 对应 run https://github.com/shchnk1103/kos-agent-kit/actions/runs/48794089471 ，tests 3.10 与 3.12 均 success）；(3) 独立复核未逐字节比对主检出未跟踪 `.claude/`，亦未逐一复查全部历史工作区当时的干净状态 |
 
 ## Authority and responsibility
 
@@ -44,5 +44,8 @@
 - 2026-12-11 21:23 CST，Architecture Reviewer 对 `d107d8860d5a672f3d6f4a4e0c5475c43bdbd969` 复验两项记录问题通过，确认相对 `f5bff1d` 仅任务记录改变；未独立确认会话身份归属或重跑测试。该候选的 Python 3.10、3.12 检查通过：https://github.com/shchnk1103/kos-agent-kit/actions/runs/48791594744 。
 - PR #92 已合并，合并提交 `68707025ba554f9667a9dfa5668014e1f6a9a1e5`：https://github.com/shchnk1103/kos-agent-kit/pull/92 。该提交的主干 CI 通过：https://github.com/shchnk1103/kos-agent-kit/actions/runs/48791902721 。
 - PR #93 已合并，合并提交即最终主干 `d6d9ee4e777c16ee8aeaea5ae97770269284f3d9`：https://github.com/shchnk1103/kos-agent-kit/pull/93 。该最终主干的 CI（tests 3.10 与 3.12 均 success）为 https://github.com/shchnk1103/kos-agent-kit/actions/runs/48792801182 。
-- 2026-12-11 21:35 CST 前后，在隔离工作区对最终主干 `d6d9ee4` 运行完整测试：795 项通过，2 项因 macOS 不提供 Linux `/proc` 而跳过；测试后工作区干净。随后删除本任务的本地与远端分支 `fix/b24-state-verify-time`、`docs/b24-closeout` 及隔离工作区，主检出的未跟踪 `.claude/` 保留原样。
+- 2026-12-11 21:35 CST 前后，在隔离工作区对最终主干 `d6d9ee4` 运行完整测试：795 项通过，2 项因 macOS 不提供 Linux `/proc` 而跳过；测试后工作区干净。随后删除先前两个分支 `fix/b24-state-verify-time`、`docs/b24-closeout`（本地与远端）及对应隔离工作区 `/private/tmp/kos-b24-state-verify`、`/private/tmp/kos-b24-closeout`，主检出的未跟踪 `.claude/` 保留原样。上述本机运行的原始输出未随仓库留档。
 - 2026-12-11 21:38 CST 终态补充：本条及上表为记录性补充，未改动任何已审代码与测试，不倒填任何生命周期声明；`Lifecycle` 仍为补建时的 `Assigned`，未推进至其他状态。
+- 2026-12-11 21:44 CST，Architecture Reviewer 对终态记录提交 `387026f` 只读复核，结论为未完全通过，两点意见：本机完整测试结果缺少可独立核实的证据；「本任务产物已清理」表述过宽，因为该终态记录自身的分支与工作区当时仍存在。同一复核者确认差异与身份正确：HEAD `387026f` 的父提交即 `d6d9ee4`，唯一变更为本 Assignment 记录文档；PR #93 状态 MERGED、合并提交 `d6d9ee4`、run `48792801182` 为该 SHA 的 push 构建且 tests 3.10 / 3.12 均 success；先前两个分支与两个隔离工作区确已删除，主检出仍只有未跟踪 `.claude/`。
+- 针对上述两点，本记录据此修正：Current Phase 改为点名已删除的具体分支与工作区，并说明本记录自身的分支与工作区在本 PR 合并后删除；Residuals 增列本机测试输出未留档（可独立核实者为 PR #94 的 CI run `48794089471`）、以及独立复核未逐字节比对主检出 `.claude/`、未逐一复查全部历史工作区干净状态。修正仅涉及本记录文档，未改动任何已审代码与测试，未倒填任何生命周期声明。
+- 2026-12-11 21:45 CST 前后，在隔离工作区对当前 HEAD 重跑完整套件 `bash tests/run.sh`：Ran 795 tests，OK（skipped=2），跳过项仍为 macOS 缺 Linux `/proc` 的两项；测试后工作区干净。该运行的原始输出同样未随仓库留档。
