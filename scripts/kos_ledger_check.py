@@ -24,6 +24,11 @@ carrier PRs, ``--timeliness`` applies the w-doc-1 T2 / T3, ``--consistency`` acc
 ``--reconcile`` adds ``--query-prs`` and the open-PR check of ``--discover-prefix``, and ``--registration`` does not
 require carrier branches to be registered. Hosting queries are read-only GETs (``gh api``).
 
+B16 (documented output marker): every ``tool_unavailable`` diagnostic of this tool carries the message prefix
+``probe unavailable: `` (``kw.PREFIX_TOOL_UNAVAILABLE``), so a caller can recognise "probe unavailable" without parsing
+prose. No other exit-1 token carries that prefix, and the exit code of ``tool_unavailable`` stays 1 (KOS3517); moving
+it to 2 would need a separate substantive Decision.
+
 Exit codes (section 3.3): 0 pass (info tokens allowed), 1 at least one blocking token, 2 UNKNOWN (authorization or
 input cannot be resolved; fail-closed), 64 usage. Output is deterministic JSON (sorted keys) holding a
 ``tool_result`` (schema ``kos-workspace-reports-v1``) and, per mode, a schema-valid report or the computed values.
@@ -1110,7 +1115,7 @@ def mode_registration(ctx: Context, as_of: datetime) -> dict[str, Any]:
     result: dict[str, Any] = {"default_branch": default}
     code, history = run(["git", "-C", str(git_dir), "rev-list", "--first-parent", "--reverse", default])
     if code != 0:
-        ctx.diagnostics.append(kw.diag("tool_unavailable", "$git", message=f"git rev-list {default} failed"))
+        ctx.diagnostics.append(kw.diag("tool_unavailable", "$git", message=kw.PREFIX_TOOL_UNAVAILABLE + f"git rev-list {default} failed"))
         # FIX-1 R2S4-06 (klc part): no git / rev-list failure must not end as exit 1; the history is unreadable
         ctx.diagnostics.append(kw.diag("record_unreadable", f"{default}:{path}", message="default-branch history not readable"))
         return result
@@ -1151,7 +1156,7 @@ def mode_registration(ctx: Context, as_of: datetime) -> dict[str, Any]:
         code, base = run(["git", "-C", str(git_dir), "merge-base", default, branch])
         code2, commits = run(["git", "-C", str(git_dir), "rev-list", "--first-parent", "--reverse", f"{base.strip()}..{branch}"])
         if code != 0 or code2 != 0:
-            ctx.diagnostics.append(kw.diag("tool_unavailable", "$git", message=f"merge-base / rev-list for {branch} failed"))
+            ctx.diagnostics.append(kw.diag("tool_unavailable", "$git", message=kw.PREFIX_TOOL_UNAVAILABLE + f"merge-base / rev-list for {branch} failed"))
             ctx.diagnostics.append(kw.diag("record_unreadable", f"{branch}:{path}", message="branch history not readable"))  # FIX-1 R2S4-06
             return result
         first = commits.split()[0] if commits.split() else None
@@ -1885,7 +1890,7 @@ class Parser(argparse.ArgumentParser):
 
 
 def build_parser() -> argparse.ArgumentParser:
-    parser = Parser(prog="kos_ledger_check.py", description="Read-only L-01 ledger checks (exit 0 / 1 / 2 / 64).")
+    parser = Parser(prog="kos_ledger_check.py", description="Read-only L-01 ledger checks (exit 0 / 1 / 2 / 64). tool_unavailable messages start with 'probe unavailable: ' (B16).")
     modes = parser.add_mutually_exclusive_group(required=True)
     for name in MODES[:-1]:
         modes.add_argument(f"--{name.replace('_', '-')}", dest=name, action="store_true")

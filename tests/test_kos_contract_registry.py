@@ -301,6 +301,14 @@ class RegistryColumnFix2Tests(unittest.TestCase):
         self.assertIn("R2F1-05", row)
         self.assertNotIn("归 FIX-2", row)
 
+    def test_tool_unavailable_note_documents_the_b16_prefix(self):
+        """B16: the KOS3517 row declares the documented message prefix that lets callers detect an
+        unavailable probe without parsing prose; the exit code cell stays 1 (FIX-2 evaluation)."""
+        row = next(line for line in table_rows(block(RegistryText.text(), "codes")) if line.startswith("| KOS3517 |"))
+        self.assertIn("`probe unavailable:`", row)
+        self.assertIn("B16", row)
+        self.assertEqual(str(kw.CODES["KOS3517"][1]), "1")
+
 
 if __name__ == "__main__":
     unittest.main()

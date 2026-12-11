@@ -149,12 +149,16 @@
 
 ### B16 — KOS3517 退出码
 
-- 状态：待。限制：`tool_unavailable` KOS3517 保持退出 1 而非 2。
+- 状态：部分完成（B16 标记已落地，退出码仍待 substantive 决定）。限制：`tool_unavailable` KOS3517 保持退出 1 而非 2。
 - 来源：[资源合同 §7 KOS3517 / KOS3527](../ops/workspace-resources.md#七已知限制与解除禁令的前置条件)；[登记表 §2](../ops/contract-registry.md)。
 - 影响及对象：调用方不能仅凭退出码将该探针不可用情况与其他退出 1 情况区分；`kos-cleanup`、`kos-ledger-check --registration`、诊断登记表。
 - 验证：覆盖相关调用点及总退出码；若改变码，先取得登记表要求的 substantive 决定并验证兼容性。
 - 范围：显式调用受影响工具路径时；不改变 validator 默认行为。
 - 优先级：P3；FIX-2 已评估维持现状，调用点仍 fail-closed。
+- B16 已落地部分（可区分性，不改退出码）：`tool_unavailable` 的诊断 `message` 一律以文档化前缀 `probe unavailable: ` 开头
+  （常量 `kw.PREFIX_TOOL_UNAVAILABLE`，登记表的 KOS3517 行即约定接口，与 B09 的 lease 前缀同机制）；`kos-cleanup` 与
+  `kos-ledger-check` 的全部 44 处发射点均已加此前缀，其他 exit-1 token 不带此前缀，退出码仍为 1，fail-closed 语义不变。
+- 仍需 substantive 决定：把 `tool_unavailable` 的退出码由 1 改为 2（须依登记表第 6 节开新 Decision，并复核受影响调用的总退出码）。
 
 ### B17 — supplements 命名
 
