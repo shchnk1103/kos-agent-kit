@@ -52,8 +52,16 @@ class ResolveOrderTests(unittest.TestCase):
             os.path.expanduser(kos_state_home.LEGACY_STATE_HOME))
 
     def test_tilde_expansion(self):
-        env = {"KOS_STATE_HOME": "~/.kos"}
-        self.assertEqual(kos_state_home.resolve(env=env), os.path.expanduser("~/.kos"))
+        """~ 展开成绝对路径。
+
+        这里把 HOME 指向临时目录：真实家目录下的 ~/.kos 是**新现场**，
+        看板在 ~/.kos/kanban 下，解析结果会按看板根归一加上 /kanban，
+        与本用例「只验证 ~ 展开」的意图无关。先归一测试见 test_kos_board_root.py。
+        """
+        with tempfile.TemporaryDirectory() as tmp:
+            with patch.dict(os.environ, {"HOME": tmp}):
+                env = {"KOS_STATE_HOME": "~/.kos"}
+                self.assertEqual(kos_state_home.resolve(env=env), os.path.expanduser("~/.kos"))
 
     def test_nothing_is_created(self):
         """解析器绝不创建目录。"""

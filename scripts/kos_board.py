@@ -551,7 +551,8 @@ def cmd_set(roles_dir, args):
 
 def _add_work_dir(p):
     p.add_argument("--work-dir", default=None,
-                   help="KOS 项目运行目录（回落 KOS_STATE_HOME > KOS_WORK_DIR，再回落 ~/.kos-work/Universe-Keyboard）")
+                   help="KOS 项目运行目录（回落 KOS_STATE_HOME > KOS_WORK_DIR，再回落 ~/.kos-work/Universe-Keyboard）；"
+                        "env 值按看板根归一（~/.kos → ~/.kos/kanban），显式值按原样使用")
 
 
 def parse_args(argv):
