@@ -96,13 +96,16 @@ struct QueueSnapshot: Codable, Hashable {
     }
 
     /// O121 判据（与 tools/kos-board.py `_task_has_terminal_report` 一致）：
-    /// `<work_dir>/<taskID>/reports/*.md` 任一文件首行 strip 后按空白切分的
+    /// `<task_root>/<taskID>/reports/*.md` 任一文件首行 strip 后按空白切分的
     /// 首 token 属于 {DONE, PASS} 即视为已完工待销账。
+    ///
+    /// KOS-HOME-MIGRATION-001：这里读的是**任务工作区根**（任务/报告目录），
+    /// 不是看板根——迁移 Step 3 之前两者是分开的。
     static let terminalReportTokens: Set<String> = ["DONE", "PASS"]
 
-    static func taskHasTerminalReport(taskID: String, workDir: String) -> Bool {
-        guard !taskID.isEmpty, !workDir.isEmpty else { return false }
-        let reportsDir = workDir + "/" + taskID + "/reports"
+    static func taskHasTerminalReport(taskID: String, taskRoot: String) -> Bool {
+        guard !taskID.isEmpty, !taskRoot.isEmpty else { return false }
+        let reportsDir = taskRoot + "/" + taskID + "/reports"
         let fm = FileManager.default
         guard let entries = try? fm.contentsOfDirectory(atPath: reportsDir) else { return false }
         for name in entries where name.hasSuffix(".md") {
@@ -123,7 +126,8 @@ struct QueueSnapshot: Codable, Hashable {
     /// 从单个文件加载（调用方先按查找顺序选定文件）：
     /// 文件缺失 / 读取失败 / JSON 损坏 → 返回 .empty（不抛错、不写任何文件）。
     /// 加载时按 O121 判据为每个条目计算豁免标志。
-    static func load(fromPath path: String, workDir: String) -> QueueSnapshot {
+    /// - taskRoot：任务工作区根（用于豁免判定：读 `<task_root>/<taskID>/reports`）。
+    static func load(fromPath path: String, taskRoot: String) -> QueueSnapshot {
         guard FileManager.default.fileExists(atPath: path),
               let data = FileManager.default.contents(atPath: path),
               let snap = try? JSONDecoder().decode(QueueSnapshot.self, from: data) else {
@@ -131,7 +135,7 @@ struct QueueSnapshot: Codable, Hashable {
         }
         var items = snap.items
         for i in items.indices where items[i].zone == "queue" {
-            items[i].isExempt = taskHasTerminalReport(taskID: items[i].id, workDir: workDir)
+            items[i].isExempt = taskHasTerminalReport(taskID: items[i].id, taskRoot: taskRoot)
         }
         return QueueSnapshot(focus: snap.focus, items: items)
     }

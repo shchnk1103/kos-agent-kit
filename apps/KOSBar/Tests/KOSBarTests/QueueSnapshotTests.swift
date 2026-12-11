@@ -30,7 +30,7 @@ final class QueueSnapshotTests: XCTestCase {
         let root = tempRoot
         let snap = QueueSnapshot.load(
             fromPath: root.appendingPathComponent("QUEUE.json").path,
-            workDir: root.path)
+            taskRoot: root.path)
         XCTAssertTrue(snap.items.isEmpty)
         XCTAssertEqual(snap, .empty)
     }
@@ -39,7 +39,7 @@ final class QueueSnapshotTests: XCTestCase {
         let root = tempRoot
         let path = root.appendingPathComponent("QUEUE.json").path
         writeFile(path, contents: "{这不是 JSON")
-        let snap = QueueSnapshot.load(fromPath: path, workDir: root.path)
+        let snap = QueueSnapshot.load(fromPath: path, taskRoot: root.path)
         XCTAssertEqual(snap, .empty)
     }
 
@@ -47,7 +47,7 @@ final class QueueSnapshotTests: XCTestCase {
         let root = tempRoot
         let path = root.appendingPathComponent("QUEUE.json").path
         writeFile(path, contents: "")
-        let snap = QueueSnapshot.load(fromPath: path, workDir: root.path)
+        let snap = QueueSnapshot.load(fromPath: path, taskRoot: root.path)
         XCTAssertEqual(snap, .empty)
     }
 
@@ -55,7 +55,7 @@ final class QueueSnapshotTests: XCTestCase {
         let root = tempRoot
         let path = root.appendingPathComponent("QUEUE.json").path
         writeFile(path, contents: "{}")
-        let snap = QueueSnapshot.load(fromPath: path, workDir: root.path)
+        let snap = QueueSnapshot.load(fromPath: path, taskRoot: root.path)
         XCTAssertTrue(snap.items.isEmpty)
         XCTAssertEqual(snap.focus, "")
     }
@@ -78,7 +78,7 @@ final class QueueSnapshotTests: XCTestCase {
         let root = tempRoot
         let path = root.appendingPathComponent("QUEUE.json").path
         writeFile(path, contents: queueJSON)
-        let snap = QueueSnapshot.load(fromPath: path, workDir: root.path)
+        let snap = QueueSnapshot.load(fromPath: path, taskRoot: root.path)
         XCTAssertEqual(snap.focus, "按角色并行")
         XCTAssertEqual(snap.items.count, 3)
         XCTAssertEqual(snap.queueItems.map { $0.id }, ["KOS-DEMO-001", "KOS-DEMO-003"])
@@ -99,7 +99,7 @@ final class QueueSnapshotTests: XCTestCase {
         let root = tempRoot
         let path = root.appendingPathComponent("QUEUE.json").path
         writeFile(path, contents: #"{"items": [], "future_key": [1, 2, 3]}"#)
-        let snap = QueueSnapshot.load(fromPath: path, workDir: root.path)
+        let snap = QueueSnapshot.load(fromPath: path, taskRoot: root.path)
         XCTAssertTrue(snap.items.isEmpty)
     }
 
@@ -109,8 +109,8 @@ final class QueueSnapshotTests: XCTestCase {
         let root = tempRoot
         makeTempTask(workDir: root, taskID: "KOS-DONE-A", reportName: "impl-r1.md", firstLine: "DONE")
         makeTempTask(workDir: root, taskID: "KOS-DONE-B", reportName: "review-r1.md", firstLine: "PASS 质检通过")
-        XCTAssertTrue(QueueSnapshot.taskHasTerminalReport(taskID: "KOS-DONE-A", workDir: root.path))
-        XCTAssertTrue(QueueSnapshot.taskHasTerminalReport(taskID: "KOS-DONE-B", workDir: root.path))
+        XCTAssertTrue(QueueSnapshot.taskHasTerminalReport(taskID: "KOS-DONE-A", taskRoot: root.path))
+        XCTAssertTrue(QueueSnapshot.taskHasTerminalReport(taskID: "KOS-DONE-B", taskRoot: root.path))
     }
 
     func testO121NotExemptWithoutTerminalReport() {
@@ -118,10 +118,10 @@ final class QueueSnapshotTests: XCTestCase {
         makeTempTask(workDir: root, taskID: "KOS-FAIL-A", reportName: "impl-r1.md", firstLine: "FAIL")
         makeTempTask(workDir: root, taskID: "KOS-FAIL-B", reportName: "note.md", firstLine: "STOPPED 暂停")
         makeTempTask(workDir: root, taskID: "KOS-EMPTY", reportName: "", firstLine: "")
-        XCTAssertFalse(QueueSnapshot.taskHasTerminalReport(taskID: "KOS-FAIL-A", workDir: root.path))
-        XCTAssertFalse(QueueSnapshot.taskHasTerminalReport(taskID: "KOS-FAIL-B", workDir: root.path))
-        XCTAssertFalse(QueueSnapshot.taskHasTerminalReport(taskID: "KOS-EMPTY", workDir: root.path))
-        XCTAssertFalse(QueueSnapshot.taskHasTerminalReport(taskID: "KOS-NO-DIR", workDir: root.path))
+        XCTAssertFalse(QueueSnapshot.taskHasTerminalReport(taskID: "KOS-FAIL-A", taskRoot: root.path))
+        XCTAssertFalse(QueueSnapshot.taskHasTerminalReport(taskID: "KOS-FAIL-B", taskRoot: root.path))
+        XCTAssertFalse(QueueSnapshot.taskHasTerminalReport(taskID: "KOS-EMPTY", taskRoot: root.path))
+        XCTAssertFalse(QueueSnapshot.taskHasTerminalReport(taskID: "KOS-NO-DIR", taskRoot: root.path))
     }
 
     func testO121ExemptionMarksQueueItemsOnLoad() {
@@ -135,7 +135,7 @@ final class QueueSnapshotTests: XCTestCase {
           {"id": "KOS-DONE-A", "zone": "done", "owner": "Lucy"}
         ]}
         """)
-        let snap = QueueSnapshot.load(fromPath: path, workDir: root.path)
+        let snap = QueueSnapshot.load(fromPath: path, taskRoot: root.path)
         XCTAssertTrue(snap.items[0].isExempt, "任务目录有 DONE 报告的 queue 项应命中 O121 豁免")
         XCTAssertFalse(snap.items[1].isExempt, "无终态报告的 queue 项不豁免")
         XCTAssertFalse(snap.items[2].isExempt, "非 queue 项不做占用表达（豁免标志不置位）")
@@ -159,9 +159,9 @@ final class QueueSnapshotTests: XCTestCase {
     // MARK: - 查找顺序：~/QUEUE.json 优先，回退 <work_dir>/QUEUE.json
 
     func testQueueLookupPathsOrder() {
-        let paths = KOSDataService.queueLookupPaths(workDir: "/tmp/wd", home: "/Users/demo")
+        let paths = KOSDataService.queueLookupPaths(kanbanRoot: "/tmp/wd", home: "/Users/demo")
         XCTAssertEqual(paths, ["/Users/demo/QUEUE.json", "/tmp/wd/QUEUE.json"])
-        let noWorkDir = KOSDataService.queueLookupPaths(workDir: "", home: "/Users/demo")
+        let noWorkDir = KOSDataService.queueLookupPaths(kanbanRoot: "", home: "/Users/demo")
         XCTAssertEqual(noWorkDir, ["/Users/demo/QUEUE.json"])
     }
 
@@ -173,9 +173,9 @@ final class QueueSnapshotTests: XCTestCase {
         writeFile(root.appendingPathComponent("workdir/QUEUE.json").path,
                   contents: #"{"items": [{"id": "FROM-WORKDIR", "zone": "queue", "owner": "Lucy"}]}"#)
         let snap = KOSDataService.queueSnapshot(
-            lookupPaths: KOSDataService.queueLookupPaths(workDir: root.appendingPathComponent("workdir").path,
+            lookupPaths: KOSDataService.queueLookupPaths(kanbanRoot: root.appendingPathComponent("workdir").path,
                                                          home: home.path),
-            workDir: root.path)
+            taskRoot: root.path)
         XCTAssertEqual(snap.queueItems.map { $0.id }, ["FROM-HOME"])
     }
 
@@ -185,9 +185,9 @@ final class QueueSnapshotTests: XCTestCase {
         writeFile(root.appendingPathComponent("workdir/QUEUE.json").path,
                   contents: #"{"items": [{"id": "FROM-WORKDIR", "zone": "queue", "owner": "Lucy"}]}"#)
         let snap = KOSDataService.queueSnapshot(
-            lookupPaths: KOSDataService.queueLookupPaths(workDir: root.appendingPathComponent("workdir").path,
+            lookupPaths: KOSDataService.queueLookupPaths(kanbanRoot: root.appendingPathComponent("workdir").path,
                                                          home: home.path),
-            workDir: root.path)
+            taskRoot: root.path)
         XCTAssertEqual(snap.queueItems.map { $0.id }, ["FROM-WORKDIR"])
     }
 
@@ -196,7 +196,7 @@ final class QueueSnapshotTests: XCTestCase {
         let snap = KOSDataService.queueSnapshot(
             lookupPaths: [root.appendingPathComponent("a/QUEUE.json").path,
                           root.appendingPathComponent("b/QUEUE.json").path],
-            workDir: root.path)
+            taskRoot: root.path)
         XCTAssertEqual(snap, .empty)
     }
 

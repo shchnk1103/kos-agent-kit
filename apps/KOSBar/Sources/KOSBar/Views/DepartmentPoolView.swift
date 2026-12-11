@@ -5,7 +5,8 @@ import SwiftUI
 /// 行可展开显示该池成员明细（复用 MemberRow）；池行右键「复制调度信息」。
 struct DepartmentPoolView: View {
     let pools: [DepartmentPool]
-    let workDir: String
+    /// 任务工作区根（成员任务目录在 `<task_root>/<TASK-ID>/`）。
+    let taskRoot: String
     let queueOccupiedNames: Set<String>
     @State private var expandedPools: Set<String> = []
 
@@ -26,7 +27,7 @@ struct DepartmentPoolView: View {
             poolRow(pool)
             if expandedPools.contains(pool.name) {
                 ForEach(pool.members) { m in
-                    MemberRow(member: m, workDir: workDir, queueOccupiedNames: queueOccupiedNames)
+                    MemberRow(member: m, taskRoot: taskRoot, queueOccupiedNames: queueOccupiedNames)
                         .padding(.leading, 14)
                 }
             }
