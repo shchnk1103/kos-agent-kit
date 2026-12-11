@@ -20,9 +20,11 @@ struct PopoverRootView: View {
                 }
 
                 // O124 分区编排：池 → 队列 → 报告 → 磁盘 → 操作
+                // KOS-HOME-MIGRATION-001：池展开/报告列表都指向**任务工作区根**（任务与报告目录），
+                // 看板根只用于现场读取（board / QUEUE.json / roles）。
                 if let board = model.board {
                     DepartmentPoolView(pools: board.poolsByDepartment(),
-                                       workDir: model.settings.expandedWorkDir,
+                                       taskRoot: model.settings.expandedTaskRoot,
                                        queueOccupiedNames: model.queueOccupiedNames)
                     Divider()
                 }
@@ -30,7 +32,8 @@ struct PopoverRootView: View {
                                  staleMembers: model.staleMembers)
                 Divider()
                 if let poll = model.poll {
-                    ReportListView(reports: poll.recentReports, workDir: poll.workDir.isEmpty ? model.settings.expandedWorkDir : poll.workDir)
+                    ReportListView(reports: poll.recentReports,
+                                   taskRoot: poll.workDir.isEmpty ? model.settings.expandedTaskRoot : poll.workDir)
                     Divider()
                     DiskSectionView(disk: poll.disk)
                     Divider()

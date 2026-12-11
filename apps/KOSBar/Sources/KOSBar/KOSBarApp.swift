@@ -118,9 +118,12 @@ final class AppModel: ObservableObject {
             state = .ready
             errorText = outcome.errorText
             lastGeneratedAt = poll?.generatedAt ?? lastGeneratedAt
-            let workDir = settings.expandedWorkDir
-            let reportDirs = activeTasks.map { "\(workDir)/\($0)/reports" }
-            watch.start(workDir: workDir, reportDirs: reportDirs)
+            // KOS-HOME-MIGRATION-001：看板文件（BOARD.md）随看板根切到新现场；
+            // 任务报告目录迁移 Step 3 之前仍在旧根，因此 reportDirs 用任务根。
+            let boardRoot = settings.expandedWorkDir
+            let taskRoot = settings.expandedTaskRoot
+            let reportDirs = activeTasks.map { "\(taskRoot)/\($0)/reports" }
+            watch.start(workDir: boardRoot, reportDirs: reportDirs)
         } else {
             state = .error
             errorText = outcome.errorText
