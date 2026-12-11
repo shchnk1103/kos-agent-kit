@@ -861,6 +861,45 @@ class LandTests(unittest.TestCase):
                 self.assertNotIn("-D", call)
         self.assertEqual(names, ["remove", "ff", "branch-d"])
 
+    def test_remote_delete_requires_post_delete_observation(self) -> None:
+        ref = HEAD + "\trefs/heads/feature/x\n"
+        cases = [
+            ("gone", ok(), ok(), 0, "remote-deleted"),
+            ("rejected", fail("protected branch"), ok(ref), 1, "remote-delete-failed"),
+            ("reappeared", ok(), ok(ref), 1, "remote-delete-still-present"),
+            ("unavailable", ok(), fail("network error"), 1, "remote-delete-unverified"),
+            ("rejected-unavailable", fail("network error"), fail("network error"), 1, "remote-delete-failed"),
+        ]
+        for name, push, observation, exit_code, cleanup in cases:
+            with self.subTest(name=name):
+                steps = self._cleanup_land([
+                    (has("rev-parse"), ok(HEAD)),
+                    (has("--is-ancestor"), ok()),
+                    (has("worktree", "list"), ok("worktree /wt\n")),
+                    (has("rev-parse"), ok(HEAD)),
+                    (has("status"), ok()),
+                    (has("worktree", "remove"), ok()),
+                    (has("--abbrev-ref"), ok("main\n")),
+                    (has("status"), ok()),
+                    (lambda a: "rev-parse" in a and "--abbrev-ref" not in a, ok("d" * 40 + "\n")),
+                    (has("--is-ancestor"), ok()),
+                    (has("--ff-only"), ok()),
+                    (lambda a: "rev-parse" in a and "--abbrev-ref" not in a, ok("e" * 40 + "\n")),
+                    (has("--is-ancestor"), ok()),
+                    (has("branch", "-d"), ok()),
+                    (has("ls-remote"), ok(ref)),
+                    (has("push", "--delete"), push),
+                    (has("ls-remote"), observation),
+                ])
+                runner = Queue(steps)
+                extra = ["--cleanup-worktree", "/wt", "--cleanup-branch", "feature/x", "--delete-remote-branch"]
+                self.assertEqual(FLOW.main(self._land(["--merge"] + extra), runner=runner), exit_code)
+                payload = json.loads((self.logs / "land-266.json").read_text())
+                self.assertEqual(payload["cleanup"], cleanup)
+                if name == "rejected-unavailable":
+                    self.assertEqual(payload["remote_delete_verification"], "unavailable")
+                self.assertFalse(runner.steps)
+
     def test_skipped_ff_does_not_delete_branch(self) -> None:
         steps = self._cleanup_land([
             (has("rev-parse"), ok(HEAD)),

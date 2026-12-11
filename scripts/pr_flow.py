@@ -1058,7 +1058,9 @@ def cmd_land(args, runner) -> int:
 
     def stop(status, message):
         payload["status"] = status
-        _append_record(record_path, f"merge={merge_oid}\nff={payload['ff']}\ncleanup={payload['cleanup']}")
+        verification = payload.get("remote_delete_verification")
+        detail = f"\nremote_delete_verification={verification}" if verification else ""
+        _append_record(record_path, f"merge={merge_oid}\nff={payload['ff']}\ncleanup={payload['cleanup']}{detail}")
         _summary(payload, log_dir, args.pr)
         return _die(message)
 
@@ -1124,8 +1126,18 @@ def cmd_land(args, runner) -> int:
                 payload["cleanup"] = "remote-retained:not-authorized"
             else:
                 removed = _git(runner, args.main_checkout, "push", "origin", "--delete", args.cleanup_branch)
+                # A successful push does not prove the branch is still absent.
+                verified = _git(runner, args.main_checkout, "ls-remote", "--heads", "origin", f"refs/heads/{args.cleanup_branch}")
                 if removed.code:
-                    return stop("cleanup-stopped", "remote deletion failed")
+                    payload["cleanup"] = "remote-delete-failed"
+                    payload["remote_delete_verification"] = "unavailable" if verified.code else ("present" if verified.text.strip() else "gone")
+                    return stop("cleanup-stopped", "remote deletion failed: " + removed.text.strip())
+                if verified.code:
+                    payload["cleanup"] = "remote-delete-unverified"
+                    return stop("cleanup-stopped", "remote deletion verification failed")
+                if verified.text.strip():
+                    payload["cleanup"] = "remote-delete-still-present"
+                    return stop("cleanup-stopped", "remote branch still present after deletion")
                 payload["cleanup"] = "remote-deleted"
         payload["status"] = "merged" if payload["ff"].startswith("ff-only") else "merged-no-ff"
         _append_record(record_path, f"merge={merge_oid}\nff={payload['ff']}\ncleanup={payload['cleanup']}")

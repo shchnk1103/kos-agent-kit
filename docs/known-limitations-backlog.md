@@ -191,10 +191,11 @@
 
 ### B21 — 远端删除残余竞态
 
-- 状态：待。限制：远端 ref 检查与删除之间有窗口，事后 SHA 可能不可验证。
+- 状态：部分缓解。`pr_flow.py land` 的远端删除尝试后重新查询，记录已消失、仍存在、删除命令失败或查询不可用；查询失败和分支仍存在均停止，不记删除成功。删除失败后即使复查显示分支已消失也仍报告失败。
+- 仍有的限制：第三方可在检查与删除之间推送，也可在复查之后重新创建分支；一次复查不能发现已被删除的中间推送，也不能证明删除的 SHA 或 PR 未被重新打开。合同要求的 activity `before` 核对、重试及 Human 处置仍须另行执行；本改动不实现该合同的完整删除流程。
 - 来源：[资源合同 §4](../ops/workspace-resources.md#四delete_task_remote_branch已合并-pr-head-分支的删除)；表外补充。
 - 影响及对象：删除可能针对检查后发生变化的 ref；远端分支删除流程与 `kos-ledger-check --branch-delete-check`。
-- 验证：模拟检查后 ref 变化、activity 缺失与 before 不匹配，核对停止、重试及 receipt 规则。
+- 验证：`tests/test_pr_flow.py::test_remote_delete_requires_post_delete_observation` 用模拟命令覆盖成功、拒绝、删除后分支仍在及复查不可用；合同的 activity 缺失与 before 不匹配另由 `tests/test_kos_ledger_check.py` 覆盖。
 - 范围：执行该远端删除流程或 w-doc-1 合并时删除时；L-01 为 opt-in，动作需独立授权。
 - 优先级：P2；涉及外部删除，合同已有事后核对与 Human 处置。
 
