@@ -15,6 +15,7 @@ only; no network.
 import ast
 import contextlib
 import copy
+import hashlib
 import io
 import json
 import os
@@ -157,12 +158,20 @@ class Env:
         tlc.git(self.repo, "commit", "-q", "-m", message)
         return tlc.git(self.repo, "rev-parse", "HEAD").strip()
 
-    def argv(self, *extra, apply=True, auth="AUTH-T-CLEAN", triggers=("assignment_close", "pr_merge")):
+    def argv(self, *extra, apply=True, auth="AUTH-T-CLEAN", triggers=("assignment_close", "pr_merge"), receipt=True):
         args = ["KOS-T-1", "--task-root", str(self.task), *ROOTS, "--project-root", str(self.repo), "--git-dir", str(self.repo), "--host", HOST]
         if apply:
             args += ["--apply", "--auth", auth, "--snapshot-commit", self.snapshot, "--triggered-by", "test-operator", "--run-id", "run-1"]
             for trigger in triggers:
                 args += ["--trigger", trigger]
+            # A legal receipt is the default so existing apply cases keep their assertions. receipt=False
+            # leaves trigger / evidence / scope_hash unset so the refusal tests can omit them one at a time.
+            if receipt:
+                evidence = self.base / "trigger-evidence.txt"
+                payload = b"cleanup-trigger-evidence\n"
+                evidence.write_bytes(payload)
+                args += ["--receipt-trigger", "assignment_close", "--evidence", str(evidence),
+                         "--evidence-sha256", hashlib.sha256(payload).hexdigest(), "--scope-hash", "ab" * 32]
         return [*args, *extra]
 
     def auth_bytes(self):
@@ -1194,6 +1203,61 @@ class CleanupFix1Tests(unittest.TestCase):
                     self.assertFalse([command for command in runner.commands if "update-ref" in command])
 
     # S5-Q-05 -------------------------------------------------------------------------------------------------------------
+    def test_b01_receipt_fields_are_required_and_checked(self):
+        """B01: the receipt names one closed-set trigger, evidence whose sha256 matches the file, and a scope_hash.
+        Anything else is refused (record_unreadable, exit 2) and the task tree is left byte-for-byte."""
+        with tempfile.TemporaryDirectory() as tmp:
+            env = Env(tmp)
+            code, out = execute(env.argv())
+            self.assertEqual(code, 1)  # the base world's blocked rows; the receipt itself is valid
+            evidence = out["receipt"]["evidence"]
+            self.assertEqual(out["receipt"]["trigger"], "assignment_close")
+            self.assertEqual(evidence["sha256"], hashlib.sha256((env.base / "trigger-evidence.txt").read_bytes()).hexdigest())
+            self.assertEqual(evidence["path"], str(env.base / "trigger-evidence.txt"))
+            self.assertEqual(out["receipt"]["scope_hash"], "ab" * 32)
+
+        def refused(build, label, missing):
+            with tempfile.TemporaryDirectory() as tmp:
+                env = Env(tmp)
+                target = env.task / "derived"
+                before = sorted(str(path.relative_to(env.task)) for path in target.rglob("*"))
+                code, out = execute(build(env))
+                self.assertEqual(code, 2, label)
+                self.assertIsNone(out["receipt"], label)
+                self.assertIn("record_unreadable", tokens(out), label)
+                self.assertFalse(out["receipt_status"]["produced"], label)
+                for name in missing:
+                    self.assertIn(name, out["receipt_status"]["missing"], label)
+                after = sorted(str(path.relative_to(env.task)) for path in target.rglob("*"))
+                self.assertEqual(after, before, label)
+                self.assertTrue(target.exists(), label)
+
+        scope = "cd" * 32
+        digest = "ab" * 32
+
+        def with_flags(env, flags):
+            return [*env.argv(receipt=False), *flags]
+
+        refused(lambda env: with_flags(env, ["--receipt-trigger", "not-a-trigger", "--evidence", str(env.base / "missing"),
+                                              "--evidence-sha256", digest, "--scope-hash", scope]),
+                "trigger", ["trigger"])
+        refused(lambda env: with_flags(env, ["--receipt-trigger", "assignment_close", "--scope-hash", scope]),
+                "evidence-missing", ["evidence"])
+
+        def mismatched(env):
+            evidence = env.base / "evidence.txt"
+            evidence.write_bytes(b"real-bytes\n")
+            return with_flags(env, ["--receipt-trigger", "assignment_close", "--evidence", str(evidence),
+                                     "--evidence-sha256", digest, "--scope-hash", scope])
+
+        refused(mismatched, "evidence-mismatch", ["evidence"])
+        refused(lambda env: with_flags(env, ["--receipt-trigger", "assignment_close", "--evidence", str(env.base / "missing"),
+                                              "--evidence-sha256", digest, "--scope-hash", scope]),
+                "evidence-unreadable", ["evidence"])
+        refused(lambda env: with_flags(env, ["--receipt-trigger", "pr_merge", "--evidence", str(env.base / "missing"),
+                                              "--evidence-sha256", digest]),
+                "scope-missing", ["scope_hash"])
+
     def test_fix1_missing_receipt_is_reported(self):
         """S5-Q-05: an --apply run that produces no cleanup_receipt says so (receipt_status) and exits 2; a run with a receipt
         reports produced = true."""

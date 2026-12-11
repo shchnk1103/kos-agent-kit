@@ -1281,7 +1281,7 @@ def _report_reconcile(errors: _Errors, value: dict[str, Any], path: str) -> None
 
 
 def _report_cleanup(errors: _Errors, value: dict[str, Any], path: str) -> None:
-    keys = ["report_type", "run_id", "auth_id", "a01_chain", "default_branch_commit", "triggered_by", "snapshot_sha256", "executed_at", "rows"]
+    keys = ["report_type", "run_id", "auth_id", "a01_chain", "default_branch_commit", "triggered_by", "snapshot_sha256", "executed_at", "rows", "trigger", "evidence", "scope_hash"]
     if not _obj(errors, value, path, keys, keys):
         return
     for key in ("run_id", "triggered_by"):
@@ -1295,6 +1295,18 @@ def _report_cleanup(errors: _Errors, value: dict[str, Any], path: str) -> None:
         _pat(errors, value["snapshot_sha256"], path + ".snapshot_sha256", SHA256)
     if "executed_at" in value:
         _dt(errors, value["executed_at"], path + ".executed_at")
+    if "trigger" in value:
+        _enum(errors, value["trigger"], path + ".trigger", TERMINAL_TRIGGERS)
+    if "scope_hash" in value:
+        _pat(errors, value["scope_hash"], path + ".scope_hash", SHA256)
+    if "evidence" in value:
+        evidence = value["evidence"]
+        evidence_keys = ["path", "sha256"]
+        if _obj(errors, evidence, path + ".evidence", evidence_keys, evidence_keys):
+            if "path" in evidence:
+                _text(errors, evidence["path"], path + ".evidence.path")
+            if "sha256" in evidence:
+                _pat(errors, evidence["sha256"], path + ".evidence.sha256", SHA256)
 
     def chain(item: Any, item_path: str) -> None:
         keys = ["record_id", "path", "git_blob"]

@@ -8,12 +8,12 @@
 
 ### B01 — 清理触发条件与 receipt
 
-- 状态：待。限制：`--trigger` / `--closeout` 只回显，不从记录推导并 fail-closed；receipt 缺 task root、trigger、closeout 和 host。
+- 状态：实现待复核。receipt 按 Human 批准的最小字段集实现：`trigger`（封闭集合 assignment_close / handoff / phase_exit / pr_merge 中的恰好一个，经 `--receipt-trigger` 提供）、`evidence`（`--evidence` 指向的文件 + `--evidence-sha256` 声明的哈希，哈希与文件实际内容必须一致，无默认填充）、`scope_hash`（`--scope-hash`）。任一缺失、`trigger` 不在封闭集合、或证据哈希与文件不符时，apply 在删除任何内容之前拒绝（`record_unreadable`，exit 2，任务树逐字节不变），receipt 不产出且 `receipt_status.missing` 列出缺口。可重复的 `--trigger`（行级 release_trigger 绑定）保持原语义不变。仍未实现：从记录推导触发条件并 fail-closed 绑定（B01 原始缺口），receipt 仍缺 task root、closeout 与 host 字段——这些属于合同 §3.1 / §7 的剩余决定，仍待 Human。
 - 来源：[资源合同 §7 R2F1-01 / R2S5-02](../ops/workspace-resources.md#七已知限制与解除禁令的前置条件)，另见 §3.1；receipt schema 字段另待决定。
 - 影响及对象：触发条件不能由工具可靠绑定，审计信息不完整；`kos-cleanup`、workspace reports schema。
 - 待 Human 决定的精确缺口：`assignment_close` / `--closeout` 表示 reviewed 之后的 closeout 已开始，但现有 lifecycle 的 `reviewed` 本身不能证明该事件；需指定可验证的记录、字段及其与 Assignment 的绑定。`handoff`、`phase_exit` 亦需指定事件记录及绑定方式；`pr_merge` 需明确本地 `pr_ref` 是否足以证明合并、缺失时如何获取权威观察。不得把操作者参数当成证据。
 - receipt 缺口：现有 `cleanup_receipt` schema 禁止额外字段，且合同 §3.1 要求 `bound_parameters`，但 schema 未定义该字段；需决定 host、task root、triggers、closeout 及核验依据的字段、必填性与兼容策略。新拒绝码须按登记表同步登记，具体码和语义亦需确定。
-- 验证：确定上述约定后，构造合法记录、事件缺失、参数与记录不一致、证据无法解析的 fixture；未知一律拒绝，核对 schema 合法的 receipt，并更新现有 active Assignment fixture 的预期。当前工具仍未完成这些核验，不能把回显视为绑定。
+- 验证：`tests/test_kos_cleanup.py::CleanupFix1Tests.test_b01_receipt_fields_are_required_and_checked` 覆盖合法 receipt（schema + validator 双重校验）、trigger 越集合、evidence 缺失 / 哈希不匹配 / 文件不可读、scope_hash 缺失，每个拒绝用例断言诊断码、exit 2、无 receipt 且任务树不变；既有 apply 用例经 `Env.argv(receipt=True)` 默认携带合法 receipt 字段。仅使用临时 fixture；真实 --apply 禁令未动。
 - 范围：显式调用清理工具时；适用 opt-in L-01，默认 dry-run，真实 apply 仍被禁用。
 - 优先级：P1；这是解除 apply 禁令的未满足前置条件。
 
