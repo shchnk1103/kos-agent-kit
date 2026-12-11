@@ -114,6 +114,21 @@
         }
       }
     },
+    "filesystem": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["allowed_roots", "deny"],
+      "properties": {
+        "allowed_roots": {
+          "type": "array",
+          "items": {"type": "string", "minLength": 1}
+        },
+        "deny": {
+          "type": "array",
+          "items": {"type": "string", "minLength": 1}
+        }
+      }
+    },
     "legacy_exemptions": {
       "type": "array",
       "items": {

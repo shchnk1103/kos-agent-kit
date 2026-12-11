@@ -19,8 +19,8 @@
 
 ### B02 — Profile 的文件系统收窄
 
-- 状态：待 Human 决定。Profile 没有获准的文件系统类型字段，其收窄规则不会被读取；按 R2S5-04 不擅自更改 schema 或合同。
-- 证据：`scripts/kos_workspace.py` 的 `CLEANUP_FSTYPE_ALLOWLIST` 和 `scripts/kos_cleanup.py` 的 `path_guards` 将 `--fstype-deny` 从固定允许集合中移除；`tests/test_kos_cleanup.py::GuardTests.test_virtual_or_foreign_mount` 覆盖被拒绝的类型和命令行收窄。仍需 Human 批准字段及其语义，或明确接受该残余限制，才能解除此项阻碍。
+- 状态：实现待复核。Human 已批准 Profile 增加 `filesystem` 块（`allowed_roots` 与 `deny`，均为绝对路径）。比较前先规范化（折叠 `.` / `..` 并解析符号链接）；目标不在任一允许根内、经符号链接逃逸、或落在 `deny` 内都拒绝，`deny` 优先于允许根。块存在但不可解析时，任何触及文件系统的清理一律拒绝；块整体缺失则不加这层收窄。文件系统类型的固定允许集合与 `--fstype-deny` 维持原样，只能收窄不能扩大。
+- 证据：`schemas/project-profile-v2.schema.json` 的 `filesystem`，`scripts/kos_validate.py` 的 `PROFILE_KEYS`，`scripts/kos_workspace.py` 的 `profile_filesystem`，`scripts/kos_cleanup.py` 的 `filesystem_scope`。`tests/test_kos_cleanup.py::GuardTests.test_filesystem_scope_narrowing` 钉住允许根外、符号链接逃逸、`deny` 优先、不可解析块拒绝、缺失块不收窄与合法放行，并核对拒绝时磁盘无变化。真实 `--apply` 禁令未动。
 - 来源：[资源合同 §7 R2S5-04](../ops/workspace-resources.md#七已知限制与解除禁令的前置条件)，§3.2。
 - 影响及对象：只能用 `--fstype-deny` 收窄；Project Profile schema、`kos-cleanup`。
 - 验证：若字段经批准引入，测试 Profile 收窄被读取且不能扩大固定下限。

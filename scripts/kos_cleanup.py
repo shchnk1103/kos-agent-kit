@@ -548,6 +548,8 @@ class Cleanup:
         for item in profile_found:
             self.add(item.token, item.path, item.message, item.res_id)
         self.limits = kw.profile_limits(profile)
+        # None: no filesystem block, so no extra narrowing. (): present but unparseable, which denies below.
+        self.filesystem = kw.profile_filesystem(profile)
 
     # helpers ------------------------------------------------------------
     def add(self, token: str, path: str, message: str = "", res_id: str | None = None) -> None:
@@ -774,6 +776,33 @@ class Cleanup:
             for item in members:
                 item.stop("future_rows_bound_exceeded", f"{count} rows / {total} bytes exceed max_rows {future['max_rows']} / max_bytes {future['max_bytes']}")
 
+    def filesystem_scope(self, item: Item, target: str) -> bool:
+        """Profile ``filesystem`` narrowing. Deny wins, and comparison happens only after normalisation.
+
+        ``.`` and ``..`` are collapsed and symlinks are resolved (``realpath``) before any comparison, so a symlink
+        whose resolved path leaves every ``allowed_root`` is denied. A target inside a ``deny`` path is denied even
+        when an allowed root also covers it. No block, or a block that did not parse, denies rather than allows."""
+        if self.filesystem == ():
+            item.stop("symlink_or_root_escape", "profile filesystem block is unparseable; file-system clean-up is denied")
+            return False
+        if self.filesystem is None:
+            return True
+        allowed_roots, deny = self.filesystem
+        try:
+            real = os.path.realpath(target)
+            denied = [os.path.realpath(path) for path in deny]
+            allowed = [os.path.realpath(path) for path in allowed_roots]
+        except OSError as error:
+            item.stop("tool_unavailable", f"cannot resolve filesystem scope: {error}")
+            return False
+        if any(within(real, root) for root in denied):
+            item.stop("symlink_or_root_escape", f"realpath {real} is inside a denied path")
+            return False
+        if not any(within(real, root) and real != root for root in allowed):
+            item.stop("symlink_or_root_escape", f"realpath {real} is outside every allowed root")
+            return False
+        return True
+
     def path_guards(self, item: Item, as_of: datetime) -> bool:
         row = item.row
         target = row.get("locator")
@@ -791,6 +820,8 @@ class Cleanup:
             return False
         if stat.S_ISLNK(first.st_mode):
             item.stop("symlink_or_root_escape", "target is a symlink")
+            return False
+        if not self.filesystem_scope(item, target):
             return False
         real = os.path.realpath(target)
         roots = [root for root in [self.task_root, *self.provider_roots] if within(real, root) and real != root]
