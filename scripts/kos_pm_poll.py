@@ -2,7 +2,7 @@
 """KOS PM 一次性返报轮询（通用版，KOS-AGENT-KIT-BOARD-LAYER-001）：
 汇总最近落盘报告、看板并行状态（带部门列）与磁盘水位，支持 ``--json`` 结构化输出。
 
-项目运行目录通过 ``--work-dir`` 参数或环境变量 ``KOS_WORK_DIR`` 指定，
+项目运行目录通过 ``--work-dir`` 参数、``KOS_STATE_HOME`` 或 ``KOS_WORK_DIR`` 指定，
 默认回落到 ``~/.kos-work/Universe-Keyboard``（不硬编码唯一路径）。
 """
 

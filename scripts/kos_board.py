@@ -25,7 +25,11 @@ import sys
 import time
 from contextlib import contextmanager
 
-DEFAULT_WORK_DIR = "~/.kos-work/Universe-Keyboard"
+import kos_state_home
+
+# 解析顺序（KOS-HOME-MIGRATION-001 Step 1，权威出处见 scripts/kos_state_home.py）：
+# --work-dir 参数 > KOS_STATE_HOME > KOS_WORK_DIR > 旧默认 ~/.kos-work/Universe-Keyboard。
+DEFAULT_WORK_DIR = kos_state_home.LEGACY_STATE_HOME
 TERMINAL_STATUSES = ("DONE", "PASS", "FAIL", "STOPPED", "PARTIAL", "BLOCKED", "CHANGES_REQUESTED")
 ROLES_SUBDIR = "KOS-ROLES-001"
 
@@ -51,9 +55,12 @@ ROLE_ALIASES = {
 # ---------------------------------------------------------------- work dir
 
 def resolve_work_dir(args):
-    """--work-dir 参数 > 环境变量 KOS_WORK_DIR > 默认 ~/.kos-work/Universe-Keyboard。"""
-    raw = getattr(args, "work_dir", None) or os.environ.get("KOS_WORK_DIR") or DEFAULT_WORK_DIR
-    return os.path.expanduser(raw)
+    """--work-dir 参数 > KOS_STATE_HOME > KOS_WORK_DIR > 默认旧路径（见 kos_state_home.py）。
+
+    KOS_STATE_HOME 指向不存在的目录时 fail-closed（明确报错，不静默创建或回落）。
+    """
+    return kos_state_home.resolve(
+        explicit=getattr(args, "work_dir", None), verify_env_dir=True)
 
 
 def roles_dir_for(work_dir):
@@ -544,7 +551,7 @@ def cmd_set(roles_dir, args):
 
 def _add_work_dir(p):
     p.add_argument("--work-dir", default=None,
-                   help="KOS 项目运行目录（默认回落 KOS_WORK_DIR 环境变量，再回落 ~/.kos-work/Universe-Keyboard）")
+                   help="KOS 项目运行目录（回落 KOS_STATE_HOME > KOS_WORK_DIR，再回落 ~/.kos-work/Universe-Keyboard）")
 
 
 def parse_args(argv):
