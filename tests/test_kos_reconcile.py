@@ -260,6 +260,18 @@ class BoardCurrentReconcileTest(ReconcileTestBase):
         out = module.format_report(result)
         self.assertIn("任务包", out)
 
+    def test_department_suffix_is_the_same_role(self):
+        # 「Quality 部门」和任务包里的「Quality」是同一个角色，不能报漂移。
+        packet = self.work / "TASK-1" / "packet.md"
+        self.write_current(
+            "TASK-1", state="CLAIMED", claimed_by="Cole",
+            claimed_at="2026-12-10T09:55:00+08:00",
+            role="Quality 部门", package_path="TASK-1/packet.md",
+        )
+        packet.write_text("- 角色：Quality\n", encoding="utf-8")
+        _module, result = self.collect()
+        self.assertNotIn("role-mismatch-packet", self.kinds(result))
+
     def test_packet_heading_longest_prefix(self):
         packet = self.work / "TASK-1" / "packet.md"
         self.write_current(
@@ -354,6 +366,31 @@ class LiveDriftTest(ReconcileTestBase):
             "--fail-on-drift",
         )
         self.assertEqual(strict.returncode, 1)
+
+    def test_forwarder_is_expected_and_does_not_fail(self):
+        deploy = self.work / "deployed"
+        deploy.mkdir()
+        (deploy / "claim-check.py").write_text(
+            "import os, sys\n"
+            "TARGET = '/repo/scripts/kos/claim-check.py'\n"
+            "os.execv(sys.executable, [sys.executable, '-I', TARGET])\n",
+            encoding="utf-8",
+        )
+        repo_scripts = self.work / "repo-scripts"
+        repo_scripts.mkdir()
+        (repo_scripts / "claim-check.py").write_text("print('real tool')\n", encoding="utf-8")
+        module = load_reconcile()
+        result = module.collect_live_drift(str(deploy), str(repo_scripts))
+        self.assertEqual([d["kind"] for d in result.diffs], ["forwarder"])
+        out = module.format_live_report(result)
+        self.assertIn("RECONCILE-LIVE: OK forwarders=1", out)
+        self.assertIn("本就不同", out)
+        strict = self.run_cli(
+            "--live-drift", "--deploy-dir", str(deploy),
+            "--scripts-dir", str(repo_scripts), "--fail-on-drift",
+        )
+        self.assertEqual(strict.returncode, 0, strict.stderr)
+        self.assertIn("本就不同", strict.stdout)
 
     def test_without_live_drift_flag_skips_deploy_compare(self):
         # 不传 --live-drift 时，即使旁边有一份不一样的脚本，也不做哈希比较。
