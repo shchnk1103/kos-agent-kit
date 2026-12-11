@@ -57,6 +57,7 @@ class ResolveOrderTests(unittest.TestCase):
         这里把 HOME 指向临时目录：真实家目录下的 ~/.kos 是**新现场**，
         看板在 ~/.kos/kanban 下，解析结果会按看板根归一加上 /kanban，
         与本用例「只验证 ~ 展开」的意图无关。先归一测试见 test_kos_board_root.py。
+        两行被移进 with 块（仅缩进变化），授权标记见 docs/append-only-review-kanban-root.md。
         """
         with tempfile.TemporaryDirectory() as tmp:
             with patch.dict(os.environ, {"HOME": tmp}):
