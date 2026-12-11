@@ -289,7 +289,7 @@ def format_live_report(result):
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--work-dir", default=None,
-                        help="项目运行目录；否则用 KOS_WORK_DIR，再否则 ~/.kos-work/Universe-Keyboard")
+                        help="项目运行目录；否则 KOS_STATE_HOME > KOS_WORK_DIR，再否则 ~/.kos-work/Universe-Keyboard")
     parser.add_argument("--fail-on-drift", action="store_true",
                         help="有漂移时退出码 1，否则 0")
     parser.add_argument("--live-drift", action="store_true",
