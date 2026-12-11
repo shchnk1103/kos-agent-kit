@@ -791,7 +791,7 @@ class ToolGuardTests(unittest.TestCase):
         imported = {alias.name for node in ast.walk(tree) if isinstance(node, ast.Import) for alias in node.names}
         imported |= {node.module for node in ast.walk(tree) if isinstance(node, ast.ImportFrom)}
         self.assertFalse(imported & {"kos_ledger_check", "kos_plan_check"})
-        self.assertEqual(set(kw.S5_CODES), {"KOS3528", "KOS3529", "KOS3530", "KOS3531", "KOS3532"})
+        self.assertEqual(set(kw.S5_CODES), {"KOS3528", "KOS3529", "KOS3530", "KOS3531", "KOS3532", "KOS3533"})
         earlier = set(kw.CODES) - set(kw.S5_CODES)
         for code, (token, exit_code) in kw.S5_CODES.items():
             self.assertRegex(code, r"^KOS35[0-9]{2}$")
@@ -1360,6 +1360,9 @@ class CleanupFix2Tests(unittest.TestCase):
                 total = sum(info.st_size for _path, info in kc.tree_entries(FakeProbes(), str(target)))
                 ext = env.world["authorizations"][1]["extensions"]["kos.resource-ledger"]
                 ext["future_rows"]["max_bytes"] = total + slack
+                # The bound is part of the AUTH scope. Changing it without restating it is a scope mismatch, not this case.
+                scope = _scope_of(env.world)
+                scope["scope"] = scope["scope"].replace("1048576", str(total + slack), 1)
                 env.write_records()
                 env.commit("max_bytes")
                 tlc.git(env.repo, "push", "-q", "origin", "main")

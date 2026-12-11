@@ -693,12 +693,13 @@ class CodeTableFix2Tests(unittest.TestCase):
         the pre-fold table of 19f61e2 except KOS3527 (exit 0 -> 2, code and token kept); the step views equal it."""
         import hashlib
 
-        # R5 S1 c3 adds KOS3119–KOS3124. G33-B adds KOS3125. KOS-WORKSPACE-002 W-DOC S1 adds KOS3126 / KOS3127. They stay
-        # out of this hash so the 19f61e2 pin does not move.
+        # R5 S1 c3 adds KOS3119–KOS3124. G33-B adds KOS3125. KOS-WORKSPACE-002 W-DOC S1 adds KOS3126 / KOS3127.
+        # KOS3533 is the AUTH scope mismatch. These stay out of this hash so the 19f61e2 pin does not move.
         rows = sorted([code, token, 0 if code == "KOS3527" else exit_code] for code, (token, exit_code) in kw.CODES.items()
-                      if not token.startswith("archive_") and token not in ("pr_ref_awaiting_number", "branch_lingering", "open_pr_head"))
+                      if not token.startswith("archive_") and token not in (
+                          "pr_ref_awaiting_number", "branch_lingering", "open_pr_head", "authorization_scope_mismatch"))
         self.assertEqual(hashlib.sha256(json.dumps(rows, separators=(",", ":")).encode()).hexdigest(), FIX2_PRE_FOLD_TABLE_SHA256)
-        self.assertEqual(len(kw.CODES), 101)
+        self.assertEqual(len(kw.CODES), 102)
         self.assertEqual(kw.CODES["KOS3527"], ("remote_head_unverifiable", 2))
         self.assertEqual(kw.UNVERIFIABLE_EXIT0_EXCEPTIONS, frozenset())
         self.assertEqual(kw.TOKEN_TO_CODE, {token: code for code, (token, _exit) in kw.CODES.items()})
@@ -708,7 +709,7 @@ class CodeTableFix2Tests(unittest.TestCase):
                 self.assertEqual(kw.CODES[code], value)
                 self.assertNotIn(code, views)
                 views[code] = name
-        self.assertEqual(len(views), 8 + 10 + 5 + 8)
+        self.assertEqual(len(views), 8 + 10 + 6 + 8)
         for code, (token, exit_code) in kw.CODES.items():
             if re.search(r"unverifiable|unavailable", token) and code != "KOS3517":
                 with self.subTest(code=code):
