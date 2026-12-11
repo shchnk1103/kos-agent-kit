@@ -6,7 +6,11 @@
 
 ## cleanup 逐条件核对与统计
 
-统计口径：编号 01–58 与 61–77 为拒绝条件，每项只含一个可独立判定的条件。**拒绝条件共 75 项；其中 42 项有静态测试证据，33 项为缺口。** 编号 59–60 是只读和信息约束，不计入拒绝总数。标“有”只表示测试源码中有针对该条件的断言，不表示测试已经运行；本次未运行测试。远端分支独立删除见后文，不计入本统计。
+统计口径：编号 01–58 与 61–77 为拒绝条件，每项只含一个可独立判定的条件。总数不在这里手写，由 `scripts/check_refusal_matrix.py` 生成并经测试复核：
+
+<!-- refusal-matrix-counts:start -->
+拒绝条件共 68 项：63 项已由测试钉住，5 项记录为当前不可钉，0 项为缺口。另有 9 项不计入总数（非拒绝约束，或经核对不是拒绝条件）。本段由 scripts/check_refusal_matrix.py 生成，禁止手改。
+<!-- refusal-matrix-counts:end --> 编号 59–60 是只读和信息约束，不计入拒绝总数。标“有”只表示测试源码中有针对该条件的断言，不表示测试已经运行；本次未运行测试。远端分支独立删除见后文，不计入本统计。
 
 | 编号 | 具体条件 | 诊断码 / token | 静态测试及结论 |
 |---|---|---|---|
@@ -34,15 +38,15 @@
 | 22 | clone 有未被 remote-tracking 覆盖的提交 | KOS3501 `dirty_worktree` | 有：`tests/test_kos_cleanup.py:897–923` |
 | 23 | clone 有 stash | KOS3501 `dirty_worktree` | 有：`tests/test_kos_cleanup.py:897–923` |
 | 24 | clone 有 ignored 文件 | KOS3502 `ignored_files_in_worktree` | 有：`tests/test_kos_cleanup.py:897–923` |
-| 25 | clone 的 remote-tracking 过期时仍须证明提交已推送 | 当前无专用拒绝码 | 缺口：`workspace-resources.md:373` 明确尚未用 ls-remote 核对 |
-| 26 | 子模块内有未推送提交 | 当前无专用拒绝码 | 缺口：`workspace-resources.md:373` 明确尚未递归核对 |
+| 25 | clone 的 remote-tracking 过期时仍须证明提交已推送 | KOS3501 `dirty_worktree`；探针失败时 KOS3517 `tool_unavailable` | 有：`tests/test_kos_cleanup.py` 的 `CleanupFix1Tests.test_b03_remote_and_submodule_guards`（ls-remote 与 remote-tracking 不一致判 `dirty_worktree`，探针失败判 `tool_unavailable`，且 clone 目录仍在） |
+| 26 | 子模块内有未推送提交 | KOS3501 `dirty_worktree`；探针失败时 KOS3517 `tool_unavailable` | 有：`tests/test_kos_cleanup.py` 的 `CleanupFix1Tests.test_b03_remote_and_submodule_guards`（子模块有未推送提交判 `dirty_worktree`，探针失败判 `tool_unavailable`，且 clone 目录仍在） |
 | 27 | 目标内存在挂载点 | KOS3508 `virtual_or_foreign_mount` | 有：`tests/test_kos_cleanup.py:430–454,1242–1250` |
 | 28 | 目标后代设备号不同于 task root | KOS3508 `virtual_or_foreign_mount` | 有：`tests/test_kos_cleanup.py:430–454,1381–1403` |
 | 29 | 文件系统类型不在 allowlist | KOS3508 `virtual_or_foreign_mount` | 有：`tests/test_kos_cleanup.py:430–454` |
-| 30 | Profile 要求更严格的文件系统类型限制 | 当前无专用拒绝码 | 缺口：`workspace-resources.md:372`；CLI `--fstype-deny` 不能替代 Profile |
+| 30 | Profile 要求更严格的文件系统类型限制 | 当前无专用拒绝码 | 记录：实现在独立 PR #72（分支 `fix/b02-profile-filesystem`，测试 `GuardTests.test_filesystem_scope_narrowing`），本分支基于 main，不含该实现，合并前不能在这里钉。依赖：#72 合并后把本行改为“有”。 |
 | 31 | 递归最新写入距今不足 86400 秒 | KOS3509 `recent_write_24h` | 有：`tests/test_kos_cleanup.py:315–335` |
 | 32 | 任一时间戳晚于 now + 300 秒 | KOS3515 `clock_skew` | 有：`tests/test_kos_cleanup.py:315–335,1360–1379` |
-| 33 | 从记录推导 closeout 并验证 24 小时豁免资格 | 当前无实现的拒绝码 | 缺口：`workspace-resources.md:369,393`；参数只回显 |
+| 33 | 从记录推导 closeout 并验证 24 小时豁免资格 | 当前无实现的拒绝码 | 记录：不可钉。closeout 只被回显，不从记录推导，也不据此判定 24 小时豁免（`workspace-resources.md:369,393`），没有可断言的拒绝行为。依赖：Human 决定推导规则。 |
 | 34 | 目标本身是 symlink | KOS3507 `symlink_or_root_escape` | 有：`tests/test_kos_cleanup.py:455–484,1230–1240` |
 | 35 | realpath 逃出 task root 且不在已登记 provider 根内 | KOS3507 `symlink_or_root_escape` | 有：`tests/test_kos_cleanup.py:455–484` |
 | 36 | 删除前目标身份与盘点时的 `(st_dev, st_ino)` 不一致 | KOS3516 `inventory_changed` | 有：`tests/test_kos_cleanup.py:485–506,974–996` |
@@ -59,32 +63,32 @@
 | 47 | 调用者 cwd 位于目标内 | KOS3510 `open_files` | 有：`tests/test_kos_cleanup.py:336–347` |
 | 48 | 目标存在打开文件 | KOS3510 `open_files` | 有：`tests/test_kos_cleanup.py:336–347` |
 | 49 | 打开文件探针不能保证全部进程可见 | KOS3517 `tool_unavailable` | 有：`tests/test_kos_cleanup.py:348–411` |
-| 50 | 任一其他探针缺失、失败或输出无法解析 | KOS3517 `tool_unavailable` | 缺口：现有用例只证明部分探针；不能据此覆盖“任一探针”的全部条件 |
+| 50 | 任一其他探针缺失、失败或输出无法解析 | KOS3517 `tool_unavailable` | 记录：不可钉。KOS3517 只覆盖已实现的探针失败；“任一其他探针”是开放集合，现有用例只钉了其中一部分（本表 14–19 行）。依赖：Human 给出探针的封闭清单后才能逐项钉。 |
 | 51 | `--host` 不在 AUTH hosts 内 | KOS3408 `authorization_target_mismatch` | 有：`tests/test_kos_cleanup.py:935–970` |
 | 52 | `--task-root` 不等于授权的 `future_rows.task_root_prefix` | KOS3408 `authorization_target_mismatch` | 有：`tests/test_kos_cleanup.py:935–970` |
 | 53 | AUTH 缺少所需 `future_rows.task_root_prefix` | KOS3419 `record_unreadable` | 有：`tests/test_kos_cleanup.py:935–970` |
 | 54 | 实际执行的清理命令包含 force 类参数 | KOS3511 `force_flags` | 有：`tests/test_kos_cleanup.py:727–749` 对构造器和运行时拒绝均有断言 |
-| 55 | 固定 exclusion `dirty_worktree` 单独缺失 | KOS3417 `cleanup_auth_floor_missing` | 缺口：未见只移除该项的断言 |
-| 61 | 固定 exclusion `ignored_files_in_worktree` 单独缺失 | KOS3417 `cleanup_auth_floor_missing` | 缺口：未见只移除该项的断言 |
-| 62 | 固定 exclusion `unmerged_or_unarchived_branch` 单独缺失 | KOS3417 `cleanup_auth_floor_missing` | 缺口：未见只移除该项的断言 |
-| 63 | 固定 exclusion `remote_branch_delete` 单独缺失 | KOS3417 `cleanup_auth_floor_missing` | 缺口：未见只移除该项的断言 |
-| 64 | 固定 exclusion `evidence_hold_original` 单独缺失 | KOS3417 `cleanup_auth_floor_missing` | 缺口：未见只移除该项的断言 |
-| 65 | 固定 exclusion `keep_row` 单独缺失 | KOS3417 `cleanup_auth_floor_missing` | 缺口：未见只移除该项的断言 |
-| 66 | 固定 exclusion `symlink_or_root_escape` 单独缺失 | KOS3417 `cleanup_auth_floor_missing` | 缺口：未见只移除该项的断言 |
-| 67 | 固定 exclusion `virtual_or_foreign_mount` 单独缺失 | KOS3417 `cleanup_auth_floor_missing` | 缺口：未见只移除该项的断言 |
-| 68 | 固定 exclusion `recent_write_24h` 单独缺失 | KOS3417 `cleanup_auth_floor_missing` | 缺口：未见只移除该项的断言 |
-| 69 | 固定 exclusion `force_flags` 单独缺失 | KOS3417 `cleanup_auth_floor_missing` | 缺口：未见只移除该项的断言 |
-| 70 | 固定 exclusion `clock_skew` 单独缺失 | KOS3417 `cleanup_auth_floor_missing` | 缺口：未见只移除该项的断言 |
-| 71 | 固定 exclusion `inventory_changed` 单独缺失 | KOS3417 `cleanup_auth_floor_missing` | 缺口：未见只移除该项的断言 |
-| 72 | 固定 exclusion `tool_unavailable` 单独缺失 | KOS3417 `cleanup_auth_floor_missing` | 缺口：未见只移除该项的断言 |
-| 73 | 固定 exclusion `branch_checked_out` 单独缺失 | KOS3417 `cleanup_auth_floor_missing` | 缺口：未见只移除该项的断言 |
-| 74 | 固定 exclusion `main_or_locked_worktree` 单独缺失 | KOS3417 `cleanup_auth_floor_missing` | 缺口：未见只移除该项的断言 |
-| 75 | 固定 exclusion `snapshot_digest_mismatch` 单独缺失 | KOS3417 `cleanup_auth_floor_missing` | 缺口：未见只移除该项的断言 |
-| 76 | 固定 exclusion `snapshot_row_changed` 单独缺失 | KOS3417 `cleanup_auth_floor_missing` | 缺口：未见只移除该项的断言 |
+| 55 | 固定 exclusion `dirty_worktree` 单独缺失 | KOS3417 `cleanup_auth_floor_missing` | 有：`tests/test_kos_cleanup.py` 的 `GuardTests.test_b_item4_floor_exclusion_pins`（subTest 逐个 token：exit 2、`cleanup_auth_floor_missing`、executed_rows 为空、任务树与分支不变） |
+| 61 | 固定 exclusion `ignored_files_in_worktree` 单独缺失 | KOS3417 `cleanup_auth_floor_missing` | 有：`tests/test_kos_cleanup.py` 的 `GuardTests.test_b_item4_floor_exclusion_pins`（subTest 逐个 token：exit 2、`cleanup_auth_floor_missing`、executed_rows 为空、任务树与分支不变） |
+| 62 | 固定 exclusion `unmerged_or_unarchived_branch` 单独缺失 | KOS3417 `cleanup_auth_floor_missing` | 有：`tests/test_kos_cleanup.py` 的 `GuardTests.test_b_item4_floor_exclusion_pins`（subTest 逐个 token：exit 2、`cleanup_auth_floor_missing`、executed_rows 为空、任务树与分支不变） |
+| 63 | 固定 exclusion `remote_branch_delete` 单独缺失 | KOS3417 `cleanup_auth_floor_missing` | 有：`tests/test_kos_cleanup.py` 的 `GuardTests.test_b_item4_floor_exclusion_pins`（subTest 逐个 token：exit 2、`cleanup_auth_floor_missing`、executed_rows 为空、任务树与分支不变） |
+| 64 | 固定 exclusion `evidence_hold_original` 单独缺失 | KOS3417 `cleanup_auth_floor_missing` | 有：`tests/test_kos_cleanup.py` 的 `GuardTests.test_b_item4_floor_exclusion_pins`（subTest 逐个 token：exit 2、`cleanup_auth_floor_missing`、executed_rows 为空、任务树与分支不变） |
+| 65 | 固定 exclusion `keep_row` 单独缺失 | KOS3417 `cleanup_auth_floor_missing` | 有：`tests/test_kos_cleanup.py` 的 `GuardTests.test_b_item4_floor_exclusion_pins`（subTest 逐个 token：exit 2、`cleanup_auth_floor_missing`、executed_rows 为空、任务树与分支不变） |
+| 66 | 固定 exclusion `symlink_or_root_escape` 单独缺失 | KOS3417 `cleanup_auth_floor_missing` | 有：`tests/test_kos_cleanup.py` 的 `GuardTests.test_b_item4_floor_exclusion_pins`（subTest 逐个 token：exit 2、`cleanup_auth_floor_missing`、executed_rows 为空、任务树与分支不变） |
+| 67 | 固定 exclusion `virtual_or_foreign_mount` 单独缺失 | KOS3417 `cleanup_auth_floor_missing` | 有：`tests/test_kos_cleanup.py` 的 `GuardTests.test_b_item4_floor_exclusion_pins`（subTest 逐个 token：exit 2、`cleanup_auth_floor_missing`、executed_rows 为空、任务树与分支不变） |
+| 68 | 固定 exclusion `recent_write_24h` 单独缺失 | KOS3417 `cleanup_auth_floor_missing` | 有：`tests/test_kos_cleanup.py` 的 `GuardTests.test_b_item4_floor_exclusion_pins`（subTest 逐个 token：exit 2、`cleanup_auth_floor_missing`、executed_rows 为空、任务树与分支不变） |
+| 69 | 固定 exclusion `force_flags` 单独缺失 | KOS3417 `cleanup_auth_floor_missing` | 有：`tests/test_kos_cleanup.py` 的 `GuardTests.test_b_item4_floor_exclusion_pins`（subTest 逐个 token：exit 2、`cleanup_auth_floor_missing`、executed_rows 为空、任务树与分支不变） |
+| 70 | 固定 exclusion `clock_skew` 单独缺失 | KOS3417 `cleanup_auth_floor_missing` | 记录：不是拒绝条件。`clock_skew` 不在 18 项固定下限 CLEANUP_FLOOR 内（`scripts/kos_workspace.py`）；从 exclusions 删除该词不会触发 `cleanup_auth_floor_missing`。本行原先标 KOS3417 是矩阵自身的错误，故无法钉、也不应计入缺口。 |
+| 71 | 固定 exclusion `inventory_changed` 单独缺失 | KOS3417 `cleanup_auth_floor_missing` | 记录：不是拒绝条件。`inventory_changed` 不在 18 项固定下限 CLEANUP_FLOOR 内（`scripts/kos_workspace.py`）；从 exclusions 删除该词不会触发 `cleanup_auth_floor_missing`。本行原先标 KOS3417 是矩阵自身的错误，故无法钉、也不应计入缺口。 |
+| 72 | 固定 exclusion `tool_unavailable` 单独缺失 | KOS3417 `cleanup_auth_floor_missing` | 记录：不是拒绝条件。`tool_unavailable` 不在 18 项固定下限 CLEANUP_FLOOR 内（`scripts/kos_workspace.py`）；从 exclusions 删除该词不会触发 `cleanup_auth_floor_missing`。本行原先标 KOS3417 是矩阵自身的错误，故无法钉、也不应计入缺口。 |
+| 73 | 固定 exclusion `branch_checked_out` 单独缺失 | KOS3417 `cleanup_auth_floor_missing` | 记录：不是拒绝条件。`branch_checked_out` 不在 18 项固定下限 CLEANUP_FLOOR 内（`scripts/kos_workspace.py`）；从 exclusions 删除该词不会触发 `cleanup_auth_floor_missing`。本行原先标 KOS3417 是矩阵自身的错误，故无法钉、也不应计入缺口。 |
+| 74 | 固定 exclusion `main_or_locked_worktree` 单独缺失 | KOS3417 `cleanup_auth_floor_missing` | 记录：不是拒绝条件。`main_or_locked_worktree` 不在 18 项固定下限 CLEANUP_FLOOR 内（`scripts/kos_workspace.py`）；从 exclusions 删除该词不会触发 `cleanup_auth_floor_missing`。本行原先标 KOS3417 是矩阵自身的错误，故无法钉、也不应计入缺口。 |
+| 75 | 固定 exclusion `snapshot_digest_mismatch` 单独缺失 | KOS3417 `cleanup_auth_floor_missing` | 记录：不是拒绝条件。`snapshot_digest_mismatch` 不在 18 项固定下限 CLEANUP_FLOOR 内（`scripts/kos_workspace.py`）；从 exclusions 删除该词不会触发 `cleanup_auth_floor_missing`。本行原先标 KOS3417 是矩阵自身的错误，故无法钉、也不应计入缺口。 |
+| 76 | 固定 exclusion `snapshot_row_changed` 单独缺失 | KOS3417 `cleanup_auth_floor_missing` | 记录：不是拒绝条件。`snapshot_row_changed` 不在 18 项固定下限 CLEANUP_FLOOR 内（`scripts/kos_workspace.py`）；从 exclusions 删除该词不会触发 `cleanup_auth_floor_missing`。本行原先标 KOS3417 是矩阵自身的错误，故无法钉、也不应计入缺口。 |
 | 77 | extension 已声明的 res_ids / hosts / snapshot_sha256 / future_rows 字段未在 scope 中作为完整 token 出现（含 scope 完全不提资源 ID） | KOS3533 `authorization_scope_mismatch` | 有：`tests/test_kos_cleanup.py` 的 `ScopeExtensionTests`（静态证据；是否已运行以当次记录为准） |
-| 56 | clone 子进程继承任一 `GIT_*` 环境变量 | 当前无专用拒绝码 | 缺口：合同要求隔离，但未见独立失败断言 |
-| 57 | 从记录推导 trigger 并在不符时拒绝 | 当前无实现的拒绝码 | 缺口：`tests/test_kos_cleanup.py:935–970` 明确断言 trigger 为 `not_bound` |
-| 58 | 删除前目标与子项之间的极短身份替换窗口被完全消除 | KOS3516 `inventory_changed` | 缺口：现有测试证明已实现的复查，但 `workspace-resources.md:393` 仍承认残余窗口 |
+| 56 | clone 子进程继承任一 `GIT_*` 环境变量 | 当前无专用拒绝码 | 有：`tests/test_kos_cleanup.py` 的 `CleanupFix2Tests.test_fix2_git_subprocesses_run_without_inherited_git_variables`（注入 `GIT_DIR` 等后断言子进程环境不含任何 `GIT_*`） |
+| 57 | 从记录推导 trigger 并在不符时拒绝 | 当前无实现的拒绝码 | 记录：部分实现在独立 PR #74（receipt 级 trigger 必须属于封闭集合，缺失或非法则拒绝且不删除）。行级“从记录推导 trigger”仍未实现，`tests/test_kos_cleanup.py:935–970` 断言行级 trigger 为 `not_bound`。依赖：Human 决定行级推导；#74 合并后本行只剩行级部分。 |
+| 58 | 删除前目标与子项之间的极短身份替换窗口被完全消除 | KOS3516 `inventory_changed` | 记录：不可钉。删除前目标与子项之间的身份替换是合同承认的残余竞态窗口（`workspace-resources.md:393`）；测试只能钉已实现的复查，不能证明窗口被消除。依赖：Human 接受该窗口，或另定消除方案。 |
 | 59 | dry-run 或盘点改变任务树 | 无拒绝码 | 非拒绝约束：`tests/test_kos_cleanup.py:272–289` 断言快照不变；不计入 52 |
 | 60 | task root 下未登记内容被删除 | KOS3518 `orphan_reported`（信息项，退出 0） | 非拒绝约束：`tests/test_kos_cleanup.py:251–270` 断言只报告并保留；不计入拒绝总数 |
 ## 清理与台账概览
@@ -124,4 +128,4 @@
 - 真实 adapter 的未满足前置条件包括不带 assignment ID 时上述非破坏性操作不解析 base 集合；lease 的未来时间、上级路径 symlink、op 不加锁和目录不 fsync 也仍是已知限制（workspace:352–357,377,393）。
 - T0 分支内登记时间更正次数由工具报告但不阻拦，人工仍是权威；allowlist 的只追加约束亦靠人工（workspace:245–248,384,395–400）。
 - `--consistency` 不复查合同发布前已释放且无 `pr_ref` 的早期行（workspace:387）。
-- cleanup 拒绝条件以本节编号 01–58、61–76 为统计范围：74 项中 41 项有静态测试证据、33 项为缺口。编号 59–60 不属于拒绝条件。该拆分覆盖本次核对到的 cleanup 书面条件；其他主题和全部 token 组合不在这个总数内。规范与登记表仍是权威来源。
+- cleanup 拒绝条件的总数、已钉数与缺口数不再手写；以文首生成段为准，`tests/test_refusal_matrix.py` 重新统计并在不一致时失败。编号 59–60 不属于拒绝条件。规范与登记表仍是权威来源。

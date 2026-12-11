@@ -647,6 +647,23 @@ class GuardTests(unittest.TestCase):
             self.assertEqual((code, tokens(out)), (2, ["snapshot_row_changed"]))
             self.assertTrue((env.task / "cache").exists())
 
+    def test_b_item4_floor_exclusion_pins(self):
+        """Debt item 4 (refusal matrix 55 and 61–69): removing any single fixed-floor exclusion from the AUTH is refused
+        with cleanup_auth_floor_missing (exit 2) and nothing is deleted. Matrix numbers 70–76 name tokens that are not in
+        the 18-token CLEANUP_FLOOR, so removing one changes nothing and is not a refusal condition; the matrix records
+        that instead of a pin."""
+        floor = list(kw.CLEANUP_FLOOR)
+        self.assertEqual(len(floor), 18)
+        for name in floor:
+            with self.subTest(token=name), tempfile.TemporaryDirectory() as tmp:
+                env = Env(tmp, auth_mutate=lambda w, name=name: w["authorizations"][1]["authorization"]["exclusions"].remove(name))
+                code, out = execute(env.argv())
+                self.assertEqual(code, 2)
+                self.assertIn("cleanup_auth_floor_missing", tokens(out))
+                self.assertEqual(out["executed_rows"], [])
+                self.assertTrue((env.task / "derived").exists())
+                self.assertIn("kos-t-1/merged", tlc.git(env.repo, "branch", "--list"))
+
     def test_no_valid_a01_chain_refuses(self):
         """V-L01-9: a missing AUTH, an AUTH outside the ledger slot, a consumed / expired / wrong-action AUTH, an unaccepted
         Decision and a missing floor exclusion are UNKNOWN (exit 2) and nothing is deleted; --apply without --auth is a
@@ -980,6 +997,8 @@ class CleanupFix1Tests(unittest.TestCase):
                 with self.subTest(change=change):
                     _, out = self.apply(env, runner=FakeGit({**clean, **change}))
                     self.assertEqual(results(out)["RES-C"], ("release-failed", token))
+                    # A refusal must leave the clone on disk; release-failed alone does not show that.
+                    self.assertTrue(os.path.isdir(clone))
             spaced_top = f"-C {spaced} rev-parse --show-toplevel"
             legal = {**clean, subs: (0, f" {oid} nested dir (heads/main)\n", ""),
                      spaced_top: (0, spaced + "\n", ""),
