@@ -15,6 +15,7 @@ import sys
 import tempfile
 import unittest
 from pathlib import Path
+from unittest import mock
 
 ROOT = Path(__file__).resolve().parent.parent
 SCRIPTS = ROOT / "scripts"
@@ -97,9 +98,11 @@ class ResolveOrderTests(EnvCleanUpMixin, unittest.TestCase):
 
     def test_state_home_tilde_expansion(self):
         """KOS_STATE_HOME 中 ~ 展开后的真实路径可被正确接受。"""
-        with tempfile.TemporaryDirectory() as tmp:
-            os.environ["KOS_STATE_HOME"] = tmp
-            self.assertEqual(kos_suggest.resolve_root(None), tmp)
+        with tempfile.TemporaryDirectory() as tmp, mock.patch.dict(os.environ, {"HOME": tmp}):
+            state = Path(tmp) / "state-home"
+            state.mkdir()
+            os.environ["KOS_STATE_HOME"] = "~/state-home"
+            self.assertEqual(kos_suggest.resolve_root(None), str(state))
 
 
 class CliEndToEndTest(EnvCleanUpMixin, unittest.TestCase):
