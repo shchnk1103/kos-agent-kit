@@ -42,10 +42,15 @@ def disk_block_from_usage(total: int, used: int, free: int) -> dict:
     }
 
 
-def find_recent_reports(work_dir: str, minutes: int) -> list:
+def find_recent_reports(task_root: str, minutes: int) -> list:
+    """任务工作区根下最近 minutes 分钟落盘的报告。
+
+    ``task_root`` 是任务目录根（见 kos_board.resolve_task_root），不是看板根：
+    Step 2 只迁运行态，任务目录迁移前仍在旧现场。
+    """
     cutoff = time.time() - minutes * 60
     results = []
-    for path in glob.glob(os.path.join(work_dir, "*", "reports", "*.md")):
+    for path in glob.glob(os.path.join(task_root, "*", "reports", "*.md")):
         try:
             st = os.stat(path)
         except OSError:
@@ -80,13 +85,15 @@ def check_report_status(rpt: str, repo) -> tuple:
     return status_line, sha_line, sug_line
 
 
-def poll_json(work_dir: str, minutes: int = 20, target: int = 4, repo=None) -> str:
-    reports = find_recent_reports(work_dir, minutes)
+def poll_json(work_dir: str, minutes: int = 20, target: int = 4, repo=None,
+              task_root: str = None) -> str:
+    task_root = task_root or work_dir
+    reports = find_recent_reports(task_root, minutes)
     recent = []
     for mtime, rpt in reports:
         status_line, sha_line, sug_line = check_report_status(rpt, repo)
         recent.append({
-            "path": os.path.relpath(rpt, work_dir),
+            "path": os.path.relpath(rpt, task_root),
             "modified_at": time.strftime("%Y-%m-%dT%H:%M:%S%z", time.localtime(mtime)),
             "status": status_line.replace("STATUS: ", "", 1) if status_line != "UNKNOWN" else status_line,
             "sha256": sha_line.replace("REPORT SHA-256: ", "", 1),
@@ -96,7 +103,7 @@ def poll_json(work_dir: str, minutes: int = 20, target: int = 4, repo=None) -> s
     roles_dir = kos_board.roles_dir_for(work_dir)
     rows = kos_board.board_load(roles_dir)
     roster = kos_board.load_roster(work_dir)
-    records = kos_board.member_records(work_dir, rows, roster)
+    records = kos_board.member_records(work_dir, rows, roster, task_root)
     active = []
     for i, m in enumerate([r for r in records if r["status"] == "工作中"], 1):
         entry = dict(m)
@@ -104,7 +111,7 @@ def poll_json(work_dir: str, minutes: int = 20, target: int = 4, repo=None) -> s
         active.append(entry)
     idle_count = sum(1 for r in records if r["status"] == "空闲")
 
-    total, used, free = disk_usage(os.path.expanduser(work_dir))
+    total, used, free = disk_usage(os.path.expanduser(task_root))
     return json.dumps({
         "work_dir": work_dir,
         "generated_at": time.strftime("%Y-%m-%dT%H:%M:%S%z"),
@@ -125,21 +132,24 @@ def main(argv=None) -> int:
     args = parser.parse_args(argv if argv is not None else sys.argv[1:])
 
     work_dir = kos_board.resolve_work_dir(args)
+    task_root = kos_board.resolve_task_root(work_dir, args)
 
     if args.json:
-        print(poll_json(work_dir, minutes=args.minutes, target=args.target, repo=args.repo))
+        print(poll_json(work_dir, minutes=args.minutes, target=args.target,
+                        repo=args.repo, task_root=task_root))
         return 0
 
-    reports = find_recent_reports(work_dir, args.minutes)
+    reports = find_recent_reports(task_root, args.minutes)
     print(f"=== 最近 {args.minutes} 分钟落盘报告 ({len(reports)} 份) ===")
     for mtime, rpt in reports:
         ts = time.strftime("%H:%M:%S", time.localtime(mtime))
-        rel = os.path.relpath(rpt, work_dir)
+        rel = os.path.relpath(rpt, task_root)
         status_line, sha_line, sug_line = check_report_status(rpt, args.repo)
         print(f"- [{ts}] {rel} | {status_line} | {sha_line} | {sug_line}")
 
     print()
-    print(kos_board.cmd_lines_output(work_dir, target=args.target, no_reports=False))
+    print(kos_board.cmd_lines_output(work_dir, target=args.target,
+                                     no_reports=False, task_root=task_root))
     return 0
 
 

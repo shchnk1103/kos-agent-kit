@@ -63,6 +63,21 @@ def resolve_work_dir(args):
         explicit=getattr(args, "work_dir", None), verify_env_dir=True)
 
 
+def resolve_task_root(state_root, args=None):
+    """任务工作区根（``<根>/<TASK>/reports`` 所在处）。
+
+    - 调用者显式给了 ``--work-dir``：就按他点名的目录找报告（测试与单次排查
+      都靠这个，保持既有行为）；
+    - 否则走 :func:`kos_state_home.task_workspace`：迁移进行中（设了
+      ``KOS_STATE_HOME``/``KOS_WORK_DIR``）任务目录仍在旧现场，报告扫描不能
+      跟着看板跑到新现场去。
+    """
+    explicit = getattr(args, "work_dir", None) if args is not None else None
+    if explicit:
+        return os.path.expanduser(explicit)
+    return kos_state_home.task_workspace(state_root)
+
+
 def roles_dir_for(work_dir):
     return os.path.join(work_dir, ROLES_SUBDIR)
 
@@ -239,12 +254,16 @@ def _queue_registered(token, queue_text):
     return re.search(_QUEUE_TOKEN_BOUNDARY.format(re.escape(token)), queue_text) is not None
 
 
-def stale_report_warning(work_dir, name, task, since):
-    """工作中成员的任务目录下是否已有比挂牌更新的终态报告（疑似忘记交卸）。"""
+def stale_report_warning(task_root, name, task, since):
+    """工作中成员的任务目录下是否已有比挂牌更新的终态报告（疑似忘记交卸）。
+
+    ``task_root`` 是任务工作区根（见 :func:`resolve_task_root`），不是看板根：
+    迁移进行中报告还在旧现场。
+    """
     if not task:
         return False
     since_ts = _parse_ts(since)
-    for f in glob.glob(os.path.join(work_dir, task, "reports", "*.md")):
+    for f in glob.glob(os.path.join(task_root, task, "reports", "*.md")):
         try:
             if os.path.getmtime(f) <= since_ts:
                 continue
@@ -257,8 +276,13 @@ def stale_report_warning(work_dir, name, task, since):
     return False
 
 
-def member_records(work_dir, rows, roster):
-    """按 roster 行序输出全员结构化记录（show --json / lines --json 共用）。"""
+def member_records(work_dir, rows, roster, task_root=None):
+    """按 roster 行序输出全员结构化记录（show --json / lines --json 共用）。
+
+    ``work_dir`` 是看板根（工牌、名册、QUEUE.json），``task_root`` 是任务目录根
+    （报告）；不给 ``task_root`` 时退回 ``work_dir``，即迁移前的单根行为。
+    """
+    task_root = task_root or work_dir
     records = []
     for n in roster.names:
         c = rows.get(n, [n, "空闲", "", "", ""])
@@ -271,7 +295,7 @@ def member_records(work_dir, rows, roster):
             "since": since,
             "note": note,
             "stale_report_warning": bool(status == "工作中" and
-                                         stale_report_warning(work_dir, n, task, since)),
+                                         stale_report_warning(task_root, n, task, since)),
         })
     return records
 
@@ -285,32 +309,34 @@ def now_iso():
 def cmd_show(roles_dir, work_dir, args):
     rows = board_load(roles_dir)
     if args.json:
-        print(show_json(work_dir))
+        print(show_json(work_dir, task_root=resolve_task_root(work_dir, args)))
         return
     roster = load_roster(work_dir)
-    for m in member_records(work_dir, rows, roster):
+    for m in member_records(work_dir, rows, roster, resolve_task_root(work_dir, args)):
         flag = "  ⚠ 该任务已有终态报告，可能忘了交卸" if m["stale_report_warning"] else ""
         print(f"{m['name']:6} {m['status']:4} {m['task']} {m['since']}{flag}")
 
 
-def show_json(work_dir):
+def show_json(work_dir, task_root=None):
     rows = board_load(roles_dir_for(work_dir))
     roster = load_roster(work_dir)
     return json.dumps({
         "work_dir": work_dir,
         "generated_at": now_iso(),
-        "members": member_records(work_dir, rows, roster),
+        "members": member_records(work_dir, rows, roster, task_root),
     }, ensure_ascii=False, indent=2)
 
 
 # ---------------------------------------------------------------- lines
 
-def cmd_lines_output(work_dir, target=3, no_reports=False):
+def cmd_lines_output(work_dir, target=3, no_reports=False, task_root=None):
     """lines 子命令的文本输出（供测试与 kos_pm_poll 复用）。"""
+    task_root = task_root or work_dir
     roles_dir = roles_dir_for(work_dir)
     rows = board_load(roles_dir)
     roster = load_roster(work_dir)
-    busy = [m for m in member_records(work_dir, rows, roster) if m["status"] == "工作中"]
+    busy = [m for m in member_records(work_dir, rows, roster, task_root)
+            if m["status"] == "工作中"]
     chunks = []
     if not busy:
         chunks.append("### 当前 0 线并行状态")
@@ -325,7 +351,8 @@ def cmd_lines_output(work_dir, target=3, no_reports=False):
             task_cell = f"{m['task']}（{m['note']}）" if m["note"] else m["task"]
             chunks.append(f"| 线 {i} | {m['department']} | {m['name']} | {task_cell} | {m['since']} |")
     if len(busy) < target:
-        free = [m["name"] for m in member_records(work_dir, rows, roster) if m["status"] == "空闲"]
+        free = [m["name"] for m in member_records(work_dir, rows, roster, task_root)
+                if m["status"] == "空闲"]
         chunks.append("")
         chunks.append(f"空闲槽位 {target - len(busy)} 个（目标 {target} 线）：{ '、'.join(free) if free else '无空闲成员' }。")
     if not no_reports:
@@ -335,11 +362,11 @@ def cmd_lines_output(work_dir, target=3, no_reports=False):
         except FileNotFoundError:
             registered = ''
         recent = []
-        for path in glob.glob(os.path.join(work_dir, '*', 'reports', '*.md')):
+        for path in glob.glob(os.path.join(task_root, '*', 'reports', '*.md')):
             try:
                 age = time.time() - os.path.getmtime(path)
                 if 0 <= age <= 86400:
-                    rel = os.path.relpath(path, work_dir)
+                    rel = os.path.relpath(path, task_root)
                     base = os.path.basename(path)
                     if not (_queue_registered(rel, registered) or _queue_registered(base, registered)):
                         recent.append((os.path.getmtime(path), path))
@@ -349,20 +376,23 @@ def cmd_lines_output(work_dir, target=3, no_reports=False):
             chunks.append('')
             chunks.append('近期未登记报告（待核验，最多显示 5 条）：')
             for _, path in sorted(recent, reverse=True)[:5]:
-                chunks.append(f'- {os.path.relpath(path, work_dir)}')
+                chunks.append(f'- {os.path.relpath(path, task_root)}')
     return "\n".join(chunks)
 
 
-def lines_json(work_dir, target=3, no_reports=True):
+def lines_json(work_dir, target=3, no_reports=True, task_root=None):
+    task_root = task_root or work_dir
     rows = board_load(roles_dir_for(work_dir))
     roster = load_roster(work_dir)
-    busy = [m for m in member_records(work_dir, rows, roster) if m["status"] == "工作中"]
+    busy = [m for m in member_records(work_dir, rows, roster, task_root)
+            if m["status"] == "工作中"]
     entries = []
     for i, m in enumerate(busy, 1):
         entry = dict(m)
         entry["line"] = i
         entries.append(entry)
-    free = [m["name"] for m in member_records(work_dir, rows, roster) if m["status"] == "空闲"]
+    free = [m["name"] for m in member_records(work_dir, rows, roster, task_root)
+            if m["status"] == "空闲"]
     return json.dumps({
         "work_dir": work_dir,
         "generated_at": now_iso(),
@@ -373,10 +403,13 @@ def lines_json(work_dir, target=3, no_reports=True):
 
 
 def cmd_lines(roles_dir, work_dir, args):
+    task_root = resolve_task_root(work_dir, args)
     if args.json:
-        print(lines_json(work_dir, target=args.target, no_reports=args.no_reports))
+        print(lines_json(work_dir, target=args.target,
+                         no_reports=args.no_reports, task_root=task_root))
         return
-    print(cmd_lines_output(work_dir, target=args.target, no_reports=args.no_reports))
+    print(cmd_lines_output(work_dir, target=args.target,
+                           no_reports=args.no_reports, task_root=task_root))
 
 
 # ---------------------------------------------------------------- pick

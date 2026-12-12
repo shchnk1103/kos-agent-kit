@@ -7,10 +7,15 @@ View   PRIORITY.md     generated, do not hand-edit
 
 Root resolution (first match wins):
   1. --work-dir CLI argument
-  2. KOS_WORK_DIR environment variable
-  3. KOS_QUEUE_ROOT environment variable (legacy)
-  4. KOS_HOME environment variable (legacy: used as the root itself)
-  5. ~/.kos-work/default
+  2. KOS_STATE_HOME environment variable (KOS-HOME-MIGRATION-001; normalized to the
+     board root, missing dir fails closed)
+  3. KOS_WORK_DIR environment variable
+  4. KOS_QUEUE_ROOT environment variable (legacy)
+  5. KOS_HOME environment variable (legacy: used as the root itself)
+  6. ~/.kos-work/default
+
+QUEUE.json / QUEUE-LOG.md / PRIORITY.md all live in the state (board) root, so
+KOS_STATE_HOME is resolved through kos_state_home.resolve() and not used raw.
 
   digest                          ~10 lines: read at the start of a PM turn
   add ID --title T [--zone Z] [--rank N] [--next X] [--owner O] [--hold H]
@@ -25,13 +30,24 @@ ID is also a task-directory prefix: record T9-PINYIN-CYCLE covers T9-PINYIN-CYCL
 """
 import argparse, json, os, re, subprocess, sys, time
 
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+
+import kos_state_home  # noqa: E402
+
 DEFAULT_ROOT = os.path.join(os.path.expanduser('~'), '.kos-work', 'default')
 
 
 def queue_root(work_dir=None):
-    """--work-dir 参数 > KOS_WORK_DIR > KOS_QUEUE_ROOT（legacy）> KOS_HOME > ~/.kos-work/default。"""
+    """--work-dir > KOS_STATE_HOME > KOS_WORK_DIR > KOS_QUEUE_ROOT（legacy）> KOS_HOME > ~/.kos-work/default。
+
+    KOS-HOME-MIGRATION-001：现场类 env 排在 KOS_WORK_DIR 之前；它指向不存在的
+    目录时 fail-closed，并归一成看板根（~/.kos → ~/.kos/kanban），否则队列会落到
+    现场根上、与看板那份分家。
+    """
     if work_dir:
         return os.path.abspath(os.path.expanduser(work_dir))
+    if os.environ.get('KOS_STATE_HOME'):
+        return kos_state_home.resolve(verify_env_dir=True)
     env = os.environ.get('KOS_WORK_DIR') or os.environ.get('KOS_QUEUE_ROOT')
     if env:
         return os.path.abspath(os.path.expanduser(env))

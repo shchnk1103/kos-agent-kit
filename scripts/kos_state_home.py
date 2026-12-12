@@ -34,6 +34,8 @@ env 值若不归一，工具就会拿「现场根」直接找看板文件，读�
 
 注意：``KOS_HOME`` 是另一个既有变量（任务工作区根 ``~/.kos-work``，见
 ``new_task_dir.sh`` / ``kos_q.py``），与本模块的现场根语义不同，不要混用。
+任务目录（``<TASK>/reports/...``）的根由 :func:`task_workspace` 单独解析：
+Step 2 只迁运行态，任务目录留在旧现场，两块根不能混成一个。
 """
 import os
 
@@ -64,6 +66,10 @@ BOARD_ROOT_ORDER = (
     "2. <value>/kanban/KOS-ROLES-001/BOARD.md exists -> <value>/kanban",
     "3. neither exists -> <value> (passthrough, fail-closed, no fallback)",
 )
+
+# 任务工作区根用的环境变量：沿用 KOS_HOME 的旧语义（~/.kos-work，任务目录所在处），
+# 与 KOS_STATE_HOME 不是一回事（见模块 docstring 末段）。
+TASK_WORKSPACE_ENV = "KOS_HOME"
 
 
 def resolve(explicit=None, env=None, verify_env_dir=False):
@@ -145,3 +151,32 @@ def require_existing_dir(path):
             "state home or unset it to use the legacy path)" % expanded
         )
     return expanded
+
+
+def task_workspace(state_root, env=None):
+    """任务工作区根：``<根>/<TASK-ID>/reports/...`` 所在的那个目录。
+
+    为什么单独一个函数：Step 2 只迁**运行态**（看板/队列/台账），任务目录
+    （报告、构建产物）留在旧现场直到 Step 3。两块根一旦混成一个，切到新现场
+    后报告扫描就会去看 ``~/.kos/kanban/<TASK>/reports``，一条都看不见——
+    看板还显示「工作中」，实际上永远不会被销账。键盘仓的 ``kos-board.py``
+    （KOS-STATE-HOME-BOARD-001）已经按这个语义实现，这里照搬，避免两仓分叉。
+
+    解析顺序：
+
+    1. ``KOS_HOME``——沿用旧语义（任务工作区根），显式给了就听它的；
+    2. 设了 ``KOS_STATE_HOME`` 或 ``KOS_WORK_DIR``（迁移进行中）→ 旧默认
+       ``~/.kos-work/Universe-Keyboard``：任务目录尚未迁移；
+    3. 都没有 env → 就是已解析的现场根 ``state_root``，也就是「今天的」行为
+       （旧默认下两者本来就同一个目录）。
+
+    纯函数：只读环境变量，不碰文件系统。
+    """
+    if env is None:
+        env = os.environ
+    kos_home = env.get(TASK_WORKSPACE_ENV)
+    if kos_home:
+        return os.path.expanduser(kos_home)
+    if env.get("KOS_STATE_HOME") or env.get("KOS_WORK_DIR"):
+        return os.path.expanduser(LEGACY_STATE_HOME)
+    return state_root

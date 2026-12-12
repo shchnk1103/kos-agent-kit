@@ -59,9 +59,12 @@ def resolve_root(cli_root=None):
     """
     if cli_root:
         return os.path.abspath(os.path.expanduser(cli_root))
-    env = os.environ.get('KOS_STATE_HOME')
-    if env:
-        return kos_state_home.require_existing_dir(env)
+    if os.environ.get('KOS_STATE_HOME'):
+        # 归一成「看板根」再返回：KOS_STATE_HOME 指的是现场根（~/.kos），
+        # SUGGESTIONS.json 却在看板根（~/.kos/kanban）。只做 require_existing_dir
+        # 会让数据落到 ~/.kos/SUGGESTIONS.json，工具读的却是 kanban 下那份。
+        # resolve() 内部同样 fail-closed（目录不存在直接报错）。
+        return kos_state_home.resolve(verify_env_dir=True)
     env = os.environ.get('KOS_WORK_DIR') or os.environ.get('KOS_HOME')
     if env:
         return os.path.abspath(os.path.expanduser(env))
