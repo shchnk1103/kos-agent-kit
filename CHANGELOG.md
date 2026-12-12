@@ -5,7 +5,12 @@ Source of Truth 为准。
 
 ## Unreleased — Optional resource ledger, environment leases and planning lifecycle（`v0.10.0` 为候选名）
 
-- 新增验证 worktree 归属工具与约定：在稳定目录创建、查看过期状态，并在核对归属后安全清理。
+- 验证 worktree 在稳定目录创建并标记归属；`kos-cleanup verify-worktrees` 默认 dry-run 按任务、归属与过期时间盘点，
+  `--apply` 经 Human 命名空间 Decision（2026-12-12，`ops/agent-execution.md`：`~/.kos-verify` 为台账外专属命名空间）
+  自动回收匹配条目：删除前对标记仓库的 Profile 记录根（或显式 `--records-root`）做有界台账成员检查，
+  命中 `kos.resource-ledger` 行（`ledger_member`）、记录读不出（`records_unreadable`）或无记录根可查的仓库一律转人工；
+  无标记、他人标记、未过期的条目只列出原因。删除走 `kos_verify_worktree.py remove` 原语（含 ignored 文件探针、
+  删除前的 marker 最终重读复核），不 force、不 prune。
 
 - B04：`kos-cleanup --apply` 在删除前 re-lstat 身份复核匹配时，把检查结果与目标身份（`pre_delete_lstat` / `matched` / `(st_dev, st_ino)`）写入 receipt 行的 optional `identity_check` 字段（schema 与 evaluator 同步）；检查结果无法记录时拒绝该行（`record_unreadable`，退出 2）。最终身份检查到按名 unlink / rmdir 之间的有界残余窗口保持不变，已由测试固定（`B04IdentityWindowTests`）；记录检查时刻不等于删除是原子的，R2S5-09 决定继续接受该有记录的残余。见 [`docs/known-limitations-backlog.md`](docs/known-limitations-backlog.md) B04 与 [`ops/workspace-resources.md`](ops/workspace-resources.md) 第 3.1 / 3.2 / 七节。
 - B22：`kos-plan-check --fast-path` 不再把套在别的围栏里的 `kos-record` 当成 docs-only（退出 0）。这类文件在 `docs_only_paths` 上改为 `record_unreadable`（退出 2）。Authorization / Decision / Gate 与 authority 前缀的拒绝不变；没有围栏的普通文档仍可走快路径。

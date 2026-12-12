@@ -81,11 +81,22 @@ routing approval 和 fallback；本包不批准任何模型映射，也不绕过
 ```sh
 python3 -I scripts/kos_verify_worktree.py create --repo . --task-id TASK-001 --purpose tests --owner session:example
 python3 -I scripts/kos_verify_worktree.py list
-python3 -I scripts/kos_verify_worktree.py remove 返回的路径 --owner session:example
+python3 -I scripts/kos_cleanup.py verify-worktrees --owner session:example --task-id TASK-001
 ```
 
-归属标记记录任务、会话及创建时间；清理前必须核对，只能清理自己创建的 worktree。
-没有标记、标记无效或无法确认归属时不得删除。过期仅是提示，不代表授权清理。
+创建器写入 `.kos-verify-owner`，记录任务、会话、创建时间和有效期。主线只有一条：
+**创建器负责创建，`kos-cleanup verify-worktrees` 按标记回收**。默认 dry-run 只读盘点；
+`--apply`（要求同时给出 `--owner` 与 `--task-id`）只删除同时满足以下条件的条目——归属、
+任务、有效期全部匹配，且删除前的有界台账成员检查未命中：该检查读取标记仓库的 Profile
+记录根（或显式 `--records-root`），把候选真实路径与其中全部 `kos.resource-ledger` 行的
+绝对路径 locator 精确比对。命中（`ledger_member`）、记录读不出或无法判定
+（`records_unreadable`）一律转人工，绝不自动删除。其余条目（无标记、他人标记、未过期、
+标记无效）只列出原因供人工确认，不会被删除。
+
+**Decision（2026-12-12，Human 授权）**：`~/.kos-verify` 是台账外专属命名空间。正常流程中
+验证 worktree 不登记为 L-01 资源台账行；因此不必证明"从未出现在任何台账或归档"，只做
+上述有界成员检查即可自动回收。若某个台账确实登记了某路径，仍按资源台账合同处理，命中
+排除项不得换方式删除；不要通过底层 `remove` 绕过此限制。
 
 已知问题（2026-12-11）：已证实一次并行会话误删另一个会话正在测试的 worktree，
 导致大量文件不存在的假失败；其他几次消失没有足够证据确定删除者或原因。
