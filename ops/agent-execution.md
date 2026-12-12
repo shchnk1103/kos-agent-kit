@@ -72,6 +72,24 @@ routing approval 和 fallback；本包不批准任何模型映射，也不绕过
 
 修复已授权范围内的检查失败；范围外失败记录并交接。通过检查不会获得额外发布权限。
 
+## 验证 worktree 归属约定
+
+验证用 detached worktree 使用 `scripts/kos_verify_worktree.py` 创建，默认放在
+`~/.kos-verify/<任务id>-<用途>-<随机数>`，不得放在 `/private/tmp`。创建时提供稳定的
+会话归属，例如：
+
+```sh
+python3 -I scripts/kos_verify_worktree.py create --repo . --task-id TASK-001 --purpose tests --owner session:example
+python3 -I scripts/kos_verify_worktree.py list
+python3 -I scripts/kos_verify_worktree.py remove 返回的路径 --owner session:example
+```
+
+归属标记记录任务、会话及创建时间；清理前必须核对，只能清理自己创建的 worktree。
+没有标记、标记无效或无法确认归属时不得删除。过期仅是提示，不代表授权清理。
+
+已知问题（2026-12-11）：已证实一次并行会话误删另一个会话正在测试的 worktree，
+导致大量文件不存在的假失败；其他几次消失没有足够证据确定删除者或原因。
+
 ## 回流验证脚本（可选 F01/F04/F05）
 
 采用项目可在交付前运行 Kit 的回流验证脚本，机器检查导航路由、冻结输入和报告断言。

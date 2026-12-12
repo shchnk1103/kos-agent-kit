@@ -8,7 +8,7 @@
 4. **Applicable Contracts**：Assignment、ADR、Reading Map、Source of Truth、Playbook；
 5. **Evidence**：文件、命令、日志、设备或复现步骤；
 6. **Decision**：已决定和待决定事项；
-7. **Required Verification**：接收者必须提供的证据；
+7. **Required Verification**：接收者必须提供的证据；验证用 detached worktree 按 Kit `ops/agent-execution.md` 的归属约定创建和清理；
 8. **Risks**：未验证条件、技术债和回滚点；
 9. **Documentation Impact**：要更新的唯一权威来源，或无需更新的理由。
 
