@@ -175,6 +175,8 @@ CODES: dict[str, tuple[str, int]] = {
     "KOS3210": ("lease_expired", EXIT_BLOCKED),
     "KOS3211": ("lease_absent", EXIT_BLOCKED),
     "KOS3212": ("lease_time_abnormal", EXIT_UNKNOWN),
+    # B08: the Profile base_devices block is present but unparseable — fail closed, never fall back.
+    "KOS3213": ("profile_base_devices_invalid", EXIT_UNKNOWN),
 }
 TOKEN_TO_CODE: dict[str, str] = {token: code for code, (token, _exit) in CODES.items()}
 if len(TOKEN_TO_CODE) != len(CODES):
@@ -189,7 +191,7 @@ def _step_codes(*codes: str) -> dict[str, tuple[str, int]]:
 S3_CODES: dict[str, tuple[str, int]] = _step_codes("KOS3111", "KOS3112", "KOS3113", "KOS3114", "KOS3115", "KOS3116", "KOS3117", "KOS3118")
 S4_CODES: dict[str, tuple[str, int]] = _step_codes("KOS3303", "KOS3304", "KOS3305", "KOS3306", "KOS3307", "KOS3308", "KOS3309", "KOS3310", "KOS3311", "KOS3312", "KOS3313")
 S5_CODES: dict[str, tuple[str, int]] = _step_codes("KOS3528", "KOS3529", "KOS3530", "KOS3531", "KOS3532", "KOS3533")
-S6_CODES: dict[str, tuple[str, int]] = _step_codes("KOS3204", "KOS3205", "KOS3206", "KOS3207", "KOS3208", "KOS3209", "KOS3210", "KOS3211", "KOS3212")
+S6_CODES: dict[str, tuple[str, int]] = _step_codes("KOS3204", "KOS3205", "KOS3206", "KOS3207", "KOS3208", "KOS3209", "KOS3210", "KOS3211", "KOS3212", "KOS3213")
 
 # Design Rev 3 fixed floor for cleanup_task_resources (18 tokens; D-10 (a)).
 CLEANUP_FLOOR: tuple[str, ...] = (
@@ -241,6 +243,10 @@ SHA256 = re.compile(r"^[0-9a-f]{64}$")
 RECORD_ID = re.compile(r"^[A-Z][A-Z0-9_.-]+$")
 DATETIME = re.compile(r"^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}(\.[0-9]+)?(Z|[+-][0-9]{2}:[0-9]{2})$")
 RES_ID = re.compile(r"^[A-Za-z0-9][A-Za-z0-9_.:-]*$")
+# B08: base_devices elements are device/resource ids as the lease side already uses them (--resource-id,
+# reservation base_env_id: mixed case, digits, dot/underscore/colon/dash), NOT the environments[].id rule
+# (uppercase-only) — an id like "iPhone-15-base" or "golden-17" must stay admittable so the union stays
+# "only stricter" (a per-call id is never made invalid by also being named in the Profile).
 ADOPTER_KIND = re.compile(r"^[a-z][a-z0-9_-]*\.[a-z][a-z0-9_-]*$")
 TOKEN_PATTERN = re.compile(r"^[a-z][a-z0-9_]*$")
 REPOSITORY = re.compile(r"^[A-Za-z0-9.-]+/[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$")
@@ -1956,6 +1962,23 @@ def profile_filesystem(profile: Mapping[str, Any] | None) -> tuple[list[str], li
             return ()
         parsed.append([os.path.normpath(item) for item in paths])
     return parsed[0], parsed[1]
+
+
+def profile_base_devices(profile: Mapping[str, Any] | None) -> list[str] | tuple[()] | None:
+    """``base_devices`` block of a Profile as a list of device/resource ids (B08).
+
+    ``None`` means the block is absent (no Profile, or no ``base_devices`` key) and callers keep today's
+    per-call behaviour — the Profile contributed nothing. ``()`` means the block is present but unparseable —
+    not a list, or an entry that is not a string matching the RES_ID resource-id pattern — and callers deny
+    base-set resolution (fail closed), never fall back to per-call values. An empty list is valid and means
+    the project declares no base devices explicitly; it is a statement, not an absence. Membership is the
+    explicit list only: a device not named here is not a base, and a parsed block never means "all devices"."""
+    if not isinstance(profile, Mapping) or "base_devices" not in profile:
+        return None
+    devices = profile.get("base_devices")
+    if not isinstance(devices, list) or not all(isinstance(item, str) and RES_ID.match(item) for item in devices):
+        return ()
+    return devices
 
 
 def read_profile(project_root: Path) -> tuple[dict[str, Any] | None, list[Diagnostic]]:

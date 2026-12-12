@@ -338,7 +338,12 @@ Human 于 2026-12-11 采纳该形状。自由文本不可判定，拒绝，且�
   （`erase_or_delete_base_device`、`operate_non_leased_resource`）。参考实现中只附带 fake adapter（`performed: false`）；
 - **base 集合解析与失败语义（FIX-1 R2S6-01；FIX-2 R2F1-03 部分）：** 破坏性操作（`erase`、`delete`、`erase_clone`、`delete_clone`）与带
   `--assignment-id` 的任何操作，目标不在 `--base-env-id` 中时先解析 base 集合：`--base-env-id` 加上该 Assignment
-  `extensions["kos.environment-reservation"]` 各 reservation 的 `base_env_id`。记录根取 `--records-root`（须为相对路径、在
+  `extensions["kos.environment-reservation"]` 各 reservation 的 `base_env_id`。B08：Project Profile 顶层可选节
+  `base_devices` 里显式列出的设备同样加入 base 集合（与 `--base-env-id`、reservation 的 `base_env_id` 取并集，只紧不松）。
+  该节是显式列表制：没被点名的设备不是 base，绝不解释为「全部设备」；`base_devices: []` 是显式声明「本项目没有
+  base 设备」，不是缺失；Profile 缺失、不可读或没有该节 → Profile 不贡献任何成员（回退上述 per-call 行为）；
+  该节存在但不可解析（不是数组，或元素不是符合资源 id 规则的字符串）→ `profile_base_devices_invalid`
+  （KOS3213，退出 2）fail-closed 拒绝，不回退。记录根取 `--records-root`（须为相对路径、在
   `--project-root` 之内，且在项目 Profile 列出 `record_envelopes.record_roots` 时为其一，否则用法错误 64）或 Profile 的
   `record_envelopes.record_roots`。无 `--assignment-id`、Profile 不可读或无 `record_roots`、记录加载出错、Assignment 不存在、无
   reservation 或 reservation 不可解释 → `record_unreadable`（退出 2）。任何 adapter 调用之前先完成判定：只要已有 `UNKNOWN`（退出 2）
@@ -346,7 +351,8 @@ Human 于 2026-12-11 采纳该形状。自由文本不可判定，拒绝，且�
   `--assignment-id` 时为 `record_unreadable`（退出 2），不调用 adapter，也不改 lease 文件。读操作（`inspect`、`clone`）
   仍不解析 base 集合（base 设备本来允许读取或克隆，且仍须持有 lease）。解析成功或因无 Assignment 而拒绝时，输出
   `base_set_provenance`：`rule`（`assignment_reservation_plus_cli`、`cli_base_env_id` 或 `unresolved_without_assignment`）、
-  `assignment_id`、`cli_base_env_id`、`reservation_base_env_id`、`records_binding`。`records_binding` 为
+  `assignment_id`、`cli_base_env_id`、`reservation_base_env_id`、`records_binding`、`profile_base_devices`
+  （Profile `base_devices` 节贡献的成员；`null` 表示 Profile 未贡献任何成员，空数组表示显式声明无 base）。`records_binding` 为
   `working_tree_profile_roots` 时，集合来自工作区里已绑定的记录根，**不是**默认分支提交；绑定到默认分支提交仍未实现
   （第七节 R2F1-03）。
 
@@ -392,7 +398,7 @@ owner 元组。需要更强保证的环境须另行设计（例如每个 lease �
 | R2S5-06 | 非特权账户下路径行的 `--apply` 一定 `tool_unavailable` | 已知限制（第 3.3 节：closeout 方式由 Human 事先决定） | 无（但 closeout 的路径行受 `--apply` 禁令约束） |
 | S6-Q-04 | 在 overlay 等联合文件系统上，同一目录树的 `st_dev` 可能不一致，挂载守卫会误判为外部挂载（fail-closed 的误报） | 已知限制 | 无（误报只会拒绝） |
 | R2F1-03 / FIX1-Q-04 | 不带 `--assignment-id` 时，持有 lease 的调用方可对 base 设备执行非破坏性操作；base 集合来自操作者选择的记录根，伪造记录可改变 base 集合 | 部分修复（FIX-2 + B07）：`--records-root` 须为相对路径、在 `--project-root` 之内，且在 Profile 列出 `record_roots` 时为其一，否则用法错误（64）；任何 adapter 调用之前先判定，有 `UNKNOWN` 诊断即不调用。B07：不带 `--assignment-id` 的 boot / shutdown / install / test 改为 `record_unreadable`（退出 2），并写入 `base_set_provenance`（第 6.3 节）。未修：记录根未绑定到默认分支提交（`records_binding` 仍是 `working_tree_profile_roots`）；承接：已知限制（R5） | 真实 adapter 禁令（G-2）；**未满足**（默认分支绑定仍缺） |
-| R2S6-01 Profile 部分 | Profile 没有 base 设备字段 | 已知限制（FIX-2 第 3 节 X-1 否，不改 Profile schema；承接：R5） | 无（base 集合的解析见上一行） |
+| R2S6-01 Profile 部分 | Profile 没有 base 设备字段（无法在 Profile 集中声明哪些设备是租约操作的 base 候选） | 已修复（B08）：Profile 顶层可选 `base_devices` 节（第 6.3 节）——显式列表制，未被点名的设备不是 base；Profile 缺失或无该节则回退 per-call 行为，该节不可解析则以 KOS3213 fail-closed 拒绝 | 无（base 集合的解析见上一行） |
 | R2F1-05 | `lease_file_invalid` 的三种来源共用 token（第 6.4 节） | 已评估（FIX-2）：不新增码（共同限定），保持 `message` 前缀约定；评估见 R2 实施证据 FIX-2 节；承接：已知限制（R5） | 无 |
 | R2S6-03 / R2S6-05 | B10 未来时间 lease 已修复（第 6.3 / 6.6 节）：超容差的未来时间 / 异常远期到期报 KOS3212，可经 status 识别、owner absent 后经 reclaim 回收；owner present / unknown 仍拒绝，时钟回拨仍走 KOS3204。B11 上级 symlink、`op` 无锁、无目录 fsync 已修复 | 已修复（B10 / B11） | 无 |
 | R2S6-04 / S6-Q-06 | lease 不是安全边界（第 6.5 节） | 已知限制 | 无 |

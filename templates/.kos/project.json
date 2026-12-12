@@ -23,6 +23,7 @@
   },
   "claims": [],
   "environments": [],
+  "base_devices": [],
   "gate_policies": [],
   "legacy_exemptions": [],
   "extensions": {}

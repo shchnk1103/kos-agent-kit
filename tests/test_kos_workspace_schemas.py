@@ -695,14 +695,13 @@ class CodeTableFix2Tests(unittest.TestCase):
 
         # R5 S1 c3 adds KOS3119–KOS3124. G33-B adds KOS3125. KOS-WORKSPACE-002 W-DOC S1 adds KOS3126 / KOS3127.
         # KOS3533 is the AUTH scope mismatch. B10 adds KOS3212 (lease_time_abnormal).
-        # B18 adds KOS3313 (authorization_history_unverifiable).
-        # These stay out of this hash so the 19f61e2 pin does not move.
+        # B18 and B08 additions are excluded to preserve the existing hash pin.
         rows = sorted([code, token, 0 if code == "KOS3527" else exit_code] for code, (token, exit_code) in kw.CODES.items()
                       if not token.startswith("archive_") and token not in (
                           "pr_ref_awaiting_number", "branch_lingering", "open_pr_head", "authorization_scope_mismatch",
-                          "lease_time_abnormal", "authorization_history_unverifiable"))
+                          "lease_time_abnormal", "authorization_history_unverifiable", "profile_base_devices_invalid"))
         self.assertEqual(hashlib.sha256(json.dumps(rows, separators=(",", ":")).encode()).hexdigest(), FIX2_PRE_FOLD_TABLE_SHA256)
-        self.assertEqual(len(kw.CODES), 104)  # KOS3212 lease_time_abnormal; KOS3313 authorization_history_unverifiable (B18)
+        self.assertEqual(len(kw.CODES), 105)  # B18 KOS3313 and B08 KOS3213
         self.assertEqual(kw.CODES["KOS3527"], ("remote_head_unverifiable", 2))
         self.assertEqual(kw.UNVERIFIABLE_EXIT0_EXCEPTIONS, frozenset())
         self.assertEqual(kw.TOKEN_TO_CODE, {token: code for code, (token, _exit) in kw.CODES.items()})
@@ -712,7 +711,7 @@ class CodeTableFix2Tests(unittest.TestCase):
                 self.assertEqual(kw.CODES[code], value)
                 self.assertNotIn(code, views)
                 views[code] = name
-        self.assertEqual(len(views), 8 + 11 + 6 + 9)  # S4 grew from 10 to 11 (B18 adds KOS3313)
+        self.assertEqual(len(views), 8 + 11 + 6 + 10)  # B18 extends S4; B08 extends S6
         for code, (token, exit_code) in kw.CODES.items():
             if re.search(r"unverifiable|unavailable", token) and code != "KOS3517":
                 with self.subTest(code=code):

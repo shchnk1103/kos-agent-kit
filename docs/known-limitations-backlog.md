@@ -76,10 +76,11 @@
 
 ### B08 — Profile 缺少 base 设备字段
 
-- 状态：待。限制：Profile 没有 base 设备字段。
+- 状态：已实现（B08）。Profile 增加顶层可选节 `base_devices`（纯字符串数组，元素是符合资源 id 规则的设备/资源 id）。显式列表制：只有被点名的设备才是 base，没被点名的一律不是，绝不解释为「全部设备」。四态语义：Profile 缺失或没有该节 → Profile 不贡献任何成员，回退现行 per-call 行为（`--base-env-id` + Assignment reservation）；`base_devices: []` → 显式声明「本项目没有 base 设备」，不是缺失；该节存在但不可解析（不是数组，或元素不是合法资源 id 字符串）→ 新诊断码 KOS3213 `profile_base_devices_invalid`（退出 2）fail-closed 拒绝，不回退、不当成「没有 base」。Profile 与 per-call 合并取并集，只紧不松。字段采用资源 ID 规则，允许混合大小写及横杠。
+- 证据：`schemas/project-profile-v2.schema.json` 的 `base_devices`，`scripts/kos_validate.py` 的 `PROFILE_KEYS`，`scripts/kos_workspace.py` 的 `profile_base_devices`，`scripts/kos_lease.py` 的 `base_set` 与 `base_set_provenance`。provenance 新增 `profile_base_devices` 字段：`null` 表示 Profile 未贡献任何成员，空数组表示显式声明无 base。
 - 来源：[资源合同 §7 R2S6-01 Profile 部分](../ops/workspace-resources.md#七已知限制与解除禁令的前置条件)，§6.3。
-- 影响及对象：不能通过 Profile 声明 base 集合；Project Profile schema 与 lease helper，集合解析的独立问题见 B07。
-- 验证：如经批准增加字段，验证读取、合并与拒绝 base 操作，覆盖缺失和无效输入。
+- 影响及对象：仍不能通过 Profile 声明 base 集合（修复前）；Project Profile schema 与 lease helper，集合解析的独立问题见 B07。
+- 验证：`tests/test_kos_lease.py` 的 Profile base 设备用例覆盖：有效节 admit bases、空节是声明而非缺失、缺节回退并记未贡献、坏节以专用码拒绝、Profile 与 per-call 合并取并集。
 - 范围：使用 L-02 Profile 与 lease helper 时；L-02 为 opt-in。
 - 优先级：P2；影响集中配置，合同未列为解除禁令的独立前置条件。
 
