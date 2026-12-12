@@ -318,6 +318,17 @@ def _write_marker(worktree: str, data: Dict[str, Any]) -> None:
         os.close(fd)
 
 
+def _restore_marker(worktree: str, marker: Dict[str, Any]) -> None:
+    """Best-effort restore after a refused removal; never mask the refusal."""
+    try:
+        _write_marker(worktree, marker)
+    except OSError as exc:
+        print(
+            "kos_verify_worktree: warning: could not restore owner marker: %s" % exc,
+            file=sys.stderr,
+        )
+
+
 def _read_marker(worktree: str) -> Dict[str, Any]:
     """Read and validate the ownership marker, refusing links and odd files."""
     path = os.path.join(worktree, MARKER_NAME)
@@ -559,14 +570,17 @@ def cmd_remove(args: argparse.Namespace) -> int:
         # Git considers the marker an untracked file. Remove only this marker
         # temporarily, restoring it if Git refuses a dirty or locked tree.
         marker_path = os.path.join(target, MARKER_NAME)
-        os.unlink(marker_path)
+        try:
+            os.unlink(marker_path)
+        except OSError as exc:
+            raise VerifyError("cannot temporarily remove the owner marker: %s" % exc)
         try:
             removed = git(repo, "worktree", "remove", target)
         except Exception:
-            _write_marker(target, marker)
+            _restore_marker(target, marker)
             raise
         if removed.returncode != 0:
-            _write_marker(target, marker)
+            _restore_marker(target, marker)
             detail = (removed.stderr or removed.stdout).strip()
             raise VerifyError(
                 "git worktree remove refused (dirty tree or lock?); "
