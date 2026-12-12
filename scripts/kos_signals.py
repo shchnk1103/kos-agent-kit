@@ -3,9 +3,11 @@
 
 Root resolution (first match wins):
   1. --root CLI argument
-  2. KOS_WORK_DIR environment variable
-  3. KOS_HOME environment variable (legacy: used as the root itself)
-  4. ~/.kos-work/default
+  2. KOS_STATE_HOME environment variable (KOS-HOME-MIGRATION-001; normalized to the
+     board root, missing dir fails closed)
+  3. KOS_WORK_DIR environment variable
+  4. KOS_HOME environment variable (legacy: used as the root itself)
+  5. ~/.kos-work/default
 
 信号：①升级/失败事件及其原因标签（CAUSE-TAGS.tsv：阶段|时间前缀|原因）；未标签的升级事件被列出，必须补标；
 ②同一原因出现 ≥2 次 → 应有流程修复；③账本引用的报告超过 12288 字节；④改进清单中状态仍为"待"的条目数。
@@ -18,14 +20,24 @@ import os
 import re
 import sys
 
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+
+import kos_state_home  # noqa: E402
+
 DEFAULT_ROOT = os.path.join(os.path.expanduser('~'), '.kos-work', 'default')
 BAD = ('STOPPED', 'FAIL', 'CHANGES_REQUESTED', 'PARTIAL', 'BLOCKED')
 
 
 def resolve_root(cli_root=None):
-    """--root 参数 > KOS_WORK_DIR > KOS_HOME > ~/.kos-work/default。"""
+    """--root 参数 > KOS_STATE_HOME > KOS_WORK_DIR > KOS_HOME > ~/.kos-work/default。
+
+    KOS-HOME-MIGRATION-001：账本类文件都放在看板根，所以 env 分支归一成看板根
+    （~/.kos → ~/.kos/kanban）并 fail-closed。
+    """
     if cli_root:
         return os.path.abspath(os.path.expanduser(cli_root))
+    if os.environ.get('KOS_STATE_HOME'):
+        return kos_state_home.resolve(verify_env_dir=True)
     env = os.environ.get('KOS_WORK_DIR') or os.environ.get('KOS_HOME')
     if env:
         return os.path.abspath(os.path.expanduser(env))

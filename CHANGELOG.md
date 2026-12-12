@@ -5,6 +5,15 @@ Source of Truth 为准。
 
 ## Unreleased — Optional resource ledger, environment leases and planning lifecycle（`v0.10.0` 为候选名）
 
+- KOS 现场迁移 Step 2 前置（`KOS-HOME-MIGRATION-001`）：`kos_state_home.task_workspace()` 拆出
+  「任务目录根」，`kos-board`/`kos-pm_poll` 的报告扫描改读任务根（看板搬走后报告不再「消失」）；
+  `kos_q.py`、`kos_signals.py` 接入 `KOS_STATE_HOME`，`kos_suggest.py` 修正为归一到看板根；
+  新增只补缺、不覆盖、不删除的 `scripts/kos_state_seed.py`，把旧现场 6 个运行态文件
+  （`REPORT_ACK.json` / `PARALLEL_LIMIT.json` / `SUGGESTIONS.json` / `PRIORITY.md` /
+  `QUEUE-LOG.md` / `RECORDS.json`）补齐到新现场并逐字节校验。写入方切换本身未做，
+  切换前仍需键盘仓转发入口接入 `KOS_STATE_HOME`（见
+  [`docs/design/kos-state-home-step2-prep.md`](docs/design/kos-state-home-step2-prep.md)）。
+
 - 验证 worktree 在稳定目录创建并标记归属；`kos-cleanup verify-worktrees` 默认 dry-run 按任务、归属与过期时间盘点，
   `--apply` 经 Human 命名空间 Decision（2026-12-12，`ops/agent-execution.md`：`~/.kos-verify` 为台账外专属命名空间）
   自动回收匹配条目：删除前对标记仓库的 Profile 记录根（或显式 `--records-root`）做有界台账成员检查，
