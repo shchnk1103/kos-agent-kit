@@ -75,6 +75,23 @@ def has_option(argv: list[str], name: str) -> bool:
     return any(t == name or t.startswith(name + "=") for t in argv)
 
 
+def has_abbreviation(argv: list[str], name: str) -> bool:
+    """True for the option or any prefix argparse would accept for it.
+
+    The upstream parsers use argparse, which resolves unambiguous prefixes:
+    ``--no-pkg-l`` means ``--no-pkg-lint``. Checking only the full spelling
+    would leave that door open. No other upstream option shares a prefix with
+    this one, so any prefix match is this option.
+    """
+    for token in argv:
+        if not token.startswith("--") or token == "--":
+            continue
+        head = token.split("=", 1)[0]
+        if name.startswith(head):
+            return True
+    return False
+
+
 def load_freeze_tool(tool_repo: str):
     """Load the authoritative freeze.py from the product repository.
 
@@ -133,8 +150,11 @@ def main() -> int:
         raise SystemExit(f"--repo-root is required\n{USAGE}")
     if not tool_repo:
         raise SystemExit(f"--tool-repo is required\n{USAGE}")
-    if has_option(argv, "--no-pkg-lint"):
-        raise SystemExit("--no-pkg-lint is not allowed: the package gate is required")
+    if has_abbreviation(argv, "--no-pkg-lint"):
+        raise SystemExit(
+            "--no-pkg-lint is not allowed (including argparse prefixes such as "
+            "--no-pkg-l): the package gate is required"
+        )
     if not is_git_repository(repo_root):
         raise SystemExit(f"--repo-root is not a git repository: {repo_root}")
 

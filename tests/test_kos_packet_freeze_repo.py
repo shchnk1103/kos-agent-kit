@@ -76,6 +76,13 @@ class PopOptionTest(unittest.TestCase):
         self.assertTrue(kpfr.has_option(["--repo=/r"], "--repo"))
         self.assertFalse(kpfr.has_option(["--repo-root", "/r"], "--repo"))
 
+    def test_abbreviation_covers_argparse_prefixes(self):
+        """argparse accepts unambiguous prefixes; the guard must see them all."""
+        for token in ("--no-pkg-lint", "--no-pkg-l", "--no-pkg", "--no-p", "--n"):
+            self.assertTrue(kpfr.has_abbreviation([token], "--no-pkg-lint"), token)
+        self.assertTrue(kpfr.has_abbreviation(["--no-pkg-l=1"], "--no-pkg-lint"))
+        self.assertFalse(kpfr.has_abbreviation(["--title", "t"], "--no-pkg-lint"))
+
 
 class CrossRepoFreezeTest(unittest.TestCase):
     """End-to-end runs of the entry against two repositories with different HEADs."""
@@ -209,6 +216,30 @@ class CrossRepoFreezeTest(unittest.TestCase):
         self.assertNotEqual(result.returncode, 0)
         self.assertIn("--no-pkg-lint is not allowed", result.stderr)
         self.assertFalse(out.exists())
+
+    def test_skip_gate_abbreviation_is_rejected(self):
+        """argparse prefixes bypass a literal check; the entry must still refuse."""
+        draft = self.write_draft("skip-abbrev.md", None)
+        out = self.tmp / "skip-abbrev.frozen.md"
+        result = self.freeze(draft, out, ["--repo-root", str(self.target), "--no-pkg-l"])
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("--no-pkg-lint is not allowed", result.stderr)
+        self.assertFalse(out.exists())
+
+    def test_upstream_parser_really_accepts_the_abbreviation(self):
+        """Proof the guard is needed: the upstream parser treats --no-pkg-l as the flag."""
+        draft = self.write_draft("upstream-abbrev.md", None)
+        out = self.tmp / "upstream-abbrev.frozen.md"
+        result = run(
+            [sys.executable, "-I", "-B",
+             str(FIXTURE_TOOL / "scripts" / "kos" / "freeze.py"),
+             str(draft), str(out), "--title", "t", "--role", "r",
+             "--repo", str(self.target), "--no-pkg-l"],
+            cwd=self.decoy, env=self.env,
+        )
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        self.assertTrue(out.exists())
+        self.assertFalse(self.log.exists(), "the gate ran although the flag skipped it")
 
     def test_upstream_clause_check_still_runs(self):
         draft = self.write_draft("clause.md", None)
