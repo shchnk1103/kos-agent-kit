@@ -19,6 +19,14 @@ Modes:
                      A ``cleanup_receipt`` (schema ``kos-workspace-reports-v1``) is emitted for every run that reached
                      the default-branch commit and the snapshot digest; the tool never writes records, so the AUTH stays
                      ``unconsumed`` (the record writer appends the receipt and marks consumption, V-L01-20).
+* ``verify-worktrees``  a separate subcommand for the verification worktrees created by
+                     ``kos_verify_worktree.py``. It never reads records, never builds the ledger cleanup and never
+                     accepts the ledger AUTH flags, so it cannot release ledger resources without their authorization.
+                     Dry-run is the default. Only a directory whose ownership marker names exactly ``--owner`` and
+                     ``--task-id`` **and** whose marker TTL has expired is eligible for removal; every other entry
+                     (unmarked, invalid, another owner, another task, not yet expired) is reported for manual
+                     confirmation and left untouched. ``--apply`` re-reads the marker and re-checks owner, task, path
+                     and TTL immediately before calling the existing ``kos_verify_worktree.cmd_remove`` primitive.
 
 Guards (all fail-closed; first hit per row is its token): realpath inside ``--task-root`` or a ``--provider-root``
 that is itself a ledger row, target not a symlink (``symlink_or_root_escape``); same ``st_dev`` as the root, no mount
@@ -59,7 +67,10 @@ Python >= 3.10.
 from __future__ import annotations
 
 import argparse
+import contextlib
 import hashlib
+import io
+import math
 import os
 import re
 import shutil
@@ -70,7 +81,7 @@ import sys
 import tempfile
 import uuid
 from dataclasses import dataclass, field
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from typing import Any, Callable, Iterable, Mapping
 
@@ -78,6 +89,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 import re
 
+import kos_verify_worktree as vw  # noqa: E402
 import kos_workspace as kw  # noqa: E402
 
 # Scope is free text. Tokens are pieces between separators, compared whole, so a shorter id cannot hide inside a longer one.
@@ -1434,6 +1446,265 @@ def kw_record_path(project_root: Path, roots: Iterable[str], record_id: str, lim
 
 
 # --------------------------------------------------------------------------
+# Verification-worktree sweep (isolated from the ledger cleanup)
+# --------------------------------------------------------------------------
+# This mode reuses the marker format and the removal primitive of
+# kos_verify_worktree.py. It deliberately shares nothing else with the ledger
+# cleanup below: it does not construct Cleanup, does not read records and does
+# not accept --auth/--snapshot-commit, so it cannot become a way around the
+# ledger cleanup authorization.
+
+VERIFY_SUBCOMMAND = "verify-worktrees"
+
+
+@dataclass
+class VerifyOptions:
+    root: str
+    owner: str | None
+    task_id: str | None
+    apply: bool
+
+
+class VerifyRevalidationError(Exception):
+    """The marker stopped matching the requested owner/task/TTL before removal."""
+
+
+def build_verify_parser() -> argparse.ArgumentParser:
+    parser = Parser(
+        prog="kos_cleanup.py verify-worktrees",
+        description=(
+            "Inventory verification worktrees and remove only those owned by --owner, belonging to "
+            "--task-id and past their marker TTL. Dry-run by default; every other entry is listed for "
+            "manual confirmation and never touched."
+        ),
+    )
+    parser.add_argument(
+        "--root",
+        default=os.environ.get("KOS_VERIFY_HOME") or vw.DEFAULT_ROOT,
+        help="verification worktree root (default: ~/.kos-verify or $KOS_VERIFY_HOME)",
+    )
+    parser.add_argument(
+        "--owner",
+        default=None,
+        help="remove only worktrees whose ownership marker names exactly this owner",
+    )
+    parser.add_argument(
+        "--task-id",
+        default=None,
+        help="remove only worktrees whose ownership marker names exactly this task id",
+    )
+    parser.add_argument(
+        "--apply",
+        action="store_true",
+        help="remove eligible worktrees; requires both --owner and --task-id",
+    )
+    return parser
+
+
+def parse_verify_options(argv: list[str] | None) -> VerifyOptions:
+    """Parse the isolated subcommand without touching the ledger parser."""
+    args = build_verify_parser().parse_args(argv)
+    owner = (args.owner or "").strip() or None
+    task_id = (args.task_id or "").strip() or None
+    try:
+        if owner is not None:
+            owner = vw.clean_field(owner, "owner")
+        if task_id is not None:
+            task_id = vw.clean_field(task_id, "task id")
+    except vw.VerifyError as error:
+        raise UsageError(str(error)) from error
+    if args.apply and (owner is None or task_id is None):
+        # A missing filter can only ever produce a listing; refusing here keeps
+        # an accidental `verify-worktrees --apply` from sweeping a whole root.
+        raise UsageError("--apply requires both --owner and --task-id; without both filters nothing may be deleted")
+    return VerifyOptions(root=args.root, owner=owner, task_id=task_id, apply=args.apply)
+
+
+def _classify_verify_item(item: dict[str, Any], owner: str | None, task_id: str | None) -> dict[str, Any]:
+    """Turn one ``kos_verify_worktree._list_items`` entry into a sweep decision.
+
+    Only ``would_remove`` may later be deleted. Everything else (unmarked,
+    invalid, symlink, another owner, another task, not expired) stays in the
+    listing with a reason and is left for a human.
+    """
+    row: dict[str, Any] = {"name": item["name"], "path": item["path"], "status": "manual", "reason": ""}
+    if item.get("status") != "ok":
+        # unmarked / invalid / symlink / unreadable; the detail is diagnostic only.
+        row["reason"] = item.get("status") or "invalid_marker"
+        if item.get("detail"):
+            row["detail"] = item["detail"]
+        return row
+
+    for key in ("task_id", "owner", "repo", "created_at", "expires_at", "age_seconds", "expired"):
+        row[key] = item.get(key)
+
+    try:
+        # Re-read the marker instead of trusting the listing: the marker could
+        # have changed between the directory walk and this decision.
+        marker = vw._read_marker(item["path"])
+    except vw.VerifyError as error:
+        row["reason"] = "invalid_marker"
+        row["detail"] = str(error)
+        return row
+
+    if os.path.realpath(marker["worktree"]) != os.path.realpath(item["path"]):
+        row["reason"] = "marker_worktree_mismatch"
+        return row
+    if owner is not None and marker["owner"] != owner:
+        row["reason"] = "owner_mismatch"
+        return row
+    if task_id is not None and marker["task_id"] != task_id:
+        row["reason"] = "task_mismatch"
+        return row
+    try:
+        expires = _verify_expiry(marker)
+    except VerifyRevalidationError as error:
+        row["reason"] = str(error)
+        return row
+    row.update({"owner": marker["owner"], "task_id": marker["task_id"],
+                "repo": marker["repo"], "created_at": marker["created_at"],
+                "expires_at": vw._iso(expires), "expired": vw._utc_now() >= expires})
+    if not row["expired"]:
+        row["reason"] = "not_expired"
+        return row
+    if owner is None or task_id is None:
+        row["reason"] = "owner_and_task_required"
+        return row
+
+    row["status"] = "would_remove"
+    row["reason"] = "owned_by_requested_owner_task_and_expired"
+    return row
+
+
+def _verify_expiry(marker: dict[str, Any]):
+    ttl = marker.get("ttl_hours", vw.DEFAULT_TTL_HOURS)
+    if isinstance(ttl, bool) or not isinstance(ttl, (int, float)):
+        raise VerifyRevalidationError("invalid_marker")
+    try:
+        if not math.isfinite(ttl) or ttl <= 0:
+            raise ValueError("invalid TTL")
+        return vw._parse_iso(marker["created_at"]) + timedelta(hours=ttl)
+    except (TypeError, ValueError, OverflowError) as error:
+        raise VerifyRevalidationError("invalid_marker") from error
+
+
+def _revalidate_verify_item(path: str, owner: str, task_id: str, marker: dict[str, Any] | None = None) -> None:
+    """Re-check every gate on a freshly read marker immediately before removal.
+
+    The removal primitive also invokes this check on its last marker read,
+    after verifying the repository and immediately before removing the marker.
+    """
+    if marker is None:
+        marker = vw._read_marker(path)
+    if marker["owner"] != owner:
+        raise VerifyRevalidationError("owner_mismatch")
+    if marker["task_id"] != task_id:
+        raise VerifyRevalidationError("task_mismatch")
+    if os.path.realpath(marker["worktree"]) != os.path.realpath(path):
+        raise VerifyRevalidationError("marker_worktree_mismatch")
+    if vw._utc_now() < _verify_expiry(marker):
+        raise VerifyRevalidationError("not_expired")
+
+
+def _remove_verify_item(path: str, options: VerifyOptions) -> None:
+    """Call the existing owner-checked removal primitive (never reimplement it)."""
+    assert options.owner is not None and options.task_id is not None
+    namespace = argparse.Namespace(
+        root=options.root,
+        owner=options.owner,
+        path=path,
+        task_id=options.task_id,
+        repo=None,
+        json=True,
+        marker_validator=lambda marker: _revalidate_verify_item(path, options.owner, options.task_id, marker),
+    )
+    # cmd_remove prints a JSON success object; keep stdout clean for our own report.
+    with contextlib.redirect_stdout(io.StringIO()):
+        vw.cmd_remove(namespace)
+
+
+def verify_worktrees(options: VerifyOptions) -> dict[str, Any]:
+    """Build the sweep plan (dry-run) or execute only its eligible entries."""
+    output: dict[str, Any] = {
+        "tool": "kos-cleanup",
+        "mode": "apply" if options.apply else "dry_run",
+        "root": os.path.abspath(os.path.expanduser(options.root)),
+        "owner": options.owner,
+        "task_id": options.task_id,
+        "items": [],
+        "summary": {"eligible": 0, "removed": 0, "failed": 0, "manual": 0, "keep": 0},
+        "exit_code": 0,
+    }
+    try:
+        root = vw.resolve_root(options.root, create=False)
+    except (vw.VerifyError, OSError) as error:
+        # A root under /tmp, a symlink or a non-owned directory is UNKNOWN, not a plan.
+        output["error"] = str(error)
+        output["exit_code"] = 2
+        return output
+    output["root"] = root
+
+    try:
+        inventory = vw._list_items(root, None)
+        known = {item["name"] for item in inventory}
+        for name in sorted(os.listdir(root)) if os.path.isdir(root) else []:
+            if name not in known:
+                inventory.append({"name": name, "path": os.path.join(root, name), "status": "not_directory"})
+        items = [_classify_verify_item(item, options.owner, options.task_id) for item in inventory]
+    except OSError as error:
+        output["error"] = str(error)
+        output["exit_code"] = 2
+        return output
+    eligible = sum(1 for row in items if row["status"] == "would_remove")
+
+    removed = 0
+    failed = 0
+    if options.apply:
+        # This is a fresh decision from the current markers, not a replay of an
+        # earlier dry-run: a marker that changed in between must not be deleted.
+        assert options.owner is not None and options.task_id is not None
+        for row in items:
+            if row["status"] != "would_remove":
+                continue
+            try:
+                _revalidate_verify_item(row["path"], options.owner, options.task_id)
+                _remove_verify_item(row["path"], options)
+            except VerifyRevalidationError as error:
+                row["status"] = "manual"
+                row["reason"] = str(error)
+                row["detail"] = "marker changed after inventory; left for manual confirmation"
+                continue
+            except vw.VerifyError as error:
+                row["status"] = "failed"
+                row["reason"] = "remove_refused"
+                row["detail"] = str(error)
+                failed += 1
+                continue
+            except OSError as error:
+                row["status"] = "failed"
+                row["reason"] = "remove_failed"
+                row["detail"] = str(error)
+                failed += 1
+                continue
+            row["status"] = "removed"
+            row["reason"] = "removed"
+            removed += 1
+
+    output["items"] = items
+    output["summary"] = {
+        "eligible": eligible,
+        "removed": removed,
+        "failed": failed,
+        "manual": sum(1 for row in items if row["status"] == "manual"),
+        "keep": sum(1 for row in items if row["status"] == "keep"),
+    }
+    # A refusal inside the sweep is a blocking failure (exit 1). Manual entries
+    # are not failures: they are the expected "a human must decide" output.
+    output["exit_code"] = 1 if failed else 0
+    return output
+
+
+# --------------------------------------------------------------------------
 # CLI
 # --------------------------------------------------------------------------
 class Parser(argparse.ArgumentParser):
@@ -1498,8 +1769,19 @@ def parse_options(argv: list[str] | None) -> Options:
 def execute(argv: list[str] | None, *, probes: Probes | None = None, runner: Runner = run,
             before_delete: Callable[[], None] | None = None) -> tuple[int, dict[str, Any] | None]:
     """Python API used by the tests (fake probes, clock and hooks). ``main`` always passes the real probes."""
+    arguments = list(sys.argv[1:] if argv is None else argv)
+    if arguments and arguments[0] == VERIFY_SUBCOMMAND:
+        # Dispatch before the ledger parser: the sweep never reaches Cleanup and
+        # never consumes (or bypasses) a cleanup AUTH.
+        try:
+            verify_options = parse_verify_options(arguments[1:])
+        except UsageError as error:
+            print(f"usage error: {error}", file=sys.stderr)
+            return kw.EXIT_USAGE, None
+        output = verify_worktrees(verify_options)
+        return output["exit_code"], output
     try:
-        options = parse_options(argv)
+        options = parse_options(arguments)
     except UsageError as error:
         print(f"usage error: {error}", file=sys.stderr)
         return kw.EXIT_USAGE, None

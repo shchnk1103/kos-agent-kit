@@ -567,6 +567,12 @@ def cmd_remove(args: argparse.Namespace) -> int:
 
     registered = registered_worktrees(repo)
     if target in registered:
+        validator = getattr(args, "marker_validator", None)
+        if validator is not None:
+            latest = _read_marker(target)
+            if latest != marker:
+                raise VerifyError("owner marker changed during removal; refusing")
+            validator(latest)
         # Git considers the marker an untracked file. Remove only this marker
         # temporarily, restoring it if Git refuses a dirty or locked tree.
         marker_path = os.path.join(target, MARKER_NAME)
@@ -625,7 +631,7 @@ def _add_common(parser: argparse.ArgumentParser) -> None:
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         prog="kos_verify_worktree.py",
-        description="Create, list and remove owned verification worktrees.",
+        description="Create and list owned verification worktrees; use kos_cleanup.py for routine cleanup.",
     )
     sub = parser.add_subparsers(dest="command", required=True)
 
@@ -653,7 +659,7 @@ def build_parser() -> argparse.ArgumentParser:
     _add_common(listing)
     listing.set_defaults(func=cmd_list)
 
-    remove = sub.add_parser("remove", help="remove a worktree owned by this owner")
+    remove = sub.add_parser("remove", help="low-level removal primitive; use kos_cleanup.py for routine cleanup")
     remove.add_argument("path", help="worktree path returned by create")
     remove.add_argument("--task-id", default=None, help="also require this task id")
     remove.add_argument("--repo", default=None, help="also require this repository")

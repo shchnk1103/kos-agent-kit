@@ -81,11 +81,15 @@ routing approval 和 fallback；本包不批准任何模型映射，也不绕过
 ```sh
 python3 -I scripts/kos_verify_worktree.py create --repo . --task-id TASK-001 --purpose tests --owner session:example
 python3 -I scripts/kos_verify_worktree.py list
-python3 -I scripts/kos_verify_worktree.py remove 返回的路径 --owner session:example
+python3 -I scripts/kos_cleanup.py verify-worktrees --owner session:example --task-id TASK-001
+# 核对干跑结果后，显式执行：
+python3 -I scripts/kos_cleanup.py verify-worktrees --owner session:example --task-id TASK-001 --apply
 ```
 
-归属标记记录任务、会话及创建时间；清理前必须核对，只能清理自己创建的 worktree。
-没有标记、标记无效或无法确认归属时不得删除。过期仅是提示，不代表授权清理。
+创建器写入 `.kos-verify-owner`，记录任务、会话、创建时间和有效期。日常清理统一走
+`scripts/kos_cleanup.py`：先查看默认干跑结果，再显式执行清理；只有任务和归属均匹配且
+已过期的目录才可回收。没有标记、标记无效、属于其他任务或会话、尚未过期的目录均需人工确认，
+不得自动删除。`kos_verify_worktree.py remove` 是供清理工具使用的底层原语，不作为日常清理入口。
 
 已知问题（2026-12-11）：已证实一次并行会话误删另一个会话正在测试的 worktree，
 导致大量文件不存在的假失败；其他几次消失没有足够证据确定删除者或原因。
