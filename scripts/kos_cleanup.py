@@ -19,14 +19,16 @@ Modes:
                      A ``cleanup_receipt`` (schema ``kos-workspace-reports-v1``) is emitted for every run that reached
                      the default-branch commit and the snapshot digest; the tool never writes records, so the AUTH stays
                      ``unconsumed`` (the record writer appends the receipt and marks consumption, V-L01-20).
-* ``verify-worktrees``  a separate subcommand for the verification worktrees created by
-                     ``kos_verify_worktree.py``. It never reads records, never builds the ledger cleanup and never
-                     accepts the ledger AUTH flags, so it cannot release ledger resources without their authorization.
-                     Dry-run is the default. Only a directory whose ownership marker names exactly ``--owner`` and
-                     ``--task-id`` **and** whose marker TTL has expired is eligible for removal; every other entry
-                     (unmarked, invalid, another owner, another task, not yet expired) is reported for manual
-                     confirmation and left untouched. ``--apply`` re-reads the marker and re-checks owner, task, path
-                     and TTL immediately before calling the existing ``kos_verify_worktree.cmd_remove`` primitive.
+* ``verify-worktrees``  inventories verification worktrees created by ``kos_verify_worktree.py``.
+                     Matching owner, task and expiry are reported for review. With ``--apply`` (which requires both
+                     ``--owner`` and ``--task-id``) only entries whose freshly re-read marker still matches the owner,
+                     the task and the TTL are removed, each through ``kos_verify_worktree.cmd_remove``. Before any
+                     deletion a bounded ledger-membership check runs over the marker repository's Profile record roots
+                     (or explicit ``--records-root``): every ``kos.resource-ledger`` row locator that is an absolute
+                     path is compared with the candidate. A hit, an unreadable records root or an undecidable check
+                     turns the entry into ``manual`` (``ledger_member`` / ``records_unreadable``) and it is never
+                     deleted. This rests on the namespace Decision recorded in ``ops/agent-execution.md``:
+                     ``~/.kos-verify`` is a dedicated namespace outside the L-01 resource ledger.
 
 Guards (all fail-closed; first hit per row is its token): realpath inside ``--task-root`` or a ``--provider-root``
 that is itself a ledger row, target not a symlink (``symlink_or_root_escape``); same ``st_dev`` as the root, no mount
@@ -1448,13 +1450,14 @@ def kw_record_path(project_root: Path, roots: Iterable[str], record_id: str, lim
 # --------------------------------------------------------------------------
 # Verification-worktree sweep (isolated from the ledger cleanup)
 # --------------------------------------------------------------------------
-# This mode reuses the marker format and the removal primitive of
-# kos_verify_worktree.py. It deliberately shares nothing else with the ledger
-# cleanup below: it does not construct Cleanup, does not read records and does
-# not accept --auth/--snapshot-commit, so it cannot become a way around the
-# ledger cleanup authorization.
+# ~/.kos-verify is a dedicated namespace declared outside the L-01 resource
+# ledger (Decision of 2026-12-12, ops/agent-execution.md). Normal verification
+# worktrees are therefore never ledger rows, but the check below still runs
+# before every deletion: if a ledger does name a candidate, or the records it
+# would be checked against cannot be read, the candidate goes to a human.
 
 VERIFY_SUBCOMMAND = "verify-worktrees"
+VERIFY_LEDGER = LEDGER
 
 
 @dataclass
@@ -1463,6 +1466,7 @@ class VerifyOptions:
     owner: str | None
     task_id: str | None
     apply: bool
+    records_roots: list[str] = field(default_factory=list)
 
 
 class VerifyRevalidationError(Exception):
@@ -1473,9 +1477,9 @@ def build_verify_parser() -> argparse.ArgumentParser:
     parser = Parser(
         prog="kos_cleanup.py verify-worktrees",
         description=(
-            "Inventory verification worktrees and remove only those owned by --owner, belonging to "
-            "--task-id and past their marker TTL. Dry-run by default; every other entry is listed for "
-            "manual confirmation and never touched."
+            "Inventory verification worktrees by owner, task and TTL, and with --apply remove only those "
+            "owned by --owner, belonging to --task-id, past their marker TTL and absent from the ledger "
+            "record roots. Dry-run by default; every other entry is listed for manual confirmation."
         ),
     )
     parser.add_argument(
@@ -1498,6 +1502,13 @@ def build_verify_parser() -> argparse.ArgumentParser:
         action="store_true",
         help="remove eligible worktrees; requires both --owner and --task-id",
     )
+    parser.add_argument(
+        "--records-root",
+        action="append",
+        default=[],
+        help="a records root with ledger rows to check against (repeatable; default: the marker repository's "
+             "Profile record_roots, and the candidate goes to a human when a repository has none)",
+    )
     return parser
 
 
@@ -1517,15 +1528,56 @@ def parse_verify_options(argv: list[str] | None) -> VerifyOptions:
         # A missing filter can only ever produce a listing; refusing here keeps
         # an accidental `verify-worktrees --apply` from sweeping a whole root.
         raise UsageError("--apply requires both --owner and --task-id; without both filters nothing may be deleted")
-    return VerifyOptions(root=args.root, owner=owner, task_id=task_id, apply=args.apply)
+    return VerifyOptions(root=args.root, owner=owner, task_id=task_id, apply=args.apply,
+                         records_roots=list(args.records_root))
 
 
-def _classify_verify_item(item: dict[str, Any], owner: str | None, task_id: str | None) -> dict[str, Any]:
+def _verify_ledger_paths(repo: str, records_roots: list[str]) -> set[str] | None:
+    """Absolute-path ledger locators of one repository, or ``None`` when undecidable.
+
+    The marker repository's Profile (``.kos/project.json``) supplies the record roots
+    unless ``--records-root`` was given; ``None`` (no roots at all), a Profile that
+    cannot be read, or any ``record_unreadable`` diagnostic all mean the membership
+    check is undecidable, which callers must treat fail-closed (manual review).
+    """
+    roots = list(records_roots)
+    if not roots:
+        profile, found = kw.read_profile(Path(repo))
+        if found or not isinstance(profile, dict):
+            return None
+        envelopes = profile.get("record_envelopes") if isinstance(profile.get("record_envelopes"), dict) else {}
+        profile_roots = envelopes.get("record_roots")
+        if not (isinstance(profile_roots, list) and profile_roots and all(isinstance(item, str) for item in profile_roots)):
+            return None
+        roots = profile_roots
+    try:
+        envelopes, diagnostics = kw.load_records_checked(Path(repo), roots)
+    except (OSError, ValueError) as error:
+        return None
+    if any(getattr(diagnostic, "token", diagnostic.code) == "record_unreadable" for diagnostic in diagnostics):
+        return None
+    paths: set[str] = set()
+    for envelope in envelopes:
+        extensions = envelope.get("extensions") if isinstance(envelope.get("extensions"), dict) else {}
+        ledger = extensions.get(VERIFY_LEDGER) if isinstance(extensions.get(VERIFY_LEDGER), dict) else {}
+        rows = ledger.get("rows") if isinstance(ledger.get("rows"), list) else []
+        for row in rows:
+            if not isinstance(row, dict):
+                continue
+            locator = row.get("locator")
+            if isinstance(locator, str) and locator.startswith("/"):
+                paths.add(os.path.realpath(locator))
+    return paths
+
+
+def _classify_verify_item(item: dict[str, Any], owner: str | None, task_id: str | None,
+                          ledger_paths: dict[str, set[str] | None]) -> dict[str, Any]:
     """Turn one ``kos_verify_worktree._list_items`` entry into a sweep decision.
 
     Only ``would_remove`` may later be deleted. Everything else (unmarked,
-    invalid, symlink, another owner, another task, not expired) stays in the
-    listing with a reason and is left for a human.
+    invalid, symlink, another owner, another task, not expired, a ledger row or
+    an undecidable ledger check) stays in the listing with a reason and is
+    left for a human.
     """
     row: dict[str, Any] = {"name": item["name"], "path": item["path"], "status": "manual", "reason": ""}
     if item.get("status") != "ok":
@@ -1569,6 +1621,19 @@ def _classify_verify_item(item: dict[str, Any], owner: str | None, task_id: str 
         return row
     if owner is None or task_id is None:
         row["reason"] = "owner_and_task_required"
+        return row
+
+    # Bounded ledger-membership check (namespace Decision, 2026-12-12): a
+    # candidate that some ledger row names, or whose check is undecidable,
+    # is never deleted automatically.
+    membership = ledger_paths.get(marker["repo"])
+    if membership is None:
+        row["reason"] = "records_unreadable"
+        row["detail"] = "the ledger records of %s could not be read; left for manual confirmation" % marker["repo"]
+        return row
+    if os.path.realpath(item["path"]) in membership:
+        row["reason"] = "ledger_member"
+        row["detail"] = "a ledger row locates this path; follow the resource-ledger contract"
         return row
 
     row["status"] = "would_remove"
@@ -1650,7 +1715,16 @@ def verify_worktrees(options: VerifyOptions) -> dict[str, Any]:
         for name in sorted(os.listdir(root)) if os.path.isdir(root) else []:
             if name not in known:
                 inventory.append({"name": name, "path": os.path.join(root, name), "status": "not_directory"})
-        items = [_classify_verify_item(item, options.owner, options.task_id) for item in inventory]
+        # One bounded ledger check per distinct marker repository; the marker is
+        # re-read inside _classify_verify_item, so use the listing only to know
+        # which repositories may appear. A repo missing here simply gets no
+        # membership set and every one of its candidates fails closed.
+        ledger_paths: dict[str, set[str] | None] = {}
+        for item in inventory:
+            repo = (item.get("repo") if isinstance(item, dict) else None)
+            if isinstance(repo, str) and repo not in ledger_paths:
+                ledger_paths[repo] = _verify_ledger_paths(repo, options.records_roots)
+        items = [_classify_verify_item(item, options.owner, options.task_id, ledger_paths) for item in inventory]
     except OSError as error:
         output["error"] = str(error)
         output["exit_code"] = 2

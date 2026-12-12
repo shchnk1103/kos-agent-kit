@@ -567,6 +567,14 @@ def cmd_remove(args: argparse.Namespace) -> int:
 
     registered = registered_worktrees(repo)
     if target in registered:
+        ignored = git(target, "ls-files", "--others", "--ignored", "--exclude-standard", "-z")
+        if ignored.returncode != 0:
+            raise VerifyError("cannot inspect ignored files; refusing")
+        if any(name and name != MARKER_NAME for name in ignored.stdout.split("\0")):
+            raise VerifyError("ignored files exist in worktree; refusing")
+        # Last-chance hook for callers driving this primitive (kos-cleanup's
+        # verify-worktrees sweep): re-read the marker and re-check every gate on
+        # the freshest content right before the marker is unlinked.
         validator = getattr(args, "marker_validator", None)
         if validator is not None:
             latest = _read_marker(target)
