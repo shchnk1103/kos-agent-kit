@@ -197,8 +197,11 @@ class FourRequiredCasesTests(unittest.TestCase):
                 kos_board.resolve_work_dir(args)
             self.assertIn(str(missing), str(ctx.exception))
             self.assertFalse(missing.exists(), "不得凭空创建目录")
-            # 没被回落成旧默认：报错里出现的是无效路径本身
-            self.assertNotIn(".kos-work", str(ctx.exception))
+            # 没被回落成旧默认：报错里的路径必须是无效路径本身，而不是旧默认现场根。
+            # 只断言本测试临时 HOME 下的旧默认路径（<home>/.kos-work），
+            # 不能用裸字符串 ".kos-work"：TMPDIR 若本身位于某个 .kos-work 目录下，
+            # 无效路径里天然带这段文字，会误判成回落。
+            self.assertNotIn(os.path.join(str(self.home), ".kos-work"), str(ctx.exception))
 
     def test_case4_cli_exit_code_nonzero_and_no_creation(self):
         """用例 4 的命令行面：退出码非 0，且不创建任何目录。"""
