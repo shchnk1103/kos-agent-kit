@@ -120,6 +120,7 @@ S3–S6 的码已并入 `CODES` 码表正文（码、token、顺序与退出码�
 | KOS3310 | `append_only_violation` | 1 | F-01 planning | S4 |  |
 | KOS3311 | `updated_at_after_commit` | 1 | F-01 planning | S4 |  |
 | KOS3312 | `allowlist_invalid` | 2 | F-01 planning | S4 |  |
+| KOS3313 | `authorization_history_unverifiable` | 2 | F-01 planning | S4 | B18：envelope 声明的 authorization_history 条目记录缺失、或实际 action/status/consumption_state 与声明值不符；fail-closed |
 | KOS3401 | `extension_namespace_unknown` | 2 | extension / A-01 解析 | S2 | kos-sim 经 `interpret_extensions` 转发（FIX1-Q-03） |
 | KOS3402 | `extension_version_unsupported` | 2 | extension / A-01 解析 | S2 | kos-sim 经 `interpret_extensions` 转发（FIX1-Q-03） |
 | KOS3403 | `extension_schema_invalid` | 2 | extension / A-01 解析 | S2 | kos-sim 经 `interpret_extensions` 转发（FIX1-Q-03） |
@@ -155,7 +156,7 @@ S3–S6 的码已并入 `CODES` 码表正文（码、token、顺序与退出码�
 | KOS3514 | `tag` | 1 | L-01 cleanup 与分支删除守卫 | S2 |  |
 | KOS3515 | `clock_skew` | 1 | L-01 cleanup 与分支删除守卫 | S2 |  |
 | KOS3516 | `inventory_changed` | 1 | L-01 cleanup 与分支删除守卫 | S2 |  |
-| KOS3517 | `tool_unavailable` | 1 | L-01 cleanup 与分支删除守卫 | S2 | 退出 1（FIX-2 评估后不改）：改为 2 时每个调用点仍 fail-closed，但 `kos-cleanup` apply / dry-run 与 `kos-ledger-check --registration` 的既有测试的总退出码改变，不满足“测试全部通过”的前提，按 FIX-2 第 2.1 节保持 1，记为已知限制（R2S3-06 / R2S4-06） |
+| KOS3517 | `tool_unavailable` | 1 | L-01 cleanup 与分支删除守卫 | S2 | 退出 1（FIX-2 评估后不改）：改为 2 时每个调用点仍 fail-closed，但 `kos-cleanup` apply / dry-run 与 `kos-ledger-check --registration` 的既有测试的总退出码改变，不满足“测试全部通过”的前提，按 FIX-2 第 2.1 节保持 1；B16 起该 token 以 `message` 前缀区分（前缀为约定接口）：`kos-cleanup` 与 `kos-ledger-check` 的每一条 `tool_unavailable` 诊断的 `message` 均以 `probe unavailable:` 开头，其他 token 均不带此前缀，调用方据此无需解析散文即可识别「探针不可用」；退出码仍为 1（改为 2 仍须 substantive 修订，见下文），记为已知限制（R2S3-06 / R2S4-06） |
 | KOS3518 | `orphan_reported` | 0 | L-01 cleanup 与分支删除守卫 | S2 | info token（退出 0）：task root 下未登记内容只报告，永不删除 |
 | KOS3519 | `branch_checked_out` | 1 | L-01 cleanup 与分支删除守卫 | S2 |  |
 | KOS3520 | `default_or_protected_branch` | 1 | L-01 cleanup 与分支删除守卫 | S2 |  |
@@ -174,7 +175,7 @@ S3–S6 的码已并入 `CODES` 码表正文（码、token、顺序与退出码�
 | KOS3533 | `authorization_scope_mismatch` | 2 | L-01 cleanup 与分支删除守卫 | S5 | extension 已声明的 res_ids、hosts、snapshot_sha256，以及 future_rows 的 kinds / retention / task_root_prefix / max_rows / max_bytes，必须在 scope 中作为完整 token 逐项出现；scope 省略即 fail-closed。按分隔符切分后精确比较，禁止子串包含 |
 <!-- registry:codes:end -->
 
-计数：104 个码；退出码 `1` 66 个、`2` 34 个、`0` 4 个（KOS3125、KOS3127、KOS3418、KOS3518 为 info token；KOS3527 为死表项，退出 2）。
+计数：105 个码；退出码 `1` 66 个、`2` 35 个、`0` 4 个（KOS3125、KOS3127、KOS3418、KOS3518 为 info token；KOS3527 为死表项，退出 2）。
 
 **工具逻辑名：** `kos-ledger-check` → `scripts/kos_ledger_check.py`；`kos-plan-check` → `scripts/kos_plan_check.py`；
 `kos-cleanup` → `scripts/kos_cleanup.py`；`kos-sim` → `scripts/kos_lease.py`。共享库为 `scripts/kos_workspace.py`。

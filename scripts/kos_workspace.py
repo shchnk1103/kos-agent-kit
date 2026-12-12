@@ -43,6 +43,11 @@ EXIT_BLOCKED = 1
 EXIT_UNKNOWN = 2
 EXIT_USAGE = 64
 
+# 文档化的输出标记（B16）：tool_unavailable（KOS3517）的诊断 message 一律以此前缀开头，
+# 调用方据此即可在不解析散文的前提下识别「探针不可用」。退出码仍是 1（不改 fail-closed 语义）；
+# 机制与 B09 的 lease 前缀一致：登记表中该行即约定接口。
+PREFIX_TOOL_UNAVAILABLE = "probe unavailable: "
+
 # --------------------------------------------------------------------------
 # Diagnostic codes (initial allocation, S2). code -> (token, exit code).
 # KOS31xx ledger, KOS32xx reservation / lease, KOS33xx planning,
@@ -148,6 +153,11 @@ CODES: dict[str, tuple[str, int]] = {
     "KOS3310": ("append_only_violation", EXIT_BLOCKED),
     "KOS3311": ("updated_at_after_commit", EXIT_BLOCKED),
     "KOS3312": ("allowlist_invalid", EXIT_UNKNOWN),
+    # B18: authorization_history reachability (S4 addition).
+    # KOS3313: a declared history entry cannot be machine-verified (AUTH record missing, or the actual
+    # action/status/consumption_state disagrees with the values declared in authorization_history) — exit 2.
+    # Fail-closed: an unverifiable entry is never reported as verified, nor as absent-and-fine.
+    "KOS3313": ("authorization_history_unverifiable", EXIT_UNKNOWN),
     # S5 (kos-cleanup)
     "KOS3528": ("snapshot_digest_mismatch", EXIT_UNKNOWN),
     "KOS3529": ("snapshot_row_changed", EXIT_UNKNOWN),
@@ -179,7 +189,7 @@ def _step_codes(*codes: str) -> dict[str, tuple[str, int]]:
 
 # The per-step views keep their S3-S6 names (read-only views of CODES; FIX-2 code-table fold).
 S3_CODES: dict[str, tuple[str, int]] = _step_codes("KOS3111", "KOS3112", "KOS3113", "KOS3114", "KOS3115", "KOS3116", "KOS3117", "KOS3118")
-S4_CODES: dict[str, tuple[str, int]] = _step_codes("KOS3303", "KOS3304", "KOS3305", "KOS3306", "KOS3307", "KOS3308", "KOS3309", "KOS3310", "KOS3311", "KOS3312")
+S4_CODES: dict[str, tuple[str, int]] = _step_codes("KOS3303", "KOS3304", "KOS3305", "KOS3306", "KOS3307", "KOS3308", "KOS3309", "KOS3310", "KOS3311", "KOS3312", "KOS3313")
 S5_CODES: dict[str, tuple[str, int]] = _step_codes("KOS3528", "KOS3529", "KOS3530", "KOS3531", "KOS3532", "KOS3533")
 S6_CODES: dict[str, tuple[str, int]] = _step_codes("KOS3204", "KOS3205", "KOS3206", "KOS3207", "KOS3208", "KOS3209", "KOS3210", "KOS3211", "KOS3212", "KOS3213")
 
@@ -237,7 +247,6 @@ RES_ID = re.compile(r"^[A-Za-z0-9][A-Za-z0-9_.:-]*$")
 # reservation base_env_id: mixed case, digits, dot/underscore/colon/dash), NOT the environments[].id rule
 # (uppercase-only) — an id like "iPhone-15-base" or "golden-17" must stay admittable so the union stays
 # "only stricter" (a per-call id is never made invalid by also being named in the Profile).
-ENV_ID_PATTERN = RES_ID
 ADOPTER_KIND = re.compile(r"^[a-z][a-z0-9_-]*\.[a-z][a-z0-9_-]*$")
 TOKEN_PATTERN = re.compile(r"^[a-z][a-z0-9_]*$")
 REPOSITORY = re.compile(r"^[A-Za-z0-9.-]+/[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$")
@@ -1967,7 +1976,7 @@ def profile_base_devices(profile: Mapping[str, Any] | None) -> list[str] | tuple
     if not isinstance(profile, Mapping) or "base_devices" not in profile:
         return None
     devices = profile.get("base_devices")
-    if not isinstance(devices, list) or not all(isinstance(item, str) and ENV_ID_PATTERN.match(item) for item in devices):
+    if not isinstance(devices, list) or not all(isinstance(item, str) and RES_ID.match(item) for item in devices):
         return ()
     return devices
 

@@ -78,19 +78,21 @@ def normalized_board_json(home):
 def compare_tool_reads(home_a, home_b):
     """同一工具在两个根上各读一次，比较规范化 JSON。
 
-    ``work_dir`` 是工具自报的读取路径，本来就该不同，剔除后比较。
+    排除读取路径和生成时间：它们描述本次读取，而非现场状态。
     """
     a = normalized_board_json(home_a)
     b = normalized_board_json(home_b)
-    a.pop("work_dir", None)
-    b.pop("work_dir", None)
+    for key in ("work_dir", "generated_at"):
+        a.pop(key, None)
+        b.pop(key, None)
     return {"tool": "kos_board.py show --json", "identical": a == b, "output_a": a, "output_b": b}
 
 
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--home", default=None,
-                        help="新现场根（默认 KOS_STATE_HOME，未设则 ~/.kos）")
+                        help="新现场根（默认 KOS_STATE_HOME，未设则 ~/.kos）；"
+                             "按看板根归一：~/.kos → ~/.kos/kanban，~/.kos/kanban 不套娃")
     parser.add_argument("--legacy", default=None,
                         help="旧现场根（默认 KOS_WORK_DIR，未设则 ~/.kos-work/Universe-Keyboard）")
     parser.add_argument("--json", action="store_true", help="机器可读输出")
@@ -98,13 +100,15 @@ def main(argv=None):
 
     import kos_state_home
 
-    # 现场根 = KOS_STATE_HOME 下的 kanban/ 子目录（plan 目标布局：~/.kos/kanban/BOARD.md）。
-    # 显式 --home/--legacy 时直接把该值当作现场根，便于测试任意布局。
+    # 现场根 → 看板根：用共享解析器 kos_state_home.resolve_board_root 归一，
+    # 不再各自拼 "kanban" 子目录（否则各工具对同一 env 会读出不同的看板）。
+    # 归一结果与 KOSBar 一致：~/.kos → ~/.kos/kanban；~/.kos/kanban → 不套娃。
+    # 显式 --home/--legacy 时直接把该值当作看板根，便于测试任意布局。
     if args.home:
         home_a = os.path.expanduser(args.home)
     else:
         state_home = os.environ.get("KOS_STATE_HOME") or kos_state_home.NEW_STATE_HOME
-        home_a = os.path.join(os.path.expanduser(state_home), "kanban")
+        home_a = kos_state_home.resolve_board_root(state_home)
     if args.legacy:
         home_b = os.path.expanduser(args.legacy)
     else:

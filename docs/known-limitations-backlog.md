@@ -76,7 +76,7 @@
 
 ### B08 — Profile 缺少 base 设备字段
 
-- 状态：实现待复核。Human 已批准 Profile 增加顶层可选节 `base_devices`（纯字符串数组，元素是符合资源 id 规则的设备/资源 id）。显式列表制：只有被点名的设备才是 base，没被点名的一律不是，绝不解释为「全部设备」。四态语义：Profile 缺失或没有该节 → Profile 不贡献任何成员，回退现行 per-call 行为（`--base-env-id` + Assignment reservation）；`base_devices: []` → 显式声明「本项目没有 base 设备」，不是缺失；该节存在但不可解析（不是数组，或元素不是合法资源 id 字符串）→ 新诊断码 KOS3213 `profile_base_devices_invalid`（退出 2）fail-closed 拒绝，不回退、不当成「没有 base」。Profile 与 per-call 合并取并集，只紧不松。字段形状与最终合并仍待 Human 在 PR 上审（本 PR 不合并）。
+- 状态：已实现（B08）。Profile 增加顶层可选节 `base_devices`（纯字符串数组，元素是符合资源 id 规则的设备/资源 id）。显式列表制：只有被点名的设备才是 base，没被点名的一律不是，绝不解释为「全部设备」。四态语义：Profile 缺失或没有该节 → Profile 不贡献任何成员，回退现行 per-call 行为（`--base-env-id` + Assignment reservation）；`base_devices: []` → 显式声明「本项目没有 base 设备」，不是缺失；该节存在但不可解析（不是数组，或元素不是合法资源 id 字符串）→ 新诊断码 KOS3213 `profile_base_devices_invalid`（退出 2）fail-closed 拒绝，不回退、不当成「没有 base」。Profile 与 per-call 合并取并集，只紧不松。字段采用资源 ID 规则，允许混合大小写及横杠。
 - 证据：`schemas/project-profile-v2.schema.json` 的 `base_devices`，`scripts/kos_validate.py` 的 `PROFILE_KEYS`，`scripts/kos_workspace.py` 的 `profile_base_devices`，`scripts/kos_lease.py` 的 `base_set` 与 `base_set_provenance`。provenance 新增 `profile_base_devices` 字段：`null` 表示 Profile 未贡献任何成员，空数组表示显式声明无 base。
 - 来源：[资源合同 §7 R2S6-01 Profile 部分](../ops/workspace-resources.md#七已知限制与解除禁令的前置条件)，§6.3。
 - 影响及对象：仍不能通过 Profile 声明 base 集合（修复前）；Project Profile schema 与 lease helper，集合解析的独立问题见 B07。
@@ -150,12 +150,16 @@
 
 ### B16 — KOS3517 退出码
 
-- 状态：待。限制：`tool_unavailable` KOS3517 保持退出 1 而非 2。
+- 状态：部分完成（B16 标记已落地，退出码仍待 substantive 决定）。限制：`tool_unavailable` KOS3517 保持退出 1 而非 2。
 - 来源：[资源合同 §7 KOS3517 / KOS3527](../ops/workspace-resources.md#七已知限制与解除禁令的前置条件)；[登记表 §2](../ops/contract-registry.md)。
 - 影响及对象：调用方不能仅凭退出码将该探针不可用情况与其他退出 1 情况区分；`kos-cleanup`、`kos-ledger-check --registration`、诊断登记表。
 - 验证：覆盖相关调用点及总退出码；若改变码，先取得登记表要求的 substantive 决定并验证兼容性。
 - 范围：显式调用受影响工具路径时；不改变 validator 默认行为。
 - 优先级：P3；FIX-2 已评估维持现状，调用点仍 fail-closed。
+- B16 已落地部分（可区分性，不改退出码）：`tool_unavailable` 的诊断 `message` 一律以文档化前缀 `probe unavailable: ` 开头
+  （常量 `kw.PREFIX_TOOL_UNAVAILABLE`，登记表的 KOS3517 行即约定接口，与 B09 的 lease 前缀同机制）；`kos-cleanup` 与
+  `kos-ledger-check` 的全部 44 处发射点均已加此前缀，其他 exit-1 token 不带此前缀，退出码仍为 1，fail-closed 语义不变。
+- 仍需 substantive 决定：把 `tool_unavailable` 的退出码由 1 改为 2（须依登记表第 6 节开新 Decision，并复核受影响调用的总退出码）。
 
 ### B17 — supplements 命名
 
@@ -168,12 +172,20 @@
 
 ### B18 — 试点分步 AUTH 可达性
 
-- 状态：待。限制：本 Kit 试点 Assignment 的分步 AUTH 只经 History 文字链到达。
+- 状态：部分完成（`kos-plan-check --lifecycle` 已从 envelope 遍历分步 AUTH 并逐条报告状态；validator 侧覆盖仍在范围外）。限制：validator 仍不解析 `kos.planning.authorization_history`，分步 AUTH 的记录缺失或状态不符目前只有 `--lifecycle` 能发现。
 - 来源：[规划合同 §11 R2S4-08](../ops/planning-lifecycle.md#十一已知限制)，§3。
-- 影响及对象：`--lifecycle` 与 validator 不检查这些 AUTH 的状态；试点 Assignment、`kos.planning.authorization_history`、`kos-plan-check` 和 validator。
+- 影响及对象：validator 不检查这些 AUTH 的状态；试点 Assignment、`kos.planning.authorization_history`、`kos-plan-check` 和 validator。
 - 验证：按适用授权处理试点记录后，从 envelope 追踪每个分步 AUTH，并验证两个检查器的实际覆盖与未覆盖范围。
 - 范围：仅所述试点记录；涉及 validator 对该记录的检查覆盖，不能概括为只有 opt-in 工具受影响。
 - 优先级：P2；影响试点授权历史的机器可达性。
+- B18 已落地部分（`--lifecycle` 遍历与 fail-closed 报告）：`--lifecycle` 报告新增 `authorization_history_coverage`，逐条列出
+  `authorization_history` 声明的每个 AUTH（`found` / `actual_status` / `actual_consumption_state` / `coverage`）并给出
+  `summary` 计数；记录缺失或 `action`/`status`/`consumption_state` 与声明值不符时，发 `authorization_history_unverifiable`
+  （KOS3313，退出码 2，fail-closed），绝不静默当作已验证；声明在 envelope 任何槽位之外的 AUTH 列在 `unregistered_auths`，
+  标注 `reachable_via: record_scan_only`，只报告不拦截。试点实跑：3 条分步 AUTH 全部 verified，1 条 live 槽位由 A-01 处理，
+  7 条未注册 AUTH 列入报告，validator 与 `--lifecycle` 默认行为均未改变。
+- 仍余项（超出本次范围）：validator 不解析 `authorization_history` 与 `kos.resource-ledger` 槽位，分步 AUTH 的机器核验目前
+  只存在于 opt-in 的 `--lifecycle`；ledger 槽位的 AUTH 也不在 `--lifecycle` 的核验范围内。
 
 ### B19 — 被绑定文档的定义与 verdict
 
@@ -221,6 +233,18 @@
 - 验证：准备四类合法例外及一类违规记录 PR，核对人工清单；若另决定自动化，再测试对应分类。
 - 范围：选择 `carrier_rules: w-doc-1` 的记录；L-01 为 opt-in。
 - 优先级：P3；合同明确选择人工审阅，自动化需另行决定。
+
+### B24 — kos_state_verify 的秒边界竞态
+
+- 状态：已修复（PR #92，合并提交 `68707025`；主干 Python 3.10 / 3.12 CI 通过，既有 flaky，非 B18 引入）。证据：https://github.com/shchnk1103/kos-agent-kit/actions/runs/48791902721 。限制：修复前 `kos_state_verify.py` 比对两个现场根时，只从 `kos_board.py show --json`
+  的输出里剔除 `work_dir`，却保留了秒级 `generated_at` 时间戳；两次读取一旦跨过秒边界，两个明明相同的现场
+  就会被判为「存在差异」，退出码 1。
+- 来源：B18 任务期间在本机复现（`a5f0814`，不含 B18 改动）：`tests.test_kos_state_home.VerifyToolTests.test_identical_homes_exit_zero`
+  连续 60 次重复中失败 5 次；单次运行常绿，故 CI 多半放行，但会随机变红。
+- 影响及对象：`tests/test_kos_state_home.py` 与 `kos_state_verify.py`；两个现场根内容相同时仍可能报差异。
+- 验证：连续重复该用例足够多次，失败率应降到 0；或让比对忽略 `generated_at` 一类时间戳字段。
+- 范围：状态核验工具与其测试；不影响任何记录的校验语义，也不改变任何退出码契约。
+- 优先级：P2；低频但会让 CI 随机变红，干扰真实失败的识别。
 
 ## 已修复、已满足与决定
 

@@ -5,8 +5,8 @@ import AppKit
 /// 含 QUEUE 占用角标、疑似忘交高亮、右键「复制调度信息」与「打开任务目录」。
 struct MemberRow: View {
     let member: MemberRecord
-    /// 任务目录定位根路径（<work_dir>/<TASK>/），空串则禁用「打开任务目录」。
-    var workDir: String = ""
+    /// 任务目录定位根路径（<task_root>/<TASK>/），空串则禁用「打开任务目录」。
+    var taskRoot: String = ""
     /// 真实队列占用成员名单（小写，O121 判据过滤后）。
     var queueOccupiedNames: Set<String> = []
 
@@ -40,7 +40,7 @@ struct MemberRow: View {
                     KOSDataService.dispatchSummaryText(for: member, poolName: member.department))
             }
             Button("打开任务目录") { revealTaskDirectory() }
-                .disabled(member.task.isEmpty || workDir.isEmpty)
+                .disabled(member.task.isEmpty || taskRoot.isEmpty)
         }
         .padding(.vertical, 1)
     }
@@ -66,10 +66,10 @@ struct MemberRow: View {
             .cornerRadius(4)
     }
 
-    /// 打开任务目录：Finder 中高亮 <work_dir>/<TASK>/（不自动打开任何可执行内容）。
+    /// 打开任务目录：Finder 中高亮 <task_root>/<TASK>/（不自动打开任何可执行内容）。
     private func revealTaskDirectory() {
-        guard !member.task.isEmpty, !workDir.isEmpty else { return }
-        let url = URL(fileURLWithPath: workDir + "/" + member.task)
+        guard !member.task.isEmpty, !taskRoot.isEmpty else { return }
+        let url = URL(fileURLWithPath: taskRoot + "/" + member.task)
         NSWorkspace.shared.activateFileViewerSelecting([url])
     }
 

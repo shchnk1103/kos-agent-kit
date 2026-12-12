@@ -1035,6 +1035,31 @@ class LedgerFixFix1Tests(unittest.TestCase):
             code, data = run_cli(base, "--registration", "--git-dir", str(base), "--branch", "kos-t-1/none", "--branch-ref", "kos-t-1/none")
             self.assertEqual((code, sorted(tokens_of(data))), (2, ["record_unreadable", "tool_unavailable"]), data)
 
+    def test_tool_unavailable_messages_carry_the_documented_prefix(self):
+        """B16: the tool_unavailable (KOS3517) diagnostic message starts with the documented prefix
+        'probe unavailable: ' (contract-registry KOS3517 row), so callers can recognise an unavailable
+        probe without parsing prose; other tokens do not carry the prefix and the exit code is unchanged."""
+        with tempfile.TemporaryDirectory() as tmp, tempfile.TemporaryDirectory() as empty:
+            base, _before = self.repo(tmp)
+            self.commit(base, self.small_world(), "record 1")
+            saved = os.environ.get("PATH")
+            os.environ["PATH"] = empty
+            try:
+                code, data = run_cli(base, "--registration", "--git-dir", str(base))
+            finally:
+                os.environ["PATH"] = saved
+            self.assertEqual(code, 2, data)
+            diagnostics = data["tool_result"]["diagnostics"]
+            prefixed = [item for item in diagnostics if item["token"] == "tool_unavailable"]
+            self.assertTrue(prefixed, data)
+            for item in prefixed:
+                self.assertTrue(item["message"].startswith(kw.PREFIX_TOOL_UNAVAILABLE), item["message"])
+            for item in diagnostics:
+                if item["token"] != "tool_unavailable":
+                    self.assertFalse(item["message"].startswith(kw.PREFIX_TOOL_UNAVAILABLE), item["message"])
+            # the exit code of KOS3517 itself is unchanged (1); only the marker was added
+            self.assertEqual(kw.CODES[kw.TOKEN_TO_CODE["tool_unavailable"]][1], 1)
+
     def test_remote_tracking_branch_names_and_default_branch(self):
         """V-L01-26 / S5-Q-08 / S6-Q-05: --branch origin/<b> without --branch-ref derives the locator ref <b> (no false
         registered_late); a remote-tracking-looking name that does not resolve is a usage error (64). Without --default-branch

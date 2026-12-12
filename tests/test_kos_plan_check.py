@@ -1219,5 +1219,155 @@ class AuthLifecycleFix2Tests(unittest.TestCase):
         self.assertEqual(ctx.last[0], "authorization_missing")
 
 
+class AuthorizationHistoryCoverageTests(unittest.TestCase):
+    """B18: authorization_history reachability.
+
+    Every AUTH declared in authorization_history is explicitly checked via --lifecycle.
+    Missing records → KOS3313 exit 2 (fail-closed, not silently skipped).
+    Status/action mismatch → KOS3313 exit 2.
+    Live-slot AUTHs (in top-level authorization_refs) are reported as coverage="live_slot", not re-verified.
+    Unregistered AUTHs (targeting the Assignment but in no envelope slot) are listed as
+      reachable_via="record_scan_only" with no blocking diagnostic.
+    """
+
+    def _cov(self, data):
+        """Return the authorization_history_coverage section from the lifecycle report."""
+        return data["lifecycle"]["authorization_history_coverage"]
+
+    def test_declared_history_entries_appear_in_coverage(self):
+        """Every AUTH ref declared in authorization_history appears in declared_entries."""
+        w = pworld()
+        with tempfile.TemporaryDirectory() as tmp:
+            code, data = run_plan(write_plan_project(tmp, w), "--lifecycle")
+            cov = self._cov(data)
+            refs = {e["auth_ref"] for e in cov["declared_entries"]}
+            # The fixture has one history entry: AUTH-P-PLAN
+            self.assertIn("AUTH-P-PLAN", refs)
+
+    def test_live_slot_entry_reported_as_live_slot(self):
+        """An AUTH that is both in authorization_history and in top-level authorization_refs
+        is reported with coverage='live_slot' and checked_by='a01_resolver'."""
+        w = pworld()
+        # Put the live AUTH also in authorization_history
+        planning(w).setdefault("authorization_history", [])
+        planning(w)["authorization_history"].append({
+            "auth_ref": "AUTH-P-PHASE1",
+            "action": "phase_execution",
+            "state": "active",
+        })
+        with tempfile.TemporaryDirectory() as tmp:
+            code, data = run_plan(write_plan_project(tmp, w), "--lifecycle")
+            cov = self._cov(data)
+            live_entries = [e for e in cov["declared_entries"] if e["auth_ref"] == "AUTH-P-PHASE1"]
+            self.assertEqual(len(live_entries), 1)
+            self.assertEqual(live_entries[0]["coverage"], "live_slot")
+            self.assertEqual(live_entries[0]["checked_by"], "a01_resolver")
+
+    def test_missing_history_auth_record_is_exit2_not_skipped(self):
+        """A history entry whose AUTH record is absent → KOS3313 exit 2, not silently skipped (fail-closed)."""
+        w = pworld()
+        planning(w).setdefault("authorization_history", [])
+        planning(w)["authorization_history"].append({
+            "auth_ref": "AUTH-P-MISSING",
+            "action": "plan_only",
+            "state": "consumed",
+        })
+        with tempfile.TemporaryDirectory() as tmp:
+            code, data = run_plan(write_plan_project(tmp, w), "--lifecycle")
+            self.assertEqual(code, 2)
+            self.assertIn("authorization_history_unverifiable", tokens_of(data))
+            cov = self._cov(data)
+            entry = next(e for e in cov["declared_entries"] if e["auth_ref"] == "AUTH-P-MISSING")
+            self.assertFalse(entry["found"])
+            self.assertEqual(entry["failure"], "record_missing")
+
+    def test_action_mismatch_in_history_is_exit2(self):
+        """A history entry where the AUTH record's action differs from declared action → KOS3313 exit 2."""
+        w = pworld()
+        auth(w, "AUTH-P-PLAN")["authorization"]["action"] = "phase_execution"  # declared: plan_only
+        with tempfile.TemporaryDirectory() as tmp:
+            code, data = run_plan(write_plan_project(tmp, w), "--lifecycle")
+            self.assertEqual(code, 2)
+            self.assertIn("authorization_history_unverifiable", tokens_of(data))
+            cov = self._cov(data)
+            entry = next(e for e in cov["declared_entries"] if e["auth_ref"] == "AUTH-P-PLAN")
+            self.assertEqual(entry["failure"], "action_mismatch")
+
+    def test_consumed_declared_state_accepts_superseded_record_status(self):
+        """declared_state='consumed' is compatible with record status 'superseded' — AUTH may be superseded
+        after the successor was issued; this must NOT raise KOS3313."""
+        w = pworld()
+        # AUTH-P-PLAN in the fixture is declared state="consumed"; flip its record status to "superseded"
+        auth(w, "AUTH-P-PLAN")["status"] = "superseded"
+        with tempfile.TemporaryDirectory() as tmp:
+            code, data = run_plan(write_plan_project(tmp, w), "--lifecycle")
+            cov = self._cov(data)
+            entry = next(e for e in cov["declared_entries"] if e["auth_ref"] == "AUTH-P-PLAN")
+            self.assertNotEqual(entry.get("failure"), "status_mismatch",
+                                "superseded is compatible with declared consumed; must not raise status_mismatch")
+            self.assertNotIn("authorization_history_unverifiable", tokens_of(data))
+
+    def test_unregistered_auth_listed_in_report_no_blocking_diagnostic(self):
+        """An AUTH that targets the Assignment but is in no envelope slot appears in unregistered_auths
+        with reachable_via='record_scan_only' and raises NO blocking diagnostic (report-only)."""
+        w = pworld()
+        # AUTH-KOS-WORKSPACE-001-R2-S4-LEDGER-FIX in the real pilot is unregistered;
+        # simulate by adding a fresh AUTH targeting KOS-P-1 in no envelope slot.
+        w["authorizations"].append({
+            "record_id": "AUTH-P-UNREG",
+            "record_type": "authorization",
+            "status": "consumed",
+            "authorization": {
+                "action": "phase_execution",
+                "target": "KOS-P-1",  # mode_lifecycle filters by authorization.target
+                "consumption_state": "consumed",
+            },
+        })
+        with tempfile.TemporaryDirectory() as tmp:
+            code, data = run_plan(write_plan_project(tmp, w), "--lifecycle")
+            cov = self._cov(data)
+            unreg = [e for e in cov["unregistered_auths"] if e["auth_ref"] == "AUTH-P-UNREG"]
+            self.assertEqual(len(unreg), 1, "unregistered AUTH must appear in unregistered_auths")
+            self.assertEqual(unreg[0]["reachable_via"], "record_scan_only")
+            self.assertNotIn("authorization_history_unverifiable", tokens_of(data))
+
+    def test_status_mismatch_in_history_is_exit2(self):
+        """A history entry whose AUTH record status is incompatible with the declared state → KOS3313 exit 2."""
+        w = pworld()
+        # AUTH-P-PLAN is declared state="consumed"; a revoked record is neither consumed nor superseded.
+        auth(w, "AUTH-P-PLAN")["status"] = "revoked"
+        with tempfile.TemporaryDirectory() as tmp:
+            code, data = run_plan(write_plan_project(tmp, w), "--lifecycle")
+            self.assertEqual(code, 2)
+            self.assertIn("authorization_history_unverifiable", tokens_of(data))
+            cov = self._cov(data)
+            entry = next(e for e in cov["declared_entries"] if e["auth_ref"] == "AUTH-P-PLAN")
+            self.assertEqual(entry["failure"], "status_mismatch")
+            self.assertEqual(entry["coverage"], "unverifiable")
+
+    def test_consumption_state_mismatch_in_history_is_exit2(self):
+        """A history entry whose AUTH consumption_state disagrees with the declared state → KOS3313 exit 2."""
+        w = pworld()
+        # Declared state="consumed" requires consumption_state="consumed".
+        auth(w, "AUTH-P-PLAN")["authorization"]["consumption_state"] = "unconsumed"
+        with tempfile.TemporaryDirectory() as tmp:
+            code, data = run_plan(write_plan_project(tmp, w), "--lifecycle")
+            self.assertEqual(code, 2)
+            self.assertIn("authorization_history_unverifiable", tokens_of(data))
+            cov = self._cov(data)
+            entry = next(e for e in cov["declared_entries"] if e["auth_ref"] == "AUTH-P-PLAN")
+            self.assertEqual(entry["failure"], "consumption_mismatch")
+
+    def test_coverage_summary_counts_match_declared_entries(self):
+        """The summary section in authorization_history_coverage is internally consistent."""
+        w = pworld()
+        with tempfile.TemporaryDirectory() as tmp:
+            code, data = run_plan(write_plan_project(tmp, w), "--lifecycle")
+            cov = self._cov(data)
+            s = cov["summary"]
+            self.assertEqual(s["declared_total"], len(cov["declared_entries"]))
+            self.assertEqual(s["verified"] + s["unverifiable"] + s["live_slot"], s["declared_total"])
+
+
 if __name__ == "__main__":
     unittest.main()

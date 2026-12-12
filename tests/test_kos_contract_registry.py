@@ -82,7 +82,7 @@ class CodeRegistryTests(unittest.TestCase):
         registry = self.registry_codes()
         self.assertEqual(set(kw.CODES) - set(registry), set(), "codes missing from ops/contract-registry.md")
         self.assertEqual(set(registry) - set(kw.CODES), set(), "registry codes unknown to kos_workspace.CODES")
-        self.assertEqual(len(registry), 104)  # KOS3212 lease_time_abnormal; KOS3213 profile_base_devices_invalid (B08)
+        self.assertEqual(len(registry), 105)  # B18 KOS3313 and B08 KOS3213
 
     def test_token_and_exit_code_of_every_code_match(self):
         """V-REG-1: each registered code carries exactly the token and exit code of CODES."""
@@ -120,7 +120,7 @@ class CodeRegistryTests(unittest.TestCase):
         tally = {}
         for _token, exit_code in registry.values():
             tally[exit_code] = tally.get(exit_code, 0) + 1
-        self.assertEqual(tally, {1: 66, 2: 34, 0: 4})
+        self.assertEqual(tally, {1: 66, 2: 35, 0: 4})
         zero = {code for code, (_token, exit_code) in registry.items() if exit_code == 0}
         self.assertEqual(zero, {"KOS3125", "KOS3127", "KOS3418", "KOS3518"})
         self.assertEqual(registry["KOS3527"], ("remote_head_unverifiable", 2))
@@ -130,7 +130,7 @@ class CodeRegistryTests(unittest.TestCase):
     def test_stated_counts_match_the_table(self):
         """V-REG-1: the count sentence under the code table states the actual totals."""
         text = RegistryText.text()
-        self.assertIn("计数：104 个码；退出码 `1` 66 个、`2` 34 个、`0` 4 个", text)
+        self.assertIn("计数：105 个码；退出码 `1` 66 个、`2` 35 个、`0` 4 个", text)
 
     def test_forwarded_record_loading_tokens_are_named(self):
         """V-REG-1: the kos-sim forwarded record-loading tokens (FIX1-Q-03; FIX-2 R2F1-06: four, KOS3418 is filtered) are
@@ -300,6 +300,14 @@ class RegistryColumnFix2Tests(unittest.TestCase):
         row = next(line for line in table_rows(block(RegistryText.text(), "codes")) if line.startswith("| KOS3204 |"))
         self.assertIn("R2F1-05", row)
         self.assertNotIn("归 FIX-2", row)
+
+    def test_tool_unavailable_note_documents_the_b16_prefix(self):
+        """B16: the KOS3517 row declares the documented message prefix that lets callers detect an
+        unavailable probe without parsing prose; the exit code cell stays 1 (FIX-2 evaluation)."""
+        row = next(line for line in table_rows(block(RegistryText.text(), "codes")) if line.startswith("| KOS3517 |"))
+        self.assertIn("`probe unavailable:`", row)
+        self.assertIn("B16", row)
+        self.assertEqual(str(kw.CODES["KOS3517"][1]), "1")
 
 
 if __name__ == "__main__":

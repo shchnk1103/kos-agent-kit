@@ -45,15 +45,20 @@ final class KOSDataService {
 
     /// 拉取 pm_poll 与 board 快照并解码；任一失败保留成功侧，全部失败进 error。
     /// O124：同时只读加载 QUEUE.json（零脚本调用，失败回空态）。
+    ///
+    /// KOS-HOME-MIGRATION-001（Step 2）：**看板根与任务根分开**——
+    ///   看板根（board / QUEUE.json / roles 现场）→ 新现场（KOS_STATE_HOME）
+    ///   任务根（任务工作区与 `<TASK-ID>/reports`）→ 迁移 Step 3 之前仍在旧根
     func fetchNow() async -> Outcome {
-        let queue = loadQueue(workDir: settings.expandedWorkDir)
-        let workDir = settings.expandedWorkDir
+        let boardRoot = settings.expandedWorkDir
+        let taskRoot = settings.expandedTaskRoot
+        let queue = loadQueue(kanbanRoot: boardRoot, taskRoot: taskRoot)
         // O124-r2：workDir 有效性前置校验——脚本对无效 work-dir 仍退出码 0 并返回空数据，
         // 这里直接给出明确错误（state=.error 横幅），杜绝静默「无成员数据」。
         if !settings.isWorkDirValid() {
             let candidates = SettingsStore.discoverWorkDirs(kosWorkRoot: settings.kosWorkRoot)
             return Outcome(poll: nil, board: nil, queue: queue,
-                           errorText: Self.workDirInvalidMessage(workDir: workDir, candidates: candidates),
+                           errorText: Self.workDirInvalidMessage(workDir: boardRoot, candidates: candidates),
                            timedOut: false)
         }
         guard let kitRoot = settings.resolvedKitRoot() else {
@@ -66,9 +71,10 @@ final class KOSDataService {
                            errorText: "python3 不存在：\(settings.pythonPath)。请在「设置」中修正 python3 路径。",
                            timedOut: false)
         }
+        // KOS-HOME-MIGRATION-001：poll 用任务根（需要找 <TASK-ID>/reports），board 用看板根（读看板/QUEUE/roles）。
         let pollArgs = ["\(kitRoot)/scripts/kos_pm_poll.py", "--json",
-                        "--work-dir", workDir, "--minutes", String(settings.minutes), "--target", String(settings.target)]
-        let boardArgs = ["\(kitRoot)/scripts/kos_board.py", "show", "--json", "--work-dir", workDir]
+                        "--work-dir", taskRoot, "--minutes", String(settings.minutes), "--target", String(settings.target)]
+        let boardArgs = ["\(kitRoot)/scripts/kos_board.py", "show", "--json", "--work-dir", boardRoot]
 
         async let pollRaw = runScript(arguments: pollArgs)
         async let boardRaw = runScript(arguments: boardArgs)
@@ -106,7 +112,7 @@ final class KOSDataService {
         if let board, Self.isEmptySnapshotSuspicious(boardMembers: board.members.count,
                                                      recentReportCount: poll?.recentReports.count) {
             return Outcome(poll: nil, board: nil, queue: queue,
-                           errorText: Self.emptySnapshotMessage(workDir: workDir),
+                           errorText: Self.emptySnapshotMessage(workDir: boardRoot),
                            timedOut: timedOut)
         }
         return Outcome(poll: poll, board: board, queue: queue,
@@ -144,11 +150,13 @@ final class KOSDataService {
 
     /// QUEUE.json 查找顺序（注入 home 供单测）：
     /// 1 `~/QUEUE.json`（设计契约 ~/QUEUE.json）
-    /// 2 `<work_dir>/QUEUE.json`（scripts/kos_board.py 与 tools/kos-board.py 实际读取位置）
+    /// 2 `<kanban_root>/QUEUE.json`（kos_board.py 实际读取位置）
     /// 首个存在的文件生效；两者皆缺失 → 空态。
-    static func queueLookupPaths(workDir: String, home: String = NSHomeDirectory()) -> [String] {
+    ///
+    /// KOS-HOME-MIGRATION-001：QUEUE.json 跟看板根走（board/roles 现场），与任务根无关。
+    static func queueLookupPaths(kanbanRoot: String, home: String = NSHomeDirectory()) -> [String] {
         var paths = [home + "/QUEUE.json"]
-        let expanded = (workDir as NSString).expandingTildeInPath
+        let expanded = (kanbanRoot as NSString).expandingTildeInPath
         if !expanded.isEmpty {
             paths.append(expanded + "/QUEUE.json")
         }
@@ -156,17 +164,20 @@ final class KOSDataService {
     }
 
     /// 按查找顺序加载首个存在的 QUEUE.json（测试可注入路径列表）。
-    static func queueSnapshot(lookupPaths: [String], workDir: String) -> QueueSnapshot {
+    /// - taskRoot：任务工作区根（传给 QueueSnapshot.load 用于豁免判定）。
+    static func queueSnapshot(lookupPaths: [String], taskRoot: String) -> QueueSnapshot {
         for path in lookupPaths where FileManager.default.fileExists(atPath: path) {
-            return QueueSnapshot.load(fromPath: path, workDir: workDir)
+            return QueueSnapshot.load(fromPath: path, taskRoot: taskRoot)
         }
         return .empty
     }
 
     /// 只读加载 QUEUE.json 快照：缺失/空/损坏一律空态，不报错、不写任何文件。
-    func loadQueue(workDir: String, home: String = NSHomeDirectory()) -> QueueSnapshot {
-        Self.queueSnapshot(lookupPaths: Self.queueLookupPaths(workDir: workDir, home: home),
-                           workDir: workDir)
+    /// - kanbanRoot：看板根（QUEUE.json 存放位置）。
+    /// - taskRoot：任务工作区根（传给豁免判定）。
+    func loadQueue(kanbanRoot: String, taskRoot: String, home: String = NSHomeDirectory()) -> QueueSnapshot {
+        Self.queueSnapshot(lookupPaths: Self.queueLookupPaths(kanbanRoot: kanbanRoot, home: home),
+                           taskRoot: taskRoot)
     }
 
     // MARK: - O124：调度摘要（纯只读 + NSPasteboard，零脚本调用、零文件写入）

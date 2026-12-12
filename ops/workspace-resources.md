@@ -167,7 +167,7 @@ PR 合并时触发（分支类资源的推荐值）；`handoff` / `phase_exit` �
 | 本地分支 | 分支须为最新默认分支的 ancestor，或已推送的归档 tag 指向其 head；不得被任何 worktree 检出或为当前 HEAD；以比较后删除的方式删除 | `unmerged_or_unarchived_branch`、`branch_checked_out` |
 | 远端分支 | 清理工具永不删除远端分支（见第四节） | `remote_branch_delete` |
 | 打开文件 | 调用者 cwd 在目标内即拒绝；只有当平台探针对**全部**进程可见时才可判定“无占用”，否则 `tool_unavailable`；报告写 `visibility: global \| partial` | `open_files`、`tool_unavailable` |
-| 探针不可用 | 任何探针缺失、权限不足或输出无法解析 → 拒绝 | `tool_unavailable` |
+| 探针不可用 | 任何探针缺失、权限不足或输出无法解析 → 拒绝；该 token 的诊断 `message` 以 `probe unavailable:` 开头（B16，文档化约定接口，退出码仍为 1） | `tool_unavailable` |
 | force | 命令构造器的输出不含任何 force 类参数 | `force_flags` |
 | orphan | task root 下未登记的内容只进报告，永不删除 | `orphan_reported` |
 | 盘点只读 | dry-run 与盘点前后树快照完全相同 | — |
@@ -411,7 +411,7 @@ owner 元组。需要更强保证的环境须另行设计（例如每个 lease �
 | R2S4-05 共享库部分 | `kos_workspace.py` 的记录 fence 提取曾用正则，与 `kos_validate` 对未闭合、多个或嵌套 fence 的处理不一致 | 已修复（FIX-2）：共享库公开的逐行抽取函数，与 `kos_validate` 对照测试 | 无 |
 | R2F1-08 | `kos_ledger_check.py` 曾调用冻结模块 `kos_validate` 的私有函数 `_extract_record` | 已修复（FIX-2）：改用共享库公开函数，加签名 guard 测试 | 无 |
 | R2S3-03 | 谓词 3 的响应体在辅助输出的 `observed` 中以规范化 JSON 文本（键排序）保存，不是平台返回的原始字节。按 Human 裁定 (b)（Human 2026-10-03 15:48 +08:00 裁定，[`human-seen/2026-10-03-1528-S7-premerge-rulings.md`](../docs/product-decisions/human-seen/2026-10-03-1528-S7-premerge-rulings.md)），合同以此现状为准 | 已补（FIX-2）：实时观察时 `observed` 另写各 GET 原始响应体（`gh api --include` 头部之后的 UTF-8 文本）的 SHA-256（`*_body_raw_sha256` 与 `raw_body_sha256_basis`）；注入观察写 `raw_body_sha256: "unavailable: …"`，不伪造 | 无 |
-| KOS3517 / KOS3527 | 见登记表第 2 节附注 | KOS3527：已修复（FIX-2，退出映射 0 → 2，保留码与 token）；KOS3517：FIX-2 评估后保持退出 1（改为 2 会改变既有测试的总退出码），已知限制（R2S3-06 / R2S4-06） | 无 |
+| KOS3517 / KOS3527 | 见登记表第 2 节附注 | KOS3527：已修复（FIX-2，退出映射 0 → 2，保留码与 token）；KOS3517：FIX-2 评估后保持退出 1（改为 2 会改变既有测试的总退出码），已知限制（R2S3-06 / R2S4-06）；B16 起 `tool_unavailable` 诊断以 `message` 前缀 `probe unavailable:` 区分，退出码不变 | 无 |
 
 **两项禁令的状态（FIX-2 已合并；合并后的只读复核已经完成，复核本身不解除任何禁令）：** 两项禁令均**持续有效**。`--apply` 禁令的前置条件中，清理工具相关的 9 个有意义存活变异已满足（来源见本表清理工具变异那一行）；从记录推出并 fail-closed、Profile 没有文件系统类型字段、以及 clone 守卫不以 `ls-remote` 核对过期的 remote-tracking 引用，仍未满足。真实 adapter 禁令的前置条件中，lease 相关存活变异已满足；B07 已让不带 `--assignment-id` 的 boot / shutdown / install / test 在 adapter 之前拒绝，但记录根仍未绑定到默认分支提交。即使全部满足，解除仍须 Human 另签授权（见上文）。
 

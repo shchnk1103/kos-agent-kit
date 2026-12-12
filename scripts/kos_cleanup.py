@@ -46,6 +46,11 @@ unpushed commits also counts commits reachable only from tags, notes or other no
 --exclude=refs/stash --all``), and both ``git status`` probes run with ``--ignore-submodules=none``. Every git
 subprocess runs without inherited ``GIT_*`` variables (``GIT_DIR`` / ``GIT_WORK_TREE`` injection). Clone cleanup also verifies remote-tracking refs against the remote and checks recursive submodule commits.
 
+B16 (documented output marker): every ``tool_unavailable`` diagnostic of this tool carries the message prefix
+``probe unavailable: `` (``kw.PREFIX_TOOL_UNAVAILABLE``), so a caller can recognise "probe unavailable" without parsing
+prose. No other exit-1 token carries that prefix, and the exit code of ``tool_unavailable`` stays 1 (KOS3517); moving
+it to 2 would need a separate substantive Decision.
+
 Exit codes (section 3.3): 0 pass (info tokens such as ``orphan_reported`` allowed), 1 at least one blocking token,
 2 UNKNOWN, 64 usage. Output is deterministic JSON (sorted keys) with a ``tool_result``. Standard library only;
 Python >= 3.10.
@@ -815,7 +820,7 @@ class Cleanup:
             denied = [os.path.realpath(path) for path in deny]
             allowed = [os.path.realpath(path) for path in allowed_roots]
         except OSError as error:
-            item.stop("tool_unavailable", f"cannot resolve filesystem scope: {error}")
+            item.stop("tool_unavailable", kw.PREFIX_TOOL_UNAVAILABLE + f"cannot resolve filesystem scope: {error}")
             return False
         if any(within(real, root) for root in denied):
             item.stop("symlink_or_root_escape", f"realpath {real} is inside a denied path")
@@ -838,7 +843,7 @@ class Cleanup:
             item.stop("target_absent", "target does not exist (reconcile with kos-ledger-check)")
             return False
         except OSError as error:
-            item.stop("tool_unavailable", f"lstat failed: {error}")
+            item.stop("tool_unavailable", kw.PREFIX_TOOL_UNAVAILABLE + f"lstat failed: {error}")
             return False
         if stat.S_ISLNK(first.st_mode):
             item.stop("symlink_or_root_escape", "target is a symlink")
@@ -854,7 +859,7 @@ class Cleanup:
             root_dev = self.probes.lstat(roots[0]).st_dev
             entries = tree_entries(self.probes, target)
         except OSError as error:
-            item.stop("tool_unavailable", f"inventory failed: {error}")
+            item.stop("tool_unavailable", kw.PREFIX_TOOL_UNAVAILABLE + f"inventory failed: {error}")
             return False
         for path, info in entries:
             if info.st_dev != root_dev:
@@ -865,7 +870,7 @@ class Cleanup:
                 return False
         fstype = self.probes.fstype(real)
         if fstype is None:
-            item.stop("tool_unavailable", "file-system type probe unavailable or unparsable")
+            item.stop("tool_unavailable", kw.PREFIX_TOOL_UNAVAILABLE + "file-system type probe unavailable or unparsable")
             return False
         if fstype not in kw.CLEANUP_FSTYPE_ALLOWLIST - set(self.o.fstype_deny):
             item.stop("virtual_or_foreign_mount", f"file-system type {fstype!r} is not in the allowlist")
@@ -885,7 +890,7 @@ class Cleanup:
         holders, visibility = self.probes.open_holders(real)
         item.detail["visibility"] = visibility
         if holders is None or visibility != "global":
-            item.stop("tool_unavailable", f"open-file probe unavailable or visibility {visibility}")
+            item.stop("tool_unavailable", kw.PREFIX_TOOL_UNAVAILABLE + f"open-file probe unavailable or visibility {visibility}")
             return False
         if holders:
             item.stop("open_files", f"held by {holders[:5]}")
@@ -899,14 +904,14 @@ class Cleanup:
         target = str(item.target)
         code, out, _err = self.git(cmd_status(target))
         if code != 0:
-            item.stop("tool_unavailable", "git status failed")
+            item.stop("tool_unavailable", kw.PREFIX_TOOL_UNAVAILABLE + "git status failed")
             return
         if out.strip():
             item.stop("dirty_worktree")
             return
         code, out, _err = self.git(cmd_status_ignored(target))
         if code != 0:
-            item.stop("tool_unavailable", "git status --ignored failed")
+            item.stop("tool_unavailable", kw.PREFIX_TOOL_UNAVAILABLE + "git status --ignored failed")
             return
         if any(line.startswith("!! ") for line in out.splitlines()):
             item.stop("ignored_files_in_worktree")
@@ -914,7 +919,7 @@ class Cleanup:
         code, out, _err = self.git(cmd_worktree_list(target))
         blocks = [block.splitlines() for block in out.strip().split("\n\n") if block.strip()] if code == 0 else []
         if not blocks or not blocks[0][0].startswith("worktree "):
-            item.stop("tool_unavailable", "git worktree list failed or is unparsable")
+            item.stop("tool_unavailable", kw.PREFIX_TOOL_UNAVAILABLE + "git worktree list failed or is unparsable")
             return
         real = os.path.realpath(target)
         main = blocks[0][0][len("worktree "):]
@@ -923,7 +928,7 @@ class Cleanup:
             return
         mine = [block for block in blocks if block[0] == f"worktree {target}" or os.path.realpath(block[0][len("worktree "):]) == real]
         if not mine:
-            item.stop("tool_unavailable", "target is not listed by git worktree list")
+            item.stop("tool_unavailable", kw.PREFIX_TOOL_UNAVAILABLE + "target is not listed by git worktree list")
             return
         if any(line == "locked" or line.startswith("locked ") for line in mine[0]):
             item.stop("main_or_locked_worktree", "worktree is locked")
@@ -934,7 +939,7 @@ class Cleanup:
         """Verify every tracking ref against its configured remote before trusting it."""
         code, out, _ = self.git(git_cmd(repo, "for-each-ref", "--format=%(refname) %(objectname) %(symref)", "refs/remotes/"))
         if code:
-            item.stop("tool_unavailable", "cannot enumerate remote-tracking refs")
+            item.stop("tool_unavailable", kw.PREFIX_TOOL_UNAVAILABLE + "cannot enumerate remote-tracking refs")
             return False
         refs = []
         for line in out.splitlines():
@@ -942,29 +947,29 @@ class Cleanup:
             if len(parts) == 3:  # symbolic refs such as origin/HEAD are not evidence
                 continue
             if len(parts) != 2:
-                item.stop("tool_unavailable", "invalid remote-tracking ref output")
+                item.stop("tool_unavailable", kw.PREFIX_TOOL_UNAVAILABLE + "invalid remote-tracking ref output")
                 return False
             refs.append(parts)
         if not refs:
             return True
         code, out, _ = self.git(git_cmd(repo, "remote"))
         if code:
-            item.stop("tool_unavailable", "cannot enumerate remotes")
+            item.stop("tool_unavailable", kw.PREFIX_TOOL_UNAVAILABLE + "cannot enumerate remotes")
             return False
         mappings = []
         for remote in out.splitlines():
             code, specs, _ = self.git(git_cmd(repo, "config", "--get-all", "remote." + remote + ".fetch"))
             if code not in (0, 1):
-                item.stop("tool_unavailable", "cannot read remote fetch configuration")
+                item.stop("tool_unavailable", kw.PREFIX_TOOL_UNAVAILABLE + "cannot read remote fetch configuration")
                 return False
             for spec in specs.splitlines():
                 spec = spec.lstrip("+")
                 if spec.startswith("^") or spec.count(":") != 1:
-                    item.stop("tool_unavailable", "unsupported remote fetch configuration")
+                    item.stop("tool_unavailable", kw.PREFIX_TOOL_UNAVAILABLE + "unsupported remote fetch configuration")
                     return False
                 src, dst = spec.split(":")
                 if src.count("*") != dst.count("*") or src.count("*") > 1:
-                    item.stop("tool_unavailable", "unsupported remote fetch mapping")
+                    item.stop("tool_unavailable", kw.PREFIX_TOOL_UNAVAILABLE + "unsupported remote fetch mapping")
                     return False
                 mappings.append((remote, src, dst))
         advertised = {}
@@ -980,19 +985,19 @@ class Cleanup:
                 elif ref == dst:
                     matches.append((remote, src))
             if len(matches) != 1:
-                item.stop("tool_unavailable", "remote-tracking ref has no unique fetch mapping")
+                item.stop("tool_unavailable", kw.PREFIX_TOOL_UNAVAILABLE + "remote-tracking ref has no unique fetch mapping")
                 return False
             remote, source = matches[0]
             if remote not in advertised:
                 code, listing, _ = self.git(git_cmd(repo, "ls-remote", "--refs", remote))
                 if code:
-                    item.stop("tool_unavailable", "cannot query remote refs")
+                    item.stop("tool_unavailable", kw.PREFIX_TOOL_UNAVAILABLE + "cannot query remote refs")
                     return False
                 advertised[remote] = {}
                 for line in listing.splitlines():
                     fields = line.split()
                     if len(fields) != 2 or fields[1] in advertised[remote]:
-                        item.stop("tool_unavailable", "invalid remote ref output")
+                        item.stop("tool_unavailable", kw.PREFIX_TOOL_UNAVAILABLE + "invalid remote ref output")
                         return False
                     advertised[remote][fields[1]] = fields[0]
             if advertised[remote].get(source) != oid:
@@ -1003,38 +1008,38 @@ class Cleanup:
     def clone_submodule_guards(self, item: Item, repo: str) -> bool:
         code, out, _ = self.git(git_cmd(repo, "submodule", "status", "--recursive"))
         if code:
-            item.stop("tool_unavailable", "cannot inspect recursive submodules")
+            item.stop("tool_unavailable", kw.PREFIX_TOOL_UNAVAILABLE + "cannot inspect recursive submodules")
             return False
         for line in out.splitlines():
             if not line or line[0] not in " +":
-                item.stop("tool_unavailable", "submodule is uninitialized or conflicted")
+                item.stop("tool_unavailable", kw.PREFIX_TOOL_UNAVAILABLE + "submodule is uninitialized or conflicted")
                 return False
             # Git appends one trailing description. A path containing parentheses cannot be
             # separated from that description, so those lines fail closed instead of checking another directory.
             match = re.fullmatch(r"[ +][0-9a-fA-F]+ (.+) \([^()\n]*\)", line)
             if not match or "(" in match.group(1) or ")" in match.group(1):
-                item.stop("tool_unavailable", "ambiguous or invalid submodule path")
+                item.stop("tool_unavailable", kw.PREFIX_TOOL_UNAVAILABLE + "ambiguous or invalid submodule path")
                 return False
             path = os.path.realpath(os.path.join(repo, match.group(1)))
             if not within(path, os.path.realpath(repo)) or not os.path.isdir(path):
-                item.stop("tool_unavailable", "invalid submodule path")
+                item.stop("tool_unavailable", kw.PREFIX_TOOL_UNAVAILABLE + "invalid submodule path")
                 return False
             code, top, _ = self.git(cmd_toplevel(path))
             if code or os.path.realpath(top.strip()) != path:
-                item.stop("tool_unavailable", "submodule is not an independent worktree")
+                item.stop("tool_unavailable", kw.PREFIX_TOOL_UNAVAILABLE + "submodule is not an independent worktree")
                 return False
             if not self.clone_remote_guards(item, path):
                 return False
             code, commits, _ = self.git(cmd_unpushed(path))
             if code:
-                item.stop("tool_unavailable", "cannot inspect submodule commits")
+                item.stop("tool_unavailable", kw.PREFIX_TOOL_UNAVAILABLE + "cannot inspect submodule commits")
                 return False
             if commits.strip():
                 item.stop("dirty_worktree", "submodule contains unpushed commits")
                 return False
             code, stashes, _ = self.git(cmd_stash_list(path))
             if code:
-                item.stop("tool_unavailable", "cannot inspect submodule stash")
+                item.stop("tool_unavailable", kw.PREFIX_TOOL_UNAVAILABLE + "cannot inspect submodule stash")
                 return False
             if stashes.strip():
                 item.stop("dirty_worktree", "submodule contains stash entries")
@@ -1049,18 +1054,18 @@ class Cleanup:
         real = os.path.realpath(target)
         code, out, _err = self.git(cmd_toplevel(target))
         if code != 0 or os.path.realpath(out.strip()) != real:
-            item.stop("tool_unavailable", "clone is not a git work tree of its own (rev-parse --show-toplevel)")
+            item.stop("tool_unavailable", kw.PREFIX_TOOL_UNAVAILABLE + "clone is not a git work tree of its own (rev-parse --show-toplevel)")
             return
         code, out, _err = self.git(cmd_status(target))
         if code != 0:
-            item.stop("tool_unavailable", "git status failed")
+            item.stop("tool_unavailable", kw.PREFIX_TOOL_UNAVAILABLE + "git status failed")
             return
         if out.strip():
             item.stop("dirty_worktree", "uncommitted or untracked changes")
             return
         code, out, _err = self.git(cmd_status_ignored(target))
         if code != 0:
-            item.stop("tool_unavailable", "git status --ignored failed")
+            item.stop("tool_unavailable", kw.PREFIX_TOOL_UNAVAILABLE + "git status --ignored failed")
             return
         if any(line.startswith("!! ") for line in out.splitlines()):
             item.stop("ignored_files_in_worktree")
@@ -1069,14 +1074,14 @@ class Cleanup:
             return
         code, out, _err = self.git(cmd_unpushed(target))
         if code != 0:
-            item.stop("tool_unavailable", "git rev-list (unpushed commits) failed")
+            item.stop("tool_unavailable", kw.PREFIX_TOOL_UNAVAILABLE + "git rev-list (unpushed commits) failed")
             return
         if out.strip():
             item.stop("dirty_worktree", "commits not contained in any remote-tracking ref")
             return
         code, out, _err = self.git(cmd_stash_list(target))
         if code != 0:
-            item.stop("tool_unavailable", "git stash list failed")
+            item.stop("tool_unavailable", kw.PREFIX_TOOL_UNAVAILABLE + "git stash list failed")
             return
         if out.strip():
             item.stop("dirty_worktree", "stash entries present")
@@ -1121,29 +1126,32 @@ class Cleanup:
             return
         branch = locator[len("refs/heads/"):]
         if self.repo is None:
-            item.stop("tool_unavailable", "no --git-dir for a local branch row")
+            item.stop("tool_unavailable", kw.PREFIX_TOOL_UNAVAILABLE + "no --git-dir for a local branch row")
             return
         code, sha, _err = self.git(cmd_rev_parse(self.repo, f"refs/heads/{branch}^{{commit}}"))
         if code != 0:
-            item.stop("target_absent" if code == 1 else "tool_unavailable", "branch does not resolve")
+            if code == 1:
+                item.stop("target_absent", "branch does not resolve")
+            else:
+                item.stop("tool_unavailable", kw.PREFIX_TOOL_UNAVAILABLE + "branch does not resolve")
             return
         sha = sha.strip()
         code, head, _err = self.git(cmd_symbolic_head(self.repo))
         if code not in (0, 1):
-            item.stop("tool_unavailable", "git symbolic-ref failed")
+            item.stop("tool_unavailable", kw.PREFIX_TOOL_UNAVAILABLE + "git symbolic-ref failed")
             return
         if head.strip() == locator:
             item.stop("branch_checked_out", "branch is the current HEAD")
             return
         code, out, _err = self.git(cmd_worktree_list(self.repo))
         if code != 0:
-            item.stop("tool_unavailable", "git worktree list failed")
+            item.stop("tool_unavailable", kw.PREFIX_TOOL_UNAVAILABLE + "git worktree list failed")
             return
         if f"branch {locator}" in out.splitlines():
             item.stop("branch_checked_out", "branch is checked out in a worktree")
             return
         if self.default_commit is None:
-            item.stop("tool_unavailable", f"{self.o.remote}/{self.o.default_branch} commit unknown")
+            item.stop("tool_unavailable", kw.PREFIX_TOOL_UNAVAILABLE + f"{self.o.remote}/{self.o.default_branch} commit unknown")
             return
         code, _out, _err = self.git(cmd_is_ancestor(self.repo, sha, self.default_commit))
         if code == 0:
@@ -1151,7 +1159,7 @@ class Cleanup:
         elif code == 1:
             code, out, _err = self.git(cmd_archive_tags(self.repo, self.o.remote))
             if code not in (0, 2):
-                item.stop("tool_unavailable", "git ls-remote --tags failed")
+                item.stop("tool_unavailable", kw.PREFIX_TOOL_UNAVAILABLE + "git ls-remote --tags failed")
                 return
             archive = [line.split("\t") for line in out.splitlines() if "\t" in line]
             if not any(parts[0] == sha and parts[1].strip().startswith("refs/tags/archive/") for parts in archive):
@@ -1159,7 +1167,7 @@ class Cleanup:
                 return
             item.detail["deletable_because"] = "archive_tag"
         else:
-            item.stop("tool_unavailable", "git merge-base --is-ancestor failed")
+            item.stop("tool_unavailable", kw.PREFIX_TOOL_UNAVAILABLE + "git merge-base --is-ancestor failed")
             return
         item.target, item.identity = branch, sha
 
@@ -1172,7 +1180,7 @@ class Cleanup:
             try:
                 entries = self.probes.scandir(current)
             except OSError as error:
-                self.add("tool_unavailable", current, f"task root scan failed: {error}")
+                self.add("tool_unavailable", current, kw.PREFIX_TOOL_UNAVAILABLE + f"task root scan failed: {error}")
                 return found
             for entry in sorted(entries, key=lambda item: item.name):
                 real = os.path.realpath(entry.path) if not entry.is_symlink() else entry.path
@@ -1200,7 +1208,7 @@ class Cleanup:
                 code, head, _err = self.git(cmd_symbolic_head(self.repo))
                 code2, listed, _err2 = self.git(cmd_worktree_list(self.repo))
                 if code not in (0, 1) or code2 != 0:
-                    item.stop("tool_unavailable", "symbolic-ref / worktree list failed right before update-ref -d")
+                    item.stop("tool_unavailable", kw.PREFIX_TOOL_UNAVAILABLE + "symbolic-ref / worktree list failed right before update-ref -d")
                     continue
                 if head.strip() == f"refs/heads/{item.target}" or f"branch refs/heads/{item.target}" in listed.splitlines():
                     item.stop("branch_checked_out", "branch became checked out between inventory and delete")
@@ -1236,18 +1244,18 @@ class Cleanup:
             if kind == "worktree":
                 code, _out, err = self.git(cmd_worktree_remove(item.detail["main"], target))
                 if code != 0:
-                    item.stop("tool_unavailable", f"git worktree remove failed: {err.strip()[:200]}")
+                    item.stop("tool_unavailable", kw.PREFIX_TOOL_UNAVAILABLE + f"git worktree remove failed: {err.strip()[:200]}")
                 continue
             try:
                 if item.is_dir and not self.probes.rmtree_safe():
-                    item.stop("tool_unavailable", "shutil.rmtree.avoids_symlink_attacks is not True")
+                    item.stop("tool_unavailable", kw.PREFIX_TOOL_UNAVAILABLE + "shutil.rmtree.avoids_symlink_attacks is not True")
                     continue
                 assert isinstance(item.identity, tuple)
                 self.probes.remove_checked(target, item.identity, item.is_dir)
             except ChangedError as error:
                 item.stop("inventory_changed", str(error))
             except OSError as error:
-                item.stop("tool_unavailable", f"delete failed: {error}")
+                item.stop("tool_unavailable", kw.PREFIX_TOOL_UNAVAILABLE + f"delete failed: {error}")
         for item in pending:
             if item.result == "pending":
                 item.result = "released"
@@ -1434,7 +1442,7 @@ class Parser(argparse.ArgumentParser):
 
 
 def build_parser() -> argparse.ArgumentParser:
-    parser = Parser(prog="kos_cleanup.py", description="L-01 task-resource cleanup; dry-run by default (exit 0 / 1 / 2 / 64).")
+    parser = Parser(prog="kos_cleanup.py", description="L-01 task-resource cleanup; dry-run by default (exit 0 / 1 / 2 / 64). tool_unavailable messages start with 'probe unavailable: ' (B16).")
     parser.add_argument("assignment_id")
     parser.add_argument("--task-root", required=True)
     parser.add_argument("--records-root", action="append", default=[])
