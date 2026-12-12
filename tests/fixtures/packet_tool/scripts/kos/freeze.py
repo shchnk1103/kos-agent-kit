@@ -5,8 +5,8 @@ It mirrors the interface ``kos_packet_freeze_repo.py`` depends on -- ``PKG_LINT`
 ``lint_baseline``, the ``git-head`` placeholder, ``pkg_lint_gate`` and ``main`` --
 and deliberately keeps the cross-repository defect: the gate is called without
 ``--repo-root``. The checker next to it therefore falls back to its own
-repository, exactly like ``kos-pkg-lint.py`` does. Clause linting is out of
-scope here; the real tool's lint rules are upstream's business.
+repository, exactly like ``kos-pkg-lint.py`` does. A synthetic clause check
+exercises delegation; it does not implement the upstream clause rules.
 """
 
 import argparse
@@ -86,6 +86,8 @@ def main():
     if os.path.exists(a.out):
         raise SystemExit(f"EXISTS: {a.out}")
     draft_text = open(a.draft, encoding="utf-8").read()
+    if "FORBIDDEN_FIXTURE_CLAUSE" in draft_text:
+        raise SystemExit("upstream clause check failed")
     start = None if a.no_pkg_lint else lint_baseline(draft_text, a.repo, a.start)
     text = re.sub(r"\{\{(sha|verify-zip|verify-inv|git-head|git-tree):([^}]+)\}\}", resolve, draft_text)
     left = re.findall(r"\{\{[^}]*\}\}", text)

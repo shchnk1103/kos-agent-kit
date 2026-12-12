@@ -18,8 +18,8 @@ and changes exactly two things:
 2. ``--repo`` defaults to the target repo, so the baseline is that repo's HEAD
    instead of the caller's working directory.
 
-Nothing is skipped: if the checker fails, the package is removed and the exit
-status is non-zero, exactly like the original tool.
+The upstream option to skip package lint is rejected. If the checker fails,
+the package is removed and the exit status is non-zero, as in the original tool.
 
 Usage:
     python3 -I kos_packet_freeze_repo.py DRAFT OUT --title T --role R \
@@ -133,6 +133,8 @@ def main() -> int:
         raise SystemExit(f"--repo-root is required\n{USAGE}")
     if not tool_repo:
         raise SystemExit(f"--tool-repo is required\n{USAGE}")
+    if has_option(argv, "--no-pkg-lint"):
+        raise SystemExit("--no-pkg-lint is not allowed: the package gate is required")
     if not is_git_repository(repo_root):
         raise SystemExit(f"--repo-root is not a git repository: {repo_root}")
 

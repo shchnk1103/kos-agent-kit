@@ -202,7 +202,32 @@ class CrossRepoFreezeTest(unittest.TestCase):
         self.assertEqual(result.returncode, 1)
         self.assertIn("not a git repository", result.stderr)
 
-    def test_missing_tool_repo_fails_with_the_path(self):
+    def test_skip_gate_is_rejected(self):
+        draft = self.write_draft("skip.md", None)
+        out = self.tmp / "skip.frozen.md"
+        result = self.freeze(draft, out, ["--repo-root", str(self.target), "--no-pkg-lint"])
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("--no-pkg-lint is not allowed", result.stderr)
+        self.assertFalse(out.exists())
+
+    def test_upstream_clause_check_still_runs(self):
+        draft = self.write_draft("clause.md", None)
+        draft.write_text("FORBIDDEN_FIXTURE_CLAUSE", encoding="utf-8")
+        out = self.tmp / "clause.frozen.md"
+        result = self.freeze(draft, out, ["--repo-root", str(self.target)])
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("upstream clause check failed", result.stderr)
+        self.assertFalse(out.exists())
+
+    def test_tool_repo_option_is_required(self):
+        draft = self.write_draft("missing-option.md", None)
+        result = run([sys.executable, "-I", str(ENTRY), str(draft),
+                      str(self.tmp / "out.md"), "--repo-root", str(self.target)],
+                     cwd=self.decoy, env=self.env)
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("--tool-repo is required", result.stderr)
+
+    def test_missing_tool_file_fails_with_the_path(self):
         draft = self.write_draft("notool.md", None)
         empty_tool = self.tmp / "empty-tool"
         empty_tool.mkdir()
