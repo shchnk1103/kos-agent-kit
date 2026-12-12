@@ -33,3 +33,10 @@ append-only-authorize: tests/test_kos_contract_registry.py 311927adae848fcc97218
 append-only-authorize: tests/test_kos_lease.py 1ef273c0d2aaf09a78081d6592901a35eda7e93c42ca32c3523f92fc9f318077 B08 adds KOS3213 to the code table; count guards updated to the new totals per docs/append-only-review-b08.md (assertions strengthened, not weakened)
 append-only-authorize: tests/test_kos_workspace_schemas.py 5eff6cf2050a4c0219a3e6bde94da0b3c8bc2d0806ec0db607d05a220c39efd8 B08 adds KOS3213 to the code table; count guards updated to the new totals per docs/append-only-review-b08.md (assertions strengthened, not weakened)
 append-only-authorize: tests/test_kos_workspace_schemas.py 57d4abd00e1cd92bdc8d8041261f5177844cc5a3361624e738098cc17b4aa9ba B08 adds KOS3213 to the code table; count guards updated to the new totals per docs/append-only-review-b08.md (assertions strengthened, not weakened)
+
+合入 B18 后的基线更新：码表 104→105，退出码 2 的数量 34→35；S4 保持 11，S6 由 9→10。固定哈希仍排除 B18 与 B08 的新增项。以下授权针对当前主分支的旧断言。
+append-only-authorize: tests/test_kos_contract_registry.py b666aef6da2a35f70633c667f6c057758b7398fee52fa9ad6899df4d685c117b B08 adds KOS3213; update count guards against the B18 baseline while retaining existing coverage.
+append-only-authorize: tests/test_kos_contract_registry.py 4a0fd02b1960901992aba66bbdaac1e6439c0cdbdbe2e3dcaea76b0e48ab6ab3 B08 adds KOS3213; update count guards against the B18 baseline while retaining existing coverage.
+append-only-authorize: tests/test_kos_contract_registry.py c4075a25cf0bf2dbd7a23dfff3897cf2d25fc597bd0edfb4004fac4a610fbe62 B08 adds KOS3213; update count guards against the B18 baseline while retaining existing coverage.
+append-only-authorize: tests/test_kos_workspace_schemas.py 86b034f82f8eaf15f703663e5a52b9508e94dca29070ef57c1d637df3ea4a525 B08 adds KOS3213; update count guards against the B18 baseline while retaining existing coverage.
+append-only-authorize: tests/test_kos_workspace_schemas.py b877be764ecce3cc39df0b50547e73be5a4cf371f729772c5ed46d9b51dd99b3 B08 adds KOS3213; update count guards against the B18 baseline while retaining existing coverage.
