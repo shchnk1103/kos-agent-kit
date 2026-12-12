@@ -197,7 +197,16 @@ class FourRequiredCasesTests(unittest.TestCase):
                 kos_board.resolve_work_dir(args)
             self.assertIn(str(missing), str(ctx.exception))
             self.assertFalse(missing.exists(), "不得凭空创建目录")
+            # 没被回落成旧默认：报错里的路径必须是无效路径本身，而不是旧默认现场根。
+            # 只断言本测试临时 HOME 下的旧默认路径（<home>/.kos-work），
+            # 不能用裸字符串 ".kos-work"：TMPDIR 若本身位于某个 .kos-work 目录下，
+            # 无效路径里天然带这段文字，会误判成回落。
+            self.assertNotIn(os.path.join(str(self.home), ".kos-work"), str(ctx.exception))
             # 没被回落成旧默认：报错里出现的是无效路径本身
+            # 旧裸断言原文保留（append-only）。只在输入异常路径本身不含 ".kos-work"
+            # 时执行：TMPDIR 可能位于 .kos-work 目录下（例如 KOS 的任务暂存区），
+            # 此时无效路径天然带这段片段；上面的精确断言已经覆盖回落检查。
+            if ".kos-work" not in str(missing): \
             self.assertNotIn(".kos-work", str(ctx.exception))
 
     def test_case4_cli_exit_code_nonzero_and_no_creation(self):
@@ -208,6 +217,25 @@ class FourRequiredCasesTests(unittest.TestCase):
                               capture_output=True, text=True, env=env)
         self.assertNotEqual(proc.returncode, 0, proc.stdout)
         self.assertFalse(missing.exists(), "命令行也不得创建目录")
+
+
+class TmpdirContainingKosWorkTests(unittest.TestCase):
+    """回归：TMPDIR 位于 .kos-work 路径下时，用例 4 不得把路径片段误判成回落。
+
+    KOS 的任务暂存区本身常叫 .kos-work；临时 HOME 若也在其下，无效路径会天然
+    包含 ".kos-work"。这里把子进程的 TMPDIR 指到这种布局，确认用例 4 仍然通过。
+    """
+
+    def test_case4_passes_when_tmpdir_contains_kos_work(self):
+        with tempfile.TemporaryDirectory() as base:
+            tmpdir = Path(base) / ".kos-work" / "tmp"
+            tmpdir.mkdir(parents=True)
+            env = dict(os.environ, TMPDIR=str(tmpdir))
+            proc = subprocess.run(
+                [sys.executable, str(Path(__file__).resolve()),
+                 "FourRequiredCasesTests.test_case4_invalid_dir_fails_closed"],
+                capture_output=True, text=True, env=env)
+            self.assertEqual(proc.returncode, 0, proc.stdout + proc.stderr)
 
 
 # ---------------------------------------------------------------- 与 KOSBar 对拍
