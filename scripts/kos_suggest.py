@@ -8,9 +8,10 @@ auto-registered into KOS-IMPROVEMENT-REGISTER.md as a new Oxx row (待Human拍�
 
 Root resolution (first match wins):
   1. --root CLI argument
-  2. KOS_WORK_DIR environment variable
-  3. KOS_HOME environment variable (legacy: used as the root itself)
-  4. ~/.kos-work/default
+  2. KOS_STATE_HOME environment variable (KOS-HOME-MIGRATION-001; missing dir fails closed)
+  3. KOS_WORK_DIR environment variable
+  4. KOS_HOME environment variable (legacy: used as the root itself)
+  5. ~/.kos-work/default
 
 Data  <root>/SUGGESTIONS.json              one record per topic (count, link, status, sources)
 Log   <root>/PM-LOG/suggestions-ledger.md  append-only human-readable ledger (one row per mention)
@@ -35,6 +36,10 @@ import re
 import sys
 import time
 
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+
+import kos_state_home  # noqa: E402
+
 DEFAULT_ROOT = os.path.join(os.path.expanduser('~'), '.kos-work', 'default')
 TODAY = time.strftime('%Y-%m-%d')
 CLOSED = ('已拒绝', '不采纳', '已完成', '已关闭', '关闭')
@@ -46,8 +51,17 @@ AUTO_STATUS = '待Human拍板'  # KOS-SUGGEST-AUTO-PROMOTE-001: never auto-立�
 
 
 def resolve_root(cli_root=None):
+    """--root 参数 > KOS_STATE_HOME > KOS_WORK_DIR > KOS_HOME > ~/.kos-work/default。
+
+    KOS-HOME-MIGRATION-001：现场类 env 在 KOS_WORK_DIR 之前插入 KOS_STATE_HOME；
+    它指向不存在的目录时 fail-closed（明确报错，不静默创建或回落）。
+    KOS_HOME 是另一语义（任务工作区根），仅为兼容既有用法保留在链尾。
+    """
     if cli_root:
         return os.path.abspath(os.path.expanduser(cli_root))
+    env = os.environ.get('KOS_STATE_HOME')
+    if env:
+        return kos_state_home.require_existing_dir(env)
     env = os.environ.get('KOS_WORK_DIR') or os.environ.get('KOS_HOME')
     if env:
         return os.path.abspath(os.path.expanduser(env))
@@ -326,7 +340,7 @@ def cmd_digest(db):
 
 def main():
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    p.add_argument('--root', default='', help='KOS 工作目录根（默认按 KOS_WORK_DIR / KOS_HOME / ~/.kos-work/default 解析）')
+    p.add_argument('--root', default='', help='KOS 工作目录根（默认按 KOS_STATE_HOME / KOS_WORK_DIR / KOS_HOME / ~/.kos-work/default 解析）')
     s = p.add_subparsers(dest='cmd', required=True)
     a = s.add_parser('add')
     for k in ('task', 'report', 'text', 'topic'):
