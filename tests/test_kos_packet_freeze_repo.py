@@ -270,5 +270,63 @@ class CrossRepoFreezeTest(unittest.TestCase):
         self.assertIn("freeze tool not found", result.stderr)
 
 
+@unittest.skipUnless(os.environ.get("KOS_PACKET_TOOL_REPO"),
+                     "set KOS_PACKET_TOOL_REPO to run the authoritative tool tests")
+class AuthoritativeCrossRepoTest(unittest.TestCase):
+    """Exercise the real freeze and lint scripts with separate git object stores."""
+
+    def setUp(self):
+        self.tmpdir = tempfile.TemporaryDirectory()
+        self.addCleanup(self.tmpdir.cleanup)
+        self.tmp = Path(self.tmpdir.name)
+        self.target = self.tmp / "target"
+        self.decoy = self.tmp / "decoy"
+        self.target_head = init_repo(self.target, "kit.txt", "target\n")
+        init_repo(self.decoy, "other.txt", "decoy\n")
+        self.tool_repo = Path(os.environ["KOS_PACKET_TOOL_REPO"])
+        for name in ("freeze.py", "kos-pkg-lint.py", "clauses_spec.py"):
+            self.assertTrue((self.tool_repo / "scripts" / "kos" / name).is_file(), name)
+        absent = run(["git", "-C", str(self.decoy), "cat-file", "-e",
+                      self.target_head + "^{commit}"])
+        self.assertNotEqual(absent.returncode, 0, "target commit leaked into decoy")
+        self.draft = self.tmp / "draft.md"
+        self.draft.write_text(
+            "# 测试包\n\n**你的角色：Quality Reviewer。你不是 PM。**\n\n"
+            "最终消息只写一句话：状态 + 报告路径 + SHA-256。\n\n"
+            "写入被拒时立即停止。不主动写 /tmp。\n\n"
+            "授权原文另存 `reports/x.md` 并算 SHA-256。报告写入 `reports/x.md`。\n\n"
+            "报告最后一行按检查器要求填写 NEXT-HANDOFF。\n", encoding="utf-8")
+
+    def freeze(self, extra):
+        out = self.tmp / "frozen.md"
+        result = run([sys.executable, "-I", str(ENTRY), str(self.draft), str(out),
+                      "--title", "cross repo", "--role", "Quality Reviewer",
+                      "--tool-repo", str(self.tool_repo), *extra], cwd=self.decoy)
+        return result, out
+
+    def test_target_commit_passes_authoritative_gate(self):
+        result, out = self.freeze(["--repo-root", str(self.target)])
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        self.assertTrue(out.exists())
+        self.assertIn("pkg-lint gate --repo-root=" + str(self.target), result.stdout + result.stderr)
+
+    def test_wrong_commit_and_wrong_repository_fail_closed(self):
+        for extra in (["--repo-root", str(self.target), "--start", "0" * 40],
+                      ["--repo-root", str(self.decoy), "--start", self.target_head]):
+            with self.subTest(extra=extra):
+                result, out = self.freeze(extra)
+                self.assertNotEqual(result.returncode, 0)
+                self.assertIn("E11", result.stdout + result.stderr)
+                self.assertFalse(out.exists())
+
+    def test_skip_gate_and_abbreviation_are_rejected(self):
+        for flag in ("--no-pkg-lint", "--no-pkg-l"):
+            with self.subTest(flag=flag):
+                result, out = self.freeze(["--repo-root", str(self.target), flag])
+                self.assertNotEqual(result.returncode, 0)
+                self.assertIn("--no-pkg-lint is not allowed", result.stderr)
+                self.assertFalse(out.exists())
+
+
 if __name__ == "__main__":
     unittest.main()
