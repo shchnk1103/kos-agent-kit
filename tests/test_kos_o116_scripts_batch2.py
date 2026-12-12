@@ -27,7 +27,8 @@ sys.path.insert(0, str(SCRIPTS))
 
 import kos_suggest  # noqa: E402
 
-KOS_ENV_KEYS = ("KOS_HOME", "KOS_PROJECT", "KOS_WORK_DIR", "KOS_REQUIRE_O41")
+KOS_ENV_KEYS = ("KOS_HOME", "KOS_PROJECT", "KOS_WORK_DIR", "KOS_REQUIRE_O41",
+                "KOS_STATE_HOME")
 
 
 def clean_env(extra=None):
