@@ -1,0 +1,218 @@
+#!/usr/bin/env python3
+"""Tests for the cross-repository packet freeze entry (scripts/kos_packet_freeze_repo.py).
+
+The scenario: the package baseline is a commit in the kit, but the packet
+format tools live in another repository. The tools' own freeze step calls the
+checker without ``--repo-root``, so the checker looks in its own repository and
+rejects the baseline. These tests pin both halves:
+
+- the defect (a stand-in freeze.py without ``--repo-root`` fails on a foreign
+  baseline), and
+- the fix (the new entry passes the target repository to the gate, defaults the
+  baseline lookup there, and still fails closed).
+"""
+
+from __future__ import annotations
+
+import os
+import subprocess
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+
+REPOSITORY = Path(__file__).resolve().parents[1]
+SCRIPTS_DIR = REPOSITORY / "scripts"
+FIXTURE_TOOL = REPOSITORY / "tests" / "fixtures" / "packet_tool"
+ENTRY = SCRIPTS_DIR / "kos_packet_freeze_repo.py"
+
+sys.path.insert(0, str(SCRIPTS_DIR))
+
+import kos_packet_freeze_repo as kpfr  # noqa: E402
+
+
+def run(cmd, cwd=None, env=None):
+    return subprocess.run(
+        cmd, cwd=cwd, capture_output=True, text=True, env=env, timeout=120
+    )
+
+
+def init_repo(path: Path, filename: str, content: str) -> str:
+    """Create a git repository with one commit and return that commit's SHA."""
+    path.mkdir(parents=True, exist_ok=True)
+    run(["git", "init", "-q"], cwd=path)
+    run(["git", "config", "user.email", "tests@example.invalid"], cwd=path)
+    run(["git", "config", "user.name", "KOS tests"], cwd=path)
+    (path / filename).write_text(content, encoding="utf-8")
+    run(["git", "add", "--", filename], cwd=path)
+    run(["git", "commit", "-q", "-m", "fixture commit"], cwd=path)
+    return run(["git", "rev-parse", "HEAD"], cwd=path).stdout.strip()
+
+
+class PopOptionTest(unittest.TestCase):
+    """The entry must strip only its own flags, leaving upstream argv intact."""
+
+    def test_value_form_is_removed(self):
+        value, rest = kpfr.pop_option(["--repo-root", "/r", "--title", "t"], "--repo-root")
+        self.assertEqual(value, "/r")
+        self.assertEqual(rest, ["--title", "t"])
+
+    def test_equals_form_is_removed(self):
+        value, rest = kpfr.pop_option(["--repo-root=/r", "--forbid", "old"], "--repo-root")
+        self.assertEqual(value, "/r")
+        self.assertEqual(rest, ["--forbid", "old"])
+
+    def test_missing_value_is_an_error(self):
+        with self.assertRaises(SystemExit):
+            kpfr.pop_option(["--repo-root"], "--repo-root")
+
+    def test_absent_option_leaves_argv_untouched(self):
+        value, rest = kpfr.pop_option(["--forbid", "old"], "--repo-root")
+        self.assertIsNone(value)
+        self.assertEqual(rest, ["--forbid", "old"])
+
+    def test_has_option_matches_both_forms(self):
+        self.assertTrue(kpfr.has_option(["--repo", "/r"], "--repo"))
+        self.assertTrue(kpfr.has_option(["--repo=/r"], "--repo"))
+        self.assertFalse(kpfr.has_option(["--repo-root", "/r"], "--repo"))
+
+
+class CrossRepoFreezeTest(unittest.TestCase):
+    """End-to-end runs of the entry against two repositories with different HEADs."""
+
+    def setUp(self):
+        self._tmp = tempfile.TemporaryDirectory()
+        self.tmp = Path(self._tmp.name)
+        # Target repository: the baseline the package is frozen against.
+        self.target = self.tmp / "target-repo"
+        self.target_head = init_repo(self.target, "kit.txt", "kit side\n")
+        # Decoy repository: a different HEAD, and the working directory we run
+        # from, so a lookup that falls back to cwd resolves the wrong commit.
+        self.decoy = self.tmp / "decoy-repo"
+        self.decoy_head = init_repo(self.decoy, "other.txt", "other side\n")
+        # Copy the decoy's commit into the target repository so a run that
+        # deliberately resolves the baseline from the decoy still has it
+        # vouched for by --repo-root; this isolates "where the baseline was
+        # read from" from "which repository may attest to it".
+        fetched = run(["git", "-C", str(self.target), "fetch", "-q", str(self.decoy), "HEAD"])
+        self.assertEqual(fetched.returncode, 0, fetched.stderr)
+        self.log = self.tmp / "lint.log"
+        self.env = dict(os.environ)
+        self.env["PYTHONDONTWRITEBYTECODE"] = "1"
+        self.env["PACKET_LINT_LOG"] = str(self.log)
+
+    def tearDown(self):
+        self._tmp.cleanup()
+
+    def write_draft(self, name: str, pin_worktree: Path | None) -> Path:
+        body = "包草稿\n"
+        if pin_worktree is not None:
+            body += f"起点：{{{{git-head:{pin_worktree}}}}}\n"
+        draft = self.tmp / name
+        draft.write_text(body, encoding="utf-8")
+        return draft
+
+    def freeze(self, draft: Path, out: Path, extra: list[str]) -> subprocess.CompletedProcess:
+        return run(
+            [sys.executable, "-I", "-B", str(ENTRY), str(draft), str(out),
+             "--title", "跨仓库冻结", "--role", "Quality Reviewer",
+             "--tool-repo", str(FIXTURE_TOOL), *extra],
+            cwd=self.decoy, env=self.env,
+        )
+
+    def gate_argv(self) -> list[str]:
+        lines = self.log.read_text(encoding="utf-8").splitlines()
+        self.assertTrue(lines, "the gate was never invoked")
+        return lines[-1].split()
+
+    def test_red_without_repo_root_the_gate_cannot_see_the_baseline(self):
+        """The defect itself: the tool's own gate has no way to name the baseline repo."""
+        draft = self.write_draft("red.md", self.target)
+        out = self.tmp / "red.frozen.md"
+        result = run(
+            [sys.executable, "-I", "-B",
+             str(FIXTURE_TOOL / "scripts" / "kos" / "freeze.py"),
+             str(draft), str(out), "--title", "t", "--role", "r",
+             "--repo", str(self.target)],
+            cwd=self.decoy, env=self.env,
+        )
+        self.assertEqual(result.returncode, 1, result.stdout + result.stderr)
+        self.assertIn("E11", result.stderr)
+        self.assertFalse(out.exists(), "a failed gate must not leave a frozen package")
+        self.assertNotIn("--repo-root", self.gate_argv())
+
+    def test_gate_is_told_the_target_repository(self):
+        draft = self.write_draft("green.md", self.target)
+        out = self.tmp / "green.frozen.md"
+        result = self.freeze(draft, out, ["--repo-root", str(self.target)])
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        self.assertTrue(out.exists())
+        argv = self.gate_argv()
+        self.assertIn("--repo-root", argv)
+        self.assertEqual(argv[argv.index("--repo-root") + 1], str(self.target))
+        self.assertEqual(argv[argv.index("--start") + 1], self.target_head)
+
+    def test_baseline_defaults_to_target_repo_not_working_directory(self):
+        """Without a git-head pin, --repo must be the target repo, not cwd."""
+        draft = self.write_draft("unpinned.md", None)
+        out = self.tmp / "unpinned.frozen.md"
+        result = self.freeze(draft, out, ["--repo-root", str(self.target)])
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        start = self.gate_argv()[self.gate_argv().index("--start") + 1]
+        self.assertEqual(start, self.target_head)
+        self.assertNotEqual(start, self.decoy_head)
+
+    def test_explicit_repo_argument_is_respected(self):
+        draft = self.write_draft("pinned.md", None)
+        out = self.tmp / "pinned.frozen.md"
+        result = self.freeze(
+            draft, out, ["--repo-root", str(self.target), "--repo", str(self.decoy)]
+        )
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        start = self.gate_argv()[self.gate_argv().index("--start") + 1]
+        self.assertEqual(start, self.decoy_head)
+        # The gate is still told which repository may vouch for baseline SHAs.
+        argv = self.gate_argv()
+        self.assertEqual(argv[argv.index("--repo-root") + 1], str(self.target))
+
+    def test_failure_still_fails_closed(self):
+        """A baseline that exists nowhere must abort and remove the package."""
+        draft = self.write_draft("bad.md", None)
+        out = self.tmp / "bad.frozen.md"
+        missing = "0" * 40
+        result = self.freeze(
+            draft, out, ["--repo-root", str(self.target), "--start", missing]
+        )
+        self.assertEqual(result.returncode, 1, result.stdout + result.stderr)
+        self.assertIn("E11", result.stderr)
+        self.assertFalse(out.exists())
+
+    def test_repo_root_is_required(self):
+        draft = self.write_draft("norepo.md", None)
+        result = self.freeze(draft, self.tmp / "norepo.frozen.md", [])
+        self.assertEqual(result.returncode, 1)
+        self.assertIn("--repo-root", result.stderr)
+        self.assertFalse(self.log.exists(), "the gate must not run without a target repo")
+
+    def test_repo_root_must_be_a_git_repository(self):
+        plain = self.tmp / "not-a-repo"
+        plain.mkdir()
+        draft = self.write_draft("plain.md", None)
+        result = self.freeze(draft, self.tmp / "plain.frozen.md", ["--repo-root", str(plain)])
+        self.assertEqual(result.returncode, 1)
+        self.assertIn("not a git repository", result.stderr)
+
+    def test_missing_tool_repo_fails_with_the_path(self):
+        draft = self.write_draft("notool.md", None)
+        empty_tool = self.tmp / "empty-tool"
+        empty_tool.mkdir()
+        result = self.freeze(
+            draft, self.tmp / "notool.frozen.md",
+            ["--repo-root", str(self.target), "--tool-repo", str(empty_tool)],
+        )
+        self.assertEqual(result.returncode, 1)
+        self.assertIn("freeze tool not found", result.stderr)
+
+
+if __name__ == "__main__":
+    unittest.main()

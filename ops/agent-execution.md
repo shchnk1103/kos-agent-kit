@@ -84,6 +84,11 @@ routing approval 和 fallback；本包不批准任何模型映射，也不绕过
   — 按 manifest 逐项校验受信根文件的 SHA-256 与 git HEAD。退出码同上。
 - **F04 输入冻结**：`scripts/kos_packet_freeze.py` — 以独占临时文件 + 原子硬链接发布冻结输出，
   不覆盖既有文件，失败只清理本次创建的临时文件。
+- **F04 跨仓库冻结入口**：`scripts/kos_packet_freeze_repo.py DRAFT OUT --title T --role R
+  --tool-repo REPO --repo-root REPO` — 当任务包的基线提交在 kit 仓、而包格式工具随产品仓
+  分发时使用：复用 `--tool-repo` 中的权威 `freeze.py`（占位符替换、条款检查、fail-closed
+  门禁都不变），只把 `--repo-root <目标仓库>` 显式交给其 `kos-pkg-lint.py` 门禁，并在未指定
+  `--repo` 时把基线默认解析到目标仓库。检查失败同样删除包并非零退出。
 - **F05 报告检查**：`scripts/kos_report_check.py --profile ABS --report ABS --roots ABS --repo ABS --revision FULL40`
   — 按断言 profile 检查报告中的字面量、SHA-256、计数和 git HEAD。
 - **F05 身份检查**：`scripts/kos_identity_check.py --roots ABS --repo ABS --revision FULL40 --expect-author ABS --expect-committer ABS`
