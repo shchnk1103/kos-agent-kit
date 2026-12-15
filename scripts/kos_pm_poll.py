@@ -4,10 +4,28 @@
 
 项目运行目录通过 ``--work-dir`` 参数、``KOS_STATE_HOME`` 或 ``KOS_WORK_DIR`` 指定，
 默认回落到 ``~/.kos-work/Universe-Keyboard``（不硬编码唯一路径）。
+
+``ack <report>`` 子命令（KOS-HOME-MIGRATION kit 侧 G1）：把一份终态报告按实测
+SHA-256 幂等写入 ``<看板根>/REPORT_ACK.json``，是键盘仓 ``kos-pm-poll.py ack``
+的 kit 侧等价物。两根分工与现场解析一致：
+
+- **看板根**（``kos_board.resolve_work_dir``，KOS_STATE_HOME 归一）放
+  ``REPORT_ACK.json`` / ``REPORT_ACK.lock``——即「写入落新现场」；
+- **任务根**（``kos_board.resolve_task_root``，KOS_HOME 优先）放报告，
+  销账键 ``rel`` 相对任务根（形如 ``<TASK-ID>/reports/<file>.md``，与既有台账同形）。
+
+复刻键盘仓版的行为：首行终态校验（8 个终态词 + 历史尾缀/CJK 前缀容忍，记 ``legacy``）、
+销账前 lint 闸门（调用同目录 ``kos_report_lint.py``，工具缺失 fail-closed；
+``--no-lint-gate`` / ``--reack`` 豁免并记 ``lint_gate``）、HASH-DRIFT 检测与
+``--reack`` 重冻结、fcntl 独占锁 + 原子写、``(rel, sha256)`` 双匹配幂等（ACK-NOOP）。
+简化（与键盘仓版的差异，详见 docs/design/kos-state-home-step2-ack.md）：不做
+objectives 门禁 / 工作中工牌守卫 / 意见·战绩·教训·reconcile 副作用 / ``--all`` 批量。
 """
 
 import argparse
+import fcntl
 import glob
+import hashlib
 import json
 import os
 import shutil
@@ -122,6 +140,250 @@ def poll_json(work_dir: str, minutes: int = 20, target: int = 4, repo=None,
     }, ensure_ascii=False, indent=2)
 
 
+# --------------------------------------------------------------------- ack
+#
+# 以下 ack 相关逻辑是键盘仓 scripts/kos/kos-pm-poll.py ack 行为面的最小复刻。
+# 词表/前缀与键盘仓 scripts/kos/kos_terminal_status.py 同值（这里内联一份，
+# 因为 kit 侧尚无该模块；如需统一词表，应把词表提到 kit 再让两边共用）。
+TERMINAL_STATUSES = (
+    "CHANGES_REQUESTED", "WAITING_CI", "DONE", "PASS",
+    "FAIL", "STOPPED", "BLOCKED", "PARTIAL",
+)
+LEGACY_TERMINAL_PREFIXES = (
+    "DONE", "STOPPED", "PASS", "FAIL", "CHANGES_REQUESTED",
+)
+CJK_TERMINAL_PREFIXES = ("终态", "终態", "状态", "狀態")
+
+# 销账前 lint 闸门：与脚本同目录发布的权威 lint 工具（不依赖 --repo）。
+REPORT_LINT_TOOL = os.path.join(
+    os.path.dirname(os.path.abspath(__file__)), "kos_report_lint.py")
+LINT_GATE_PASSED = "passed"
+LINT_GATE_SKIPPED_BYPASS = "skipped:no-lint-gate"
+LINT_GATE_SKIPPED_REACK = "skipped:reack"
+
+
+def _is_status_separator(ch: str) -> bool:
+    """状态词后的分隔符判定：字母数字与下划线不算分隔符。
+
+    因此 `DONEISH` 不会被当成 DONE，而 `DONE — 说明` 会（legacy 尾缀容忍）。
+    """
+    return not (ch.isalnum() or ch == "_")
+
+
+def classify_terminal_first_line(first: str) -> tuple:
+    """报告首行终态分类，返回 (状态词 or None, legacy 标记)。
+
+    - 裸终态首行（恰为 TERMINAL_STATUSES 之一）→ (token, False)
+    - 历史尾缀首行（DONE/STOPPED/PASS/FAIL/CHANGES_REQUESTED + 分隔符 + 说明）
+      → (token, True)
+    - 受限 CJK 协议前缀（终态/终態/状态/狀態 + 分隔符 + 终态词）→ (token, True)
+    - 其余（IN-PROGRESS / 空行 / 未知）→ (None, False)
+    """
+    if not first:
+        return None, False
+    first = first.strip()
+    if first in TERMINAL_STATUSES:
+        return first, False
+    for prefix in CJK_TERMINAL_PREFIXES:
+        if not first.startswith(prefix):
+            continue
+        after = first[len(prefix):]
+        if not after or not _is_status_separator(after[0]):
+            continue
+        rest = after.lstrip()
+        if not rest:
+            continue
+        for token in TERMINAL_STATUSES:
+            if rest.startswith(token):
+                tail = rest[len(token):]
+                if not tail or _is_status_separator(tail[0]):
+                    return token, True
+        return None, False
+    for token in LEGACY_TERMINAL_PREFIXES:
+        if first.startswith(token):
+            rest = first[len(token):]
+            if rest and _is_status_separator(rest[0]):
+                return token, True
+            break
+    return None, False
+
+
+def non_terminal_hint(first: str) -> str:
+    """首行不是终态时给出可操作提示（只推荐分类器真正接受的写法）。"""
+    stripped = (first or "").strip()
+    if not stripped:
+        return ("报告首行为空：首行必须是裸状态词之一（"
+                + "/".join(TERMINAL_STATUSES) + "），例如 `DONE`。")
+    for token in TERMINAL_STATUSES:
+        if token in stripped:
+            if token in LEGACY_TERMINAL_PREFIXES:
+                return (f"首行含状态词 `{token}` 但未被识别为终态：请写成行首裸状态词 "
+                        f"`{token}`（可容忍 `{token} — 说明`），去掉其他前缀。")
+            return (f"首行含状态词 `{token}` 但未被识别为终态：请写成行首裸状态词 `{token}`。")
+    return ("首行不是终态状态词：必须以裸状态词开头（"
+            + "/".join(TERMINAL_STATUSES) + "），例如 `DONE`。")
+
+
+def report_status_with_legacy(path: str) -> tuple:
+    """读报告首行并返回 (状态词, legacy)；读失败 → (None, False)。"""
+    try:
+        with open(path, encoding="utf-8", errors="replace") as fh:
+            first = fh.readline()
+    except OSError:
+        return None, False
+    return classify_terminal_first_line(first)
+
+
+def sha256_of(path: str) -> str:
+    h = hashlib.sha256()
+    with open(path, "rb") as fh:
+        for chunk in iter(lambda: fh.read(1 << 20), b""):
+            h.update(chunk)
+    return h.hexdigest()
+
+
+def _ack_paths(work_dir: str) -> tuple:
+    """销账台账与其锁文件都落在**看板根**（新现场）。"""
+    return (os.path.join(work_dir, "REPORT_ACK.json"),
+            os.path.join(work_dir, "REPORT_ACK.lock"))
+
+
+def load_ack_book(ack_file: str) -> dict:
+    try:
+        with open(ack_file, encoding="utf-8") as fh:
+            data = json.load(fh)
+        if isinstance(data, dict) and isinstance(data.get("acked"), dict):
+            return data
+    except (OSError, json.JSONDecodeError):
+        pass
+    return {"acked": {}}
+
+
+def save_ack_book(ack_file: str, book: dict) -> None:
+    tmp = ack_file + ".tmp"
+    with open(tmp, "w", encoding="utf-8") as fh:
+        fh.write(json.dumps(book, indent=2, ensure_ascii=False) + "\n")
+    os.replace(tmp, ack_file)
+
+
+def _ack_record(digest: str, legacy: bool, lint_gate: str = None) -> dict:
+    """与键盘仓版同形的销账记录：sha256 + acked_at，可选 legacy / lint_gate。"""
+    record = {
+        "sha256": digest,
+        "acked_at": time.strftime("%Y-%m-%dT%H:%M:%S%z"),
+    }
+    if legacy:
+        record["legacy"] = True
+    if lint_gate is not None:
+        record["lint_gate"] = lint_gate
+    return record
+
+
+def _lint_gate_report(report_path: str) -> int:
+    """销账前跑同目录 kos_report_lint.py：0 通过；1 拦截（失败或工具缺失）。
+
+    工具缺失 fail-closed（与键盘仓版一致）——半个部署不该让门禁隐形失效；
+    唯一出口是显式 --no-lint-gate，且会在记录里留痕 lint_gate。
+    """
+    if not os.path.isfile(REPORT_LINT_TOOL):
+        print(f"ERROR: report lint tool missing — cannot verify report lint "
+              f"({REPORT_LINT_TOOL}); deploy the lint tool, or re-run with "
+              f"--no-lint-gate (PM only; the skip is recorded)", file=sys.stderr)
+        return 1
+    env = dict(os.environ)
+    env["KOS_NO_RELEASE"] = "1"  # 防御性：销账路径绝不该触发任何 release 动作
+    proc = subprocess.run(
+        [sys.executable, REPORT_LINT_TOOL, report_path],
+        cwd=os.path.dirname(REPORT_LINT_TOOL),
+        capture_output=True, text=True, env=env)
+    if proc.returncode == 0:
+        return 0
+    for ln in (proc.stdout + proc.stderr).splitlines():
+        if ln.strip():
+            print(f"LINT-GATE: {ln}", file=sys.stderr)
+    print("ERROR: report fails lint — fix before ack; use --no-lint-gate "
+          "to bypass (PM only)", file=sys.stderr)
+    return 1
+
+
+def cmd_ack(report_arg, work_dir: str, task_root: str,
+            reack: bool = False, no_lint_gate: bool = False) -> int:
+    """销账一份终态报告：校验 → lint 闸门 → 锁内查漂移 → 幂等写入 REPORT_ACK.json。
+
+    `work_dir` 是看板根（台账写入处）；`task_root` 是任务根（报告所在处）。
+    报告必须位于 task_root 内，销账键 rel 相对 task_root。
+    """
+    if report_arg is None:
+        print("ERROR: ack 需要 <report路径>", file=sys.stderr)
+        return 2
+    report_path = os.path.abspath(os.path.expanduser(report_arg))
+    if not os.path.isfile(report_path):
+        print(f"ERROR: report not found: {report_path}", file=sys.stderr)
+        return 1
+    try:
+        rel = os.path.relpath(report_path, os.path.abspath(os.path.expanduser(task_root)))
+    except ValueError:
+        rel = None
+    if rel is None or rel == os.pardir or rel.startswith(os.pardir + os.sep):
+        print(f"ERROR: report outside managed task root {task_root}: "
+              f"{report_path}", file=sys.stderr)
+        return 1
+    status, legacy = report_status_with_legacy(report_path)
+    if status is None:
+        try:
+            with open(report_path, encoding="utf-8", errors="replace") as fh:
+                first_line = fh.readline().strip()
+        except OSError:
+            first_line = ""
+        print(f"ERROR: not a terminal-state report (first line must be one of "
+              f"{', '.join(TERMINAL_STATUSES)}, or a legacy-suffixed "
+              f"{', '.join(LEGACY_TERMINAL_PREFIXES)} line): {report_path}",
+              file=sys.stderr)
+        print(f"HINT: {non_terminal_hint(first_line)}", file=sys.stderr)
+        return 1
+
+    # 终态通过后、冻结前跑 lint 闸门（--reack / --no-lint-gate 豁免并留痕）。
+    if reack:
+        lint_gate = LINT_GATE_SKIPPED_REACK
+    elif no_lint_gate:
+        lint_gate = LINT_GATE_SKIPPED_BYPASS
+        print(f"WARN: --no-lint-gate 生效：本次销账未做 lint，"
+              f"冻结记录标记 lint_gate={lint_gate}", file=sys.stderr)
+    else:
+        if _lint_gate_report(report_path) != 0:
+            return 1
+        lint_gate = LINT_GATE_PASSED
+
+    digest = sha256_of(report_path)
+    ack_file, lock_file = _ack_paths(work_dir)
+    os.makedirs(os.path.dirname(lock_file), exist_ok=True)
+    with open(lock_file, "w") as lock:
+        fcntl.flock(lock, fcntl.LOCK_EX)
+        book = load_ack_book(ack_file)
+        existing = book["acked"].get(rel)
+        if isinstance(existing, dict) and existing.get("sha256") == digest:
+            ack_line = f"ACK-NOOP {rel} sha256={digest} (already acked, unchanged)"
+        else:
+            # 已有销账记录但磁盘哈希不匹配 ⇒ 冻结哈希漂移。
+            # 绝不静默重冻结：仅显式 --reack 才用新哈希覆写。
+            refreeze = isinstance(existing, dict) and isinstance(existing.get("sha256"), str)
+            suffix = " legacy" if legacy else ""
+            if refreeze and not reack:
+                print(f"ERROR: HASH-DRIFT {rel} ack={existing['sha256']} disk={digest} "
+                      f"（报告在 ack 后被修改；绝不静默重冻结，PM 授权修正后"
+                      f"用 ack <report> --reack 重冻结）", file=sys.stderr)
+                return 1
+            book["acked"][rel] = _ack_record(digest, legacy, lint_gate)
+            save_ack_book(ack_file, book)
+            if refreeze:
+                ack_line = (f"REACKED {rel} status={status} sha256={digest} "
+                            f"(was {existing['sha256']}){suffix}")
+            else:
+                ack_line = f"ACKED {rel} status={status} sha256={digest}{suffix}"
+    print(ack_line)
+    return 0
+
+
 def main(argv=None) -> int:
     parser = argparse.ArgumentParser(description="KOS PM one-shot return poll（通用版）")
     parser.add_argument("--minutes", type=int, default=20, help="报告回看窗口分钟数（默认 20）")
@@ -129,10 +391,28 @@ def main(argv=None) -> int:
     parser.add_argument("--repo", default=DEFAULT_REPO, help="包含 scripts/kos/check_report.py 的仓库（可选）")
     parser.add_argument("--json", action="store_true", help="输出结构化 JSON（供 KOSBar 等消费）")
     kos_board._add_work_dir(parser)
+    sub = parser.add_subparsers(dest="cmd")
+    ack_p = sub.add_parser(
+        "ack", help="销账：把一份终态报告按实测 SHA-256 幂等写入 <看板根>/REPORT_ACK.json")
+    ack_p.add_argument("report", nargs="?", default=None,
+                       help="报告路径（必须位于任务根内，如 <任务根>/<TASK-ID>/reports/x.md）")
+    ack_p.add_argument("--reack", action="store_true",
+                       help="显式重冻结：仅当报告在 ack 后被修改（HASH-DRIFT）且已获授权时使用，"
+                            "用新哈希覆写销账记录；无此旗标遇漂移即拒绝")
+    ack_p.add_argument("--no-lint-gate", dest="no_lint_gate", action="store_true",
+                       help="跳过销账前的报告 lint 闸门（例外时使用；留痕 lint_gate=skipped:no-lint-gate）")
+    # --work-dir 放在子命令后也要能解析；SUPPRESS 防止子解析器默认值覆盖
+    # 顶层已经解析到的 --work-dir（argparse 子解析器会把默认值写回命名空间）。
+    ack_p.add_argument("--work-dir", default=argparse.SUPPRESS,
+                       help="同顶层 --work-dir（显式给时任务根与看板根都跟随它）")
     args = parser.parse_args(argv if argv is not None else sys.argv[1:])
 
     work_dir = kos_board.resolve_work_dir(args)
     task_root = kos_board.resolve_task_root(work_dir, args)
+
+    if getattr(args, "cmd", None) == "ack":
+        return cmd_ack(args.report, work_dir, task_root,
+                       reack=args.reack, no_lint_gate=args.no_lint_gate)
 
     if args.json:
         print(poll_json(work_dir, minutes=args.minutes, target=args.target,

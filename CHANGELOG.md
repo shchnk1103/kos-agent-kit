@@ -5,6 +5,13 @@ Source of Truth 为准。
 
 ## Unreleased — Optional resource ledger, environment leases and planning lifecycle（`v0.10.0` 为候选名）
 
+- KOS 现场迁移 kit 侧缺口 G1（`KOS-HOME-MIGRATION-001`，2026-12-15）：`kos_pm_poll.py` 新增
+  `ack <report>` 子命令（`--reack` / `--no-lint-gate`），把终态报告按实测 SHA-256 幂等写入
+  `<看板根>/REPORT_ACK.json`；看板根/任务根两根分离（报告须在任务根内、销账键相对任务根），
+  复刻键盘仓版的首行终态校验（含 legacy 尾缀与 CJK 前缀）、lint 闸门、HASH-DRIFT 检测与
+  `--reack` 重冻结；不做 objectives/工牌守卫与 suggest/records/lessons 副作用（差异见
+  [`docs/design/kos-state-home-step2-ack.md`](docs/design/kos-state-home-step2-ack.md)）。
+
 - KOS 现场迁移沙盒演练修正（`KOS-HOME-MIGRATION-001`，2026-12-15）：`kos_board.py lines` 缺省
   线位改为读 `<看板根>/PARALLEL_LIMIT.json` 的 `limit`（缺省/损坏回落 4，`--target` 仍可覆盖）；
   `kos_state_verify.py --home` 走共享的 `resolve_board_root` 归一（传现场根 `~/.kos` 与看板根
