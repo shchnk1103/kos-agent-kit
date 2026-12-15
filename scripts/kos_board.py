@@ -329,6 +329,28 @@ def show_json(work_dir, task_root=None):
 
 # ---------------------------------------------------------------- lines
 
+DEFAULT_PARALLEL_LIMIT = 4
+PARALLEL_LIMIT_FILE = "PARALLEL_LIMIT.json"
+
+
+def _parallel_limit(work_dir):
+    """Read PARALLEL_LIMIT.json from the board root; fall back to 4 on any error.
+
+    Same contract as the keyboard repo's kos-board (KOS-BOARD-PARALLEL-LIMIT-SYNC-001):
+    the file is the single source of the line limit, and a broken/missing file
+    must never shrink the limit to zero.
+    """
+    try:
+        with open(os.path.join(work_dir, PARALLEL_LIMIT_FILE), encoding="utf-8") as fh:
+            data = json.load(fh)
+    except (OSError, ValueError):
+        return DEFAULT_PARALLEL_LIMIT
+    limit = data.get("limit") if isinstance(data, dict) else None
+    if isinstance(limit, bool) or not isinstance(limit, int) or limit <= 0:
+        return DEFAULT_PARALLEL_LIMIT
+    return limit
+
+
 def cmd_lines_output(work_dir, target=3, no_reports=False, task_root=None):
     """lines 子命令的文本输出（供测试与 kos_pm_poll 复用）。"""
     task_root = task_root or work_dir
@@ -404,11 +426,12 @@ def lines_json(work_dir, target=3, no_reports=True, task_root=None):
 
 def cmd_lines(roles_dir, work_dir, args):
     task_root = resolve_task_root(work_dir, args)
+    target = args.target if args.target is not None else _parallel_limit(work_dir)
     if args.json:
-        print(lines_json(work_dir, target=args.target,
+        print(lines_json(work_dir, target=target,
                          no_reports=args.no_reports, task_root=task_root))
         return
-    print(cmd_lines_output(work_dir, target=args.target,
+    print(cmd_lines_output(work_dir, target=target,
                            no_reports=args.no_reports, task_root=task_root))
 
 
@@ -606,7 +629,8 @@ def parse_args(argv):
     _add_work_dir(p_show)
 
     p_lines = sub.add_parser("lines", help="当前 N 线并行状态")
-    p_lines.add_argument("--target", type=int, default=3)
+    p_lines.add_argument("--target", type=int, default=None,
+                         help="期望线位总数；缺省读 PARALLEL_LIMIT.json 的 limit（再缺省 4）")
     p_lines.add_argument("--json", action="store_true")
     p_lines.add_argument("--no-reports", action="store_true")
     _add_work_dir(p_lines)

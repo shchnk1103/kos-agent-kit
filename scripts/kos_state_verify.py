@@ -103,9 +103,10 @@ def main(argv=None):
     # 现场根 → 看板根：用共享解析器 kos_state_home.resolve_board_root 归一，
     # 不再各自拼 "kanban" 子目录（否则各工具对同一 env 会读出不同的看板）。
     # 归一结果与 KOSBar 一致：~/.kos → ~/.kos/kanban；~/.kos/kanban → 不套娃。
-    # 显式 --home/--legacy 时直接把该值当作看板根，便于测试任意布局。
+    # 显式 --home 现在也走同一个归一器：传现场根（~/.kos）或看板根
+    # （~/.kos/kanban）都落到同一处；非看板布局原值透传，既有测试不受影响。
     if args.home:
-        home_a = os.path.expanduser(args.home)
+        home_a = kos_state_home.resolve_board_root(os.path.expanduser(args.home))
     else:
         state_home = os.environ.get("KOS_STATE_HOME") or kos_state_home.NEW_STATE_HOME
         home_a = kos_state_home.resolve_board_root(state_home)

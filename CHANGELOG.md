@@ -5,6 +5,11 @@ Source of Truth 为准。
 
 ## Unreleased — Optional resource ledger, environment leases and planning lifecycle（`v0.10.0` 为候选名）
 
+- KOS 现场迁移沙盒演练修正（`KOS-HOME-MIGRATION-001`，2026-12-15）：`kos_board.py lines` 缺省
+  线位改为读 `<看板根>/PARALLEL_LIMIT.json` 的 `limit`（缺省/损坏回落 4，`--target` 仍可覆盖）；
+  `kos_state_verify.py --home` 走共享的 `resolve_board_root` 归一（传现场根 `~/.kos` 与看板根
+  `~/.kos/kanban` 结果一致，与此前文档描述对齐）。
+
 - KOS 现场迁移 Step 2 前置（`KOS-HOME-MIGRATION-001`）：`kos_state_home.task_workspace()` 拆出
   「任务目录根」，`kos-board`/`kos-pm_poll` 的报告扫描改读任务根（看板搬走后报告不再「消失」）；
   `kos_q.py`、`kos_signals.py` 接入 `KOS_STATE_HOME`，`kos_suggest.py` 修正为归一到看板根；
