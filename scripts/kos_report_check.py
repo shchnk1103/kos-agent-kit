@@ -26,14 +26,17 @@ Exit codes: 0 = all MATCH, 1 = at least one non-MATCH, 2 = error.
 from __future__ import annotations
 
 import argparse
+import json
 import os
+from pathlib import Path
 import subprocess
 import sys
 from typing import Any
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
-import kos_path_safety as kps  # noqa: E402
+import kos_path_safety as kps
+import kos_xcode_guard  # noqa: E402
 
 VALID_KINDS = {"literal", "sha256", "count", "git_head"}
 
@@ -244,6 +247,48 @@ def check_git_head(repo_abs: str, expected: str) -> kps.CheckItem:
         return kps.CheckItem(id="git_head", status="UNKNOWN", reason="git unavailable")
 
 
+def check_build_receipt(
+    current_json_path: str,
+    receipt_override: str | None = None,
+    report_text: str = "",
+) -> kps.CheckItem:
+    try:
+        current = json.loads(Path(current_json_path).read_text(encoding="utf-8"))
+    except Exception as exc:
+        return kps.CheckItem(id="build_receipt", status="UNKNOWN", reason=f"unreadable CURRENT.json: {exc}")
+    intent = current.get("build_intent")
+    if not isinstance(intent, dict):
+        return kps.CheckItem(id="build_receipt", status="MATCH", reason="historical_no_intent")
+    if intent.get("type") == "none":
+        findings = kos_xcode_guard.detect_undeclared_build_evidence(Path(current_json_path).parent, report_text)
+        if receipt_override:
+            findings.append("receipt_override_supplied_for_nonbuild")
+        if findings:
+            return kps.CheckItem(
+                id="build_receipt",
+                status="MISMATCH",
+                reason=f"declared_nonbuild_with_build_evidence:{','.join(findings)}",
+            )
+        return kps.CheckItem(id="build_receipt", status="MATCH", reason="non_build_task")
+    if intent.get("type") not in kos_xcode_guard.BUILD_INTENT_TYPES:
+        return kps.CheckItem(id="build_receipt", status="MISMATCH", reason=f"unknown_intent:{intent.get('type')}")
+    receipt_path = receipt_override or str(intent.get("receipt_path", ""))
+    ok, reasons = kos_xcode_guard.validate_build_receipt(
+        receipt_path=Path(receipt_path),
+        expected_task_id=str(current.get("task_id", "")),
+        expected_run_nonce=str(intent.get("run_nonce", "")),
+        expected_claim_id=current.get("claim_id"),
+        expected_dd_path=str(intent.get("derived_data_path", "")),
+        expected_cas_path=str(intent.get("cas_path", "")),
+        # H7: the report check also enforces the intent's phases and prefix map.
+        expected_intent_type=str(intent.get("type", "")),
+        require_prefix_mapping=True,
+    )
+    if ok:
+        return kps.CheckItem(id="build_receipt", status="MATCH", reason="")
+    return kps.CheckItem(id="build_receipt", status="MISMATCH", reason=",".join(reasons))
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(
         description="Check report against profile (read-only)"
@@ -253,6 +298,8 @@ def main() -> int:
     parser.add_argument("--roots", required=True, type=str)
     parser.add_argument("--repo", required=True, type=str)
     parser.add_argument("--revision", required=True, type=str)
+    parser.add_argument("--current-json", default=None, type=str)
+    parser.add_argument("--require-build-receipt", default=None, type=str)
     args = parser.parse_args()
 
     for arg_name in ("profile", "roots", "repo", "report"):
@@ -344,6 +391,9 @@ def main() -> int:
                 items.append(kps.CheckItem(id=rid, status=item.status, reason=item.reason))
             else:
                 items.append(kps.CheckItem(id=rid, status="UNKNOWN", reason="git_head expected must be string"))
+
+    if args.current_json:
+        items.append(check_build_receipt(args.current_json, args.require_build_receipt, report_text))
 
     status = kps.aggregate_status(items)
     print(kps.emit_json(items, status), file=sys.stdout)
