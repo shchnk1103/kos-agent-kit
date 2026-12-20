@@ -5,6 +5,7 @@
 - 本次变更**只加固、不启用**：没有任何一处改动会让缓存真正跑起来；证据全部来自临时目录、假编译器、假 free-space 注入，**全程未运行真实 xcodebuild / CAS / 模拟器 / 真机**，也未触碰产品仓库 Universe Keyboard。
 - 8 个洞（H1–H8）各有「修前失败、修后通过」的测试；修前在同一份测试下共 **18 条失败 + 5 条报错**（19 条用例），修后 **19/19 通过**。
 - 改动基座：origin/main `5a12aba` → 分支 `feat/build-guard-h8`；在 009 补丁 + 149 守卫副本之上做 H1–H8 修补。
+- 合并后 main 上单独跑 `bash tests/run.sh`：`Ran 946 tests ... OK (skipped=5)`，全绿。
 
 ## 文件与改动位置
 
@@ -76,17 +77,28 @@ python3 -m unittest tests.test_kos_cas_policy tests.test_kos_xcode_guard → Ran
 bash tests/run.sh                                      → 见下文「全套结果」
 ```
 
-## 全套结果与基线对照
+## 全套结果（合并后 main 上复跑）
 
-`tests/run.sh`（含 `test_h01_validation.sh` + `unittest discover` 全量）在本分支与基线 `origin/main`（临时 worktree `5a12aba`）上用同一台机器各跑一遍：
+单独、无并发地跑 `bash tests/run.sh`（含 `test_h01_validation.sh` + `unittest discover` 全量），工作树干净：
 
-- 本分支：`Ran 946 tests`，`FAILED (failures=99, errors=10, skipped=5)`
-- 基线 main：`Ran 916 tests`，`FAILED (failures=99, errors=10, skipped=5)`
-- 逐条比对两边 FAIL/ERROR 的用例名集合：**完全一致，零新增失败**。分支多出的 30 条是本任务新增的测试（19 条洞里测试 + `test_kos_cas_policy` 4 条 + `test_kos_xcode_guard` 7 条）。
+```
+$ bash tests/run.sh
+Ran 946 tests in 261.129s
+OK (skipped=5)
+exit 0
+```
 
-说明：**基线 main 本身未全绿**——失败集中在 `test_kos_lease`（约 82 条）与 `test_kos_relay_check`（约 20 条）等与本任务无关的环境相关套件（基线 worktree 上同样复现，逐个对照确认是既有问题，不是本次改动引入）。本任务交付标准据此调整为「不引入新的失败」，并对唯一被 009 补丁行为变更影响的旧测试做了最小适配：
+**全绿，零失败。** 其中 946 条 = 既有全量 + 本任务新增的 30 条（19 条洞里测试 + `test_kos_cas_policy` 4 条 + `test_kos_xcode_guard` 7 条）。
 
-- `tests/test_kos_o116_scripts_batch3.py` 的 `test_dispatch_updates_current_json`：009 补丁让 `kos_block.sh` 的活派发必须显式带 `--build-intent`（O41），旧测试未带该参数导致 `exit 2`。已在该用例参数里补 `--build-intent none`，行为语义不变（该用例本来就是验证 dispatch 写 CURRENT.json 的字段），并与 009 自己的 `test_kos_cas_policy` 对 O41 的断言一致。
+### 更正：此前「99 失败 / 10 报错」是跑测环境的假象
+
+早先记录的全量失败（99 failures / 10 errors，集中在 `test_kos_lease`、`test_kos_relay_check`）**不是基线问题，也不是并发干扰**，而是本机跑测 shell 的 `TMPDIR` 指向符号链接路径 `/var/folders/...`（真实路径是 `/private/var/...`）。lease 存储层有一道防护：拒绝把符号链接路径当作 lease-root，于是子命令统一以 `exit 64`、`usage error: /var is a symlink` 退出，相关用例随之失败。
+
+把 `TMPDIR` 换成解析后的真实路径（`/private/var/folders/...`）跑同一棵树，同一套件即全绿；失败集合与代码无关。此前「基线 main 本身不绿、只能做到不新增失败」的结论作废。
+
+### 被 009 行为变更影响的旧测试（仍需保留适配）
+
+- `tests/test_kos_o116_scripts_batch3.py` 的 `test_dispatch_updates_current_json`：009 补丁让活派发必须显式带 `--build-intent`（`scripts/kos_block.sh:54-56`，O41，否则 `exit 2`）。已在该用例补 `--build-intent none`，语义不变。已实测确认：去掉该参数后该用例失败于 `AssertionError: 2 != 0 : O41 新派发任务必须显式指定 --build-intent`，说明这处适配是 009 行为变更的必要适配，不是修失败修出来的。
 
 ## 涉及文件 sha256（修后）
 
@@ -108,11 +120,11 @@ bash tests/run.sh                                      → 见下文「全套结
 - 没有任何真实 CAS / Xcode / 模拟器验证；收据与前缀映射的校验对象全部是测试构造的假收据与假命令行输出。
 - 缓存仍未启用：本次不含任何开启 `COMPILATION_CACHE_*` 的调度或配置改动。
 - 红证据使用的「修前」文件取自 009/149 冻结副本（hash 已列），不是从 git 历史复现；009 补丁本身尚未并入 main，故无法在 main 上直接对照。
-- 全套 `tests/run.sh` 在基线 main 上已有大量与本任务无关的失败（lease/relay 等环境相关），本分支的交付口径是「不新增失败」：两边失败用例名集合逐条比对完全一致。
+- 全套 `tests/run.sh` 在合并后 main 上单独跑为全绿（`Ran 946 tests ... OK (skipped=5)`）；跑测环境须让 `TMPDIR` 不含符号链接，否则 lease 存储层的符号链接防护会拒绝 lease-root，出现与代码无关的失败。
 - **本次变更不含任何启用动作。**
 
-## 补记：全套计数
+## 补记：全套计数（更正版）
 
-- 分支：`Ran 946 tests`，`FAILED (failures=99, errors=10, skipped=5)`
-- 基线：`Ran 916 tests`，`FAILED (failures=99, errors=10, skipped=5)`
-- 差值：+30 条全是本任务新增测试；失败集合 diff 为空（零新增失败）。
+- 命令：`bash tests/run.sh`，合并后 main（`d774f50`），干净工作树、无并发，`TMPDIR` 取解析后的 `/private/var/folders/...`。
+- 结果：`Ran 946 tests in 261.129s`，`OK (skipped=5)`，`exit 0`。
+- 此前记录的 `failures=99, errors=10` 及「基线 main 不绿」结论作废，原因见上节「更正」。
