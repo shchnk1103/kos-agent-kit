@@ -1,0 +1,218 @@
+.FFE.FFFFFFEEFFEFF.F.EF.FFFF
+======================================================================
+ERROR: test_h1_per_build_kib_rejects_bad_types (tests.test_kos_cache_guard_holes.BuildGuardHoleTests.test_h1_per_build_kib_rejects_bad_types) (per_build_kib='1024')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/tmp/kos-h8-red.llnx/tests/test_kos_cache_guard_holes.py", line 77, in test_h1_per_build_kib_rejects_bad_types
+    kbg.check_invocation(
+  File "/private/tmp/kos-h8-red.llnx/scripts/kos_build_guard.py", line 249, in check_invocation
+    demand = per_build * remaining + reservations + margin
+             ~~~~~~~~~~~~~~~~~~~~~~^~~~~~~~~~~~~~
+TypeError: can only concatenate str (not "int") to str
+
+======================================================================
+ERROR: test_h3_string_rejected (tests.test_kos_cache_guard_holes.BuildGuardHoleTests.test_h3_string_rejected) (key='per_build_kib')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/tmp/kos-h8-red.llnx/tests/test_kos_cache_guard_holes.py", line 127, in test_h3_string_rejected
+    kbg.check_invocation(
+  File "/private/tmp/kos-h8-red.llnx/scripts/kos_build_guard.py", line 249, in check_invocation
+    demand = per_build * remaining + reservations + margin
+             ~~~~~~~~~~~~~~~~~~~~~~^~~~~~~~~~~~~~
+TypeError: can only concatenate str (not "int") to str
+
+======================================================================
+ERROR: test_h3_string_rejected (tests.test_kos_cache_guard_holes.BuildGuardHoleTests.test_h3_string_rejected) (key='margin_kib')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/tmp/kos-h8-red.llnx/tests/test_kos_cache_guard_holes.py", line 127, in test_h3_string_rejected
+    kbg.check_invocation(
+  File "/private/tmp/kos-h8-red.llnx/scripts/kos_build_guard.py", line 249, in check_invocation
+    demand = per_build * remaining + reservations + margin
+             ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^~~~~~~~
+TypeError: unsupported operand type(s) for +: 'int' and 'str'
+
+======================================================================
+ERROR: test_h5_absolute_or_dotdot_rel_refused (tests.test_kos_cache_guard_holes.CasBenchmarkHoleTests.test_h5_absolute_or_dotdot_rel_refused) (rel='/etc/passwd')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/tmp/kos-h8-red.llnx/tests/test_kos_cache_guard_holes.py", line 250, in test_h5_absolute_or_dotdot_rel_refused
+    self._run(out_dir, rel)
+  File "/private/tmp/kos-h8-red.llnx/tests/test_kos_cache_guard_holes.py", line 230, in _run
+    return kcb.run_cas_benchmark(
+           ^^^^^^^^^^^^^^^^^^^^^^
+  File "/private/tmp/kos-h8-red.llnx/scripts/kos_cas_benchmark.py", line 104, in run_cas_benchmark
+    with target_file.open("a", encoding="utf-8") as fh:
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/doubleshy0n/.pyenv/versions/3.12.4/lib/python3.12/pathlib.py", line 1013, in open
+    return io.open(self, mode, buffering, encoding, errors, newline)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+PermissionError: [Errno 13] Permission denied: '/etc/passwd'
+
+======================================================================
+ERROR: test_h8_defaulted_nonbuild_intent_written_and_enforced (tests.test_kos_cache_guard_holes.DefaultIntentHoleTests.test_h8_defaulted_nonbuild_intent_written_and_enforced)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/tmp/kos-h8-red.llnx/tests/test_kos_cache_guard_holes.py", line 469, in test_h8_defaulted_nonbuild_intent_written_and_enforced
+    self.assertEqual(cur["build_intent"], {"type": "none", "defaulted": True})
+                     ~~~^^^^^^^^^^^^^^^^
+KeyError: 'build_intent'
+
+======================================================================
+FAIL: test_h1_per_build_kib_rejects_bad_types (tests.test_kos_cache_guard_holes.BuildGuardHoleTests.test_h1_per_build_kib_rejects_bad_types) (per_build_kib=-1)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/tmp/kos-h8-red.llnx/tests/test_kos_cache_guard_holes.py", line 76, in test_h1_per_build_kib_rejects_bad_types
+    with self.assertRaises(kbg.GuardError) as ctx:
+AssertionError: GuardError not raised
+
+======================================================================
+FAIL: test_h1_per_build_kib_rejects_bad_types (tests.test_kos_cache_guard_holes.BuildGuardHoleTests.test_h1_per_build_kib_rejects_bad_types) (per_build_kib=1.5)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/tmp/kos-h8-red.llnx/tests/test_kos_cache_guard_holes.py", line 76, in test_h1_per_build_kib_rejects_bad_types
+    with self.assertRaises(kbg.GuardError) as ctx:
+AssertionError: GuardError not raised
+
+======================================================================
+FAIL: test_h2_real_compiler_names_refused (tests.test_kos_cache_guard_holes.BuildGuardHoleTests.test_h2_real_compiler_names_refused) (compiler='xcodebuild')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/tmp/kos-h8-red.llnx/tests/test_kos_cache_guard_holes.py", line 151, in test_h2_real_compiler_names_refused
+    with self.assertRaises(kbg.GuardError) as ctx:
+AssertionError: GuardError not raised
+
+======================================================================
+FAIL: test_h2_real_compiler_names_refused (tests.test_kos_cache_guard_holes.BuildGuardHoleTests.test_h2_real_compiler_names_refused) (compiler='/usr/bin/xcodebuild')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/tmp/kos-h8-red.llnx/tests/test_kos_cache_guard_holes.py", line 151, in test_h2_real_compiler_names_refused
+    with self.assertRaises(kbg.GuardError) as ctx:
+AssertionError: GuardError not raised
+
+======================================================================
+FAIL: test_h2_real_compiler_names_refused (tests.test_kos_cache_guard_holes.BuildGuardHoleTests.test_h2_real_compiler_names_refused) (compiler='xcodebuild-sim')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/tmp/kos-h8-red.llnx/tests/test_kos_cache_guard_holes.py", line 151, in test_h2_real_compiler_names_refused
+    with self.assertRaises(kbg.GuardError) as ctx:
+AssertionError: GuardError not raised
+
+======================================================================
+FAIL: test_h2_real_compiler_names_refused (tests.test_kos_cache_guard_holes.BuildGuardHoleTests.test_h2_real_compiler_names_refused) (compiler='gcc')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/tmp/kos-h8-red.llnx/tests/test_kos_cache_guard_holes.py", line 151, in test_h2_real_compiler_names_refused
+    with self.assertRaises(kbg.GuardError) as ctx:
+AssertionError: GuardError not raised
+
+======================================================================
+FAIL: test_h3_fraction_rejected (tests.test_kos_cache_guard_holes.BuildGuardHoleTests.test_h3_fraction_rejected)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/tmp/kos-h8-red.llnx/tests/test_kos_cache_guard_holes.py", line 106, in test_h3_fraction_rejected
+    with self.assertRaises(kbg.GuardError):
+AssertionError: GuardError not raised
+
+======================================================================
+FAIL: test_h3_negative_value_rejected (tests.test_kos_cache_guard_holes.BuildGuardHoleTests.test_h3_negative_value_rejected)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/tmp/kos-h8-red.llnx/tests/test_kos_cache_guard_holes.py", line 89, in test_h3_negative_value_rejected
+    with self.assertRaises(kbg.GuardError):
+AssertionError: GuardError not raised
+
+======================================================================
+FAIL: test_h4_missing_or_empty_forbidden_roots_refused (tests.test_kos_cache_guard_holes.BuildGuardHoleTests.test_h4_missing_or_empty_forbidden_roots_refused) (keys=['forbidden_roots', 'margin_kib', 'per_build_kib', 'scratch', 'trusted_cas', 'trusted_prefix_flags'])
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/tmp/kos-h8-red.llnx/tests/test_kos_cache_guard_holes.py", line 181, in test_h4_missing_or_empty_forbidden_roots_refused
+    with self.assertRaises(kbg.GuardError) as ctx:
+AssertionError: GuardError not raised
+
+======================================================================
+FAIL: test_h4_missing_or_empty_forbidden_roots_refused (tests.test_kos_cache_guard_holes.BuildGuardHoleTests.test_h4_missing_or_empty_forbidden_roots_refused) (keys=['margin_kib', 'per_build_kib', 'scratch', 'trusted_cas', 'trusted_prefix_flags'])
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/tmp/kos-h8-red.llnx/tests/test_kos_cache_guard_holes.py", line 181, in test_h4_missing_or_empty_forbidden_roots_refused
+    with self.assertRaises(kbg.GuardError) as ctx:
+AssertionError: GuardError not raised
+
+======================================================================
+FAIL: test_h5_absolute_or_dotdot_rel_refused (tests.test_kos_cache_guard_holes.CasBenchmarkHoleTests.test_h5_absolute_or_dotdot_rel_refused) (rel='../escape.txt')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/tmp/kos-h8-red.llnx/tests/test_kos_cache_guard_holes.py", line 251, in test_h5_absolute_or_dotdot_rel_refused
+    self.assertEqual(ctx.exception.code, "INVALID_NEGATIVE_SOURCE_REL")
+AssertionError: 'MISSING_NEGATIVE_FIXTURE' != 'INVALID_NEGATIVE_SOURCE_REL'
+- MISSING_NEGATIVE_FIXTURE
++ INVALID_NEGATIVE_SOURCE_REL
+
+
+======================================================================
+FAIL: test_h5_absolute_or_dotdot_rel_refused (tests.test_kos_cache_guard_holes.CasBenchmarkHoleTests.test_h5_absolute_or_dotdot_rel_refused) (rel='sub/../../escape.txt')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/tmp/kos-h8-red.llnx/tests/test_kos_cache_guard_holes.py", line 251, in test_h5_absolute_or_dotdot_rel_refused
+    self.assertEqual(ctx.exception.code, "INVALID_NEGATIVE_SOURCE_REL")
+AssertionError: 'MISSING_NEGATIVE_FIXTURE' != 'INVALID_NEGATIVE_SOURCE_REL'
+- MISSING_NEGATIVE_FIXTURE
++ INVALID_NEGATIVE_SOURCE_REL
+
+
+======================================================================
+FAIL: test_h5_symlink_target_refused (tests.test_kos_cache_guard_holes.CasBenchmarkHoleTests.test_h5_symlink_target_refused)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/tmp/kos-h8-red.llnx/tests/test_kos_cache_guard_holes.py", line 256, in test_h5_symlink_target_refused
+    with self.assertRaises(kxg.GuardError) as ctx:
+AssertionError: GuardError not raised
+
+======================================================================
+FAIL: test_h6_conflicting_override_rejected (tests.test_kos_cache_guard_holes.ReceiptHoleTests.test_h6_conflicting_override_rejected)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/tmp/kos-h8-red.llnx/tests/test_kos_cache_guard_holes.py", line 334, in test_h6_conflicting_override_rejected
+    self.assertFalse(ok)
+AssertionError: True is not false
+
+======================================================================
+FAIL: test_h6_duplicate_canonical_setting_rejected (tests.test_kos_cache_guard_holes.ReceiptHoleTests.test_h6_duplicate_canonical_setting_rejected)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/tmp/kos-h8-red.llnx/tests/test_kos_cache_guard_holes.py", line 321, in test_h6_duplicate_canonical_setting_rejected
+    self.assertFalse(ok)
+AssertionError: True is not false
+
+======================================================================
+FAIL: test_h6_second_derived_data_flag_rejected (tests.test_kos_cache_guard_holes.ReceiptHoleTests.test_h6_second_derived_data_flag_rejected)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/tmp/kos-h8-red.llnx/tests/test_kos_cache_guard_holes.py", line 348, in test_h6_second_derived_data_flag_rejected
+    self.assertFalse(ok)
+AssertionError: True is not false
+
+======================================================================
+FAIL: test_h7_complete_requires_prefix_mapping (tests.test_kos_cache_guard_holes.ReceiptHoleTests.test_h7_complete_requires_prefix_mapping)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/tmp/kos-h8-red.llnx/tests/test_kos_cache_guard_holes.py", line 440, in test_h7_complete_requires_prefix_mapping
+    self.assertEqual(
+AssertionError: 0 != 7
+
+======================================================================
+FAIL: test_h7_report_check_requires_prefix_mapping (tests.test_kos_cache_guard_holes.ReceiptHoleTests.test_h7_report_check_requires_prefix_mapping)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/tmp/kos-h8-red.llnx/tests/test_kos_cache_guard_holes.py", line 390, in test_h7_report_check_requires_prefix_mapping
+    self.assertEqual(
+AssertionError: 'MATCH' != 'MISMATCH'
+- MATCH
++ MISMATCH
+? +++
+
+
+----------------------------------------------------------------------
+Ran 19 tests in 9.403s
+
+FAILED (failures=18, errors=5)

@@ -351,7 +351,9 @@ class TestKosBlock(unittest.TestCase):
                                          "--active-step", "A1",
                                          "--role", "Maya（Quality Reviewer）",
                                          "--auth-path", str(auth),
-                                         "--updated-by", "Cole"],
+                                         "--updated-by", "Cole",
+                                         # O41: live dispatch now requires an explicit build intent.
+                                         "--build-intent", "none"],
                         env={"KOS_ALLOW_LIVE_WRITE": "1"})
         self.assertEqual(proc.returncode, 0, proc.stdout + proc.stderr)
         current = json.loads((task_dir / "CURRENT.json").read_text(encoding="utf-8"))

@@ -14,6 +14,7 @@ who="$1"; step="$2"; pkg="$3"; params="$4"; block="$5"; shift 5
 next=""; kv=()
 task_dir=""; task_id=""; active_step=""; role=""; auth_path=""; expect_rev="0"; claim_id=""; updated_by=""
 queue_id=""; queue_why=""; session=""
+build_intent=""; cas_path=""; derived_data_path=""; scheme=""; destination=""
 resources=()
 while [ $# -gt 0 ]; do
   case "$1" in
@@ -30,15 +31,30 @@ while [ $# -gt 0 ]; do
     --expect-rev) expect_rev="$2"; shift 2;;
     --claim-id) claim_id="$2"; shift 2;;
     --updated-by) updated_by="$2"; shift 2;;
+    --build-intent) build_intent="$2"; shift 2;;
+    --cas-path) cas_path="$2"; shift 2;;
+    --derived-data-path) derived_data_path="$2"; shift 2;;
+    --scheme) scheme="$2"; shift 2;;
+    --destination) destination="$2"; shift 2;;
     *) kv+=("$1"); shift;;
   esac
 done
 if [ -z "${KOS_BLOCK_FORCE:-}" ]; then
   for f in "$params" "$block"; do [ ! -e "$f" ] || { echo "输出文件已存在，拒绝覆盖（冻结输入可能同名）：${f}；换名，或明知故犯时设 KOS_BLOCK_FORCE=1" >&2; exit 3; }; done
 fi
-if [ -n "$task_dir" ] && [ -n "$auth_path" ] && [ ! -f "$auth_path" ]; then
-  echo "授权文件不存在，禁止越权生成下一站入口：$auth_path" >&2
-  exit 2
+if [ -n "$task_dir" ]; then
+  [ -n "$task_id" ] && [ -n "$active_step" ] && [ -n "$role" ] && [ -n "$auth_path" ] && [ -n "$updated_by" ] || {
+    echo "O41 CURRENT.json 更新缺少必要参数（--task-id/--active-step/--role/--auth-path/--updated-by）" >&2
+    exit 2
+  }
+  [ -f "$auth_path" ] || {
+    echo "授权文件不存在，禁止越权生成下一站入口：$auth_path" >&2
+    exit 2
+  }
+  [ -n "$build_intent" ] || {
+    echo "O41 新派发任务必须显式指定 --build-intent (none|xcodebuild|xcode_test)" >&2
+    exit 2
+  }
 fi
 if [ -z "$queue_id" ] && [ "${KOS_Q_GATE:-}" = "1" ] && [ -n "$task_id" ]; then
   queue_id="$task_id"
@@ -93,12 +109,13 @@ h() { shasum -a 256 "$1" | cut -d' ' -f1; }
   echo "授权，直接执行"
 } > "$block"
 if [ -n "$task_dir" ]; then
-  [ -n "$task_id" ] && [ -n "$active_step" ] && [ -n "$role" ] && [ -n "$auth_path" ] && [ -n "$updated_by" ] || {
-    echo "O41 CURRENT.json 更新缺少必要参数（--task-id/--active-step/--role/--auth-path/--updated-by）" >&2
-    exit 2
-  }
   claim_args=()
   [ -n "$claim_id" ] && claim_args+=(--claim-id "$claim_id")
+  build_args=(--require-explicit-intent --build-intent "$build_intent")
+  [ -n "$cas_path" ] && build_args+=(--cas-path "$cas_path")
+  [ -n "$derived_data_path" ] && build_args+=(--derived-data-path "$derived_data_path")
+  [ -n "$scheme" ] && build_args+=(--scheme "$scheme")
+  [ -n "$destination" ] && build_args+=(--destination "$destination")
   python3 -I -B "${SCRIPT_DIR}/kos_current.py" dispatch \
     --task-dir "$task_dir" \
     --task-id "$task_id" \
@@ -109,6 +126,7 @@ if [ -n "$task_dir" ]; then
     --authorization-path "$auth_path" \
     --updated-by "$updated_by" \
     --expect-rev "$expect_rev" \
+    "${build_args[@]}" \
     "${claim_args[@]+"${claim_args[@]}"}" >/dev/null
 fi
 echo "已写 $params 和 $block"

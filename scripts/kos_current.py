@@ -8,6 +8,12 @@ import json
 import os
 import sys
 import uuid
+from pathlib import Path
+
+_SCRIPT_DIR = Path(__file__).resolve().parent
+if str(_SCRIPT_DIR) not in sys.path:
+    sys.path.insert(0, str(_SCRIPT_DIR))
+import kos_xcode_guard
 
 
 def _now_iso():
@@ -162,6 +168,40 @@ def cmd_dispatch(args):
             "updated_by": args.updated_by,
             "updated_at": _now_iso(),
         }
+        build_intent_type = getattr(args, "build_intent", None)
+        if getattr(args, "require_explicit_intent", False) and not build_intent_type:
+            print("DENIED: --build-intent (none|xcodebuild|xcode_test) is required on new managed packets", file=sys.stderr)
+            return 2
+        if not build_intent_type:
+            # H8: a packet dispatched without --build-intent is recorded as an
+            # explicit non-build intent, so completing it still checks for
+            # build evidence instead of skipping the gate entirely.
+            new_data["build_intent"] = {"type": "none", "defaulted": True}
+        elif build_intent_type == "none":
+            new_data["build_intent"] = {"type": "none"}
+        elif build_intent_type in kos_xcode_guard.BUILD_INTENT_TYPES:
+            for fld, val in (
+                ("--cas-path", getattr(args, "cas_path", None)),
+                ("--derived-data-path", getattr(args, "derived_data_path", None)),
+                ("--scheme", getattr(args, "scheme", None)),
+                ("--destination", getattr(args, "destination", None)),
+            ):
+                if not val:
+                    print(f"DENIED: {fld} is required when --build-intent={build_intent_type}", file=sys.stderr)
+                    return 2
+            try:
+                new_data["build_intent"] = kos_xcode_guard.make_build_intent(
+                    intent_type=build_intent_type,
+                    task_dir=args.task_dir,
+                    task_id=args.task_id,
+                    cas_path=args.cas_path,
+                    derived_data_path=args.derived_data_path,
+                    scheme=args.scheme,
+                    destination=args.destination,
+                )
+            except kos_xcode_guard.GuardError as exc:
+                print(f"DENIED: {exc.code}: {exc.detail}", file=sys.stderr)
+                return 2
         _atomic_write_json(current_path, new_data)
         print(json.dumps(new_data, ensure_ascii=False))
         return 0
@@ -236,6 +276,33 @@ def _finish_claimed(args, target_state):
         if not args.claim_id or current.get("claim_id") != args.claim_id:
             print("DENIED: claim_id mismatch or revoked", file=sys.stderr)
             return 4
+
+        build_intent = current.get("build_intent")
+        if target_state == "COMPLETED" and isinstance(build_intent, dict):
+            if build_intent.get("type") in kos_xcode_guard.BUILD_INTENT_TYPES:
+                receipt_arg = getattr(args, "build_receipt", None) or build_intent.get("receipt_path", "")
+                ok, reasons = kos_xcode_guard.validate_build_receipt(
+                    receipt_path=Path(receipt_arg),
+                    expected_task_id=str(current.get("task_id", "")),
+                    expected_run_nonce=str(build_intent.get("run_nonce", "")),
+                    expected_claim_id=args.claim_id,
+                    expected_dd_path=str(build_intent.get("derived_data_path", "")),
+                    expected_cas_path=str(build_intent.get("cas_path", "")),
+                    expected_intent_type=str(build_intent.get("type", "")),
+                    # H7: prefix mapping is enforced on the live complete path.
+                    require_prefix_mapping=True,
+                )
+                if not ok:
+                    print(f"DENIED: invalid or missing Xcode build receipt ({','.join(reasons)})", file=sys.stderr)
+                    return 7
+            elif build_intent.get("type") == "none":
+                if getattr(args, "build_receipt", None):
+                    print("DENIED: declared nonbuild task received --build-receipt", file=sys.stderr)
+                    return 7
+                findings = kos_xcode_guard.detect_undeclared_build_evidence(Path(args.task_dir))
+                if findings:
+                    print(f"DENIED: declared nonbuild task has build evidence ({','.join(findings)})", file=sys.stderr)
+                    return 7
 
         updated = dict(current)
         updated["revision"] = current["revision"] + 1
@@ -364,6 +431,12 @@ def main(argv=None):
     p_disp.add_argument("--updated-by", required=True)
     p_disp.add_argument("--expect-rev", type=int, default=0)
     p_disp.add_argument("--claim-id", default=None)
+    p_disp.add_argument("--build-intent", choices=("none", "xcodebuild", "xcode_test"), default=None)
+    p_disp.add_argument("--require-explicit-intent", action="store_true")
+    p_disp.add_argument("--cas-path", default=None)
+    p_disp.add_argument("--derived-data-path", default=None)
+    p_disp.add_argument("--scheme", default=None)
+    p_disp.add_argument("--destination", default=None)
 
     p_claim = sub.add_parser("claim")
     p_claim.add_argument("--task-dir", required=True)
@@ -376,6 +449,7 @@ def main(argv=None):
     p_comp.add_argument("--expect-rev", type=int, required=True)
     p_comp.add_argument("--claim-id", required=True)
     p_comp.add_argument("--updated-by", required=True)
+    p_comp.add_argument("--build-receipt", default=None)
 
     p_upg = sub.add_parser("upgrade")
     p_upg.add_argument("--task-dir", required=True)
