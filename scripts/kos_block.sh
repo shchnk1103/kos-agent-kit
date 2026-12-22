@@ -15,6 +15,7 @@ next=""; kv=()
 task_dir=""; task_id=""; active_step=""; role=""; auth_path=""; expect_rev="0"; claim_id=""; updated_by=""
 queue_id=""; queue_why=""; session=""
 build_intent=""; cas_path=""; derived_data_path=""; scheme=""; destination=""
+preflight=0
 resources=()
 while [ $# -gt 0 ]; do
   case "$1" in
@@ -36,6 +37,7 @@ while [ $# -gt 0 ]; do
     --derived-data-path) derived_data_path="$2"; shift 2;;
     --scheme) scheme="$2"; shift 2;;
     --destination) destination="$2"; shift 2;;
+    --preflight) preflight=1; shift;;
     *) kv+=("$1"); shift;;
   esac
 done
@@ -55,6 +57,18 @@ if [ -n "$task_dir" ]; then
     echo "O41 新派发任务必须显式指定 --build-intent (none|xcodebuild|xcode_test)" >&2
     exit 2
   }
+fi
+if [ "$preflight" = "1" ]; then
+  # CLEANUP-STAGE-4: 派发前校验——目标部门空闲席位 / 任务未被领取 / 无终态报告，
+  # 缺一条就拒绝出块（kos_dispatch_preflight.py 打印具体原因，exit 1）。
+  [ -n "$task_id" ] && [ -n "$role" ] || { echo "--preflight 需要 --task-id 与 --role" >&2; exit 2; }
+  if [ -n "$task_dir" ]; then
+    python3 -I -B "${SCRIPT_DIR}/kos_dispatch_preflight.py" --task-id "$task_id" --role "$role" --task-dir "$task_dir" \
+      || { echo "PREFLIGHT REFUSED：拒绝出块（${task_id}）" >&2; exit 4; }
+  else
+    python3 -I -B "${SCRIPT_DIR}/kos_dispatch_preflight.py" --task-id "$task_id" --role "$role" \
+      || { echo "PREFLIGHT REFUSED：拒绝出块（${task_id}）" >&2; exit 4; }
+  fi
 fi
 if [ -z "$queue_id" ] && [ "${KOS_Q_GATE:-}" = "1" ] && [ -n "$task_id" ]; then
   queue_id="$task_id"

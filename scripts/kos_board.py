@@ -23,6 +23,7 @@ import os
 import re
 import sys
 import time
+import uuid
 from contextlib import contextmanager
 
 import kos_state_home
@@ -526,6 +527,48 @@ def cmd_pick(roles_dir, work_dir, args):
             print(f"  - {n:6} [{role}]  上次={ts}  任务={task}")
 
 
+# ---------------------------------------------------------------- claim ledger (CLEANUP-STAGE-4)
+#
+# A badge release must be traceable to the claimant's own claim.  Every claim
+# that actually changes the board appends one record to an append-only JSONL
+# ledger next to BOARD.md; a release either quotes that claim_id (verified) or
+# is recorded as unverified and reported by ``audit``.  This is how a release
+# made by another session on somebody else's behalf ("代还") is spotted.
+
+CLAIM_LEDGER_NAME = "BOARD-CLAIMS.jsonl"
+
+
+def claim_ledger_path(roles_dir):
+    return os.path.join(roles_dir, CLAIM_LEDGER_NAME)
+
+
+def append_claim_record(roles_dir, record):
+    with open(claim_ledger_path(roles_dir), "a", encoding="utf-8") as fh:
+        fh.write(json.dumps(record, ensure_ascii=False) + "\n")
+
+
+def read_claim_records(roles_dir):
+    path = claim_ledger_path(roles_dir)
+    records = []
+    if not os.path.exists(path):
+        return records
+    with open(path, encoding="utf-8") as fh:
+        for line in fh:
+            line = line.strip()
+            if not line:
+                continue
+            try:
+                records.append(json.loads(line))
+            except ValueError:
+                continue
+    return records
+
+
+def _claim_records_for(roles_dir, name, task):
+    return [r for r in read_claim_records(roles_dir)
+            if r.get("name") == name and r.get("task") == task]
+
+
 # ---------------------------------------------------------------- claim（O117/O118/O120）
 
 def cmd_claim(roles_dir, work_dir, args):
@@ -572,7 +615,12 @@ def cmd_claim(roles_dir, work_dir, args):
         prev_done = _extract_done(prev_row[4] if len(prev_row) > 4 else "")
         rows[chosen] = [chosen, "工作中", args.task, ts, _compose_note("", prev_done)]
         board_save(roles_dir, rows)
-        return chosen, chosen_role
+        claim_id = uuid.uuid4().hex
+        append_claim_record(roles_dir, {
+            "kind": "claim", "claim_id": claim_id, "name": chosen,
+            "task": args.task, "ts": ts, "recorded_at": now_iso(),
+        })
+        return chosen, chosen_role, claim_id
 
     deadline = time.time() + max(0.0, args.wait)
     while True:
@@ -580,6 +628,7 @@ def cmd_claim(roles_dir, work_dir, args):
             hit = _attempt()
         if hit is not None:
             print(f"CLAIMED: {hit[0]}（{hit[1]} | 任务 {args.task}）")
+            print(f"CLAIM_ID: {hit[2]}")
             return
         if args.wait <= 0 or time.time() >= deadline:
             if args.wait > 0:
@@ -591,9 +640,35 @@ def cmd_claim(roles_dir, work_dir, args):
         time.sleep(min(max(0.05, args.interval), max(0.05, deadline - time.time())))
 
 def cmd_set(roles_dir, args):
+    """挂/收牌。收牌（idle）走 claim 账本审计：本人 claim_id 验证通过才记 verified；
+    没带 claim_id 或对不上任何本人 claim 的归还记录为 unverified 并告警（不改历史）。"""
+    name, mode, task = args.name, args.mode, args.task
+    claim_id = getattr(args, "claim_id", None)
+    records = _claim_records_for(roles_dir, name, task)
+    claims_by_id = {r.get("claim_id"): r for r in records if r.get("kind") == "claim"}
+    if mode == "idle":
+        if claim_id:
+            if claim_id not in claims_by_id:
+                print(
+                    "DENIED: claim_id %s is not a claim record of %s on task %s — "
+                    "a release must quote the claimant's own claim_id" % (claim_id, name, task),
+                    file=sys.stderr,
+                )
+                return 2
+        else:
+            reason = "unknown_claim" if not any(r.get("kind") == "claim" for r in records) else "missing_claim_id"
+            print(
+                "AUDIT-WARNING: release of %s on task %s has no --claim-id (%s); recorded as "
+                "unverified — if this is a proxy release, stop and let the claimant release it"
+                % (name, task, reason),
+                file=sys.stderr,
+            )
+            append_claim_record(roles_dir, {
+                "kind": "release", "claim_id": None, "name": name, "task": task,
+                "verified": False, "reason": reason, "recorded_at": now_iso(),
+            })
     rows = board_load(roles_dir)
     ts = time.strftime("%Y-%m-%d %H:%M")
-    name, mode, task = args.name, args.mode, args.task
     prev_done = _extract_done(rows.get(name, ["", "", "", "", ""])[4])
     if mode == "idle" and not args.keep_done:
         new_done = ts
@@ -601,6 +676,35 @@ def cmd_set(roles_dir, args):
         new_done = prev_done
     rows[name] = [name, "工作中" if mode == "busy" else "空闲", task, ts, _compose_note(args.note or "", new_done)]
     board_save(roles_dir, rows)
+    if mode == "idle" and claim_id:
+        append_claim_record(roles_dir, {
+            "kind": "release", "claim_id": claim_id, "name": name, "task": task,
+            "verified": True, "recorded_at": now_iso(),
+        })
+    return 0
+
+
+def cmd_audit(roles_dir, args):
+    """只读审计：把没有 claim_id 佐证的归还（代还 / 无 claim）列出来并返回 1。"""
+    records = read_claim_records(roles_dir)
+    claims = [r for r in records if r.get("kind") == "claim"]
+    releases = [r for r in records if r.get("kind") == "release"]
+    unverified = [r for r in releases if not r.get("verified")]
+    verified = [r for r in releases if r.get("verified")]
+    if getattr(args, "json", False):
+        print(json.dumps({
+            "claims": len(claims), "releases": len(releases),
+            "verified": len(verified), "unverified": len(unverified),
+            "unverified_releases": unverified, "ok": not unverified,
+        }, ensure_ascii=False, indent=2))
+    else:
+        print("CLAIMS: %d  RELEASES: %d  VERIFIED: %d  UNVERIFIED: %d"
+              % (len(claims), len(releases), len(verified), len(unverified)))
+        for r in unverified:
+            print("AUDIT-WARNING: release_without_claim_id name=%s task=%s reason=%s recorded_at=%s"
+                  % (r.get("name"), r.get("task"), r.get("reason"), r.get("recorded_at")))
+        print("RESULT: %s" % ("OK" if not unverified else "UNVERIFIED-RELEASE"))
+    return 1 if unverified else 0
 
 
 # ---------------------------------------------------------------- CLI
@@ -622,6 +726,8 @@ def parse_args(argv):
     p_set.add_argument("task")
     p_set.add_argument("note", nargs="?", default="")
     p_set.add_argument("--keep-done", action="store_true")
+    p_set.add_argument("--claim-id", default=None,
+                       help="the claim_id printed by `claim`；收牌时引用本人的 claim_id 才记为 verified")
     _add_work_dir(p_set)
 
     p_show = sub.add_parser("show", help="查看岗位牌子")
@@ -642,6 +748,10 @@ def parse_args(argv):
     p_pick.add_argument("--reserve", default="")
     p_pick.add_argument("--ttl", type=float, default=600.0)
     _add_work_dir(p_pick)
+
+    p_audit = sub.add_parser("audit", help="审计 claim 账本：无 claim_id 的归还（代还/无 claim）会被报警")
+    p_audit.add_argument("--json", action="store_true")
+    _add_work_dir(p_audit)
 
     p_claim = sub.add_parser("claim", help="按职责原子领取空闲成员牌并标为工作中（O117/O118）")
     p_claim.add_argument("--role", required=True)
@@ -675,7 +785,11 @@ def main(argv):
         cmd_claim(roles_dir, work_dir, args)
     elif args.cmd == "set":
         with board_lock(roles_dir, exclusive=True):
-            cmd_set(roles_dir, args)
+            rc = cmd_set(roles_dir, args)
+        if rc:
+            sys.exit(rc)
+    elif args.cmd == "audit":
+        sys.exit(cmd_audit(roles_dir, args))
 
 
 if __name__ == "__main__":
