@@ -307,12 +307,32 @@ def run_benchmark(
             "-j",
             str(suggested_j),
         ])
-    else:
+    scanner_prefix_map_stripped = False
+    if mode != "baseline-nocas":
         if not prep["cas_enabled"]:
             raise RuntimeError(f"Toolchain CAS not enabled on runner: {prep['toolchain_cache_support']}")
         args = list(prep["swiftpm_args"])
         if "-j" in args:
             args[args.index("-j") + 1] = str(suggested_j)
+        # Swift 6.0/6.1 (Xcode 16.x on GitHub macos-15) rewrites input file paths
+        # to /workspace/... under -scanner-prefix-map before frontend open.
+        sv = scope_info["swift_version"]
+        if "Swift version 6.0" in sv or "Swift version 6.1" in sv:
+            filtered = []
+            i = 0
+            while i < len(args):
+                if (
+                    i + 3 < len(args)
+                    and args[i] == "-Xswiftc"
+                    and args[i + 1] == "-scanner-prefix-map"
+                    and args[i + 2] == "-Xswiftc"
+                ):
+                    scanner_prefix_map_stripped = True
+                    i += 4
+                    continue
+                filtered.append(args[i])
+                i += 1
+            args = filtered
         cmd.extend(["-Xswiftc", "-explicit-module-build"])
         cmd.extend(args)
 
@@ -355,6 +375,7 @@ def run_benchmark(
         "fixture_file_count": fix["file_count"],
         "fixture_sha256": fix["fixture_sha256"],
         "build_system_native_flag": use_bs_native,
+        "scanner_prefix_map_stripped": scanner_prefix_map_stripped,
         "policy_decision": policy["decision"],
         "suggested_j": suggested_j,
         "free_gib": policy["budget"]["free_gib"],
