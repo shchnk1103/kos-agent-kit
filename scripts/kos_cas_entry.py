@@ -21,6 +21,7 @@ import hashlib
 import json
 import os
 import shutil
+import subprocess
 import sys
 import tempfile
 import time
@@ -74,6 +75,90 @@ def build_prefix_map_flags(worktree_path: str, canonical_prefix: str = CANONICAL
     ]
 
 
+def detect_toolchain_cache_support(
+    *,
+    help_output: str | None = None,
+    timeout_s: float = 5.0,
+) -> dict[str, Any]:
+    """Detect whether the local swiftc toolchain supports CAS compilation caching."""
+    text = help_output
+    error_reason: str | None = None
+    if text is None:
+        cmds = [["xcrun", "swiftc", "-help-hidden"], ["swiftc", "-help-hidden"]]
+        for cmd in cmds:
+            try:
+                proc = subprocess.run(
+                    cmd,
+                    capture_output=True,
+                    text=True,
+                    timeout=timeout_s,
+                    check=False,
+                )
+                combined = (proc.stdout or "") + "\n" + (proc.stderr or "")
+                if proc.returncode == 0 and combined.strip():
+                    text = combined
+                    break
+            except (OSError, subprocess.SubprocessError) as exc:
+                error_reason = str(exc)
+        if text is None:
+            return {
+                "supported": False,
+                "cache_compile_job": False,
+                "cas_path": False,
+                "remarks": False,
+                "prefix_map": False,
+                "scanner_prefix_map": False,
+                "reason": error_reason or "swiftc_unavailable",
+            }
+
+    cache_compile_job = "-cache-compile-job" in text
+    cas_path = "-cas-path" in text
+    remarks = "-Rcache-compile-job" in text
+    prefix_map = "-file-prefix-map" in text and "-debug-prefix-map" in text
+    scanner_prefix_map = "-scanner-prefix-map" in text
+    supported = cache_compile_job and cas_path
+    return {
+        "supported": supported,
+        "cache_compile_job": cache_compile_job,
+        "cas_path": cas_path,
+        "remarks": remarks,
+        "prefix_map": prefix_map,
+        "scanner_prefix_map": scanner_prefix_map,
+        "reason": None if supported else "missing_cas_flags",
+    }
+
+
+def build_swiftpm_cas_args(
+    worktree_path: str,
+    cas_root: str,
+    toolchain_support: dict[str, Any],
+    canonical_prefix: str = CANONICAL_PREFIX,
+) -> list[str]:
+    if not toolchain_support.get("supported"):
+        return []
+    real = os.path.realpath(worktree_path)
+    args = [
+        "-Xswiftc", "-cache-compile-job",
+        "-Xswiftc", "-cas-path",
+        "-Xswiftc", cas_root,
+    ]
+    if toolchain_support.get("remarks"):
+        args.extend(["-Xswiftc", "-Rcache-compile-job"])
+    if toolchain_support.get("prefix_map"):
+        args.extend([
+            "-Xswiftc", "-file-prefix-map",
+            "-Xswiftc", f"{real}={canonical_prefix}",
+            "-Xswiftc", "-debug-prefix-map",
+            "-Xswiftc", f"{real}={canonical_prefix}",
+        ])
+    if toolchain_support.get("scanner_prefix_map"):
+        args.extend([
+            "-Xswiftc", "-scanner-prefix-map",
+            "-Xswiftc", f"{real}={canonical_prefix}",
+        ])
+    return args
+
+
 def check_resource_gate(
     path: str,
     *,
@@ -120,6 +205,7 @@ def prepare_build_env(
     max_load_per_cpu: float = DEFAULT_MAX_LOAD_PER_CPU,
     load1_override: float | None = None,
     avail_bytes_override: int | None = None,
+    toolchain_support: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
     real_wt = os.path.realpath(worktree_path)
     slug = worktree_slug(real_wt)
@@ -137,6 +223,8 @@ def prepare_build_env(
         avail_bytes_override=avail_bytes_override,
     )
 
+    tc = toolchain_support if toolchain_support is not None else detect_toolchain_cache_support()
+
     cache_available = True
     fallback_mode: str | None = None
     try:
@@ -148,26 +236,35 @@ def prepare_build_env(
         cache_available = False
         fallback_mode = "direct_unaccelerated"
 
+    cas_enabled = cache_available and bool(tc.get("supported"))
+    if cache_available and not tc.get("supported"):
+        fallback_mode = "toolchain_unsupported"
+
+    swiftpm_args = [
+        "--scratch-path",
+        dd_path,
+        "-j",
+        "2",
+        *(build_swiftpm_cas_args(real_wt, resolved_cas, tc) if cas_enabled else []),
+    ]
+
     return {
         "worktree": real_wt,
         "worktree_slug": slug,
         "derived_data_path": dd_path,
         "cas_root": resolved_cas,
         "cache_available": cache_available,
+        "cas_enabled": cas_enabled,
         "fallback_mode": fallback_mode,
+        "toolchain_cache_support": tc,
         "prefix_map_flags": build_prefix_map_flags(real_wt),
         "resource_gate": gate,
         "xcodebuild_args": [
             "-derivedDataPath",
             dd_path,
-            *(["COMPILATION_CACHE_ENABLE_CACHING=YES", f"COMPILATION_CACHE_CAS_PATH={resolved_cas}"] if cache_available else []),
+            *(["COMPILATION_CACHE_ENABLE_CACHING=YES", f"COMPILATION_CACHE_CAS_PATH={resolved_cas}"] if cas_enabled else []),
         ],
-        "swiftpm_args": [
-            "--scratch-path",
-            dd_path,
-            "-j",
-            "2",
-        ],
+        "swiftpm_args": swiftpm_args,
     }
 
 
