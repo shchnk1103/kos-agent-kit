@@ -248,6 +248,20 @@ def prepare_build_env(
         *(build_swiftpm_cas_args(real_wt, resolved_cas, tc) if cas_enabled else []),
     ]
 
+    xcodebuild_args = [
+        "-derivedDataPath",
+        dd_path,
+        *(
+            [
+                "COMPILATION_CACHE_ENABLE_CACHING=YES",
+                f"COMPILATION_CACHE_CAS_PATH={resolved_cas}",
+                f"OTHER_SWIFT_FLAGS=$(inherited) -Rcache-compile-job -file-prefix-map {real_wt}={CANONICAL_PREFIX} -debug-prefix-map {real_wt}={CANONICAL_PREFIX} -scanner-prefix-map {real_wt}={CANONICAL_PREFIX}",
+            ]
+            if cas_enabled
+            else []
+        ),
+    ]
+
     return {
         "worktree": real_wt,
         "worktree_slug": slug,
@@ -259,12 +273,10 @@ def prepare_build_env(
         "toolchain_cache_support": tc,
         "prefix_map_flags": build_prefix_map_flags(real_wt),
         "resource_gate": gate,
-        "xcodebuild_args": [
-            "-derivedDataPath",
-            dd_path,
-            *(["COMPILATION_CACHE_ENABLE_CACHING=YES", f"COMPILATION_CACHE_CAS_PATH={resolved_cas}"] if cas_enabled else []),
-        ],
+        "xcodebuild_args": xcodebuild_args,
         "swiftpm_args": swiftpm_args,
+        "preferred_cas_backend": "xcodebuild" if cas_enabled else None,
+        "swiftpm_cas_note": "Use xcodebuild for green CAS builds when swiftbuild reports missing .sdkstatcache.",
     }
 
 

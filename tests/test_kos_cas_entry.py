@@ -101,6 +101,8 @@ class TestKosCasEntry(unittest.TestCase):
         self.assertIn(str(cas_root), swift_args)
         self.assertIn("-file-prefix-map", swift_args)
         self.assertIn(f"COMPILATION_CACHE_CAS_PATH={cas_root}", env["xcodebuild_args"])
+        self.assertTrue(any("OTHER_SWIFT_FLAGS=" in a and "-file-prefix-map" in a for a in env["xcodebuild_args"]))
+        self.assertEqual(env["preferred_cas_backend"], "xcodebuild")
 
     def test_unsupported_toolchain_falls_back_safely(self) -> None:
         wt = self.base / "wt-nocas"
