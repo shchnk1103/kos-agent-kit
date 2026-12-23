@@ -31,6 +31,7 @@ from typing import Any
 DEFAULT_MIN_FREE_BYTES = 4 * 1024**3
 DEFAULT_MAX_LOAD_PER_CPU = 1.5
 CANONICAL_PREFIX = "/workspace"
+CANONICAL_DD_PREFIX = "/dd"
 
 
 def default_cas_root() -> str:
@@ -133,6 +134,8 @@ def build_swiftpm_cas_args(
     cas_root: str,
     toolchain_support: dict[str, Any],
     canonical_prefix: str = CANONICAL_PREFIX,
+    derived_data_path: str | None = None,
+    canonical_dd_prefix: str = CANONICAL_DD_PREFIX,
 ) -> list[str]:
     if not toolchain_support.get("supported"):
         return []
@@ -150,12 +153,28 @@ def build_swiftpm_cas_args(
             "-Xswiftc", f"{real}={canonical_prefix}",
             "-Xswiftc", "-debug-prefix-map",
             "-Xswiftc", f"{real}={canonical_prefix}",
+            "-Xswiftc", "-file-compilation-dir",
+            "-Xswiftc", canonical_prefix,
         ])
+        if derived_data_path:
+            real_dd = os.path.realpath(derived_data_path)
+            args.extend([
+                "-Xswiftc", "-file-prefix-map",
+                "-Xswiftc", f"{real_dd}={canonical_dd_prefix}",
+                "-Xswiftc", "-debug-prefix-map",
+                "-Xswiftc", f"{real_dd}={canonical_dd_prefix}",
+            ])
     if toolchain_support.get("scanner_prefix_map"):
         args.extend([
             "-Xswiftc", "-scanner-prefix-map",
             "-Xswiftc", f"{real}={canonical_prefix}",
         ])
+        if derived_data_path:
+            real_dd = os.path.realpath(derived_data_path)
+            args.extend([
+                "-Xswiftc", "-scanner-prefix-map",
+                "-Xswiftc", f"{real_dd}={canonical_dd_prefix}",
+            ])
     return args
 
 
@@ -245,7 +264,7 @@ def prepare_build_env(
         dd_path,
         "-j",
         "2",
-        *(build_swiftpm_cas_args(real_wt, resolved_cas, tc) if cas_enabled else []),
+        *(build_swiftpm_cas_args(real_wt, resolved_cas, tc, derived_data_path=dd_path) if cas_enabled else []),
     ]
 
     xcodebuild_args = [
