@@ -315,52 +315,29 @@ def run_benchmark(
             if v_rc != 0:
                 print(f"post-unpack llvm-cas validate warning (rc={v_rc}): {v_out}", file=sys.stderr)
 
-    use_bs_native = False
+    use_bs_native = _supports_build_system_flag()
     scanner_prefix_map_stripped = False
-    # Use kos_cas_entry.py's preferred_cas_backend ("xcodebuild") so CAS works
-    # cleanly on GitHub macos-15 (Xcode 16.4 / Swift 6.1.2) as well as Xcode 26+.
-    cmd = [
-        "xcodebuild",
-        "build",
-        "-scheme",
-        "KosCasPilotFixture",
-        "-destination",
-        "platform=macOS",
-        "-jobs",
-        str(suggested_j),
-    ]
+    # Use SwiftPM native backend with explicit-module-build on Xcode 26.3 (Swift 6.2.4)
+    # so LLVM OnDiskCAS sparse files are directly exercised across ephemeral VMs
+    # without Xcode 26.3 SWBBuildService cross-VM replay crashes.
+    cmd = ["swift", "build"]
+    if use_bs_native:
+        cmd.extend(["--build-system", "native"])
     if mode == "baseline-nocas":
         cmd.extend([
-            "-derivedDataPath",
-            prep["derived_data_path"],
-            "COMPILATION_CACHE_ENABLE_CACHING=NO",
+            "--scratch-path",
+            str(Path(prep["derived_data_path"]) / "swiftpm"),
+            "-j",
+            str(suggested_j),
         ])
     else:
         if not prep["cas_enabled"]:
             raise RuntimeError(f"Toolchain CAS not enabled on runner: {prep['toolchain_cache_support']}")
-        xb_args = list(prep["xcodebuild_args"])
-        sv = scope_info["swift_version"]
-        if "Swift version 6.0" in sv or "Swift version 6.1" in sv or "Swift version 6.2" in sv:
-            # On Swift 6.0/6.1 (Xcode 16.x), strip -scanner-prefix-map from OTHER_SWIFT_FLAGS.
-            cleaned = []
-            for item in xb_args:
-                if item.startswith("OTHER_SWIFT_FLAGS=") and "-scanner-prefix-map " in item:
-                    parts = item.split()
-                    out_parts = []
-                    i = 0
-                    while i < len(parts):
-                        if parts[i] == "-scanner-prefix-map" and i + 1 < len(parts):
-                            scanner_prefix_map_stripped = True
-                            i += 2
-                            continue
-                        out_parts.append(parts[i])
-                        i += 1
-                    cleaned.append(" ".join(out_parts))
-                else:
-                    cleaned.append(item)
-            xb_args = cleaned
-        cmd.append("SWIFT_ENABLE_EXPLICIT_MODULES=YES")
-        cmd.extend(xb_args)
+        args = list(prep["swiftpm_args"])
+        if "-j" in args:
+            args[args.index("-j") + 1] = str(suggested_j)
+        cmd.extend(["-Xswiftc", "-explicit-module-build"])
+        cmd.extend(args)
 
     t_comp = time.monotonic()
     proc = subprocess.run(cmd, cwd=str(fixture_root), capture_output=True, text=True)
@@ -419,7 +396,7 @@ def run_benchmark(
         "scope_hash": scope_info["scope_hash"],
         "fixture_file_count": fix["file_count"],
         "fixture_sha256": fix["fixture_sha256"],
-        "backend": "xcodebuild",
+        "backend": "swiftpm-native",
         "scanner_prefix_map_stripped": scanner_prefix_map_stripped,
         "policy_decision": policy["decision"],
         "policy_initial_decision": policy_initial_decision,
