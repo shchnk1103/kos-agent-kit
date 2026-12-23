@@ -1,0 +1,434 @@
+#!/usr/bin/env python3
+"""Self-contained non-product SwiftPM fixture benchmark for real GitHub Actions runners.
+
+Measures baseline-nocas, cold, and warm builds using kos_resource_policy.py,
+kos_cas_entry.py, and kos_cas_archive.py without touching Universe Keyboard.
+"""
+
+from __future__ import annotations
+
+import argparse
+import hashlib
+import json
+import os
+import platform
+import shutil
+import subprocess
+import sys
+import time
+from pathlib import Path
+from typing import Any
+
+SCRIPT_DIR = Path(__file__).resolve().parent
+if str(SCRIPT_DIR) not in sys.path:
+    sys.path.insert(0, str(SCRIPT_DIR))
+
+import kos_cas_archive
+import kos_cas_entry
+import kos_resource_policy
+
+FIXTURE_VERSION = "kos-ci-fixture-150-v1"
+
+
+def _run_text(cmd: list[str], cwd: Path | None = None) -> tuple[int, str]:
+    try:
+        proc = subprocess.run(cmd, cwd=str(cwd) if cwd else None, capture_output=True, text=True)
+        return proc.returncode, ((proc.stdout or "") + "\n" + (proc.stderr or "")).strip()
+    except FileNotFoundError as exc:
+        return 127, str(exc)
+
+
+def generate_fixture(root: Path) -> dict[str, Any]:
+    """Generate a deterministic 3-library + 1-executable (24-file) SwiftPM package."""
+    if root.exists():
+        shutil.rmtree(root)
+    root.mkdir(parents=True, exist_ok=True)
+
+    package_swift = """// swift-tools-version: 5.9
+import PackageDescription
+
+let package = Package(
+    name: "KosCasPilotFixture",
+    targets: [
+        .target(name: "CoreModels"),
+        .target(name: "MathEngine", dependencies: ["CoreModels"]),
+        .target(name: "TextCodec", dependencies: ["CoreModels", "MathEngine"]),
+        .executableTarget(name: "BenchCLI", dependencies: ["CoreModels", "MathEngine", "TextCodec"]),
+    ]
+)
+"""
+    (root / "Package.swift").write_text(package_swift, encoding="utf-8")
+
+    # 8 files in CoreModels
+    core_dir = root / "Sources" / "CoreModels"
+    core_dir.mkdir(parents=True, exist_ok=True)
+    for i in range(8):
+        src = f"""import Foundation
+
+public protocol CoreEntity{i}: Sendable, Hashable {{
+    associatedtype Payload: Sendable & Hashable
+    var id: Int {{ get }}
+    var payload: Payload {{ get }}
+    func checksum() -> UInt64
+}}
+
+public enum CoreState{i}: Int, Codable, Sendable, CaseIterable {{
+    case idle = 0
+    case active = 1
+    case paused = 2
+    case completed = 3
+
+    public func next() -> CoreState{i} {{
+        CoreState{i}(rawValue: (self.rawValue + 1) % 4) ?? .idle
+    }}
+}}
+
+public struct CoreRecord{i}<T: Sendable & Hashable>: CoreEntity{i} {{
+    public let id: Int
+    public let payload: T
+    public let state: CoreState{i}
+    public let weights: [Double]
+
+    public init(id: Int, payload: T, state: CoreState{i} = .idle, weights: [Double] = [1.0, 2.0, 3.0]) {{
+        self.id = id
+        self.payload = payload
+        self.state = state
+        self.weights = weights
+    }}
+
+    public func checksum() -> UInt64 {{
+        var acc: UInt64 = UInt64(bitPattern: Int64(id)) &* 1099511628211
+        acc ^= UInt64(state.rawValue + {i + 1})
+        for w in weights {{
+            acc = (acc &* 31) ^ w.bitPattern
+        }}
+        return acc
+    }}
+
+    public func transformed(_ scale: Double) -> CoreRecord{i}<T> {{
+        CoreRecord{i}(id: id + 1, payload: payload, state: state.next(), weights: weights.map {{ $0 * scale + Double({i}) }})
+    }}
+}}
+"""
+        (core_dir / f"CoreModels{i}.swift").write_text(src, encoding="utf-8")
+
+    # 8 files in MathEngine
+    math_dir = root / "Sources" / "MathEngine"
+    math_dir.mkdir(parents=True, exist_ok=True)
+    for i in range(8):
+        src = f"""import CoreModels
+
+public struct MatrixKernel{i}: Sendable {{
+    public let bias: Double
+    public init(bias: Double = Double({i + 1}) * 0.25) {{
+        self.bias = bias
+    }}
+
+    public func evaluate<T: Sendable & Hashable>(records: [CoreRecord{i}<T>]) -> (sum: Double, hash: UInt64) {{
+        var sum = bias
+        var hash: UInt64 = 1469598103934665603
+        for (idx, rec) in records.enumerated() {{
+            let step = rec.transformed(1.0 + Double(idx) * 0.05)
+            for (j, w) in step.weights.enumerated() {{
+                sum += (w * Double(j + 1)) / Double(idx + 2)
+            }}
+            hash = (hash ^ step.checksum()) &* 1099511628211
+        }}
+        return (sum, hash)
+    }}
+
+    public func series(count: Int) -> [Double] {{
+        var out: [Double] = []
+        out.reserveCapacity(max(0, count))
+        var cur = bias
+        for k in 0..<max(0, count) {{
+            cur = (cur * 1.0001) + Double((k + {i}) % 17) * 0.125
+            out.append(cur)
+        }}
+        return out
+    }}
+}}
+"""
+        (math_dir / f"MathEngine{i}.swift").write_text(src, encoding="utf-8")
+
+    # 7 files in TextCodec
+    codec_dir = root / "Sources" / "TextCodec"
+    codec_dir.mkdir(parents=True, exist_ok=True)
+    for i in range(7):
+        src = f"""import Foundation
+import CoreModels
+import MathEngine
+
+public struct CodecPipeline{i}: Sendable {{
+    public let tag: String
+    public init(tag: String = "codec-{i}") {{
+        self.tag = tag
+    }}
+
+    public func encodeBatch(seed: Int) -> String {{
+        let items = (0..<6).map {{ k in
+            CoreRecord{i}(id: seed + k, payload: "\\(tag)-\\(k)", state: CoreState{i}(rawValue: k % 4) ?? .idle)
+        }}
+        let kernel = MatrixKernel{i}(bias: Double(seed % 11) + 0.5)
+        let res = kernel.evaluate(records: items)
+        let seq = kernel.series(count: 8).map {{ String(format: "%.3f", $0) }}.joined(separator: ",")
+        return "\\(tag)|\\(String(format: "%.4f", res.sum))|\\(res.hash)|\\(seq)"
+    }}
+}}
+"""
+        (codec_dir / f"TextCodec{i}.swift").write_text(src, encoding="utf-8")
+
+    # 1 executable file in BenchCLI
+    cli_dir = root / "Sources" / "BenchCLI"
+    cli_dir.mkdir(parents=True, exist_ok=True)
+    cli_lines = ["import CoreModels", "import MathEngine", "import TextCodec", "", "@main", "struct BenchCLI {", "    static func main() {", "        var total = 0"]
+    for i in range(7):
+        cli_lines.append(f"        total += CodecPipeline{i}().encodeBatch(seed: {i + 10}).count")
+    cli_lines.append("        let extra = MatrixKernel7().series(count: 16).count")
+    cli_lines.append('        print("fixture_ok:\\(total + extra)")')
+    cli_lines.append("    }")
+    cli_lines.append("}")
+    (cli_dir / "main.swift").write_text("\n".join(cli_lines) + "\n", encoding="utf-8")
+
+    h = hashlib.sha256()
+    h.update(FIXTURE_VERSION.encode("utf-8"))
+    file_count = 0
+    for p in sorted(root.rglob("*")):
+        if p.is_file():
+            rel = p.relative_to(root).as_posix()
+            h.update(rel.encode("utf-8"))
+            h.update(p.read_bytes())
+            file_count += 1
+
+    return {"fixture_root": str(root), "file_count": file_count, "fixture_sha256": h.hexdigest()}
+
+
+def compute_scope_hash(fixture_sha256: str) -> dict[str, str]:
+    _, swift_ver = _run_text(["swift", "--version"])
+    _, xcode_ver = _run_text(["xcodebuild", "-version"])
+    _, sw_ver = _run_text(["sw_vers"])
+    h = hashlib.sha256()
+    h.update(fixture_sha256.encode("utf-8"))
+    h.update(swift_ver.encode("utf-8"))
+    h.update(platform.machine().encode("utf-8"))
+    return {
+        "scope_hash": h.hexdigest()[:24],
+        "swift_version": swift_ver.splitlines()[0] if swift_ver else "unknown",
+        "xcode_version": " / ".join(xcode_ver.splitlines()[:2]) if xcode_ver else "unknown",
+        "macos_version": " ".join(sw_ver.splitlines()) if sw_ver else platform.platform(),
+    }
+
+
+def _supports_build_system_flag() -> bool:
+    rc, out = _run_text(["swift", "build", "--help"])
+    return rc == 0 and "--build-system" in out
+
+
+def _sample_load() -> dict[str, Any]:
+    cpus = os.cpu_count() or 1
+    try:
+        l1, l5, l15 = os.getloadavg()
+    except OSError:
+        l1 = l5 = l15 = 0.0
+    return {
+        "cpu_count": cpus,
+        "load1": round(l1, 3),
+        "load5": round(l5, 3),
+        "load15": round(l15, 3),
+        "cpu_ratio": round(l1 / cpus, 3),
+    }
+
+
+def run_benchmark(
+    *,
+    mode: str,
+    fixture_root: Path,
+    cas_root: Path,
+    derived_data_root: Path,
+    archive_dir: Path,
+    out_json: Path,
+) -> dict[str, Any]:
+    t_total = time.monotonic()
+    load_before = _sample_load()
+
+    t_setup = time.monotonic()
+    fix = generate_fixture(fixture_root)
+    scope_info = compute_scope_hash(fix["fixture_sha256"])
+
+    if derived_data_root.exists():
+        shutil.rmtree(derived_data_root)
+    derived_data_root.mkdir(parents=True, exist_ok=True)
+
+    if mode in ("baseline-nocas", "cold") and cas_root.exists():
+        shutil.rmtree(cas_root)
+    cas_root.mkdir(parents=True, exist_ok=True)
+
+    live_host = kos_resource_policy.sample_host(derived_data_root)
+    policy = kos_resource_policy.evaluate_policy(
+        load1=live_host["load1"],
+        load5=live_host["load5"],
+        load15=live_host["load15"],
+        cpu_count=live_host["cpu_count"],
+        free_gib=live_host["free_gib"],
+        requested_j=max(2, os.cpu_count() or 2),
+        requested_batch_size=1,
+    )
+    if not policy["safe_to_proceed"]:
+        raise RuntimeError(f"Adaptive resource policy paused build: {policy}")
+
+    suggested_j = int(policy["suggested_j"])
+    prep = kos_cas_entry.prepare_build_env(
+        str(fixture_root),
+        derived_data_root=str(derived_data_root),
+        cas_root=str(cas_root),
+        max_load_per_cpu=2.5,
+    )
+    setup_s = round(time.monotonic() - t_setup, 4)
+
+    unpack_info: dict[str, Any] = {"present": False, "verified": False, "unpack_s": 0.0}
+    if mode == "warm":
+        unpack_info = kos_cas_archive.unpack_sparse_cas(
+            archive_dir,
+            cas_root,
+            expected_scope=scope_info["scope_hash"],
+        )
+        if not unpack_info.get("verified"):
+            raise RuntimeError(f"Warm mode requires verified CAS archive, got: {unpack_info}")
+
+    use_bs_native = _supports_build_system_flag()
+    cmd = ["swift", "build"]
+    if use_bs_native:
+        cmd.extend(["--build-system", "native"])
+
+    if mode == "baseline-nocas":
+        cmd.extend([
+            "--scratch-path",
+            str(Path(prep["derived_data_path"]) / "swiftpm"),
+            "-j",
+            str(suggested_j),
+        ])
+    else:
+        if not prep["cas_enabled"]:
+            raise RuntimeError(f"Toolchain CAS not enabled on runner: {prep['toolchain_cache_support']}")
+        args = list(prep["swiftpm_args"])
+        if "-j" in args:
+            args[args.index("-j") + 1] = str(suggested_j)
+        cmd.extend(["-Xswiftc", "-explicit-module-build"])
+        cmd.extend(args)
+
+    t_comp = time.monotonic()
+    proc = subprocess.run(cmd, cwd=str(fixture_root), capture_output=True, text=True)
+    compiler_s = round(time.monotonic() - t_comp, 4)
+    combined_out = (proc.stdout or "") + "\n" + (proc.stderr or "")
+    if proc.returncode != 0:
+        sys.stderr.write(combined_out + "\n")
+        raise RuntimeError(f"swift build failed (rc={proc.returncode})")
+
+    hits = sum(1 for line in combined_out.splitlines() if "remark: cache hit" in line.lower())
+    misses = sum(1 for line in combined_out.splitlines() if "remark: cache miss" in line.lower())
+    hit_total = hits + misses
+    hit_rate = round((hits / hit_total) * 100.0, 2) if hit_total > 0 else None
+
+    cas_stats = kos_cas_archive.measure_tree(cas_root)
+    dd_stats = kos_cas_archive.measure_tree(derived_data_root)
+
+    pack_info: dict[str, Any] = {}
+    if mode == "cold":
+        pack_info = kos_cas_archive.pack_sparse_cas(
+            cas_root,
+            archive_dir,
+            cache_scope=scope_info["scope_hash"],
+        )
+
+    load_after = _sample_load()
+    script_total_s = round(time.monotonic() - t_total, 4)
+
+    result: dict[str, Any] = {
+        "schema": "kos-ci-real-runner-150-v1",
+        "mode": mode,
+        "runner_os": platform.system(),
+        "runner_arch": platform.machine(),
+        "macos_version": scope_info["macos_version"],
+        "xcode_version": scope_info["xcode_version"],
+        "swift_version": scope_info["swift_version"],
+        "scope_hash": scope_info["scope_hash"],
+        "fixture_file_count": fix["file_count"],
+        "fixture_sha256": fix["fixture_sha256"],
+        "build_system_native_flag": use_bs_native,
+        "policy_decision": policy["decision"],
+        "suggested_j": suggested_j,
+        "free_gib": policy["budget"]["free_gib"],
+        "cas_enabled": prep["cas_enabled"],
+        "toolchain_cache_support": prep["toolchain_cache_support"],
+        "load_before": load_before,
+        "load_after": load_after,
+        "timings_s": {
+            "setup_s": setup_s,
+            "unpack_verify_s": unpack_info.get("unpack_s", 0.0),
+            "compiler_s": compiler_s,
+            "pack_s": pack_info.get("pack_s", 0.0),
+            "script_total_s": script_total_s,
+        },
+        "cache": {
+            "hits": hits,
+            "misses": misses,
+            "total_remarks": hit_total,
+            "hit_rate_pct": hit_rate,
+        },
+        "bytes": {
+            "cas_file_count": cas_stats["file_count"],
+            "cas_apparent_bytes": cas_stats["apparent_bytes"],
+            "cas_allocated_bytes": cas_stats["allocated_bytes"],
+            "dd_allocated_bytes": dd_stats["allocated_bytes"],
+        },
+        "archive": {
+            "pack": pack_info if pack_info else None,
+            "unpack": unpack_info if mode == "warm" else None,
+        },
+    }
+
+    out_json.parent.mkdir(parents=True, exist_ok=True)
+    out_json.write_text(json.dumps(result, indent=2, sort_keys=True) + "\n", encoding="utf-8")
+    print("BENCH_RESULT_JSON_BEGIN")
+    print(json.dumps(result, indent=2, sort_keys=True))
+    print("BENCH_RESULT_JSON_END")
+    return result
+
+
+def main(argv: list[str] | None = None) -> int:
+    parser = argparse.ArgumentParser(prog="kos_ci_real_runner_bench.py")
+    sub = parser.add_subparsers(dest="cmd", required=True)
+
+    p_scope = sub.add_parser("scope")
+    p_scope.add_argument("--fixture-root", required=True)
+
+    p_run = sub.add_parser("run")
+    p_run.add_argument("--mode", choices=("baseline-nocas", "cold", "warm"), required=True)
+    p_run.add_argument("--fixture-root", required=True)
+    p_run.add_argument("--cas-root", required=True)
+    p_run.add_argument("--derived-data-root", required=True)
+    p_run.add_argument("--archive-dir", required=True)
+    p_run.add_argument("--out-json", required=True)
+
+    args = parser.parse_args(argv)
+    if args.cmd == "scope":
+        fix = generate_fixture(Path(args.fixture_root))
+        info = compute_scope_hash(fix["fixture_sha256"])
+        info["fixture_sha256"] = fix["fixture_sha256"]
+        print(json.dumps(info, indent=2, sort_keys=True))
+        return 0
+    if args.cmd == "run":
+        run_benchmark(
+            mode=args.mode,
+            fixture_root=Path(args.fixture_root),
+            cas_root=Path(args.cas_root),
+            derived_data_root=Path(args.derived_data_root),
+            archive_dir=Path(args.archive_dir),
+            out_json=Path(args.out_json),
+        )
+        return 0
+    return 64
+
+
+if __name__ == "__main__":
+    sys.exit(main())

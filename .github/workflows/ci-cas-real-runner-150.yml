@@ -1,0 +1,129 @@
+name: ci-cas-real-runner-150
+
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - ".github/workflows/ci-cas-real-runner-150.yml"
+      - "scripts/kos_cas_archive.py"
+      - "scripts/kos_ci_real_runner_bench.py"
+      - "scripts/kos_cas_entry.py"
+      - "scripts/kos_resource_policy.py"
+
+permissions:
+  contents: read
+
+jobs:
+  baseline-nocas:
+    runs-on: macos-15
+    timeout-minutes: 15
+    env:
+      FIXTURE_ROOT: ${{ runner.temp }}/kos-fixture-150
+      CAS_ROOT: ${{ runner.temp }}/kos-cas
+      DD_ROOT: ${{ runner.temp }}/kos-dd
+      ARCHIVE_DIR: ${{ runner.temp }}/kos-cas-archive
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+      - name: Run baseline-nocas benchmark
+        run: |
+          python3 scripts/kos_ci_real_runner_bench.py run \
+            --mode baseline-nocas \
+            --fixture-root "${FIXTURE_ROOT}" \
+            --cas-root "${CAS_ROOT}" \
+            --derived-data-root "${DD_ROOT}" \
+            --archive-dir "${ARCHIVE_DIR}" \
+            --out-json "${RUNNER_TEMP}/result-baseline-nocas.json"
+
+  cold:
+    runs-on: macos-15
+    timeout-minutes: 15
+    outputs:
+      scope_hash: ${{ steps.scope.outputs.scope_hash }}
+    env:
+      FIXTURE_ROOT: ${{ runner.temp }}/kos-fixture-150
+      CAS_ROOT: ${{ runner.temp }}/kos-cas
+      DD_ROOT: ${{ runner.temp }}/kos-dd
+      ARCHIVE_DIR: ${{ runner.temp }}/kos-cas-archive
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+      - name: Compute fixture and toolchain scope hash
+        id: scope
+        run: |
+          python3 scripts/kos_ci_real_runner_bench.py scope --fixture-root "${FIXTURE_ROOT}" > "${RUNNER_TEMP}/scope.json"
+          cat "${RUNNER_TEMP}/scope.json"
+          SCOPE_HASH=$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))["scope_hash"])' "${RUNNER_TEMP}/scope.json")
+          echo "scope_hash=${SCOPE_HASH}" >> "${GITHUB_OUTPUT}"
+      - name: Run cold CAS benchmark and pack sparse archive
+        run: |
+          python3 scripts/kos_ci_real_runner_bench.py run \
+            --mode cold \
+            --fixture-root "${FIXTURE_ROOT}" \
+            --cas-root "${CAS_ROOT}" \
+            --derived-data-root "${DD_ROOT}" \
+            --archive-dir "${ARCHIVE_DIR}" \
+            --out-json "${RUNNER_TEMP}/result-cold.json"
+      - name: Save hash-bound sparse CAS archive to actions/cache
+        uses: actions/cache/save@v4
+        with:
+          path: ${{ runner.temp }}/kos-cas-archive
+          key: kos-cas-150-${{ runner.os }}-${{ github.run_id }}-${{ github.run_attempt }}-${{ steps.scope.outputs.scope_hash }}
+
+  warm-1:
+    needs: [cold]
+    runs-on: macos-15
+    timeout-minutes: 15
+    env:
+      FIXTURE_ROOT: ${{ runner.temp }}/kos-fixture-150
+      CAS_ROOT: ${{ runner.temp }}/kos-cas
+      DD_ROOT: ${{ runner.temp }}/kos-dd
+      ARCHIVE_DIR: ${{ runner.temp }}/kos-cas-archive
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+      - name: Restore hash-bound sparse CAS archive from actions/cache
+        id: cache-restore
+        uses: actions/cache/restore@v4
+        with:
+          path: ${{ runner.temp }}/kos-cas-archive
+          key: kos-cas-150-${{ runner.os }}-${{ github.run_id }}-${{ github.run_attempt }}-${{ needs.cold.outputs.scope_hash }}
+          fail-on-cache-miss: true
+      - name: Verify hash, unpack sparse CAS, and run warm-1 benchmark
+        run: |
+          python3 scripts/kos_ci_real_runner_bench.py run \
+            --mode warm \
+            --fixture-root "${FIXTURE_ROOT}" \
+            --cas-root "${CAS_ROOT}" \
+            --derived-data-root "${DD_ROOT}" \
+            --archive-dir "${ARCHIVE_DIR}" \
+            --out-json "${RUNNER_TEMP}/result-warm-1.json"
+
+  warm-2:
+    needs: [cold]
+    runs-on: macos-15
+    timeout-minutes: 15
+    env:
+      FIXTURE_ROOT: ${{ runner.temp }}/kos-fixture-150
+      CAS_ROOT: ${{ runner.temp }}/kos-cas
+      DD_ROOT: ${{ runner.temp }}/kos-dd
+      ARCHIVE_DIR: ${{ runner.temp }}/kos-cas-archive
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+      - name: Restore hash-bound sparse CAS archive from actions/cache
+        id: cache-restore
+        uses: actions/cache/restore@v4
+        with:
+          path: ${{ runner.temp }}/kos-cas-archive
+          key: kos-cas-150-${{ runner.os }}-${{ github.run_id }}-${{ github.run_attempt }}-${{ needs.cold.outputs.scope_hash }}
+          fail-on-cache-miss: true
+      - name: Verify hash, unpack sparse CAS, and run warm-2 benchmark
+        run: |
+          python3 scripts/kos_ci_real_runner_bench.py run \
+            --mode warm \
+            --fixture-root "${FIXTURE_ROOT}" \
+            --cas-root "${CAS_ROOT}" \
+            --derived-data-root "${DD_ROOT}" \
+            --archive-dir "${ARCHIVE_DIR}" \
+            --out-json "${RUNNER_TEMP}/result-warm-2.json"
