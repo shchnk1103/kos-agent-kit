@@ -340,7 +340,7 @@ def run_benchmark(
             raise RuntimeError(f"Toolchain CAS not enabled on runner: {prep['toolchain_cache_support']}")
         xb_args = list(prep["xcodebuild_args"])
         sv = scope_info["swift_version"]
-        if "Swift version 6.0" in sv or "Swift version 6.1" in sv:
+        if "Swift version 6.0" in sv or "Swift version 6.1" in sv or "Swift version 6.2" in sv:
             # On Swift 6.0/6.1 (Xcode 16.x), strip -scanner-prefix-map from OTHER_SWIFT_FLAGS.
             cleaned = []
             for item in xb_args:
