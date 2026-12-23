@@ -470,12 +470,38 @@ def run_benchmark(
         cmd.extend(args)
 
     t_comp = time.monotonic()
-    proc = subprocess.run(cmd, cwd=str(fixture_root), capture_output=True, text=True)
+    first_output_s: float | None = None
+    building_start_s: float | None = None
+    build_complete_s: float | None = None
+    swiftpm_reported_s: float | None = None
+    collected_lines: list[str] = []
+    proc = subprocess.Popen(
+        cmd,
+        cwd=str(fixture_root),
+        stdout=subprocess.PIPE,
+        stderr=subprocess.STDOUT,
+        text=True,
+        bufsize=1,
+    )
+    assert proc.stdout is not None
+    for raw_line in proc.stdout:
+        now_rel = round(time.monotonic() - t_comp, 4)
+        if first_output_s is None:
+            first_output_s = now_rel
+        if building_start_s is None and "Building for " in raw_line:
+            building_start_s = now_rel
+        if "Build complete!" in raw_line:
+            build_complete_s = now_rel
+            m_rep = re.search(r"Build complete!\s*\(([0-9.]+)s\)", raw_line)
+            if m_rep:
+                swiftpm_reported_s = float(m_rep.group(1))
+        collected_lines.append(raw_line.rstrip("\n"))
+    rc = proc.wait()
     compiler_s = round(time.monotonic() - t_comp, 4)
-    combined_out = (proc.stdout or "") + "\n" + (proc.stderr or "")
-    if proc.returncode != 0:
+    combined_out = "\n".join(collected_lines)
+    if rc != 0:
         sys.stderr.write(combined_out + "\n")
-        raise RuntimeError(f"swift build failed (rc={proc.returncode})")
+        raise RuntimeError(f"swift build failed (rc={rc})")
 
     parsed_cache = parse_cache_metrics(combined_out)
     hits = parsed_cache["hits"]
@@ -564,6 +590,13 @@ def run_benchmark(
             "setup_s": setup_s,
             "unpack_verify_s": unpack_info.get("unpack_s", 0.0),
             "compiler_s": compiler_s,
+            "compiler_first_output_s": first_output_s,
+            "compiler_building_start_s": building_start_s,
+            "compiler_build_complete_s": build_complete_s,
+            "compiler_post_complete_s": (
+                round(compiler_s - build_complete_s, 4) if build_complete_s is not None else None
+            ),
+            "swiftpm_reported_build_s": swiftpm_reported_s,
             "pack_s": pack_info.get("pack_s", 0.0),
             "script_total_s": script_total_s,
         },

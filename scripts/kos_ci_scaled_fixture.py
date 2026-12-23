@@ -13,7 +13,7 @@ from pathlib import Path
 from typing import Any
 
 SCALED_FIXTURE_VERSION = "kos-ci-fixture-154-scaled-v1"
-DEFAULT_COMPLEXITY = 3
+DEFAULT_COMPLEXITY = 4
 
 MODULE_DAG: dict[str, list[str]] = {
     "CoreSchema": [],
