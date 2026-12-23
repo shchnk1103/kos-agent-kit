@@ -257,6 +257,63 @@ def settle_runner_load(
     }
 
 
+
+def parse_cache_metrics(combined_out: str) -> dict[str, Any]:
+    """Parse CAS hit/miss counts across Xcodebuild, Swift 6.4+, and Swift 6.2 replay remarks."""
+    out_lines = combined_out.splitlines()
+    remark_hits = sum(1 for line in out_lines if "remark: cache hit" in line.lower())
+    remark_misses = sum(1 for line in out_lines if "remark: cache miss" in line.lower())
+    remark_replays = sum(1 for line in out_lines if "remark: replay output" in line.lower())
+    replay_diag_hits = sum(
+        1
+        for line in out_lines
+        if "remark: replay output file '<cached-diagnostics>'" in line.lower()
+    )
+    sample_remarks = [
+        line[:200]
+        for line in out_lines
+        if ("remark:" in line.lower() or "cache" in line.lower() or "replay" in line.lower())
+    ][:12]
+    xb_match = re.search(
+        r"note:\s*(\d+)\s+hits\s*/\s*(\d+)\s+cacheable\s+tasks",
+        combined_out,
+        re.IGNORECASE,
+    )
+    if xb_match:
+        hits = int(xb_match.group(1))
+        hit_total = int(xb_match.group(2))
+        misses = max(0, hit_total - hits)
+        metrics_source = "xcodebuild_CompilationCacheMetrics"
+    elif remark_hits > 0:
+        hits = remark_hits
+        misses = remark_misses
+        hit_total = hits + misses
+        metrics_source = "swiftc_remarks"
+    elif replay_diag_hits > 0:
+        hits = replay_diag_hits
+        misses = remark_misses
+        hit_total = hits + misses
+        metrics_source = "swiftc_replay_remarks"
+    else:
+        hits = remark_hits
+        misses = remark_misses
+        hit_total = hits + misses
+        metrics_source = "swiftc_remarks"
+    hit_rate = round((hits / hit_total) * 100.0, 2) if hit_total > 0 else None
+    return {
+        "hits": hits,
+        "misses": misses,
+        "total_tasks": hit_total,
+        "remark_hits": remark_hits,
+        "remark_misses": remark_misses,
+        "remark_replays": remark_replays,
+        "replay_diag_hits": replay_diag_hits,
+        "metrics_source": metrics_source,
+        "hit_rate_pct": hit_rate,
+        "sample_remarks": sample_remarks,
+    }
+
+
 def _supports_build_system_flag() -> bool:
     rc, out = _run_text(["swift", "build", "--help"])
     return rc == 0 and "--build-system" in out
@@ -391,28 +448,18 @@ def run_benchmark(
         sys.stderr.write(combined_out + "\n")
         raise RuntimeError(f"swift build failed (rc={proc.returncode})")
 
+    parsed_cache = parse_cache_metrics(combined_out)
+    hits = parsed_cache["hits"]
+    misses = parsed_cache["misses"]
+    hit_total = parsed_cache["total_tasks"]
+    remark_hits = parsed_cache["remark_hits"]
+    remark_misses = parsed_cache["remark_misses"]
+    remark_replays = parsed_cache["remark_replays"]
+    metrics_source = parsed_cache["metrics_source"]
+    hit_rate = parsed_cache["hit_rate_pct"]
     out_lines = combined_out.splitlines()
-    remark_hits = sum(1 for line in out_lines if "remark: cache hit" in line.lower())
-    remark_misses = sum(1 for line in out_lines if "remark: cache miss" in line.lower())
-    remark_replays = sum(1 for line in out_lines if "remark: replay output" in line.lower())
-    sample_remarks = [
-        line[:200]
-        for line in out_lines
-        if ("remark:" in line.lower() or "cache" in line.lower() or "replay" in line.lower())
-    ][:12]
+    sample_remarks = parsed_cache["sample_remarks"]
     build_output_tail = [line[:200] for line in out_lines[-8:]]
-    xb_match = re.search(r"note:\s*(\d+)\s+hits\s*/\s*(\d+)\s+cacheable\s+tasks", combined_out, re.IGNORECASE)
-    if xb_match:
-        hits = int(xb_match.group(1))
-        hit_total = int(xb_match.group(2))
-        misses = max(0, hit_total - hits)
-        metrics_source = "xcodebuild_CompilationCacheMetrics"
-    else:
-        hits = remark_hits
-        misses = remark_misses
-        hit_total = hits + misses
-        metrics_source = "swiftc_remarks"
-    hit_rate = round((hits / hit_total) * 100.0, 2) if hit_total > 0 else None
 
     cas_stats = kos_cas_archive.measure_tree(cas_root)
     dd_stats = kos_cas_archive.measure_tree(derived_data_root)

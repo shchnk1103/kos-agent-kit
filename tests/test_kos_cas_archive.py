@@ -206,5 +206,19 @@ class TestKosCasArchive(unittest.TestCase):
         self.assertFalse(summary_low["gates"]["hit_rate_ge_80_pct"])
         self.assertFalse(summary_low["gates"]["ci_speedup_proven"])
 
+    def test_parse_swift62_replay_remarks(self) -> None:
+        sample = chr(10).join([
+            "<unknown>:0: remark: replay output file '<cached-diagnostics>': key 'llvmcas://aaa'",
+            "<unknown>:0: remark: replay output file '/dd/a.o': key 'llvmcas://aaa'",
+            "<unknown>:0: remark: replay output file '<cached-diagnostics>': key 'llvmcas://bbb'",
+            "<unknown>:0: remark: replay output file '/dd/b.o': key 'llvmcas://bbb'",
+        ])
+        parsed = kos_ci_real_runner_bench.parse_cache_metrics(sample)
+        self.assertEqual(parsed["hits"], 2)
+        self.assertEqual(parsed["misses"], 0)
+        self.assertEqual(parsed["total_tasks"], 2)
+        self.assertEqual(parsed["hit_rate_pct"], 100.0)
+        self.assertEqual(parsed["metrics_source"], "swiftc_replay_remarks")
+
 if __name__ == "__main__":
     unittest.main()
