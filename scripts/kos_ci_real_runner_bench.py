@@ -308,6 +308,12 @@ def run_benchmark(
         )
         if not unpack_info.get("verified"):
             raise RuntimeError(f"Warm mode requires verified CAS archive, got: {unpack_info}")
+        builtin_cas = cas_root / "builtin"
+        if builtin_cas.is_dir():
+            v_rc, v_out = _run_text(["xcrun", "llvm-cas", "--cas", str(builtin_cas), "--validate"])
+            unpack_info["llvm_cas_validate_rc"] = v_rc
+            if v_rc != 0:
+                print(f"post-unpack llvm-cas validate warning (rc={v_rc}): {v_out}", file=sys.stderr)
 
     use_bs_native = False
     scanner_prefix_map_stripped = False
@@ -384,6 +390,15 @@ def run_benchmark(
 
     pack_info: dict[str, Any] = {}
     if mode == "cold":
+        # Quiesce Xcode's background SWBBuildService daemon so OnDiskCAS mmap files
+        # are cleanly flushed and unlocked before archiving.
+        subprocess.run(["pkill", "-TERM", "-x", "SWBBuildService"], capture_output=True)
+        time.sleep(1.0)
+        builtin_cas = cas_root / "builtin"
+        if builtin_cas.is_dir():
+            v_rc, v_out = _run_text(["xcrun", "llvm-cas", "--cas", str(builtin_cas), "--validate"])
+            if v_rc != 0:
+                print(f"pre-pack llvm-cas validate warning (rc={v_rc}): {v_out}", file=sys.stderr)
         pack_info = kos_cas_archive.pack_sparse_cas(
             cas_root,
             archive_dir,
