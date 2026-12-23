@@ -391,8 +391,16 @@ def run_benchmark(
         sys.stderr.write(combined_out + "\n")
         raise RuntimeError(f"swift build failed (rc={proc.returncode})")
 
-    remark_hits = sum(1 for line in combined_out.splitlines() if "remark: cache hit" in line.lower())
-    remark_misses = sum(1 for line in combined_out.splitlines() if "remark: cache miss" in line.lower())
+    out_lines = combined_out.splitlines()
+    remark_hits = sum(1 for line in out_lines if "remark: cache hit" in line.lower())
+    remark_misses = sum(1 for line in out_lines if "remark: cache miss" in line.lower())
+    remark_replays = sum(1 for line in out_lines if "remark: replay output" in line.lower())
+    sample_remarks = [
+        line[:200]
+        for line in out_lines
+        if ("remark:" in line.lower() or "cache" in line.lower() or "replay" in line.lower())
+    ][:12]
+    build_output_tail = [line[:200] for line in out_lines[-8:]]
     xb_match = re.search(r"note:\s*(\d+)\s+hits\s*/\s*(\d+)\s+cacheable\s+tasks", combined_out, re.IGNORECASE)
     if xb_match:
         hits = int(xb_match.group(1))
@@ -476,6 +484,10 @@ def run_benchmark(
             "total_tasks": hit_total,
             "remark_hits": remark_hits,
             "remark_misses": remark_misses,
+            "remark_replays": remark_replays,
+            "build_output_line_count": len(out_lines),
+            "sample_remarks": sample_remarks,
+            "build_output_tail": build_output_tail,
             "metrics_source": metrics_source,
             "hit_rate_pct": hit_rate,
         },
