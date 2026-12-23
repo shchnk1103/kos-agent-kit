@@ -204,7 +204,11 @@ public struct CodecPipeline{i}: Sendable {{
     return {"fixture_root": str(root), "file_count": file_count, "fixture_sha256": h.hexdigest()}
 
 
-def compute_scope_hash(fixture_sha256: str) -> dict[str, str]:
+def compute_scope_hash(
+    fixture_sha256: str,
+    *,
+    suggested_j: int | None = None,
+) -> dict[str, Any]:
     _, swift_ver = _run_text(["swift", "--version"])
     _, xcode_ver = _run_text(["xcodebuild", "-version"])
     _, sw_ver = _run_text(["sw_vers"])
@@ -212,11 +216,101 @@ def compute_scope_hash(fixture_sha256: str) -> dict[str, str]:
     h.update(fixture_sha256.encode("utf-8"))
     h.update(swift_ver.encode("utf-8"))
     h.update(platform.machine().encode("utf-8"))
-    return {
+    if suggested_j is not None:
+        h.update(f"suggested_j={int(suggested_j)}".encode("utf-8"))
+    info: dict[str, Any] = {
         "scope_hash": h.hexdigest()[:24],
         "swift_version": swift_ver.splitlines()[0] if swift_ver else "unknown",
         "xcode_version": " / ".join(xcode_ver.splitlines()[:2]) if xcode_ver else "unknown",
         "macos_version": " ".join(sw_ver.splitlines()) if sw_ver else platform.platform(),
+    }
+    if suggested_j is not None:
+        info["suggested_j"] = int(suggested_j)
+    return info
+
+
+def settle_runner_load(
+    *,
+    target_ratio: float = 0.90,
+    max_wait_s: float = 120.0,
+    poll_interval_s: float = 5.0,
+) -> dict[str, Any]:
+    """Wait out transient ephemeral-VM boot load spikes before timed benchmarking."""
+    t0 = time.monotonic()
+    load_start = _sample_load()
+    polls = 0
+    cur = load_start
+    while cur["cpu_ratio"] >= target_ratio and (time.monotonic() - t0) < max_wait_s:
+        remaining = max_wait_s - (time.monotonic() - t0)
+        if remaining <= 0:
+            break
+        time.sleep(min(poll_interval_s, remaining))
+        polls += 1
+        cur = _sample_load()
+    return {
+        "settled": cur["cpu_ratio"] < target_ratio,
+        "target_ratio": target_ratio,
+        "settle_s": round(time.monotonic() - t0, 4),
+        "polls": polls,
+        "load_start": load_start,
+        "load_end": cur,
+    }
+
+
+
+def parse_cache_metrics(combined_out: str) -> dict[str, Any]:
+    """Parse CAS hit/miss counts across Xcodebuild, Swift 6.4+, and Swift 6.2 replay remarks."""
+    out_lines = combined_out.splitlines()
+    remark_hits = sum(1 for line in out_lines if "remark: cache hit" in line.lower())
+    remark_misses = sum(1 for line in out_lines if "remark: cache miss" in line.lower())
+    remark_replays = sum(1 for line in out_lines if "remark: replay output" in line.lower())
+    replay_diag_hits = sum(
+        1
+        for line in out_lines
+        if "remark: replay output file '<cached-diagnostics>'" in line.lower()
+    )
+    sample_remarks = [
+        line[:200]
+        for line in out_lines
+        if ("remark:" in line.lower() or "cache" in line.lower() or "replay" in line.lower())
+    ][:12]
+    xb_match = re.search(
+        r"note:\s*(\d+)\s+hits\s*/\s*(\d+)\s+cacheable\s+tasks",
+        combined_out,
+        re.IGNORECASE,
+    )
+    if xb_match:
+        hits = int(xb_match.group(1))
+        hit_total = int(xb_match.group(2))
+        misses = max(0, hit_total - hits)
+        metrics_source = "xcodebuild_CompilationCacheMetrics"
+    elif remark_hits > 0:
+        hits = remark_hits
+        misses = remark_misses
+        hit_total = hits + misses
+        metrics_source = "swiftc_remarks"
+    elif replay_diag_hits > 0:
+        hits = replay_diag_hits
+        misses = remark_misses
+        hit_total = hits + misses
+        metrics_source = "swiftc_replay_remarks"
+    else:
+        hits = remark_hits
+        misses = remark_misses
+        hit_total = hits + misses
+        metrics_source = "swiftc_remarks"
+    hit_rate = round((hits / hit_total) * 100.0, 2) if hit_total > 0 else None
+    return {
+        "hits": hits,
+        "misses": misses,
+        "total_tasks": hit_total,
+        "remark_hits": remark_hits,
+        "remark_misses": remark_misses,
+        "remark_replays": remark_replays,
+        "replay_diag_hits": replay_diag_hits,
+        "metrics_source": metrics_source,
+        "hit_rate_pct": hit_rate,
+        "sample_remarks": sample_remarks,
     }
 
 
@@ -248,13 +342,15 @@ def run_benchmark(
     derived_data_root: Path,
     archive_dir: Path,
     out_json: Path,
+    requested_j: int | None = None,
+    expected_j: int | None = None,
+    run_index: int | None = None,
 ) -> dict[str, Any]:
     t_total = time.monotonic()
     load_before = _sample_load()
 
     t_setup = time.monotonic()
     fix = generate_fixture(fixture_root)
-    scope_info = compute_scope_hash(fix["fixture_sha256"])
 
     if derived_data_root.exists():
         shutil.rmtree(derived_data_root)
@@ -275,7 +371,7 @@ def run_benchmark(
             load15=live_host["load15"],
             cpu_count=live_host["cpu_count"],
             free_gib=live_host["free_gib"],
-            requested_j=max(2, os.cpu_count() or 2),
+            requested_j=int(requested_j) if requested_j is not None else max(2, os.cpu_count() or 2),
             requested_batch_size=1,
         )
         if policy_initial_decision is None:
@@ -290,7 +386,12 @@ def run_benchmark(
         time.sleep(10.0)
         policy_wait_s = round(policy_wait_s + 10.0, 4)
 
+    effective_req_j = int(requested_j) if requested_j is not None else max(2, os.cpu_count() or 2)
     suggested_j = int(policy["suggested_j"])
+    scope_info = compute_scope_hash(
+        fix["fixture_sha256"],
+        suggested_j=suggested_j if requested_j is not None else None,
+    )
     prep = kos_cas_entry.prepare_build_env(
         str(fixture_root),
         derived_data_root=str(derived_data_root),
@@ -347,20 +448,18 @@ def run_benchmark(
         sys.stderr.write(combined_out + "\n")
         raise RuntimeError(f"swift build failed (rc={proc.returncode})")
 
-    remark_hits = sum(1 for line in combined_out.splitlines() if "remark: cache hit" in line.lower())
-    remark_misses = sum(1 for line in combined_out.splitlines() if "remark: cache miss" in line.lower())
-    xb_match = re.search(r"note:\s*(\d+)\s+hits\s*/\s*(\d+)\s+cacheable\s+tasks", combined_out, re.IGNORECASE)
-    if xb_match:
-        hits = int(xb_match.group(1))
-        hit_total = int(xb_match.group(2))
-        misses = max(0, hit_total - hits)
-        metrics_source = "xcodebuild_CompilationCacheMetrics"
-    else:
-        hits = remark_hits
-        misses = remark_misses
-        hit_total = hits + misses
-        metrics_source = "swiftc_remarks"
-    hit_rate = round((hits / hit_total) * 100.0, 2) if hit_total > 0 else None
+    parsed_cache = parse_cache_metrics(combined_out)
+    hits = parsed_cache["hits"]
+    misses = parsed_cache["misses"]
+    hit_total = parsed_cache["total_tasks"]
+    remark_hits = parsed_cache["remark_hits"]
+    remark_misses = parsed_cache["remark_misses"]
+    remark_replays = parsed_cache["remark_replays"]
+    metrics_source = parsed_cache["metrics_source"]
+    hit_rate = parsed_cache["hit_rate_pct"]
+    out_lines = combined_out.splitlines()
+    sample_remarks = parsed_cache["sample_remarks"]
+    build_output_tail = [line[:200] for line in out_lines[-8:]]
 
     cas_stats = kos_cas_archive.measure_tree(cas_root)
     dd_stats = kos_cas_archive.measure_tree(derived_data_root)
@@ -398,11 +497,22 @@ def run_benchmark(
         "fixture_sha256": fix["fixture_sha256"],
         "backend": "swiftpm-native",
         "scanner_prefix_map_stripped": scanner_prefix_map_stripped,
+        "run_index": run_index,
+        "requested_j": effective_req_j,
+        "expected_j": expected_j,
         "policy_decision": policy["decision"],
         "policy_initial_decision": policy_initial_decision,
         "policy_retries": policy_retries,
         "policy_wait_s": policy_wait_s,
+        "policy_waited": policy_wait_s > 0.0,
+        "policy_mode_changed": policy_initial_decision != policy["decision"],
         "suggested_j": suggested_j,
+        "concurrency_matched": expected_j is None or suggested_j == expected_j,
+        "fair_comparable": (
+            policy_wait_s == 0.0
+            and policy_initial_decision == policy["decision"]
+            and (expected_j is None or suggested_j == expected_j)
+        ),
         "free_gib": policy["budget"]["free_gib"],
         "cas_enabled": prep["cas_enabled"],
         "toolchain_cache_support": prep["toolchain_cache_support"],
@@ -421,6 +531,10 @@ def run_benchmark(
             "total_tasks": hit_total,
             "remark_hits": remark_hits,
             "remark_misses": remark_misses,
+            "remark_replays": remark_replays,
+            "build_output_line_count": len(out_lines),
+            "sample_remarks": sample_remarks,
+            "build_output_tail": build_output_tail,
             "metrics_source": metrics_source,
             "hit_rate_pct": hit_rate,
         },
@@ -429,6 +543,11 @@ def run_benchmark(
             "cas_apparent_bytes": cas_stats["apparent_bytes"],
             "cas_allocated_bytes": cas_stats["allocated_bytes"],
             "dd_allocated_bytes": dd_stats["allocated_bytes"],
+            "archive_transfer_bytes": (
+                pack_info.get("archive_bytes", 0)
+                if mode == "cold"
+                else (unpack_info.get("archive_bytes", 0) if mode == "warm" else 0)
+            ),
         },
         "archive": {
             "pack": pack_info if pack_info else None,
@@ -450,6 +569,12 @@ def main(argv: list[str] | None = None) -> int:
 
     p_scope = sub.add_parser("scope")
     p_scope.add_argument("--fixture-root", required=True)
+    p_scope.add_argument("--requested-j", type=int, default=None)
+
+    p_settle = sub.add_parser("settle-load")
+    p_settle.add_argument("--target-ratio", type=float, default=0.90)
+    p_settle.add_argument("--max-wait-s", type=float, default=120.0)
+    p_settle.add_argument("--poll-interval-s", type=float, default=5.0)
 
     p_run = sub.add_parser("run")
     p_run.add_argument("--mode", choices=("baseline-nocas", "cold", "warm"), required=True)
@@ -458,12 +583,23 @@ def main(argv: list[str] | None = None) -> int:
     p_run.add_argument("--derived-data-root", required=True)
     p_run.add_argument("--archive-dir", required=True)
     p_run.add_argument("--out-json", required=True)
+    p_run.add_argument("--requested-j", type=int, default=None)
+    p_run.add_argument("--expected-j", type=int, default=None)
+    p_run.add_argument("--run-index", type=int, default=None)
 
     args = parser.parse_args(argv)
     if args.cmd == "scope":
         fix = generate_fixture(Path(args.fixture_root))
-        info = compute_scope_hash(fix["fixture_sha256"])
+        info = compute_scope_hash(fix["fixture_sha256"], suggested_j=args.requested_j)
         info["fixture_sha256"] = fix["fixture_sha256"]
+        print(json.dumps(info, indent=2, sort_keys=True))
+        return 0
+    if args.cmd == "settle-load":
+        info = settle_runner_load(
+            target_ratio=args.target_ratio,
+            max_wait_s=args.max_wait_s,
+            poll_interval_s=args.poll_interval_s,
+        )
         print(json.dumps(info, indent=2, sort_keys=True))
         return 0
     if args.cmd == "run":
@@ -474,6 +610,9 @@ def main(argv: list[str] | None = None) -> int:
             derived_data_root=Path(args.derived_data_root),
             archive_dir=Path(args.archive_dir),
             out_json=Path(args.out_json),
+            requested_j=args.requested_j,
+            expected_j=args.expected_j,
+            run_index=args.run_index,
         )
         return 0
     return 64
