@@ -185,13 +185,21 @@ def _cache_dir_at_top(rel_path: str) -> bool:
 
 
 def collect(scratch_root: str, stale_days: float = 7.0) -> dict:
-    """Classify the scratch tree into candidates (dirs + files) and protections."""
+    """Classify every FILE under the scratch (never a whole directory at a glance).
+
+    F1 fix (CLEANUP-STAGE-6 review): a cache directory used to be deleted with
+    shutil.rmtree() without looking inside, so a report, patch or fixture that
+    happened to live under ``build/`` was deleted unseen.  Collect now walks the
+    whole tree (cache directories included) and classifies file by file:
+    protected paths are recorded in ``skipped`` with their reason, everything
+    else is deleted individually.  Empty directories left behind are pruned
+    afterwards.
+    """
     root = os.path.abspath(scratch_root)
     now = time.time()
     cutoff = now - stale_days * 86400
     candidates: list[dict] = []
-    protected: list[str] = []
-    dir_candidates: set[str] = set()
+    skipped: list[dict] = []
 
     for current, dirs, files in os.walk(root):
         dirs.sort()
@@ -202,11 +210,8 @@ def collect(scratch_root: str, stale_days: float = 7.0) -> dict:
         for name in dirs:
             full = os.path.join(current, name)
             rel = os.path.relpath(full, root)
-            if name in CACHE_DIRS:
-                dir_candidates.add(full)
-                continue
             if os.path.islink(full):
-                protected.append(rel + " (symlink)")
+                skipped.append({"path": rel, "reason": "symlink"})
                 continue
             keep.append(name)
         dirs[:] = keep
@@ -214,7 +219,7 @@ def collect(scratch_root: str, stale_days: float = 7.0) -> dict:
             full = os.path.join(current, name)
             rel = os.path.relpath(full, root)
             if os.path.islink(full):
-                protected.append(rel + " (symlink)")
+                skipped.append({"path": rel, "reason": "symlink"})
                 continue
             try:
                 mtime = os.path.getmtime(full)
@@ -223,7 +228,7 @@ def collect(scratch_root: str, stale_days: float = 7.0) -> dict:
                 continue
             reason = _is_protected(rel, mtime, now)
             if reason:
-                protected.append("%s (%s)" % (rel, reason))
+                skipped.append({"path": rel, "reason": reason})
                 continue
             if _is_cache_like(rel):
                 candidates.append({"path": full, "kind": "file", "bytes": size,
@@ -233,21 +238,10 @@ def collect(scratch_root: str, stale_days: float = 7.0) -> dict:
                                    "sha256": _sha256_file(full),
                                    "reason": "stale_scratch_older_than_%gd" % stale_days})
 
-    for path in sorted(dir_candidates):
-        try:
-            size, digest = _tree_bytes_and_sha(path)
-        except OSError:
-            continue
-        candidates.append({"path": path, "kind": "dir", "bytes": size,
-                           "sha256": digest, "reason": "regenerable_cache_dir"})
-
     # Duplicates: only inside temp/cache-like locations, keep the first path.
     seen: dict[str, str] = {}
     kept = []
     for cand in candidates:
-        if cand["kind"] != "file":
-            kept.append(cand)
-            continue
         rel = os.path.relpath(cand["path"], root)
         if _cache_dir_at_top(rel):
             key = cand["sha256"]
@@ -256,7 +250,34 @@ def collect(scratch_root: str, stale_days: float = 7.0) -> dict:
             else:
                 seen[key] = cand["path"]
         kept.append(cand)
-    return {"scratch_root": root, "candidates": kept, "protected": protected}
+    return {"scratch_root": root, "candidates": kept, "skipped": skipped}
+
+
+def _prune_empty_dirs(root: str, candidate_paths: list[str]) -> list[str]:
+    """Remove directories that became empty after the file-level deletions.
+
+    Only parents of deleted candidates (and their ancestors up to, not
+    including, the scratch root) are attempted; a directory still holding a
+    skipped protected file is never empty and therefore untouched.
+    """
+    root_abs = os.path.abspath(root)
+    removed: list[str] = []
+    parents = {os.path.dirname(p) for p in candidate_paths}
+    for parent in sorted(parents, key=len, reverse=True):
+        cur = os.path.abspath(parent)
+        while cur != root_abs and cur.startswith(root_abs + os.sep):
+            if cur == os.path.join(root_abs, STATE_DIRNAME) or \
+                    cur.startswith(os.path.join(root_abs, STATE_DIRNAME) + os.sep):
+                break
+            try:
+                if os.listdir(cur):
+                    break
+                os.rmdir(cur)
+            except OSError:
+                break
+            removed.append(os.path.relpath(cur, root_abs))
+            cur = os.path.dirname(cur)
+    return removed
 
 
 # --------------------------------------------------------------- manifests / log
@@ -277,7 +298,8 @@ def write_manifest(state_dir: str, label: str, registration: dict, report: dict)
         "batch_id": registration["batch_id"], "scratch_root": registration["scratch_root"],
         "generated_at": time.strftime("%Y-%m-%dT%H:%M:%S%z"),
         "items": report["candidates"], "item_count": len(report["candidates"]),
-        "total_bytes": total, "protected_count": len(report["protected"]),
+        "total_bytes": total, "skipped": report["skipped"],
+        "skipped_count": len(report["skipped"]),
     }
     _write_json(path, payload)
     text_path = path[:-5] + ".txt"
@@ -285,8 +307,10 @@ def write_manifest(state_dir: str, label: str, registration: dict, report: dict)
         fh.write("manifest %s %s/%s\n" % (label, registration["task_id"], registration["batch_id"]))
         for item in report["candidates"]:
             fh.write("%s  %s  %s  %s\n" % (item["sha256"], item["bytes"], item["reason"], item["path"]))
-        fh.write("items=%d bytes=%d protected=%d\n"
-                 % (len(report["candidates"]), total, len(report["protected"])))
+        for skip in report["skipped"]:
+            fh.write("SKIP  %s  %s\n" % (skip["reason"], skip["path"]))
+        fh.write("items=%d bytes=%d skipped=%d\n"
+                 % (len(report["candidates"]), total, len(report["skipped"])))
     return path
 
 
@@ -334,15 +358,18 @@ def run(state_dir: str, execute: bool, batch_size: int, max_load: float,
             print(json.dumps({"dry_run": True, "manifest": manifest,
                               "items": len(report["candidates"]),
                               "bytes": sum(c["bytes"] for c in report["candidates"]),
-                              "protected": len(report["protected"])}, ensure_ascii=False, indent=2))
+                              "skipped": len(report["skipped"]),
+                              # older callers/summaries know the count as "protected"
+                              "protected": len(report["skipped"])}, ensure_ascii=False, indent=2))
         else:
-            print("DRY-RUN: %d item(s), %d bytes, %d protected — manifest %s"
+            print("DRY-RUN: %d item(s), %d bytes, %d skipped — manifest %s"
                   % (len(report["candidates"]),
                      sum(c["bytes"] for c in report["candidates"]),
-                     len(report["protected"]), manifest))
+                     len(report["skipped"]), manifest))
         return 0
 
     deleted = 0
+    deleted_paths: list[str] = []
     for index, item in enumerate(report["candidates"], 1):
         action = _control(state_dir)
         if action == "pause":
@@ -374,16 +401,16 @@ def run(state_dir: str, execute: bool, batch_size: int, max_load: float,
                                     "time": time.strftime("%Y-%m-%dT%H:%M:%S%z")})
             continue
         try:
-            if item["kind"] == "dir":
-                if os.path.isdir(path):
-                    shutil.rmtree(path)
-            else:
-                os.remove(path)
+            if item["kind"] != "file":
+                # collect() only emits file candidates now; anything else is a refusal
+                raise OSError("unexpected candidate kind %r (refusing to delete)" % item["kind"])
+            os.remove(path)
         except OSError as exc:
             _append_log(state_dir, {"action": "error", "path": path, "error": str(exc),
                                     "time": time.strftime("%Y-%m-%dT%H:%M:%S%z")})
             continue
         deleted += 1
+        deleted_paths.append(path)
         _append_log(state_dir, {"action": "delete", "path": path, "kind": item["kind"],
                                 "bytes": item["bytes"], "sha256": item["sha256"],
                                 "reason": item["reason"], "manifest": manifest,
@@ -392,14 +419,22 @@ def run(state_dir: str, execute: bool, batch_size: int, max_load: float,
                                 "time": time.strftime("%Y-%m-%dT%H:%M:%S%z")})
         _set_status(state_dir, "running", cursor=index, last_manifest=manifest)
 
+    pruned = _prune_empty_dirs(report["scratch_root"], deleted_paths)
+    for rel in pruned:
+        _append_log(state_dir, {"action": "prune_dir", "path": rel,
+                                "task_id": registration["task_id"],
+                                "time": time.strftime("%Y-%m-%dT%H:%M:%S%z")})
     _set_status(state_dir, "finished", cursor=len(report["candidates"]), last_manifest=manifest)
-    _append_log(state_dir, {"action": "finish", "deleted": deleted, "manifest": manifest,
+    _append_log(state_dir, {"action": "finish", "deleted": deleted, "pruned_dirs": len(pruned),
+                            "manifest": manifest,
                             "time": time.strftime("%Y-%m-%dT%H:%M:%S%z")})
     if json_out:
-        print(json.dumps({"deleted": deleted, "manifest": manifest,
-                          "protected": len(report["protected"])}, ensure_ascii=False, indent=2))
+        print(json.dumps({"deleted": deleted, "pruned_dirs": len(pruned),
+                          "manifest": manifest,
+                          "skipped": len(report["skipped"])}, ensure_ascii=False, indent=2))
     else:
-        print("FINISHED: %d item(s) deleted, manifest %s" % (deleted, manifest))
+        print("FINISHED: %d item(s) deleted, %d skipped, %d empty dir(s) pruned, manifest %s"
+              % (deleted, len(report["skipped"]), len(pruned), manifest))
     return 0
 
 

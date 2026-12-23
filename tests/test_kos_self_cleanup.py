@@ -17,6 +17,7 @@ import sys
 import tempfile
 import time
 import unittest
+import unittest.mock
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -116,6 +117,7 @@ class DryRunTests(unittest.TestCase):
             self.assertTrue(data["dry_run"])
             self.assertGreater(data["items"], 0)
             self.assertGreater(data["protected"], 0)
+            self.assertGreater(data["skipped"], 0)
             self.assertTrue(os.path.exists(data["manifest"]))
             self.assertTrue((root / "__pycache__").exists())
 
@@ -292,6 +294,118 @@ class BadgeReleaseAfterCleanupTests(unittest.TestCase):
                                     "--work-dir", str(state)], capture_output=True, text=True)
             self.assertEqual(audit.returncode, 0, audit.stdout + audit.stderr)
             self.assertEqual(json.loads(audit.stdout)["unverified"], 0)
+
+
+class NestedProtectionTests(unittest.TestCase):
+    """F1: a protected file nested under a cache directory must survive and be itemised."""
+
+    def test_protected_files_inside_build_dir_survive_and_are_manifested(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            (root / "build" / "reports").mkdir(parents=True)
+            (root / "build" / "fixtures").mkdir(parents=True)
+            (root / "build" / "reports" / "r1.md").write_text("PASS\n", encoding="utf-8")
+            (root / "build" / "save.patch").write_text("patch\n", encoding="utf-8")
+            (root / "build" / "fixtures" / "f.bin").write_bytes(b"fixture")
+            (root / "build" / "obj.o").write_bytes(b"obj")
+            (root / "stale.txt").write_text("stale\n", encoding="utf-8")
+            for rel in ("build/reports/r1.md", "build/save.patch",
+                        "build/fixtures/f.bin", "build/obj.o", "stale.txt"):
+                _old(root / rel)
+            ksc.register("T-NEST", "B-1", str(root), None)
+            proc = _run(["run", "--execute", "--state-dir", str(ksc.state_dir_for(str(root))),
+                         "--max-load", "1e9", "--min-free-gib", "0", "--json"])
+            self.assertEqual(proc.returncode, 0, proc.stdout + proc.stderr)
+            out = json.loads(proc.stdout)
+            # the nested protected files are still there; the cache file is gone
+            for rel in ("build/reports/r1.md", "build/save.patch", "build/fixtures/f.bin"):
+                self.assertTrue((root / rel).exists(), "must survive: %s" % rel)
+            self.assertFalse((root / "build" / "obj.o").exists())
+            self.assertFalse((root / "stale.txt").exists())
+            manifest = json.loads(Path(out["manifest"]).read_text(encoding="utf-8"))
+            skipped = {item["path"]: item["reason"] for item in manifest["skipped"]}
+            self.assertEqual(set(skipped),
+                             {"build/reports/r1.md", "build/save.patch", "build/fixtures/f.bin"})
+            self.assertEqual(skipped["build/reports/r1.md"], "protected_dir")
+            self.assertEqual(skipped["build/save.patch"], "protected_suffix")
+            self.assertEqual(skipped["build/fixtures/f.bin"], "protected_dir")
+            item_paths = {os.path.relpath(i["path"], str(root)) for i in manifest["items"]}
+            self.assertNotIn("build/reports/r1.md", item_paths)
+            text = Path(out["manifest"][:-5] + ".txt").read_text(encoding="utf-8")
+            self.assertIn("SKIP  protected_dir  build/reports/r1.md", text)
+
+    def test_clean_cache_dir_files_are_deleted_and_the_empty_dir_is_pruned(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            (root / "dd" / "sub").mkdir(parents=True)
+            (root / "dd" / "sub" / "a.o").write_bytes(b"a")
+            (root / "dd" / "x.log").write_text("log\n", encoding="utf-8")
+            _old(root / "dd" / "sub" / "a.o")
+            _old(root / "dd" / "x.log")
+            ksc.register("T-PRUNE", "B-1", str(root), None)
+            proc = _run(["run", "--execute", "--state-dir", str(ksc.state_dir_for(str(root))),
+                         "--max-load", "1e9", "--min-free-gib", "0", "--json"])
+            self.assertEqual(proc.returncode, 0, proc.stdout + proc.stderr)
+            self.assertFalse((root / "dd").exists())
+            self.assertGreater(json.loads(proc.stdout)["pruned_dirs"], 0)
+
+
+class AbortTests(unittest.TestCase):
+    """F2: abort is implemented and must stop with exit 5 and zero deletions."""
+
+    def test_abort_control_stops_with_exit_5_and_zero_deletions(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = build_scratch(Path(tmp))
+            ksc.register("T-ABORT", "B-1", str(root), None)
+            state_dir = ksc.state_dir_for(str(root))
+            self.assertEqual(_run(["abort", "--state-dir", state_dir]).returncode, 0)
+            proc = _run(["run", "--execute", "--state-dir", state_dir,
+                         "--max-load", "1e9", "--min-free-gib", "0"])
+            self.assertEqual(proc.returncode, 5, proc.stdout + proc.stderr)
+            self.assertIn("ABORTED: 0 item(s) deleted", proc.stdout)
+            state = json.loads(Path(state_dir, "state.json").read_text(encoding="utf-8"))
+            self.assertEqual(state["status"], "aborted")
+            self.assertTrue((root / "__pycache__" / "mod.cpython-312.pyc").exists())
+            self.assertTrue((root / "old-scratch.txt").exists())
+            log = (Path(state_dir) / "cleanup-log.jsonl").read_text(encoding="utf-8")
+            self.assertNotIn('"action": "delete"', log)
+            self.assertIn('"action": "abort"', log)
+
+
+class DeleteErrorTests(unittest.TestCase):
+    """F3: a delete-time OSError is logged and the run continues with the rest."""
+
+    def test_delete_os_error_is_logged_and_the_run_continues(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            (root / "a.o").write_bytes(b"a")
+            (root / "b.o").write_bytes(b"b")
+            _old(root / "a.o")
+            _old(root / "b.o")
+            ksc.register("T-ERR", "B-1", str(root), None)
+            state_dir = ksc.state_dir_for(str(root))
+            real_remove = os.remove
+            failed = []
+
+            def flaky_remove(path, *args, **kwargs):
+                if os.path.basename(str(path)) == "a.o" and not failed:
+                    failed.append(path)
+                    raise OSError("simulated EACCES")
+                return real_remove(path, *args, **kwargs)
+
+            with unittest.mock.patch("os.remove", side_effect=flaky_remove):
+                rc = ksc.run(state_dir, execute=True, batch_size=25, max_load=1e9,
+                             min_free_gib=0.0, stale_days=7.0, json_out=False)
+            self.assertEqual(rc, 0)
+            self.assertTrue(failed, "the simulated OSError was not triggered")
+            self.assertTrue((root / "a.o").exists())
+            self.assertFalse((root / "b.o").exists())
+            records = [json.loads(line) for line in
+                       Path(state_dir, "cleanup-log.jsonl").read_text(encoding="utf-8").splitlines()]
+            self.assertTrue(any(r.get("action") == "error" and r["path"].endswith("a.o")
+                                for r in records))
+            self.assertTrue(any(r.get("action") == "delete" and r["path"].endswith("b.o")
+                                for r in records))
 
 
 if __name__ == "__main__":
