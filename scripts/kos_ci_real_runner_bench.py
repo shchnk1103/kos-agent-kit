@@ -12,6 +12,7 @@ import hashlib
 import json
 import os
 import platform
+import re
 import shutil
 import subprocess
 import sys
@@ -308,46 +309,51 @@ def run_benchmark(
         if not unpack_info.get("verified"):
             raise RuntimeError(f"Warm mode requires verified CAS archive, got: {unpack_info}")
 
-    use_bs_native = _supports_build_system_flag()
-    cmd = ["swift", "build"]
-    if use_bs_native:
-        cmd.extend(["--build-system", "native"])
-
+    use_bs_native = False
+    scanner_prefix_map_stripped = False
+    # Use kos_cas_entry.py's preferred_cas_backend ("xcodebuild") so CAS works
+    # cleanly on GitHub macos-15 (Xcode 16.4 / Swift 6.1.2) as well as Xcode 26+.
+    cmd = [
+        "xcodebuild",
+        "build",
+        "-scheme",
+        "KosCasPilotFixture",
+        "-destination",
+        "platform=macOS",
+        "-jobs",
+        str(suggested_j),
+    ]
     if mode == "baseline-nocas":
         cmd.extend([
-            "--scratch-path",
-            str(Path(prep["derived_data_path"]) / "swiftpm"),
-            "-j",
-            str(suggested_j),
+            "-derivedDataPath",
+            prep["derived_data_path"],
+            "COMPILATION_CACHE_ENABLE_CACHING=NO",
         ])
-    scanner_prefix_map_stripped = False
-    if mode != "baseline-nocas":
+    else:
         if not prep["cas_enabled"]:
             raise RuntimeError(f"Toolchain CAS not enabled on runner: {prep['toolchain_cache_support']}")
-        args = list(prep["swiftpm_args"])
-        if "-j" in args:
-            args[args.index("-j") + 1] = str(suggested_j)
-        # Swift 6.0/6.1 (Xcode 16.x on GitHub macos-15) rewrites input file paths
-        # to /workspace/... under -scanner-prefix-map before frontend open.
+        xb_args = list(prep["xcodebuild_args"])
         sv = scope_info["swift_version"]
         if "Swift version 6.0" in sv or "Swift version 6.1" in sv:
-            filtered = []
-            i = 0
-            while i < len(args):
-                if (
-                    i + 3 < len(args)
-                    and args[i] == "-Xswiftc"
-                    and args[i + 1] == "-scanner-prefix-map"
-                    and args[i + 2] == "-Xswiftc"
-                ):
-                    scanner_prefix_map_stripped = True
-                    i += 4
-                    continue
-                filtered.append(args[i])
-                i += 1
-            args = filtered
-        cmd.extend(["-Xswiftc", "-explicit-module-build"])
-        cmd.extend(args)
+            # On Swift 6.0/6.1 (Xcode 16.x), strip -scanner-prefix-map from OTHER_SWIFT_FLAGS.
+            cleaned = []
+            for item in xb_args:
+                if item.startswith("OTHER_SWIFT_FLAGS=") and "-scanner-prefix-map " in item:
+                    parts = item.split()
+                    out_parts = []
+                    i = 0
+                    while i < len(parts):
+                        if parts[i] == "-scanner-prefix-map" and i + 1 < len(parts):
+                            scanner_prefix_map_stripped = True
+                            i += 2
+                            continue
+                        out_parts.append(parts[i])
+                        i += 1
+                    cleaned.append(" ".join(out_parts))
+                else:
+                    cleaned.append(item)
+            xb_args = cleaned
+        cmd.extend(xb_args)
 
     t_comp = time.monotonic()
     proc = subprocess.run(cmd, cwd=str(fixture_root), capture_output=True, text=True)
@@ -357,9 +363,19 @@ def run_benchmark(
         sys.stderr.write(combined_out + "\n")
         raise RuntimeError(f"swift build failed (rc={proc.returncode})")
 
-    hits = sum(1 for line in combined_out.splitlines() if "remark: cache hit" in line.lower())
-    misses = sum(1 for line in combined_out.splitlines() if "remark: cache miss" in line.lower())
-    hit_total = hits + misses
+    remark_hits = sum(1 for line in combined_out.splitlines() if "remark: cache hit" in line.lower())
+    remark_misses = sum(1 for line in combined_out.splitlines() if "remark: cache miss" in line.lower())
+    xb_match = re.search(r"note:\s*(\d+)\s+hits\s*/\s*(\d+)\s+cacheable\s+tasks", combined_out, re.IGNORECASE)
+    if xb_match:
+        hits = int(xb_match.group(1))
+        hit_total = int(xb_match.group(2))
+        misses = max(0, hit_total - hits)
+        metrics_source = "xcodebuild_CompilationCacheMetrics"
+    else:
+        hits = remark_hits
+        misses = remark_misses
+        hit_total = hits + misses
+        metrics_source = "swiftc_remarks"
     hit_rate = round((hits / hit_total) * 100.0, 2) if hit_total > 0 else None
 
     cas_stats = kos_cas_archive.measure_tree(cas_root)
@@ -387,7 +403,7 @@ def run_benchmark(
         "scope_hash": scope_info["scope_hash"],
         "fixture_file_count": fix["file_count"],
         "fixture_sha256": fix["fixture_sha256"],
-        "build_system_native_flag": use_bs_native,
+        "backend": "xcodebuild",
         "scanner_prefix_map_stripped": scanner_prefix_map_stripped,
         "policy_decision": policy["decision"],
         "policy_initial_decision": policy_initial_decision,
@@ -409,7 +425,10 @@ def run_benchmark(
         "cache": {
             "hits": hits,
             "misses": misses,
-            "total_remarks": hit_total,
+            "total_tasks": hit_total,
+            "remark_hits": remark_hits,
+            "remark_misses": remark_misses,
+            "metrics_source": metrics_source,
             "hit_rate_pct": hit_rate,
         },
         "bytes": {
