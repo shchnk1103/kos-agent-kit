@@ -124,8 +124,53 @@ def _tree_bytes_and_sha(path: str):
 
 # --------------------------------------------------------------- registration
 
+def _validate_owned_scratch_root(scratch_root: str) -> str:
+    """Reject forbidden non-scratch roots (PM-LOG, live KOS dirs, worktrees, reports, etc.)."""
+    if not scratch_root or ".." in scratch_root.split(os.sep):
+        raise ValueError("scratch_root must not be empty or contain '..'")
+    real = os.path.realpath(os.path.expanduser(scratch_root))
+    parts = [p for p in real.split(os.sep) if p]
+    forbidden_names = {
+        "PM-LOG", "PM-SELF", "worktree", "worktrees", ".git",
+        "reports", "instructions", "packets", "release", "evidence",
+        "fixtures", "Fixtures", "sources", "Sources", "patches",
+    }
+    if parts and parts[-1] in forbidden_names:
+        raise ValueError("refusing forbidden scratch_root target: %s" % parts[-1])
+    for seg in ("PM-LOG", "PM-SELF"):
+        if seg in parts:
+            raise ValueError("refusing scratch_root inside %s" % seg)
+    return real
+
+
+def verify_plan_manifest(plan_path: str, expected_sha256: str | None,
+                         registration: dict) -> dict:
+    """Verify a plan manifest's SHA-256 and identity binding before restricted execute."""
+    if not os.path.isfile(plan_path):
+        raise ValueError("plan manifest not found: %s" % plan_path)
+    actual_sha = _sha256_file(plan_path)
+    if expected_sha256:
+        if actual_sha.lower() != expected_sha256.strip().lower():
+            raise ValueError(
+                "plan manifest SHA-256 mismatch: expected %s got %s"
+                % (expected_sha256.strip().lower(), actual_sha)
+            )
+    payload = _read_json(plan_path)
+    if not isinstance(payload, dict):
+        raise ValueError("plan manifest is not valid JSON object: %s" % plan_path)
+    if payload.get("label") != "plan":
+        raise ValueError("plan manifest label must be 'plan', got %r" % payload.get("label"))
+    for key in ("task_id", "batch_id", "scratch_root"):
+        if payload.get(key) != registration.get(key):
+            raise ValueError(
+                "plan manifest %s mismatch: %r != %r"
+                % (key, payload.get(key), registration.get(key))
+            )
+    return {"path": os.path.abspath(plan_path), "sha256": actual_sha, "payload": payload}
+
+
 def register(task_id: str, batch_id: str, scratch_root: str, worktree: str | None) -> dict:
-    root = os.path.abspath(os.path.expanduser(scratch_root))
+    root = _validate_owned_scratch_root(scratch_root)
     if not os.path.isdir(root):
         raise OSError("scratch root is not a directory: %s" % root)
     state_dir = state_dir_for(root)
@@ -282,7 +327,8 @@ def _prune_empty_dirs(root: str, candidate_paths: list[str]) -> list[str]:
 
 # --------------------------------------------------------------- manifests / log
 
-def write_manifest(state_dir: str, label: str, registration: dict, report: dict) -> str:
+def write_manifest(state_dir: str, label: str, registration: dict, report: dict,
+                   plan_binding: dict | None = None) -> str:
     manifests = os.path.join(state_dir, "manifests")
     os.makedirs(manifests, exist_ok=True)
     stamp = time.strftime("%Y%m%dT%H%M%S")
@@ -301,7 +347,13 @@ def write_manifest(state_dir: str, label: str, registration: dict, report: dict)
         "total_bytes": total, "skipped": report["skipped"],
         "skipped_count": len(report["skipped"]),
     }
+    if plan_binding is not None:
+        payload["plan_manifest_path"] = plan_binding["path"]
+        payload["plan_manifest_sha256"] = plan_binding["sha256"]
     _write_json(path, payload)
+    sha = _sha256_file(path)
+    with open(path + ".sha256", "w", encoding="utf-8") as fh:
+        fh.write("%s  %s\n" % (sha, os.path.basename(path)))
     text_path = path[:-5] + ".txt"
     with open(text_path, "w", encoding="utf-8") as fh:
         fh.write("manifest %s %s/%s\n" % (label, registration["task_id"], registration["batch_id"]))
@@ -347,10 +399,22 @@ def _set_status(state_dir: str, status: str, **extra) -> dict:
 # --------------------------------------------------------------- run
 
 def run(state_dir: str, execute: bool, batch_size: int, max_load: float,
-        min_free_gib: float, stale_days: float, json_out: bool = False) -> int:
+        min_free_gib: float, stale_days: float, json_out: bool = False,
+        plan_manifest: str | None = None,
+        plan_manifest_sha256: str | None = None) -> int:
     registration = _load_registration(state_dir)
+    _validate_owned_scratch_root(registration["scratch_root"])
+    plan_binding = None
+    if execute and plan_manifest:
+        plan_binding = verify_plan_manifest(plan_manifest, plan_manifest_sha256, registration)
     report = collect(registration["scratch_root"], stale_days)
-    manifest = write_manifest(state_dir, "run" if execute else "plan", registration, report)
+    manifest = write_manifest(
+        state_dir,
+        "run" if execute else "plan",
+        registration,
+        report,
+        plan_binding=plan_binding,
+    )
     _set_status(state_dir, "running" if execute else "planned", last_manifest=manifest)
 
     if not execute:
@@ -465,7 +529,12 @@ def main(argv: list[str] | None = None) -> int:
         p.add_argument("--stale-days", type=float, default=7.0)
         p.add_argument("--json", action="store_true")
         if name == "run":
-            p.add_argument("--execute", action="store_true")
+            p.add_argument("--execute", action="store_true",
+                           help="explicit restricted execute (only registered employee-owned scratch)")
+            p.add_argument("--plan-manifest", default=None,
+                           help="verified plan manifest JSON bound to this task/batch/scratch")
+            p.add_argument("--plan-manifest-sha256", default=None,
+                           help="expected SHA-256 hex digest of --plan-manifest")
             p.add_argument("--batch-size", type=int, default=25)
             p.add_argument("--max-load", type=float, default=8.0)
             p.add_argument("--min-free-gib", type=float, default=12.0)
@@ -493,7 +562,9 @@ def main(argv: list[str] | None = None) -> int:
                 return 2
             return run(state_dir, execute=args.execute, batch_size=args.batch_size,
                        max_load=args.max_load, min_free_gib=args.min_free_gib,
-                       stale_days=args.stale_days, json_out=args.json)
+                       stale_days=args.stale_days, json_out=args.json,
+                       plan_manifest=args.plan_manifest,
+                       plan_manifest_sha256=args.plan_manifest_sha256)
         if args.cmd in ("pause", "resume", "abort"):
             action = "run" if args.cmd == "resume" else args.cmd
             _write_json(os.path.join(state_dir, "control.json"), {"action": action,

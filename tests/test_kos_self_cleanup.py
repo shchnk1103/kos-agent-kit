@@ -408,5 +408,56 @@ class DeleteErrorTests(unittest.TestCase):
                                 for r in records))
 
 
+class PilotBindingAndPathGuardTests(unittest.TestCase):
+    def test_forbidden_scratch_roots_and_traversal_rejected(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            for bad in (
+                os.path.join(tmp, "PM-LOG", "sub"),
+                os.path.join(tmp, "reports"),
+                os.path.join(tmp, "instructions"),
+                os.path.join(tmp, "worktree"),
+                os.path.join(tmp, "a", "..", "b"),
+            ):
+                with self.assertRaises(ValueError):
+                    ksc.register("T-1", "B-1", bad, None)
+
+    def test_plan_manifest_hash_binding_and_mismatch_rejected(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            scratch = os.path.join(tmp, "scratch")
+            os.makedirs(scratch, exist_ok=True)
+            stale = os.path.join(scratch, "old.tmp")
+            with open(stale, "w", encoding="utf-8") as fh:
+                fh.write("temp")
+            old = time.time() - 10 * 86400
+            os.utime(stale, (old, old))
+
+            reg = ksc.register("T-PILOT", "B-1", scratch, None)
+            state_dir = ksc.state_dir_for(scratch)
+            rc = ksc.run(state_dir, execute=False, batch_size=5, max_load=999.0,
+                         min_free_gib=0.0, stale_days=1.0)
+            self.assertEqual(rc, 0)
+            state = ksc._read_json(os.path.join(state_dir, "state.json"))
+            plan_path = state["last_manifest"]
+            self.assertTrue(os.path.isfile(plan_path + ".sha256"))
+            good_sha = ksc._sha256_file(plan_path)
+
+            # Hash mismatch must fail closed.
+            with self.assertRaises(ValueError):
+                ksc.run(state_dir, execute=True, batch_size=5, max_load=999.0,
+                        min_free_gib=0.0, stale_days=1.0,
+                        plan_manifest=plan_path, plan_manifest_sha256="0" * 64)
+            self.assertTrue(os.path.isfile(stale))
+
+            # Matching hash succeeds and records binding in execute manifest.
+            rc_exec = ksc.run(state_dir, execute=True, batch_size=5, max_load=999.0,
+                              min_free_gib=0.0, stale_days=1.0,
+                              plan_manifest=plan_path, plan_manifest_sha256=good_sha)
+            self.assertEqual(rc_exec, 0)
+            self.assertFalse(os.path.isfile(stale))
+            exec_state = ksc._read_json(os.path.join(state_dir, "state.json"))
+            exec_manifest = ksc._read_json(exec_state["last_manifest"])
+            self.assertEqual(exec_manifest["plan_manifest_sha256"], good_sha)
+
+
 if __name__ == "__main__":
     unittest.main()
