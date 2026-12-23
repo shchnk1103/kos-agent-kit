@@ -263,18 +263,31 @@ def run_benchmark(
         shutil.rmtree(cas_root)
     cas_root.mkdir(parents=True, exist_ok=True)
 
-    live_host = kos_resource_policy.sample_host(derived_data_root)
-    policy = kos_resource_policy.evaluate_policy(
-        load1=live_host["load1"],
-        load5=live_host["load5"],
-        load15=live_host["load15"],
-        cpu_count=live_host["cpu_count"],
-        free_gib=live_host["free_gib"],
-        requested_j=max(2, os.cpu_count() or 2),
-        requested_batch_size=1,
-    )
-    if not policy["safe_to_proceed"]:
-        raise RuntimeError(f"Adaptive resource policy paused build: {policy}")
+    policy_wait_s = 0.0
+    policy_retries = 0
+    policy_initial_decision = None
+    while True:
+        live_host = kos_resource_policy.sample_host(derived_data_root)
+        policy = kos_resource_policy.evaluate_policy(
+            load1=live_host["load1"],
+            load5=live_host["load5"],
+            load15=live_host["load15"],
+            cpu_count=live_host["cpu_count"],
+            free_gib=live_host["free_gib"],
+            requested_j=max(2, os.cpu_count() or 2),
+            requested_batch_size=1,
+        )
+        if policy_initial_decision is None:
+            policy_initial_decision = policy["decision"]
+        if policy["safe_to_proceed"]:
+            break
+        # Ephemeral GitHub macOS VMs can exhibit transient boot load1 spikes (>2.5x CPUs).
+        # Never bypass hard disk floor; only wait for transient CPU load to settle.
+        if policy["budget"]["disk_tier"] == "below_hard_floor" or policy_retries >= 9:
+            raise RuntimeError(f"Adaptive resource policy paused build after {policy_retries} retries: {policy}")
+        policy_retries += 1
+        time.sleep(10.0)
+        policy_wait_s = round(policy_wait_s + 10.0, 4)
 
     suggested_j = int(policy["suggested_j"])
     prep = kos_cas_entry.prepare_build_env(
@@ -377,6 +390,9 @@ def run_benchmark(
         "build_system_native_flag": use_bs_native,
         "scanner_prefix_map_stripped": scanner_prefix_map_stripped,
         "policy_decision": policy["decision"],
+        "policy_initial_decision": policy_initial_decision,
+        "policy_retries": policy_retries,
+        "policy_wait_s": policy_wait_s,
         "suggested_j": suggested_j,
         "free_gib": policy["budget"]["free_gib"],
         "cas_enabled": prep["cas_enabled"],
