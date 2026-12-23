@@ -353,6 +353,7 @@ def run_benchmark(
                 else:
                     cleaned.append(item)
             xb_args = cleaned
+        cmd.append("SWIFT_ENABLE_EXPLICIT_MODULES=YES")
         cmd.extend(xb_args)
 
     t_comp = time.monotonic()
