@@ -189,7 +189,7 @@ public struct CodecPipeline{i}: Sendable {{
     cli_lines.append('        print("fixture_ok:\\(total + extra)")')
     cli_lines.append("    }")
     cli_lines.append("}")
-    (cli_dir / "main.swift").write_text("\n".join(cli_lines) + "\n", encoding="utf-8")
+    (cli_dir / "BenchCLI.swift").write_text("\n".join(cli_lines) + "\n", encoding="utf-8")
 
     h = hashlib.sha256()
     h.update(FIXTURE_VERSION.encode("utf-8"))
