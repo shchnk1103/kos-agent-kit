@@ -431,10 +431,19 @@ def run_benchmark(
 
     unpack_info: dict[str, Any] = {"present": False, "verified": False, "unpack_s": 0.0}
     if mode == "warm":
+        unpack_kwargs: dict[str, Any] = {"expected_scope": scope_info["scope_hash"]}
+        if max_archive_bytes is not None:
+            unpack_kwargs["max_archive_bytes"] = int(max_archive_bytes)
+        elif fixture_profile == "scaled":
+            unpack_kwargs["max_archive_bytes"] = 256 * 1024 * 1024
+        if max_allocated_bytes is not None:
+            unpack_kwargs["max_allocated_bytes"] = int(max_allocated_bytes)
+        elif fixture_profile == "scaled":
+            unpack_kwargs["max_allocated_bytes"] = 512 * 1024 * 1024
         unpack_info = kos_cas_archive.unpack_sparse_cas(
             archive_dir,
             cas_root,
-            expected_scope=scope_info["scope_hash"],
+            **unpack_kwargs,
         )
         if not unpack_info.get("verified"):
             raise RuntimeError(f"Warm mode requires verified CAS archive, got: {unpack_info}")
@@ -475,6 +484,8 @@ def run_benchmark(
     build_complete_s: float | None = None
     swiftpm_reported_s: float | None = None
     collected_lines: list[str] = []
+    phase_timeline: list[dict[str, Any]] = []
+    seen_milestones: set[str] = set()
     proc = subprocess.Popen(
         cmd,
         cwd=str(fixture_root),
@@ -495,7 +506,12 @@ def run_benchmark(
             m_rep = re.search(r"Build complete!\s*\(([0-9.]+)s\)", raw_line)
             if m_rep:
                 swiftpm_reported_s = float(m_rep.group(1))
-        collected_lines.append(raw_line.rstrip("\n"))
+        line_clean = raw_line.rstrip("\n")
+        for key in ("Building for ", "Compiling CoreSchema", "Compiling CodecEngine", "Compiling QueryPlanner", "Compiling RuleRuntime", "Compiling AppFacade", "Compiling BenchCLI", "Linking BenchCLI", "Build complete!"):
+            if key in line_clean and key not in seen_milestones:
+                seen_milestones.add(key)
+                phase_timeline.append({"t_s": now_rel, "event": key, "line": line_clean[:120]})
+        collected_lines.append(line_clean)
     rc = proc.wait()
     compiler_s = round(time.monotonic() - t_comp, 4)
     combined_out = "\n".join(collected_lines)
@@ -597,6 +613,7 @@ def run_benchmark(
                 round(compiler_s - build_complete_s, 4) if build_complete_s is not None else None
             ),
             "swiftpm_reported_build_s": swiftpm_reported_s,
+            "phase_timeline": phase_timeline,
             "pack_s": pack_info.get("pack_s", 0.0),
             "script_total_s": script_total_s,
         },
