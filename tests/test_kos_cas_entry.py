@@ -78,6 +78,45 @@ class TestKosCasEntry(unittest.TestCase):
         self.assertTrue(runs["cross_worktree_b"]["hit"])
         self.assertEqual(runs["cold_a"]["cache_key"], runs["cross_worktree_b"]["cache_key"])
 
+    def test_supported_toolchain_wires_real_cas_flags(self) -> None:
+        wt = self.base / "wt-cas"
+        wt.mkdir()
+        cas_root = self.base / "shared-cas"
+        tc = ce.detect_toolchain_cache_support(
+            help_output=(
+                "-cache-compile-job\n-cas-path <path>\n-Rcache-compile-job\n"
+                "-file-prefix-map <p=r>\n-debug-prefix-map <p=r>\n-scanner-prefix-map <p=r>\n"
+            )
+        )
+        self.assertTrue(tc["supported"])
+        env = ce.prepare_build_env(
+            str(wt), derived_data_root=str(self.base / "dd"), cas_root=str(cas_root),
+            load1_override=1.0, avail_bytes_override=10 * 1024**3, toolchain_support=tc,
+        )
+        self.assertTrue(env["cas_enabled"])
+        self.assertIsNone(env["fallback_mode"])
+        swift_args = env["swiftpm_args"]
+        self.assertIn("-cache-compile-job", swift_args)
+        self.assertIn("-cas-path", swift_args)
+        self.assertIn(str(cas_root), swift_args)
+        self.assertIn("-file-prefix-map", swift_args)
+        self.assertIn(f"COMPILATION_CACHE_CAS_PATH={cas_root}", env["xcodebuild_args"])
+
+    def test_unsupported_toolchain_falls_back_safely(self) -> None:
+        wt = self.base / "wt-nocas"
+        wt.mkdir()
+        cas_root = self.base / "shared-cas"
+        tc = ce.detect_toolchain_cache_support(help_output="usage: swiftc [options]\n")
+        self.assertFalse(tc["supported"])
+        env = ce.prepare_build_env(
+            str(wt), derived_data_root=str(self.base / "dd"), cas_root=str(cas_root),
+            load1_override=1.0, avail_bytes_override=10 * 1024**3, toolchain_support=tc,
+        )
+        self.assertFalse(env["cas_enabled"])
+        self.assertEqual(env["fallback_mode"], "toolchain_unsupported")
+        self.assertNotIn("-cas-path", env["swiftpm_args"])
+        self.assertFalse(any("COMPILATION_CACHE_CAS_PATH=" in a for a in env["xcodebuild_args"]))
+
 
 if __name__ == "__main__":
     unittest.main()
