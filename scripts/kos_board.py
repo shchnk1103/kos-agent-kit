@@ -26,7 +26,39 @@ import time
 import uuid
 from contextlib import contextmanager
 
+from pathlib import Path
+
 import kos_state_home
+
+
+def _maybe_emit_authority(event, *, task, seat, claim_id, work_dir, task_dir=None, session_id=None):
+    """Append claim/release record to out-of-workspace authority when configured.
+
+    Strictly opt-in via ``KOS_AUTHORITY_DIR`` so unrelated board invocations and
+    legacy runs never touch ``~/.kos-authority``.
+    """
+    if not os.environ.get("KOS_AUTHORITY_DIR"):
+        return
+    try:
+        sdir = str(Path(__file__).resolve().parent)
+        if sdir not in sys.path:
+            sys.path.insert(0, sdir)
+        import kos_authority
+    except ImportError:
+        return
+    ws = Path(task_dir or os.environ.get("KOS_TASK_DIR") or work_dir)
+    kos_authority.append_record(
+        kos_authority.resolve_authority_dir(),
+        event,
+        task_id=str(task),
+        revision=0,
+        active_step="board_claim" if event == "claim" else "board_release",
+        seat=str(seat),
+        claim_id=str(claim_id),
+        session_id=session_id or os.environ.get("KOS_SESSION_ID") or str(claim_id),
+        workspace_root=ws,
+        task_terminal=False,
+    )
 
 # 解析顺序（KOS-HOME-MIGRATION-001 Step 1，权威出处见 scripts/kos_state_home.py）：
 # --work-dir 参数 > KOS_STATE_HOME > KOS_WORK_DIR > 旧默认 ~/.kos-work/Universe-Keyboard。
@@ -620,6 +652,15 @@ def cmd_claim(roles_dir, work_dir, args):
             "kind": "claim", "claim_id": claim_id, "name": chosen,
             "task": args.task, "ts": ts, "recorded_at": now_iso(),
         })
+        _maybe_emit_authority(
+            "claim",
+            task=args.task,
+            seat=chosen,
+            claim_id=claim_id,
+            work_dir=work_dir,
+            task_dir=getattr(args, "task_dir", None),
+            session_id=getattr(args, "session_id", None),
+        )
         return chosen, chosen_role, claim_id
 
     deadline = time.time() + max(0.0, args.wait)
@@ -638,6 +679,46 @@ def cmd_claim(roles_dir, work_dir, args):
                 print(f"CLAIM: NONE（{target_role} 当前无可用空闲成员）", file=sys.stderr)
             sys.exit(1)
         time.sleep(min(max(0.05, args.interval), max(0.05, deadline - time.time())))
+
+def cmd_task_close(roles_dir, work_dir, args):
+    """523: opt-in `task_close` authority record (only when KOS_AUTHORITY_DIR is set).
+
+    The board is not a trust root; this only appends the chained record so the
+    520 r4 authority ledger stays written by the same opt-in path as claim/release.
+    """
+    emitted = None
+    if os.environ.get("KOS_AUTHORITY_DIR"):
+        sdir = str(Path(__file__).resolve().parent)
+        if sdir not in sys.path:
+            sys.path.insert(0, sdir)
+        import kos_authority
+        ws = Path(args.task_dir or os.environ.get("KOS_TASK_DIR") or work_dir)
+        emitted = kos_authority.append_record(
+            kos_authority.resolve_authority_dir(),
+            "task_close",
+            task_id=str(args.task),
+            revision=int(args.revision),
+            active_step=str(args.step or ""),
+            seat=str(args.seat),
+            claim_id=str(args.claim_id),
+            session_id=args.session_id or os.environ.get("KOS_SESSION_ID") or str(args.claim_id),
+            workspace_root=ws,
+            disposable_root=Path(args.disposable_root) if args.disposable_root else None,
+            task_terminal=True,
+        )
+    out = {
+        "event": "task_close",
+        "emitted": bool(emitted),
+        "task_id": args.task,
+        "claim_id": args.claim_id,
+        "seat": args.seat,
+        "authority_ref": (
+            f"{emitted['task_id']}:{emitted['claim_id']}:{emitted['authority_nonce']}" if emitted else None
+        ),
+    }
+    print(json.dumps(out, ensure_ascii=False))
+    return 0
+
 
 def cmd_set(roles_dir, args):
     """挂/收牌。收牌（idle）走 claim 账本审计：本人 claim_id 验证通过才记 verified；
@@ -681,6 +762,15 @@ def cmd_set(roles_dir, args):
             "kind": "release", "claim_id": claim_id, "name": name, "task": task,
             "verified": True, "recorded_at": now_iso(),
         })
+        _maybe_emit_authority(
+            "release",
+            task=task,
+            seat=name,
+            claim_id=claim_id,
+            work_dir=getattr(args, "work_dir", None) or DEFAULT_WORK_DIR,
+            task_dir=getattr(args, "task_dir", None),
+            session_id=getattr(args, "session_id", None),
+        )
     return 0
 
 
@@ -728,6 +818,8 @@ def parse_args(argv):
     p_set.add_argument("--keep-done", action="store_true")
     p_set.add_argument("--claim-id", default=None,
                        help="the claim_id printed by `claim`；收牌时引用本人的 claim_id 才记为 verified")
+    p_set.add_argument("--task-dir", default=None, help="可选任务工作区目录，供 KOS_AUTHORITY_DIR 记录 workspace_root_real")
+    p_set.add_argument("--session-id", default=None, help="可选会话 ID，供 KOS_AUTHORITY_DIR 记录")
     _add_work_dir(p_set)
 
     p_show = sub.add_parser("show", help="查看岗位牌子")
@@ -762,7 +854,20 @@ def parse_args(argv):
                          help="部门全忙时最长等待秒数（0=不等待，立即失败；O120）")
     p_claim.add_argument("--interval", type=float, default=5.0,
                          help="--wait 轮询间隔秒数（默认 5）")
+    p_claim.add_argument("--task-dir", default=None, help="可选任务工作区目录，供 KOS_AUTHORITY_DIR 记录 workspace_root_real")
+    p_claim.add_argument("--session-id", default=None, help="可选会话 ID，供 KOS_AUTHORITY_DIR 记录")
     _add_work_dir(p_claim)
+
+    p_tc = sub.add_parser("task-close", help="523: 可选写一条 task_close 权限账本记录（仅 KOS_AUTHORITY_DIR 开启时）")
+    p_tc.add_argument("--task", required=True)
+    p_tc.add_argument("--seat", required=True)
+    p_tc.add_argument("--claim-id", required=True)
+    p_tc.add_argument("--revision", type=int, required=True)
+    p_tc.add_argument("--step", default="")
+    p_tc.add_argument("--disposable-root", default=None)
+    p_tc.add_argument("--task-dir", default=None)
+    p_tc.add_argument("--session-id", default=None)
+    _add_work_dir(p_tc)
 
     return parser.parse_args(argv)
 
@@ -790,6 +895,8 @@ def main(argv):
             sys.exit(rc)
     elif args.cmd == "audit":
         sys.exit(cmd_audit(roles_dir, args))
+    elif args.cmd == "task-close":
+        cmd_task_close(roles_dir, work_dir, args)
 
 
 if __name__ == "__main__":
