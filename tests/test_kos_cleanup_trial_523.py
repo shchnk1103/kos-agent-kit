@@ -763,7 +763,7 @@ class Trial523Base(unittest.TestCase):
         cproc = self.run_cli(BOARD_SCRIPT, [
             "claim", "--role", "Executor（代码）", "--task", "KOS-BOARD-523",
             "--work-dir", str(work_dir), "--task-dir", str(ws2),
-            "--session-id", "sess-board-523",
+            "--session-id", "sess-board-523", "--emit-claim-id",
         ], env)
         self.assertEqual(cproc.returncode, 0, cproc.stderr + cproc.stdout)
         board_claim = ""

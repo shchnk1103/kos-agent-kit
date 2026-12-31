@@ -456,7 +456,9 @@ class TestKosReportLint(unittest.TestCase):
 
     def write(self, name, text):
         path = self.tmp / name
-        path.write_text(text, encoding="utf-8")
+        # Terminal reports carry the personal badge-release closing line now
+        # required by the product contract; tests below target other rules.
+        path.write_text(text.rstrip("\n") + "\n已交牌\n", encoding="utf-8")
         return path
 
     def test_compliant_report_passes(self):

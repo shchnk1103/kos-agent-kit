@@ -23,12 +23,15 @@ objectives 门禁 / 工作中工牌守卫 / 意见·战绩·教训·reconcile �
 """
 
 import argparse
+import errno
 import fcntl
 import glob
 import hashlib
 import json
 import os
+import re
 import shutil
+import stat
 import subprocess
 import sys
 import time
@@ -384,6 +387,331 @@ def cmd_ack(report_arg, work_dir: str, task_root: str,
     return 0
 
 
+# ------------------------------------------------------------------ drift
+#
+# Opt-in read-only drift classification for a REPORT_ACK.json snapshot.
+# This path never resolves live state roots, never writes a ledger/lock/temp
+# file, and never calls ACK or notification code.  Both the snapshot and the
+# report root must be given explicitly on the command line.
+
+DRIFT_SCHEMA = "kos.pm_poll.drift.v1"
+DRIFT_EXIT_CODES = {"clean": 0, "drift": 1, "incomplete": 2, "invalid": 3}
+_DRIFT_SHA256_RE = re.compile(r"^[0-9a-f]{64}$")
+_DRIFT_RECORD_KEYS = frozenset(("sha256", "acked_at", "legacy", "lint_gate"))
+
+
+class _DriftFailure(Exception):
+    """Internal failure carrying only a stable reason code (no paths/bodies)."""
+
+    def __init__(self, reason: str):
+        super().__init__(reason)
+        self.reason = reason
+
+
+class _DuplicateJsonKey(Exception):
+    pass
+
+
+def _drift_explicit_path(value, prefix: str) -> str:
+    """Validate an explicitly supplied path without consulting any live root."""
+    if not isinstance(value, str) or not value or "\x00" in value:
+        raise _DriftFailure(prefix + "_path_invalid")
+    if not os.path.isabs(value):
+        raise _DriftFailure(prefix + "_path_not_absolute")
+    if os.path.normpath(value) != value:
+        raise _DriftFailure(prefix + "_path_not_normalized")
+    return value
+
+
+def _drift_real_path_is_trusted(path: str) -> bool:
+    """True if path has no symlink components (standard OS temp aliases ok)."""
+    resolved = os.path.realpath(path)
+    if resolved == path:
+        return True
+    # macOS exposes /var, /tmp and /etc as standard system aliases of /private.
+    for alias in ("/var/", "/tmp/", "/etc/"):
+        if path.startswith(alias) and resolved == "/private" + path:
+            return True
+    return False
+
+
+def _drift_validate_snapshot_path(snapshot_path):
+    path = _drift_explicit_path(snapshot_path, "snapshot")
+    try:
+        st = os.lstat(path)
+    except FileNotFoundError:
+        raise _DriftFailure("snapshot_missing")
+    except PermissionError:
+        raise _DriftFailure("snapshot_permission_denied")
+    except OSError:
+        raise _DriftFailure("snapshot_io_error")
+    if stat.S_ISLNK(st.st_mode):
+        raise _DriftFailure("snapshot_symlink")
+    if not stat.S_ISREG(st.st_mode):
+        raise _DriftFailure("snapshot_not_regular")
+    if st.st_nlink != 1:
+        raise _DriftFailure("snapshot_unsafe_alias")
+    if not _drift_real_path_is_trusted(path):
+        raise _DriftFailure("snapshot_untrusted_root")
+    return path, st
+
+
+def _drift_validate_report_root(report_root):
+    path = _drift_explicit_path(report_root, "report_root")
+    try:
+        st = os.lstat(path)
+    except FileNotFoundError:
+        raise _DriftFailure("report_root_missing")
+    except PermissionError:
+        raise _DriftFailure("report_root_permission_denied")
+    except OSError:
+        raise _DriftFailure("report_root_io_error")
+    if stat.S_ISLNK(st.st_mode):
+        raise _DriftFailure("report_root_symlink")
+    if not stat.S_ISDIR(st.st_mode):
+        raise _DriftFailure("report_root_not_directory")
+    if not _drift_real_path_is_trusted(path):
+        raise _DriftFailure("report_root_untrusted")
+    return path, st
+
+
+def _drift_read_regular_bytes(path: str, initial_stat) -> bytes:
+    """Read one regular file without following links, checking for races."""
+    flags = os.O_RDONLY
+    if hasattr(os, "O_NOFOLLOW"):
+        flags |= os.O_NOFOLLOW
+    if hasattr(os, "O_CLOEXEC"):
+        flags |= os.O_CLOEXEC
+    try:
+        fd = os.open(path, flags)
+    except FileNotFoundError:
+        raise _DriftFailure("race_detected")
+    except PermissionError:
+        raise _DriftFailure("permission_denied")
+    except OSError as exc:
+        if exc.errno == errno.ELOOP:
+            raise _DriftFailure("symlink_target")
+        if exc.errno in (errno.EACCES, errno.EPERM):
+            raise _DriftFailure("permission_denied")
+        raise _DriftFailure("io_error")
+    try:
+        try:
+            opened = os.fstat(fd)
+        except OSError:
+            raise _DriftFailure("io_error")
+        if not stat.S_ISREG(opened.st_mode):
+            raise _DriftFailure("nonregular_target")
+        if (opened.st_dev, opened.st_ino) != (initial_stat.st_dev, initial_stat.st_ino):
+            raise _DriftFailure("race_detected")
+        if opened.st_nlink != 1:
+            raise _DriftFailure("unsafe_alias")
+        if opened.st_size != initial_stat.st_size:
+            raise _DriftFailure("race_detected")
+        chunks = []
+        total = 0
+        while True:
+            try:
+                chunk = os.read(fd, 1 << 20)
+            except OSError as exc:
+                if exc.errno in (errno.EACCES, errno.EPERM):
+                    raise _DriftFailure("permission_denied")
+                raise _DriftFailure("io_error")
+            if not chunk:
+                break
+            chunks.append(chunk)
+            total += len(chunk)
+        try:
+            final = os.fstat(fd)
+        except OSError:
+            raise _DriftFailure("io_error")
+        if total != opened.st_size:
+            raise _DriftFailure("partial_read")
+        if ((final.st_dev, final.st_ino, final.st_size)
+                != (opened.st_dev, opened.st_ino, opened.st_size)):
+            raise _DriftFailure("race_detected")
+        try:
+            after = os.lstat(path)
+        except OSError:
+            raise _DriftFailure("race_detected")
+        if ((after.st_dev, after.st_ino, after.st_size)
+                != (opened.st_dev, opened.st_ino, opened.st_size)):
+            raise _DriftFailure("race_detected")
+        return b"".join(chunks)
+    finally:
+        try:
+            os.close(fd)
+        except OSError:
+            pass
+
+
+def _drift_valid_report_rel(rel) -> bool:
+    """Accept only a normalized, relative POSIX report path under the root."""
+    if not isinstance(rel, str) or not rel or "\x00" in rel or "\\" in rel:
+        return False
+    if any(ord(ch) < 32 or ord(ch) == 127 for ch in rel):
+        return False
+    if rel.startswith("/") or rel.endswith("/") or "//" in rel:
+        return False
+    parts = rel.split("/")
+    if any(part in ("", ".", "..") for part in parts):
+        return False
+    return True
+
+
+def _drift_load_snapshot(snapshot_path):
+    path, st = _drift_validate_snapshot_path(snapshot_path)
+    try:
+        raw = _drift_read_regular_bytes(path, st)
+    except _DriftFailure as exc:
+        raise _DriftFailure("snapshot_" + exc.reason)
+    try:
+        text = raw.decode("utf-8")
+    except UnicodeDecodeError:
+        raise _DriftFailure("snapshot_invalid_encoding")
+
+    def object_pairs(pairs):
+        obj = {}
+        for key, value in pairs:
+            if key in obj:
+                raise _DuplicateJsonKey()
+            obj[key] = value
+        return obj
+
+    def reject_constant(_value):
+        raise ValueError("non-finite JSON constant")
+
+    try:
+        book = json.loads(
+            text, object_pairs_hook=object_pairs, parse_constant=reject_constant)
+    except _DuplicateJsonKey:
+        raise _DriftFailure("snapshot_duplicate_key")
+    except (json.JSONDecodeError, ValueError, RecursionError):
+        raise _DriftFailure("snapshot_invalid_json")
+    if not isinstance(book, dict) or set(book.keys()) != {"acked"}:
+        raise _DriftFailure("snapshot_invalid_schema")
+    acked = book.get("acked")
+    if not isinstance(acked, dict):
+        raise _DriftFailure("snapshot_invalid_schema")
+    entries = []
+    for rel, record in acked.items():
+        if not _drift_valid_report_rel(rel):
+            raise _DriftFailure("snapshot_unsafe_path")
+        if not isinstance(record, dict):
+            raise _DriftFailure("snapshot_invalid_record")
+        if set(record.keys()) - _DRIFT_RECORD_KEYS:
+            raise _DriftFailure("snapshot_invalid_record")
+        digest = record.get("sha256")
+        if not isinstance(digest, str) or not _DRIFT_SHA256_RE.match(digest):
+            raise _DriftFailure("snapshot_malformed_digest")
+        if "acked_at" in record and not isinstance(record["acked_at"], str):
+            raise _DriftFailure("snapshot_invalid_record")
+        if "legacy" in record and not isinstance(record["legacy"], bool):
+            raise _DriftFailure("snapshot_invalid_record")
+        if "lint_gate" in record and not isinstance(record["lint_gate"], str):
+            raise _DriftFailure("snapshot_invalid_record")
+        entries.append((rel, digest))
+    entries.sort(key=lambda item: item[0])
+    return entries
+
+
+def _drift_classify_target(root: str, rel: str, expected_sha256: str) -> dict:
+    parts = rel.split("/")
+    current = root
+    for index, part in enumerate(parts):
+        current = os.path.join(current, part)
+        try:
+            st = os.lstat(current)
+        except FileNotFoundError:
+            reason = "absent_leaf" if index == len(parts) - 1 else "absent_parent"
+            return {"path": rel, "class": "missing", "reason": reason}
+        except PermissionError:
+            return {"path": rel, "class": "unreadable", "reason": "permission_denied"}
+        except OSError as exc:
+            if exc.errno in (errno.EACCES, errno.EPERM):
+                return {"path": rel, "class": "unreadable", "reason": "permission_denied"}
+            return {"path": rel, "class": "unreadable", "reason": "io_error"}
+        if stat.S_ISLNK(st.st_mode):
+            reason = "symlink_target" if index == len(parts) - 1 else "symlink_component"
+            return {"path": rel, "class": "invalid", "reason": reason}
+        if index < len(parts) - 1:
+            if not stat.S_ISDIR(st.st_mode):
+                return {"path": rel, "class": "invalid",
+                        "reason": "non_directory_component"}
+            continue
+        if not stat.S_ISREG(st.st_mode):
+            return {"path": rel, "class": "invalid", "reason": "nonregular_target"}
+        if st.st_nlink != 1:
+            return {"path": rel, "class": "invalid", "reason": "unsafe_alias"}
+        try:
+            data = _drift_read_regular_bytes(current, st)
+        except _DriftFailure as exc:
+            if exc.reason in ("nonregular_target", "unsafe_alias", "symlink_target"):
+                return {"path": rel, "class": "invalid", "reason": exc.reason}
+            return {"path": rel, "class": "unreadable", "reason": exc.reason}
+        digest = hashlib.sha256(data).hexdigest()
+        if digest == expected_sha256:
+            return {"path": rel, "class": "unchanged", "reason": "digest_match"}
+        return {"path": rel, "class": "changed", "reason": "digest_mismatch"}
+    # The loop always returns on the final component; keep a defensive fallback.
+    return {"path": rel, "class": "invalid", "reason": "unexpected_path"}
+
+
+def _drift_payload(status: str, entries=None, error_codes=None,
+                   snapshot_valid: bool = True):
+    entries = entries or []
+    counts = {"total": len(entries), "unchanged": 0, "changed": 0,
+              "missing": 0, "unreadable": 0, "invalid": 0}
+    for entry in entries:
+        name = entry.get("class")
+        if name in counts:
+            counts[name] += 1
+    return {
+        "schema": DRIFT_SCHEMA,
+        "status": status,
+        "exit_code": DRIFT_EXIT_CODES[status],
+        "snapshot": {"valid": snapshot_valid},
+        "counts": counts,
+        "entries": entries,
+        "errors": [{"code": code} for code in (error_codes or [])],
+    }
+
+
+def cmd_drift(snapshot_path: str, report_root: str) -> int:
+    """Read-only drift classification; prints one JSON object and returns code."""
+    try:
+        snapshot_entries = _drift_load_snapshot(snapshot_path)
+    except _DriftFailure as exc:
+        payload = _drift_payload("invalid", [], [exc.reason],
+                                 snapshot_valid=False)
+        print(json.dumps(payload, ensure_ascii=False, sort_keys=True, indent=2))
+        return DRIFT_EXIT_CODES["invalid"]
+    try:
+        root, _root_stat = _drift_validate_report_root(report_root)
+    except _DriftFailure as exc:
+        payload = _drift_payload("invalid", [], [exc.reason])
+        print(json.dumps(payload, ensure_ascii=False, sort_keys=True, indent=2))
+        return DRIFT_EXIT_CODES["invalid"]
+    entries = [_drift_classify_target(root, rel, digest)
+               for rel, digest in snapshot_entries]
+    counts = {"unchanged": 0, "changed": 0, "missing": 0,
+              "unreadable": 0, "invalid": 0}
+    for entry in entries:
+        name = entry.get("class")
+        if name in counts:
+            counts[name] += 1
+    if counts["invalid"]:
+        status = "invalid"
+    elif counts["unreadable"]:
+        status = "incomplete"
+    elif counts["changed"] or counts["missing"]:
+        status = "drift"
+    else:
+        status = "clean"
+    payload = _drift_payload(status, entries, [])
+    print(json.dumps(payload, ensure_ascii=False, sort_keys=True, indent=2))
+    return DRIFT_EXIT_CODES[status]
+
+
 def main(argv=None) -> int:
     parser = argparse.ArgumentParser(description="KOS PM one-shot return poll（通用版）")
     parser.add_argument("--minutes", type=int, default=20, help="报告回看窗口分钟数（默认 20）")
@@ -405,7 +733,16 @@ def main(argv=None) -> int:
     # 顶层已经解析到的 --work-dir（argparse 子解析器会把默认值写回命名空间）。
     ack_p.add_argument("--work-dir", default=argparse.SUPPRESS,
                        help="同顶层 --work-dir（显式给时任务根与看板根都跟随它）")
+    drift_p = sub.add_parser(
+        "drift", help="只读漂移分类：按显式 ACK 快照核对显式报告根，绝不写台账")
+    drift_p.add_argument("--snapshot", required=True,
+                         help="显式 REPORT_ACK.json 快照路径（类型: 绝对、无符号链接）")
+    drift_p.add_argument("--report-root", required=True,
+                         help="显式、受限的报告根目录（类型: 绝对、无符号链接）")
     args = parser.parse_args(argv if argv is not None else sys.argv[1:])
+
+    if getattr(args, "cmd", None) == "drift":
+        return cmd_drift(args.snapshot, args.report_root)
 
     work_dir = kos_board.resolve_work_dir(args)
     task_root = kos_board.resolve_task_root(work_dir, args)

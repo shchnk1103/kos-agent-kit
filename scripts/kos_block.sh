@@ -41,6 +41,41 @@ while [ $# -gt 0 ]; do
     *) kv+=("$1"); shift;;
   esac
 done
+validate_role() {
+  local role="$1" roster="${KOS_ROSTER:-}" base cand
+  [ -n "$role" ] || return 0
+  if [ -z "$roster" ]; then
+    base="${KOS_WORK_DIR:-${KOS_STATE_HOME:-${KOS_HOME:-}}}"
+    if [ -n "$base" ]; then
+      for cand in "$base/KOS-ROLES-001/roles/ROSTER.md" "$base/roles/ROSTER.md" "$base/ROSTER.md"; do
+        if [ -f "$cand" ]; then roster="$cand"; break; fi
+      done
+    fi
+  fi
+  if [ -z "$roster" ] || [ ! -f "$roster" ]; then
+    echo "STOPPED: 角色词表不可用，拒绝生成派发块（缺 ROSTER.md）：${role}" >&2
+    exit 2
+  fi
+  python3 -I -B - "$role" "$roster" <<'ROLEPY'
+import sys
+role, path = sys.argv[1].strip(), sys.argv[2]
+allowed = set()
+for line in open(path, encoding="utf-8"):
+    stripped = line.strip()
+    if not stripped.startswith("|"):
+        continue
+    cells = [c.strip() for c in stripped.strip("|").split("|")]
+    if not cells or set(cells[0]) <= set("-:") or cells[0] in ("名字", "部门池"):
+        continue
+    for cell in cells:
+        if cell:
+            allowed.add(cell.split("（")[0].strip())
+            allowed.add(cell.strip())
+if role not in allowed:
+    print("STOPPED: 角色 %r 不是花名册中的标准部门/岗位角色；派发块拒绝生成" % role, file=sys.stderr)
+    sys.exit(2)
+ROLEPY
+}
 if [ -z "${KOS_BLOCK_FORCE:-}" ]; then
   for f in "$params" "$block"; do [ ! -e "$f" ] || { echo "输出文件已存在，拒绝覆盖（冻结输入可能同名）：${f}；换名，或明知故犯时设 KOS_BLOCK_FORCE=1" >&2; exit 3; }; done
 fi
@@ -57,6 +92,9 @@ if [ -n "$task_dir" ]; then
     echo "O41 新派发任务必须显式指定 --build-intent (none|xcodebuild|xcode_test)" >&2
     exit 2
   }
+fi
+if [ -n "$role" ]; then
+  validate_role "$role"
 fi
 if [ "$preflight" = "1" ]; then
   # CLEANUP-STAGE-4: 派发前校验——目标部门空闲席位 / 任务未被领取 / 无终态报告，
@@ -117,11 +155,26 @@ h() { shasum -a 256 "$1" | cut -d' ' -f1; }
     esac
   done
 } > "$params"
-{
-  if [ -n "$next" ]; then echo "${next} · ${step}"; else echo "派给：${who} · ${step}"; fi
-  echo "参数文件：${params}（SHA-256 $(h "$params")）；内含任务包路径与 SHA-256 及全部参数"
-  echo "授权，直接执行"
-} > "$block"
+if [ -n "$task_id" ]; then
+  # Product contract convergence: task-dispatch blocks use the 7-line product
+  # format (task, role, package, measured SHA-256, authorization, claim and
+  # release footers). Legacy callers without --task-id keep the 3-line block.
+  {
+    echo "任务：${task_id}"
+    echo "角色：${role:-$who}"
+    echo "包路径：${pkg}"
+    echo "SHA-256：$(h "$pkg")"
+    echo "授权，直接执行"
+    echo "领取：本人原子领岗——python3 tools/kos-board.py claim --role <角色行的成员表角色> --task ${task_id}；实名领取，禁止代领。"
+    echo "终态报告落盘后立即本人交牌：python3 tools/kos-board.py set <领到的实名> idle ${task_id}；即使报告要转 Quality 复核或下一步另有安排，也必须先交牌——Quality/后续步骤另行领牌，PM 不代收。"
+  } > "$block"
+else
+  {
+    if [ -n "$next" ]; then echo "${next} · ${step}"; else echo "派给：${who} · ${step}"; fi
+    echo "参数文件：${params}（SHA-256 $(h "$params")）；内含任务包路径与 SHA-256 及全部参数"
+    echo "授权，直接执行"
+  } > "$block"
+fi
 if [ -n "$task_dir" ]; then
   claim_args=()
   [ -n "$claim_id" ] && claim_args+=(--claim-id "$claim_id")

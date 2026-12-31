@@ -56,7 +56,8 @@ def make_board_root(path):
     return Path(path)
 
 
-def write_report(path, first_line="DONE", second_line="Tester (Executor)", body="body\n"):
+def write_report(path, first_line="DONE", second_line="Tester (Executor)",
+                 body="body\n\n看板角色：Tester 已交卸\n"):
     p = Path(path)
     p.parent.mkdir(parents=True, exist_ok=True)
     p.write_text(f"{first_line}\n{second_line}\n\n{body}", encoding="utf-8")

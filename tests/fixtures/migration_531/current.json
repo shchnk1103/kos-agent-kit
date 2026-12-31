@@ -1,0 +1,405 @@
+{
+  "normalization": [
+    "work-root absolute paths -> <WORK>",
+    "script-directory absolute paths -> <SCRIPTS>",
+    "ISO-8601 timestamps -> <ISO>",
+    "minute timestamps YYYY-MM-DD HH:MM -> <MIN>",
+    "32-hex claim ids -> <CLAIM_ID>",
+    "generated block params digest -> <PARAMS_SHA> (path-derived)"
+  ],
+  "producer": "product",
+  "provenance": {
+    "product_archive_sha256": "d8cd169dfe77777eb23dfb5c0c31857c72bfbb06fc081a5f756e3db7186dc296",
+    "product_scripts_digest": "c5fa23148dbe29ef30e5a76990109478f4100c570d0c3ed4de35effe02244af0"
+  },
+  "result": {
+    "commands": [
+      {
+        "argv": [
+          "-B",
+          "kos_current.py",
+          "dispatch",
+          "--task-dir",
+          "SYN-001",
+          "--task-id",
+          "SYN-001",
+          "--active-step",
+          "mock-r1",
+          "--role",
+          "Executor（代码）",
+          "--package-path",
+          "mock-r1.md",
+          "--params-path",
+          "params.txt",
+          "--authorization-path",
+          "authority.md",
+          "--updated-by",
+          "Pax",
+          "--expect-rev",
+          "0"
+        ],
+        "executed": true,
+        "exit_code": 0,
+        "label": "dispatch_initial",
+        "normalized_stderr": "",
+        "normalized_stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "normalized_stdout": "{\"schema\": 2, \"task_id\": \"SYN-001\", \"revision\": 1, \"active_step\": \"mock-r1\", \"role\": \"Executor（代码）\", \"state\": \"READY_TO_DISPATCH\", \"claimed_by\": null, \"claim_id\": null, \"claimed_at\": null, \"badge_claimed_by\": null, \"badge_token\": null, \"badge_task_id\": null, \"resume_from_report\": null, \"package_path\": \"<WORK>/ws/SYN-001/instructions/mock-r1.md\", \"package_sha256\": \"45b184d3e3483efcd9750342f430ed7ba0a66520fd610604437687964a4da6dd\", \"params_path\": \"<WORK>/ws/SYN-001/instructions/params.txt\", \"params_sha256\": \"<PARAMS_SHA>\", \"authorization_path\": \"<WORK>/ws/SYN-001/instructions/authority.md\", \"authorization_sha256\": \"d493ef6d84660cf43d7998043e1a2714f06d0c957b2a498673605aa05f11feac\", \"prev_entry\": null, \"prev_claim\": null, \"forced\": false, \"updated_by\": \"Pax\", \"updated_at\": \"<ISO>\"}\n",
+        "normalized_stdout_sha256": "7d3991601165ba0622e8d73456869a69b7011b54c661018b3a3a1f16c3d7347f",
+        "raw": {
+          "argv": [
+            "-B",
+            "kos_current.py",
+            "dispatch",
+            "--task-dir",
+            "SYN-001",
+            "--task-id",
+            "SYN-001",
+            "--active-step",
+            "mock-r1",
+            "--role",
+            "Executor（代码）",
+            "--package-path",
+            "mock-r1.md",
+            "--params-path",
+            "params.txt",
+            "--authorization-path",
+            "authority.md",
+            "--updated-by",
+            "Pax",
+            "--expect-rev",
+            "0"
+          ],
+          "executed": true,
+          "exit_code": 0,
+          "normalized_stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "normalized_stdout_sha256": "7d3991601165ba0622e8d73456869a69b7011b54c661018b3a3a1f16c3d7347f",
+          "raw_files": [
+            "raw/current/dispatch_initial.stdout",
+            "raw/current/dispatch_initial.stderr"
+          ],
+          "timed_out": false
+        },
+        "raw_files": [
+          "raw/current/dispatch_initial.stdout",
+          "raw/current/dispatch_initial.stderr"
+        ],
+        "timed_out": false
+      },
+      {
+        "argv": [
+          "-B",
+          "kos_current.py",
+          "verify",
+          "--task-dir",
+          "SYN-001",
+          "--role",
+          "Executor（代码）"
+        ],
+        "executed": true,
+        "exit_code": 0,
+        "label": "verify_ready",
+        "normalized_stderr": "",
+        "normalized_stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "normalized_stdout": "{\"status\": \"OK\", \"task_id\": \"SYN-001\", \"revision\": 1}\n",
+        "normalized_stdout_sha256": "a470d130698bcc4e30e08c4d4e9e04a833b467eb4f23109330e608684f976e0a",
+        "raw": {
+          "argv": [
+            "-B",
+            "kos_current.py",
+            "verify",
+            "--task-dir",
+            "SYN-001",
+            "--role",
+            "Executor（代码）"
+          ],
+          "executed": true,
+          "exit_code": 0,
+          "normalized_stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "normalized_stdout_sha256": "a470d130698bcc4e30e08c4d4e9e04a833b467eb4f23109330e608684f976e0a",
+          "raw_files": [
+            "raw/current/verify_ready.stdout",
+            "raw/current/verify_ready.stderr"
+          ],
+          "timed_out": false
+        },
+        "raw_files": [
+          "raw/current/verify_ready.stdout",
+          "raw/current/verify_ready.stderr"
+        ],
+        "timed_out": false
+      },
+      {
+        "argv": [
+          "-B",
+          "kos_current.py",
+          "claim",
+          "--task-dir",
+          "SYN-001",
+          "--role",
+          "Executor（代码）",
+          "--claimed-by",
+          "Ada",
+          "--expect-rev",
+          "1"
+        ],
+        "executed": true,
+        "exit_code": 0,
+        "label": "claim",
+        "normalized_stderr": "",
+        "normalized_stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "normalized_stdout": "{\"schema\": 2, \"task_id\": \"SYN-001\", \"revision\": 2, \"active_step\": \"mock-r1\", \"role\": \"Executor（代码）\", \"state\": \"CLAIMED\", \"claimed_by\": \"Ada\", \"claim_id\": \"<CLAIM_ID>\", \"claimed_at\": \"<ISO>\", \"badge_claimed_by\": \"Ada\", \"badge_token\": null, \"badge_task_id\": \"SYN-001\", \"resume_from_report\": null, \"package_path\": \"<WORK>/ws/SYN-001/instructions/mock-r1.md\", \"package_sha256\": \"45b184d3e3483efcd9750342f430ed7ba0a66520fd610604437687964a4da6dd\", \"params_path\": \"<WORK>/ws/SYN-001/instructions/params.txt\", \"params_sha256\": \"<PARAMS_SHA>\", \"authorization_path\": \"<WORK>/ws/SYN-001/instructions/authority.md\", \"authorization_sha256\": \"d493ef6d84660cf43d7998043e1a2714f06d0c957b2a498673605aa05f11feac\", \"prev_entry\": null, \"prev_claim\": null, \"forced\": false, \"updated_by\": \"Ada\", \"updated_at\": \"<ISO>\"}\n",
+        "normalized_stdout_sha256": "11cf531f99517bc3f5fb6eab4961f5ba86978dad9dab9e7108eaae694e67896c",
+        "raw": {
+          "argv": [
+            "-B",
+            "kos_current.py",
+            "claim",
+            "--task-dir",
+            "SYN-001",
+            "--role",
+            "Executor（代码）",
+            "--claimed-by",
+            "Ada",
+            "--expect-rev",
+            "1"
+          ],
+          "executed": true,
+          "exit_code": 0,
+          "normalized_stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "normalized_stdout_sha256": "11cf531f99517bc3f5fb6eab4961f5ba86978dad9dab9e7108eaae694e67896c",
+          "raw_files": [
+            "raw/current/claim.stdout",
+            "raw/current/claim.stderr"
+          ],
+          "timed_out": false
+        },
+        "raw_files": [
+          "raw/current/claim.stdout",
+          "raw/current/claim.stderr"
+        ],
+        "timed_out": false
+      },
+      {
+        "argv": [
+          "-B",
+          "kos_current.py",
+          "complete",
+          "--task-dir",
+          "SYN-001",
+          "--expect-rev",
+          "2",
+          "--claim-id",
+          "<CLAIM_ID>",
+          "--updated-by",
+          "Ada",
+          "--report-path",
+          "mock-r1.md",
+          "--report-sha256",
+          "00329bbbe6bdb0419044f01646dcbaa51ab98a375e07b255e3f33e30329093ac"
+        ],
+        "executed": true,
+        "exit_code": 0,
+        "label": "complete",
+        "normalized_stderr": "",
+        "normalized_stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "normalized_stdout": "{\"schema\": 2, \"task_id\": \"SYN-001\", \"revision\": 3, \"active_step\": \"mock-r1\", \"role\": \"Executor（代码）\", \"state\": \"COMPLETED\", \"claimed_by\": \"Ada\", \"claim_id\": null, \"claimed_at\": \"<ISO>\", \"badge_claimed_by\": \"Ada\", \"badge_token\": null, \"badge_task_id\": \"SYN-001\", \"resume_from_report\": null, \"package_path\": \"<WORK>/ws/SYN-001/instructions/mock-r1.md\", \"package_sha256\": \"45b184d3e3483efcd9750342f430ed7ba0a66520fd610604437687964a4da6dd\", \"params_path\": \"<WORK>/ws/SYN-001/instructions/params.txt\", \"params_sha256\": \"<PARAMS_SHA>\", \"authorization_path\": \"<WORK>/ws/SYN-001/instructions/authority.md\", \"authorization_sha256\": \"d493ef6d84660cf43d7998043e1a2714f06d0c957b2a498673605aa05f11feac\", \"prev_entry\": null, \"prev_claim\": null, \"forced\": false, \"updated_by\": \"Ada\", \"updated_at\": \"<ISO>\", \"report_path\": \"<WORK>/ws/SYN-001/reports/mock-r1.md\", \"report_sha256\": \"00329bbbe6bdb0419044f01646dcbaa51ab98a375e07b255e3f33e30329093ac\"}\n",
+        "normalized_stdout_sha256": "daab8a268905ab01d270819cd4e4c13dcb946bdda4fd6631faba0ade9278e4b3",
+        "raw": {
+          "argv": [
+            "-B",
+            "kos_current.py",
+            "complete",
+            "--task-dir",
+            "SYN-001",
+            "--expect-rev",
+            "2",
+            "--claim-id",
+            "<CLAIM_ID>",
+            "--updated-by",
+            "Ada",
+            "--report-path",
+            "mock-r1.md",
+            "--report-sha256",
+            "00329bbbe6bdb0419044f01646dcbaa51ab98a375e07b255e3f33e30329093ac"
+          ],
+          "executed": true,
+          "exit_code": 0,
+          "normalized_stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "normalized_stdout_sha256": "daab8a268905ab01d270819cd4e4c13dcb946bdda4fd6631faba0ade9278e4b3",
+          "raw_files": [
+            "raw/current/complete.stdout",
+            "raw/current/complete.stderr"
+          ],
+          "timed_out": false
+        },
+        "raw_files": [
+          "raw/current/complete.stdout",
+          "raw/current/complete.stderr"
+        ],
+        "timed_out": false
+      },
+      {
+        "argv": [
+          "-B",
+          "kos_current.py",
+          "verify",
+          "--task-dir",
+          "SYN-001",
+          "--role",
+          "Executor（代码）"
+        ],
+        "executed": true,
+        "exit_code": 5,
+        "label": "verify_completed",
+        "normalized_stderr": "STOPPED: state is COMPLETED (claimed_by=Ada), not READY_TO_DISPATCH\n",
+        "normalized_stderr_sha256": "55e9fedb425685e5aded6c6aa9ab5a35f845151183e2cd51ec42e42c29d9ca78",
+        "normalized_stdout": "",
+        "normalized_stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "raw": {
+          "argv": [
+            "-B",
+            "kos_current.py",
+            "verify",
+            "--task-dir",
+            "SYN-001",
+            "--role",
+            "Executor（代码）"
+          ],
+          "executed": true,
+          "exit_code": 5,
+          "normalized_stderr_sha256": "55e9fedb425685e5aded6c6aa9ab5a35f845151183e2cd51ec42e42c29d9ca78",
+          "normalized_stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "raw_files": [
+            "raw/current/verify_completed.stdout",
+            "raw/current/verify_completed.stderr"
+          ],
+          "timed_out": false
+        },
+        "raw_files": [
+          "raw/current/verify_completed.stdout",
+          "raw/current/verify_completed.stderr"
+        ],
+        "timed_out": false
+      },
+      {
+        "argv": [
+          "-B",
+          "kos_current.py",
+          "dispatch",
+          "--task-dir",
+          "SYN-001",
+          "--task-id",
+          "SYN-001",
+          "--active-step",
+          "mock-r2",
+          "--role",
+          "Executor（代码）",
+          "--package-path",
+          "mock-r1.md",
+          "--params-path",
+          "params.txt",
+          "--authorization-path",
+          "authority.md",
+          "--updated-by",
+          "Pax",
+          "--expect-rev",
+          "3"
+        ],
+        "executed": true,
+        "exit_code": 0,
+        "label": "dispatch_continuation",
+        "normalized_stderr": "",
+        "normalized_stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "normalized_stdout": "{\"schema\": 2, \"task_id\": \"SYN-001\", \"revision\": 4, \"active_step\": \"mock-r2\", \"role\": \"Executor（代码）\", \"state\": \"READY_TO_DISPATCH\", \"claimed_by\": null, \"claim_id\": null, \"claimed_at\": null, \"badge_claimed_by\": null, \"badge_token\": null, \"badge_task_id\": null, \"resume_from_report\": null, \"package_path\": \"<WORK>/ws/SYN-001/instructions/mock-r1.md\", \"package_sha256\": \"45b184d3e3483efcd9750342f430ed7ba0a66520fd610604437687964a4da6dd\", \"params_path\": \"<WORK>/ws/SYN-001/instructions/params.txt\", \"params_sha256\": \"<PARAMS_SHA>\", \"authorization_path\": \"<WORK>/ws/SYN-001/instructions/authority.md\", \"authorization_sha256\": \"d493ef6d84660cf43d7998043e1a2714f06d0c957b2a498673605aa05f11feac\", \"prev_entry\": {\"package_path\": \"<WORK>/ws/SYN-001/instructions/mock-r1.md\", \"package_sha256\": \"45b184d3e3483efcd9750342f430ed7ba0a66520fd610604437687964a4da6dd\", \"superseded_at\": \"<ISO>\"}, \"prev_claim\": null, \"forced\": false, \"updated_by\": \"Pax\", \"updated_at\": \"<ISO>\"}\n",
+        "normalized_stdout_sha256": "1abad3e86953d3cc815765551a7949ee8ba3db9044b230b9eaddc0e46658af1c",
+        "raw": {
+          "argv": [
+            "-B",
+            "kos_current.py",
+            "dispatch",
+            "--task-dir",
+            "SYN-001",
+            "--task-id",
+            "SYN-001",
+            "--active-step",
+            "mock-r2",
+            "--role",
+            "Executor（代码）",
+            "--package-path",
+            "mock-r1.md",
+            "--params-path",
+            "params.txt",
+            "--authorization-path",
+            "authority.md",
+            "--updated-by",
+            "Pax",
+            "--expect-rev",
+            "3"
+          ],
+          "executed": true,
+          "exit_code": 0,
+          "normalized_stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "normalized_stdout_sha256": "1abad3e86953d3cc815765551a7949ee8ba3db9044b230b9eaddc0e46658af1c",
+          "raw_files": [
+            "raw/current/dispatch_continuation.stdout",
+            "raw/current/dispatch_continuation.stderr"
+          ],
+          "timed_out": false
+        },
+        "raw_files": [
+          "raw/current/dispatch_continuation.stdout",
+          "raw/current/dispatch_continuation.stderr"
+        ],
+        "timed_out": false
+      }
+    ],
+    "state_after": {
+      "state/kanban/KOS-ROLES-001/BOARD.md": {
+        "mode": "0o644",
+        "sha256_normalized": "883d824cf4fbfee6615f70ff85879889714080816ec25c793e71630a67cf1010"
+      },
+      "state/kanban/KOS-ROLES-001/roles/ROSTER.md": {
+        "mode": "0o644",
+        "sha256_normalized": "bf47f887a7a970ca2dc806d76618aaa9ac8b8e9127a1ccb2fe43b250d54a0f82"
+      },
+      "state/kanban/tools/kos-board.py": {
+        "mode": "0o755",
+        "sha256_normalized": "aabaf1828ccc4e8cbcc84d80f05afc8f736b9f0e3332615fd5423b74f96110b6"
+      },
+      "state/kanban/tools/kos_roles.py": {
+        "mode": "0o755",
+        "sha256_normalized": "bc9beaf1975de258d781746d07a17f31853c762fd349862c4337e1625037d388"
+      },
+      "state/kanban/tools/kos_state_home.py": {
+        "mode": "0o755",
+        "sha256_normalized": "f2aca00d26082239a0d06d80604204097ef6f81b9047a02a429246b8f9c785ca"
+      },
+      "ws/SYN-001/.CURRENT.lock": {
+        "mode": "0o644",
+        "sha256_normalized": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "ws/SYN-001/CURRENT.json": {
+        "mode": "0o644",
+        "sha256_normalized": "114a825b5895a7506acb760cb05ad454eeae7f09ca92f3afe63b1ce4a32eed57"
+      },
+      "ws/SYN-001/instructions/authority.md": {
+        "mode": "0o644",
+        "sha256_normalized": "d493ef6d84660cf43d7998043e1a2714f06d0c957b2a498673605aa05f11feac"
+      },
+      "ws/SYN-001/instructions/mock-r1.md": {
+        "mode": "0o644",
+        "sha256_normalized": "45b184d3e3483efcd9750342f430ed7ba0a66520fd610604437687964a4da6dd"
+      },
+      "ws/SYN-001/instructions/params.txt": {
+        "mode": "0o644",
+        "sha256_normalized": "4ea574a26692a2916055f65fa7791de1e04218321c619c690655afc7c651f15f"
+      },
+      "ws/SYN-001/reports/mock-r1.md": {
+        "mode": "0o644",
+        "sha256_normalized": "00329bbbe6bdb0419044f01646dcbaa51ab98a375e07b255e3f33e30329093ac"
+      }
+    }
+  },
+  "schema": "kos.product_contract_fixture.v2",
+  "surface": "current"
+}

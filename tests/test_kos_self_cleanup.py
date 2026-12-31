@@ -274,7 +274,7 @@ class BadgeReleaseAfterCleanupTests(unittest.TestCase):
                 "| Alice | Executor（代码） | Tester | a.md |\n", encoding="utf-8")
             claim = subprocess.run([sys.executable, str(BOARD), "claim", "--role",
                                     "Executor（代码）", "--task", "T-BADGE",
-                                    "--work-dir", str(state)],
+                                    "--emit-claim-id", "--work-dir", str(state)],
                                    capture_output=True, text=True)
             self.assertEqual(claim.returncode, 0, claim.stderr)
             claim_id = claim.stdout.split("CLAIM_ID:")[1].strip().split()[0]

@@ -262,7 +262,7 @@ class CleanupAuth520R3E2ETests(unittest.TestCase):
                 sys.executable, str(KOS_BOARD),
                 "claim", "--role", "Executor（代码）", "--task", "KOS-BOARD-AUTH-520",
                 "--work-dir", str(work_dir), "--task-dir", str(self.ws),
-                "--session-id", "sess-board-520",
+                "--session-id", "sess-board-520", "--emit-claim-id",
             ],
             env=env, capture_output=True, text=True,
         )

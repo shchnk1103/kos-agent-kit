@@ -1,0 +1,1 @@
+STOPPED: 角色 'NoSuchRole' 不是标准部门池名（Preflight 部门、Executor（代码）部门、Executor（文档）部门、Quality 部门、Publish 部门、架构 / 设计 部门），也不是可映射的个人名或旧别名；派发块拒绝生成

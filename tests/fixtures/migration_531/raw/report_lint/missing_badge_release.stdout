@@ -1,0 +1,1 @@
+问题：R4_BADGE_RELEASE_LINE_MISSING：终态报告缺本人交牌收尾行（Human 常设规则 2026-11-30：终态报告落盘后立即本人交牌，先交牌再转 Quality/下一步——python3 ~/.kos-work/Universe-Keyboard/tools/kos-board.py set <领到的实名> idle <task-id>）

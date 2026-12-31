@@ -1,0 +1,201 @@
+{
+  "normalization": [
+    "work-root absolute paths -> <WORK>",
+    "script-directory absolute paths -> <SCRIPTS>",
+    "ISO-8601 timestamps -> <ISO>",
+    "minute timestamps YYYY-MM-DD HH:MM -> <MIN>",
+    "32-hex claim ids -> <CLAIM_ID>",
+    "generated block params digest -> <PARAMS_SHA> (path-derived)"
+  ],
+  "producer": "product",
+  "provenance": {
+    "product_archive_sha256": "d8cd169dfe77777eb23dfb5c0c31857c72bfbb06fc081a5f756e3db7186dc296",
+    "product_scripts_digest": "c5fa23148dbe29ef30e5a76990109478f4100c570d0c3ed4de35effe02244af0"
+  },
+  "result": {
+    "commands": [
+      {
+        "argv": [
+          "kos-block.sh",
+          "Ada",
+          "setup",
+          "mock-r1.md",
+          "block-params.txt",
+          "block.txt",
+          "--role",
+          "Executor（代码）",
+          "--task-id",
+          "SYN-001",
+          "--task-dir",
+          "SYN-001",
+          "--active-step",
+          "mock-r1",
+          "--auth-path",
+          "authority.md",
+          "--updated-by",
+          "Pax"
+        ],
+        "artifacts": {
+          "block.txt": "任务：SYN-001\n角色：Executor（代码）\n包路径：<WORK>/ws/SYN-001/instructions/mock-r1.md\nSHA-256：45b184d3e3483efcd9750342f430ed7ba0a66520fd610604437687964a4da6dd\n授权，直接执行\n领取：本人原子领岗——python3 ~/.kos-work/Universe-Keyboard/tools/kos-board.py claim --role <角色行的成员表角色> --task SYN-001；实名领取，禁止代领。\n终态报告落盘后立即本人交牌：python3 ~/.kos-work/Universe-Keyboard/tools/kos-board.py set <领到的实名> idle SYN-001；即使报告要转 Quality 复核或下一步另有安排，也必须先交牌——Quality/后续步骤另行领牌，PM 不代收。\n"
+        },
+        "executed": true,
+        "exit_code": 0,
+        "label": "block",
+        "normalized_stderr": "",
+        "normalized_stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "normalized_stdout": "已写 <WORK>/tmp/block-params.txt 和 <WORK>/tmp/block.txt\n",
+        "normalized_stdout_sha256": "4e22e1bdc453d862c9f572e7a9e7d2497527b9b3f0af38b930d71e5285b4320d",
+        "raw": {
+          "argv": [
+            "kos-block.sh",
+            "Ada",
+            "setup",
+            "mock-r1.md",
+            "block-params.txt",
+            "block.txt",
+            "--role",
+            "Executor（代码）",
+            "--task-id",
+            "SYN-001",
+            "--task-dir",
+            "SYN-001",
+            "--active-step",
+            "mock-r1",
+            "--auth-path",
+            "authority.md",
+            "--updated-by",
+            "Pax"
+          ],
+          "executed": true,
+          "exit_code": 0,
+          "normalized_stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "normalized_stdout_sha256": "4e22e1bdc453d862c9f572e7a9e7d2497527b9b3f0af38b930d71e5285b4320d",
+          "raw_files": [
+            "raw/block/block.stdout",
+            "raw/block/block.stderr"
+          ],
+          "timed_out": false
+        },
+        "raw_files": [
+          "raw/block/block.stdout",
+          "raw/block/block.stderr"
+        ],
+        "timed_out": false
+      },
+      {
+        "argv": [
+          "kos-block.sh",
+          "Ada",
+          "setup",
+          "mock-r1.md",
+          "block-bad-params.txt",
+          "block-bad.txt",
+          "--role",
+          "NoSuchRole",
+          "--task-id",
+          "SYN-001",
+          "--task-dir",
+          "SYN-001",
+          "--active-step",
+          "mock-r1",
+          "--auth-path",
+          "authority.md",
+          "--updated-by",
+          "Pax"
+        ],
+        "artifacts": {},
+        "executed": true,
+        "exit_code": 2,
+        "label": "invalid_role_refused",
+        "normalized_stderr": "STOPPED: 角色 'NoSuchRole' 不是标准部门池名（Preflight 部门、Executor（代码）部门、Executor（文档）部门、Quality 部门、Publish 部门、架构 / 设计 部门），也不是可映射的个人名或旧别名；派发块拒绝生成\n",
+        "normalized_stderr_sha256": "7788e28e9e9512d646e8573d792f03c1176a59ababe34bbcc29bdefa6f1b9829",
+        "normalized_stdout": "",
+        "normalized_stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "raw": {
+          "argv": [
+            "kos-block.sh",
+            "Ada",
+            "setup",
+            "mock-r1.md",
+            "block-bad-params.txt",
+            "block-bad.txt",
+            "--role",
+            "NoSuchRole",
+            "--task-id",
+            "SYN-001",
+            "--task-dir",
+            "SYN-001",
+            "--active-step",
+            "mock-r1",
+            "--auth-path",
+            "authority.md",
+            "--updated-by",
+            "Pax"
+          ],
+          "executed": true,
+          "exit_code": 2,
+          "normalized_stderr_sha256": "7788e28e9e9512d646e8573d792f03c1176a59ababe34bbcc29bdefa6f1b9829",
+          "normalized_stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "raw_files": [
+            "raw/block/invalid_role_refused.stdout",
+            "raw/block/invalid_role_refused.stderr"
+          ],
+          "timed_out": false
+        },
+        "raw_files": [
+          "raw/block/invalid_role_refused.stdout",
+          "raw/block/invalid_role_refused.stderr"
+        ],
+        "timed_out": false
+      }
+    ],
+    "state_after": {
+      "state/kanban/KOS-ROLES-001/BOARD.md": {
+        "mode": "0o644",
+        "sha256_normalized": "883d824cf4fbfee6615f70ff85879889714080816ec25c793e71630a67cf1010"
+      },
+      "state/kanban/KOS-ROLES-001/roles/ROSTER.md": {
+        "mode": "0o644",
+        "sha256_normalized": "bf47f887a7a970ca2dc806d76618aaa9ac8b8e9127a1ccb2fe43b250d54a0f82"
+      },
+      "state/kanban/tools/kos-board.py": {
+        "mode": "0o755",
+        "sha256_normalized": "aabaf1828ccc4e8cbcc84d80f05afc8f736b9f0e3332615fd5423b74f96110b6"
+      },
+      "state/kanban/tools/kos_roles.py": {
+        "mode": "0o755",
+        "sha256_normalized": "bc9beaf1975de258d781746d07a17f31853c762fd349862c4337e1625037d388"
+      },
+      "state/kanban/tools/kos_state_home.py": {
+        "mode": "0o755",
+        "sha256_normalized": "f2aca00d26082239a0d06d80604204097ef6f81b9047a02a429246b8f9c785ca"
+      },
+      "ws/SYN-001/.CURRENT.lock": {
+        "mode": "0o644",
+        "sha256_normalized": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "ws/SYN-001/CURRENT.json": {
+        "mode": "0o644",
+        "sha256_normalized": "3eec91f3c6e8b87c26eba6623f9a8d491b9ed41724c317c3498465730f755e96"
+      },
+      "ws/SYN-001/instructions/authority.md": {
+        "mode": "0o644",
+        "sha256_normalized": "d493ef6d84660cf43d7998043e1a2714f06d0c957b2a498673605aa05f11feac"
+      },
+      "ws/SYN-001/instructions/mock-r1.md": {
+        "mode": "0o644",
+        "sha256_normalized": "45b184d3e3483efcd9750342f430ed7ba0a66520fd610604437687964a4da6dd"
+      },
+      "ws/SYN-001/instructions/params.txt": {
+        "mode": "0o644",
+        "sha256_normalized": "4ea574a26692a2916055f65fa7791de1e04218321c619c690655afc7c651f15f"
+      },
+      "ws/SYN-001/reports/mock-r1.md": {
+        "mode": "0o644",
+        "sha256_normalized": "00329bbbe6bdb0419044f01646dcbaa51ab98a375e07b255e3f33e30329093ac"
+      }
+    }
+  },
+  "schema": "kos.product_contract_fixture.v2",
+  "surface": "block"
+}

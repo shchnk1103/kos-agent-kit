@@ -669,7 +669,8 @@ def cmd_claim(roles_dir, work_dir, args):
             hit = _attempt()
         if hit is not None:
             print(f"CLAIMED: {hit[0]}（{hit[1]} | 任务 {args.task}）")
-            print(f"CLAIM_ID: {hit[2]}")
+            if getattr(args, "emit_claim_id", False):
+                print(f"CLAIM_ID: {hit[2]}")
             return
         if args.wait <= 0 or time.time() >= deadline:
             if args.wait > 0:
@@ -737,13 +738,18 @@ def cmd_set(roles_dir, args):
                 )
                 return 2
         else:
+            # Product contract convergence: release without --claim-id is still
+            # recorded as unverified, but no stderr audit warning is printed by
+            # default (the pinned product tool prints none; `audit` still
+            # reports it). Legacy callers can opt in to the warning.
             reason = "unknown_claim" if not any(r.get("kind") == "claim" for r in records) else "missing_claim_id"
-            print(
-                "AUDIT-WARNING: release of %s on task %s has no --claim-id (%s); recorded as "
-                "unverified — if this is a proxy release, stop and let the claimant release it"
-                % (name, task, reason),
-                file=sys.stderr,
-            )
+            if getattr(args, "audit_warning", False):
+                print(
+                    "AUDIT-WARNING: release of %s on task %s has no --claim-id (%s); recorded as "
+                    "unverified — if this is a proxy release, stop and let the claimant release it"
+                    % (name, task, reason),
+                    file=sys.stderr,
+                )
             append_claim_record(roles_dir, {
                 "kind": "release", "claim_id": None, "name": name, "task": task,
                 "verified": False, "reason": reason, "recorded_at": now_iso(),
@@ -818,6 +824,8 @@ def parse_args(argv):
     p_set.add_argument("--keep-done", action="store_true")
     p_set.add_argument("--claim-id", default=None,
                        help="the claim_id printed by `claim`；收牌时引用本人的 claim_id 才记为 verified")
+    p_set.add_argument("--audit-warning", action="store_true",
+                       help="opt in to printing the legacy unverified-release stderr warning")
     p_set.add_argument("--task-dir", default=None, help="可选任务工作区目录，供 KOS_AUTHORITY_DIR 记录 workspace_root_real")
     p_set.add_argument("--session-id", default=None, help="可选会话 ID，供 KOS_AUTHORITY_DIR 记录")
     _add_work_dir(p_set)
@@ -850,6 +858,8 @@ def parse_args(argv):
     p_claim.add_argument("--task", required=True)
     p_claim.add_argument("--exclude", default="")
     p_claim.add_argument("--allow-multi", action="store_true")
+    p_claim.add_argument("--emit-claim-id", action="store_true",
+                         help="opt in to the legacy CLAIM_ID stdout line")
     p_claim.add_argument("--wait", type=float, default=0.0,
                          help="部门全忙时最长等待秒数（0=不等待，立即失败；O120）")
     p_claim.add_argument("--interval", type=float, default=5.0,
