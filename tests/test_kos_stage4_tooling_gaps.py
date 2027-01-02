@@ -66,7 +66,7 @@ def make_work_dir(path: Path) -> Path:
 
 def _claim(work_dir: Path, task: str, role: str = "Executor（代码）"):
     proc = _run([sys.executable, str(BOARD), "claim", "--role", role, "--task", task,
-                 "--work-dir", str(work_dir)])
+                 "--emit-claim-id", "--work-dir", str(work_dir)])
     claim_id = ""
     match = re.search(r"CLAIM_ID:\s*([0-9a-f]+)", proc.stdout)
     if match:
@@ -192,7 +192,7 @@ class BadgeReleaseAuditTests(unittest.TestCase):
             self.assertEqual(proc.returncode, 0, proc.stderr)
 
             # proxy release: another name, no claim_id
-            proxy = _set(wd, "Bob", "idle", "T-STAGE4-3")
+            proxy = _set(wd, "Bob", "idle", "T-STAGE4-3", ["--audit-warning"])
             self.assertEqual(proxy.returncode, 0)
             self.assertIn("AUDIT-WARNING", proxy.stderr)
             self.assertIn("no --claim-id", proxy.stderr)

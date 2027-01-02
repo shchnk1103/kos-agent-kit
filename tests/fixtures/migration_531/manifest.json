@@ -1,0 +1,947 @@
+{
+  "fixture_files": [
+    "board.json",
+    "current.json",
+    "seat.json",
+    "report_lint.json",
+    "block.json",
+    "handoff.json"
+  ],
+  "fixtures": {
+    "block.json": {
+      "commands": [
+        {
+          "argv": [
+            "kos-block.sh",
+            "Ada",
+            "setup",
+            "mock-r1.md",
+            "block-params.txt",
+            "block.txt",
+            "--role",
+            "Executor（代码）",
+            "--task-id",
+            "SYN-001",
+            "--task-dir",
+            "SYN-001",
+            "--active-step",
+            "mock-r1",
+            "--auth-path",
+            "authority.md",
+            "--updated-by",
+            "Pax"
+          ],
+          "artifacts_sha256": {
+            "block.txt": "a1c39dc44251e1f0babb62926cef5bde23fedb6c2ea266b2b593d5b9a5fb0a88"
+          },
+          "executed": true,
+          "exit_code": 0,
+          "label": "block",
+          "normalized_stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "normalized_stdout_sha256": "4e22e1bdc453d862c9f572e7a9e7d2497527b9b3f0af38b930d71e5285b4320d",
+          "raw": {
+            "argv": [
+              "kos-block.sh",
+              "Ada",
+              "setup",
+              "mock-r1.md",
+              "block-params.txt",
+              "block.txt",
+              "--role",
+              "Executor（代码）",
+              "--task-id",
+              "SYN-001",
+              "--task-dir",
+              "SYN-001",
+              "--active-step",
+              "mock-r1",
+              "--auth-path",
+              "authority.md",
+              "--updated-by",
+              "Pax"
+            ],
+            "executed": true,
+            "exit_code": 0,
+            "normalized_stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+            "normalized_stdout_sha256": "4e22e1bdc453d862c9f572e7a9e7d2497527b9b3f0af38b930d71e5285b4320d",
+            "raw_files": [
+              "raw/block/block.stdout",
+              "raw/block/block.stderr"
+            ],
+            "timed_out": false
+          },
+          "raw_files": [
+            "raw/block/block.stdout",
+            "raw/block/block.stderr"
+          ],
+          "timed_out": false
+        },
+        {
+          "argv": [
+            "kos-block.sh",
+            "Ada",
+            "setup",
+            "mock-r1.md",
+            "block-bad-params.txt",
+            "block-bad.txt",
+            "--role",
+            "NoSuchRole",
+            "--task-id",
+            "SYN-001",
+            "--task-dir",
+            "SYN-001",
+            "--active-step",
+            "mock-r1",
+            "--auth-path",
+            "authority.md",
+            "--updated-by",
+            "Pax"
+          ],
+          "artifacts_sha256": {},
+          "executed": true,
+          "exit_code": 2,
+          "label": "invalid_role_refused",
+          "normalized_stderr_sha256": "7788e28e9e9512d646e8573d792f03c1176a59ababe34bbcc29bdefa6f1b9829",
+          "normalized_stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "raw": {
+            "argv": [
+              "kos-block.sh",
+              "Ada",
+              "setup",
+              "mock-r1.md",
+              "block-bad-params.txt",
+              "block-bad.txt",
+              "--role",
+              "NoSuchRole",
+              "--task-id",
+              "SYN-001",
+              "--task-dir",
+              "SYN-001",
+              "--active-step",
+              "mock-r1",
+              "--auth-path",
+              "authority.md",
+              "--updated-by",
+              "Pax"
+            ],
+            "executed": true,
+            "exit_code": 2,
+            "normalized_stderr_sha256": "7788e28e9e9512d646e8573d792f03c1176a59ababe34bbcc29bdefa6f1b9829",
+            "normalized_stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+            "raw_files": [
+              "raw/block/invalid_role_refused.stdout",
+              "raw/block/invalid_role_refused.stderr"
+            ],
+            "timed_out": false
+          },
+          "raw_files": [
+            "raw/block/invalid_role_refused.stdout",
+            "raw/block/invalid_role_refused.stderr"
+          ],
+          "timed_out": false
+        }
+      ],
+      "file": "block.json",
+      "provenance": {
+        "product_archive_sha256": "d8cd169dfe77777eb23dfb5c0c31857c72bfbb06fc081a5f756e3db7186dc296",
+        "product_scripts_digest": "c5fa23148dbe29ef30e5a76990109478f4100c570d0c3ed4de35effe02244af0"
+      },
+      "raw_files_sha256": {
+        "raw/block/block.stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "raw/block/block.stdout": "4e22e1bdc453d862c9f572e7a9e7d2497527b9b3f0af38b930d71e5285b4320d",
+        "raw/block/invalid_role_refused.stderr": "7788e28e9e9512d646e8573d792f03c1176a59ababe34bbcc29bdefa6f1b9829",
+        "raw/block/invalid_role_refused.stdout": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "sha256": "5d1c553dbcad5b5572932d7d02a417b33375ef28955ebdeee70c70aa29bba9ad",
+      "state_files": 11,
+      "state_sha256": "7ecec4534286c69f15efe00249b95934c633abdd176b4b2b566d22abdde425d3",
+      "surface": "block"
+    },
+    "board.json": {
+      "commands": [
+        {
+          "argv": [
+            "-B",
+            "kos-board.py",
+            "show"
+          ],
+          "artifacts_sha256": null,
+          "executed": true,
+          "exit_code": 0,
+          "label": "show_initial",
+          "normalized_stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "normalized_stdout_sha256": "2a15e043bfc1788367dafd8adff932c34ab26eececb0d185c8c0f29f46bb745c",
+          "raw": {
+            "argv": [
+              "-B",
+              "kos-board.py",
+              "show"
+            ],
+            "executed": true,
+            "exit_code": 0,
+            "normalized_stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+            "normalized_stdout_sha256": "2a15e043bfc1788367dafd8adff932c34ab26eececb0d185c8c0f29f46bb745c",
+            "raw_files": [
+              "raw/board/show_initial.stdout",
+              "raw/board/show_initial.stderr"
+            ],
+            "timed_out": false
+          },
+          "raw_files": [
+            "raw/board/show_initial.stdout",
+            "raw/board/show_initial.stderr"
+          ],
+          "timed_out": false
+        },
+        {
+          "argv": [
+            "-B",
+            "kos-board.py",
+            "claim",
+            "--role",
+            "Executor（代码）",
+            "--task",
+            "SYN-001"
+          ],
+          "artifacts_sha256": null,
+          "executed": true,
+          "exit_code": 0,
+          "label": "claim",
+          "normalized_stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "normalized_stdout_sha256": "33d183993a294cfff5f9214f452324601de23a0f24155d1d779b8211bea3257b",
+          "raw": {
+            "argv": [
+              "-B",
+              "kos-board.py",
+              "claim",
+              "--role",
+              "Executor（代码）",
+              "--task",
+              "SYN-001"
+            ],
+            "executed": true,
+            "exit_code": 0,
+            "normalized_stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+            "normalized_stdout_sha256": "33d183993a294cfff5f9214f452324601de23a0f24155d1d779b8211bea3257b",
+            "raw_files": [
+              "raw/board/claim.stdout",
+              "raw/board/claim.stderr"
+            ],
+            "timed_out": false
+          },
+          "raw_files": [
+            "raw/board/claim.stdout",
+            "raw/board/claim.stderr"
+          ],
+          "timed_out": false
+        },
+        {
+          "argv": [
+            "-B",
+            "kos-board.py",
+            "show"
+          ],
+          "artifacts_sha256": null,
+          "executed": true,
+          "exit_code": 0,
+          "label": "show_claimed",
+          "normalized_stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "normalized_stdout_sha256": "06561616b4569df158182453bb37c4a5a7457cc00a5bac0e07fcebc96bfda7ec",
+          "raw": {
+            "argv": [
+              "-B",
+              "kos-board.py",
+              "show"
+            ],
+            "executed": true,
+            "exit_code": 0,
+            "normalized_stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+            "normalized_stdout_sha256": "06561616b4569df158182453bb37c4a5a7457cc00a5bac0e07fcebc96bfda7ec",
+            "raw_files": [
+              "raw/board/show_claimed.stdout",
+              "raw/board/show_claimed.stderr"
+            ],
+            "timed_out": false
+          },
+          "raw_files": [
+            "raw/board/show_claimed.stdout",
+            "raw/board/show_claimed.stderr"
+          ],
+          "timed_out": false
+        },
+        {
+          "argv": [
+            "-B",
+            "kos-board.py",
+            "set",
+            "Ada",
+            "idle",
+            "SYN-001"
+          ],
+          "artifacts_sha256": null,
+          "executed": true,
+          "exit_code": 0,
+          "label": "release",
+          "normalized_stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "normalized_stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "raw": {
+            "argv": [
+              "-B",
+              "kos-board.py",
+              "set",
+              "Ada",
+              "idle",
+              "SYN-001"
+            ],
+            "executed": true,
+            "exit_code": 0,
+            "normalized_stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+            "normalized_stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+            "raw_files": [
+              "raw/board/release.stdout",
+              "raw/board/release.stderr"
+            ],
+            "timed_out": false
+          },
+          "raw_files": [
+            "raw/board/release.stdout",
+            "raw/board/release.stderr"
+          ],
+          "timed_out": false
+        },
+        {
+          "argv": [
+            "-B",
+            "kos-board.py",
+            "show"
+          ],
+          "artifacts_sha256": null,
+          "executed": true,
+          "exit_code": 0,
+          "label": "show_released",
+          "normalized_stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "normalized_stdout_sha256": "ac0cfc0ff68cf6954f53f77ea8a6c6b6d09a96cd0c3e249b154b2c13576f90d4",
+          "raw": {
+            "argv": [
+              "-B",
+              "kos-board.py",
+              "show"
+            ],
+            "executed": true,
+            "exit_code": 0,
+            "normalized_stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+            "normalized_stdout_sha256": "ac0cfc0ff68cf6954f53f77ea8a6c6b6d09a96cd0c3e249b154b2c13576f90d4",
+            "raw_files": [
+              "raw/board/show_released.stdout",
+              "raw/board/show_released.stderr"
+            ],
+            "timed_out": false
+          },
+          "raw_files": [
+            "raw/board/show_released.stdout",
+            "raw/board/show_released.stderr"
+          ],
+          "timed_out": false
+        }
+      ],
+      "file": "board.json",
+      "provenance": {
+        "product_archive_sha256": "d8cd169dfe77777eb23dfb5c0c31857c72bfbb06fc081a5f756e3db7186dc296",
+        "product_scripts_digest": "c5fa23148dbe29ef30e5a76990109478f4100c570d0c3ed4de35effe02244af0"
+      },
+      "raw_files_sha256": {
+        "raw/board/claim.stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "raw/board/claim.stdout": "33d183993a294cfff5f9214f452324601de23a0f24155d1d779b8211bea3257b",
+        "raw/board/release.stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "raw/board/release.stdout": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "raw/board/show_claimed.stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "raw/board/show_claimed.stdout": "06561616b4569df158182453bb37c4a5a7457cc00a5bac0e07fcebc96bfda7ec",
+        "raw/board/show_initial.stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "raw/board/show_initial.stdout": "2a15e043bfc1788367dafd8adff932c34ab26eececb0d185c8c0f29f46bb745c",
+        "raw/board/show_released.stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "raw/board/show_released.stdout": "ac0cfc0ff68cf6954f53f77ea8a6c6b6d09a96cd0c3e249b154b2c13576f90d4"
+      },
+      "sha256": "e75d54740d55eec664abe7c1766d992c22774f11293364eeaee6a135431fff02",
+      "state_files": 9,
+      "state_sha256": "69bea09e381c98141f18efc9d0a0cf5f3f1e033ce42b62ef8ee5d6ba22b6fa60",
+      "surface": "board"
+    },
+    "current.json": {
+      "commands": [
+        {
+          "argv": [
+            "-B",
+            "kos_current.py",
+            "dispatch",
+            "--task-dir",
+            "SYN-001",
+            "--task-id",
+            "SYN-001",
+            "--active-step",
+            "mock-r1",
+            "--role",
+            "Executor（代码）",
+            "--package-path",
+            "mock-r1.md",
+            "--params-path",
+            "params.txt",
+            "--authorization-path",
+            "authority.md",
+            "--updated-by",
+            "Pax",
+            "--expect-rev",
+            "0"
+          ],
+          "artifacts_sha256": null,
+          "executed": true,
+          "exit_code": 0,
+          "label": "dispatch_initial",
+          "normalized_stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "normalized_stdout_sha256": "7d3991601165ba0622e8d73456869a69b7011b54c661018b3a3a1f16c3d7347f",
+          "raw": {
+            "argv": [
+              "-B",
+              "kos_current.py",
+              "dispatch",
+              "--task-dir",
+              "SYN-001",
+              "--task-id",
+              "SYN-001",
+              "--active-step",
+              "mock-r1",
+              "--role",
+              "Executor（代码）",
+              "--package-path",
+              "mock-r1.md",
+              "--params-path",
+              "params.txt",
+              "--authorization-path",
+              "authority.md",
+              "--updated-by",
+              "Pax",
+              "--expect-rev",
+              "0"
+            ],
+            "executed": true,
+            "exit_code": 0,
+            "normalized_stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+            "normalized_stdout_sha256": "7d3991601165ba0622e8d73456869a69b7011b54c661018b3a3a1f16c3d7347f",
+            "raw_files": [
+              "raw/current/dispatch_initial.stdout",
+              "raw/current/dispatch_initial.stderr"
+            ],
+            "timed_out": false
+          },
+          "raw_files": [
+            "raw/current/dispatch_initial.stdout",
+            "raw/current/dispatch_initial.stderr"
+          ],
+          "timed_out": false
+        },
+        {
+          "argv": [
+            "-B",
+            "kos_current.py",
+            "verify",
+            "--task-dir",
+            "SYN-001",
+            "--role",
+            "Executor（代码）"
+          ],
+          "artifacts_sha256": null,
+          "executed": true,
+          "exit_code": 0,
+          "label": "verify_ready",
+          "normalized_stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "normalized_stdout_sha256": "a470d130698bcc4e30e08c4d4e9e04a833b467eb4f23109330e608684f976e0a",
+          "raw": {
+            "argv": [
+              "-B",
+              "kos_current.py",
+              "verify",
+              "--task-dir",
+              "SYN-001",
+              "--role",
+              "Executor（代码）"
+            ],
+            "executed": true,
+            "exit_code": 0,
+            "normalized_stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+            "normalized_stdout_sha256": "a470d130698bcc4e30e08c4d4e9e04a833b467eb4f23109330e608684f976e0a",
+            "raw_files": [
+              "raw/current/verify_ready.stdout",
+              "raw/current/verify_ready.stderr"
+            ],
+            "timed_out": false
+          },
+          "raw_files": [
+            "raw/current/verify_ready.stdout",
+            "raw/current/verify_ready.stderr"
+          ],
+          "timed_out": false
+        },
+        {
+          "argv": [
+            "-B",
+            "kos_current.py",
+            "claim",
+            "--task-dir",
+            "SYN-001",
+            "--role",
+            "Executor（代码）",
+            "--claimed-by",
+            "Ada",
+            "--expect-rev",
+            "1"
+          ],
+          "artifacts_sha256": null,
+          "executed": true,
+          "exit_code": 0,
+          "label": "claim",
+          "normalized_stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "normalized_stdout_sha256": "11cf531f99517bc3f5fb6eab4961f5ba86978dad9dab9e7108eaae694e67896c",
+          "raw": {
+            "argv": [
+              "-B",
+              "kos_current.py",
+              "claim",
+              "--task-dir",
+              "SYN-001",
+              "--role",
+              "Executor（代码）",
+              "--claimed-by",
+              "Ada",
+              "--expect-rev",
+              "1"
+            ],
+            "executed": true,
+            "exit_code": 0,
+            "normalized_stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+            "normalized_stdout_sha256": "11cf531f99517bc3f5fb6eab4961f5ba86978dad9dab9e7108eaae694e67896c",
+            "raw_files": [
+              "raw/current/claim.stdout",
+              "raw/current/claim.stderr"
+            ],
+            "timed_out": false
+          },
+          "raw_files": [
+            "raw/current/claim.stdout",
+            "raw/current/claim.stderr"
+          ],
+          "timed_out": false
+        },
+        {
+          "argv": [
+            "-B",
+            "kos_current.py",
+            "complete",
+            "--task-dir",
+            "SYN-001",
+            "--expect-rev",
+            "2",
+            "--claim-id",
+            "<CLAIM_ID>",
+            "--updated-by",
+            "Ada",
+            "--report-path",
+            "mock-r1.md",
+            "--report-sha256",
+            "00329bbbe6bdb0419044f01646dcbaa51ab98a375e07b255e3f33e30329093ac"
+          ],
+          "artifacts_sha256": null,
+          "executed": true,
+          "exit_code": 0,
+          "label": "complete",
+          "normalized_stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "normalized_stdout_sha256": "daab8a268905ab01d270819cd4e4c13dcb946bdda4fd6631faba0ade9278e4b3",
+          "raw": {
+            "argv": [
+              "-B",
+              "kos_current.py",
+              "complete",
+              "--task-dir",
+              "SYN-001",
+              "--expect-rev",
+              "2",
+              "--claim-id",
+              "<CLAIM_ID>",
+              "--updated-by",
+              "Ada",
+              "--report-path",
+              "mock-r1.md",
+              "--report-sha256",
+              "00329bbbe6bdb0419044f01646dcbaa51ab98a375e07b255e3f33e30329093ac"
+            ],
+            "executed": true,
+            "exit_code": 0,
+            "normalized_stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+            "normalized_stdout_sha256": "daab8a268905ab01d270819cd4e4c13dcb946bdda4fd6631faba0ade9278e4b3",
+            "raw_files": [
+              "raw/current/complete.stdout",
+              "raw/current/complete.stderr"
+            ],
+            "timed_out": false
+          },
+          "raw_files": [
+            "raw/current/complete.stdout",
+            "raw/current/complete.stderr"
+          ],
+          "timed_out": false
+        },
+        {
+          "argv": [
+            "-B",
+            "kos_current.py",
+            "verify",
+            "--task-dir",
+            "SYN-001",
+            "--role",
+            "Executor（代码）"
+          ],
+          "artifacts_sha256": null,
+          "executed": true,
+          "exit_code": 5,
+          "label": "verify_completed",
+          "normalized_stderr_sha256": "55e9fedb425685e5aded6c6aa9ab5a35f845151183e2cd51ec42e42c29d9ca78",
+          "normalized_stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "raw": {
+            "argv": [
+              "-B",
+              "kos_current.py",
+              "verify",
+              "--task-dir",
+              "SYN-001",
+              "--role",
+              "Executor（代码）"
+            ],
+            "executed": true,
+            "exit_code": 5,
+            "normalized_stderr_sha256": "55e9fedb425685e5aded6c6aa9ab5a35f845151183e2cd51ec42e42c29d9ca78",
+            "normalized_stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+            "raw_files": [
+              "raw/current/verify_completed.stdout",
+              "raw/current/verify_completed.stderr"
+            ],
+            "timed_out": false
+          },
+          "raw_files": [
+            "raw/current/verify_completed.stdout",
+            "raw/current/verify_completed.stderr"
+          ],
+          "timed_out": false
+        },
+        {
+          "argv": [
+            "-B",
+            "kos_current.py",
+            "dispatch",
+            "--task-dir",
+            "SYN-001",
+            "--task-id",
+            "SYN-001",
+            "--active-step",
+            "mock-r2",
+            "--role",
+            "Executor（代码）",
+            "--package-path",
+            "mock-r1.md",
+            "--params-path",
+            "params.txt",
+            "--authorization-path",
+            "authority.md",
+            "--updated-by",
+            "Pax",
+            "--expect-rev",
+            "3"
+          ],
+          "artifacts_sha256": null,
+          "executed": true,
+          "exit_code": 0,
+          "label": "dispatch_continuation",
+          "normalized_stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "normalized_stdout_sha256": "1abad3e86953d3cc815765551a7949ee8ba3db9044b230b9eaddc0e46658af1c",
+          "raw": {
+            "argv": [
+              "-B",
+              "kos_current.py",
+              "dispatch",
+              "--task-dir",
+              "SYN-001",
+              "--task-id",
+              "SYN-001",
+              "--active-step",
+              "mock-r2",
+              "--role",
+              "Executor（代码）",
+              "--package-path",
+              "mock-r1.md",
+              "--params-path",
+              "params.txt",
+              "--authorization-path",
+              "authority.md",
+              "--updated-by",
+              "Pax",
+              "--expect-rev",
+              "3"
+            ],
+            "executed": true,
+            "exit_code": 0,
+            "normalized_stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+            "normalized_stdout_sha256": "1abad3e86953d3cc815765551a7949ee8ba3db9044b230b9eaddc0e46658af1c",
+            "raw_files": [
+              "raw/current/dispatch_continuation.stdout",
+              "raw/current/dispatch_continuation.stderr"
+            ],
+            "timed_out": false
+          },
+          "raw_files": [
+            "raw/current/dispatch_continuation.stdout",
+            "raw/current/dispatch_continuation.stderr"
+          ],
+          "timed_out": false
+        }
+      ],
+      "file": "current.json",
+      "provenance": {
+        "product_archive_sha256": "d8cd169dfe77777eb23dfb5c0c31857c72bfbb06fc081a5f756e3db7186dc296",
+        "product_scripts_digest": "c5fa23148dbe29ef30e5a76990109478f4100c570d0c3ed4de35effe02244af0"
+      },
+      "raw_files_sha256": {
+        "raw/current/claim.stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "raw/current/claim.stdout": "11cf531f99517bc3f5fb6eab4961f5ba86978dad9dab9e7108eaae694e67896c",
+        "raw/current/complete.stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "raw/current/complete.stdout": "daab8a268905ab01d270819cd4e4c13dcb946bdda4fd6631faba0ade9278e4b3",
+        "raw/current/dispatch_continuation.stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "raw/current/dispatch_continuation.stdout": "1abad3e86953d3cc815765551a7949ee8ba3db9044b230b9eaddc0e46658af1c",
+        "raw/current/dispatch_initial.stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "raw/current/dispatch_initial.stdout": "7d3991601165ba0622e8d73456869a69b7011b54c661018b3a3a1f16c3d7347f",
+        "raw/current/verify_completed.stderr": "55e9fedb425685e5aded6c6aa9ab5a35f845151183e2cd51ec42e42c29d9ca78",
+        "raw/current/verify_completed.stdout": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "raw/current/verify_ready.stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "raw/current/verify_ready.stdout": "a470d130698bcc4e30e08c4d4e9e04a833b467eb4f23109330e608684f976e0a"
+      },
+      "sha256": "48f79b7ce00b55a28d7284f348de3978127987dfc71c9280cbc0683e30d387c5",
+      "state_files": 11,
+      "state_sha256": "3db0deac19c6c9f73b2d1aedfe37765d2e5e52e62a9c3dce914b3f4da2210ea1",
+      "surface": "current"
+    },
+    "handoff.json": {
+      "commands": [
+        {
+          "argv": [
+            "-B",
+            "kos_handoff.py",
+            "dispatch",
+            "--packet",
+            "mock-r1.md",
+            "--role",
+            "Executor（代码）",
+            "--task-name",
+            "SYN-001"
+          ],
+          "artifacts_sha256": null,
+          "executed": true,
+          "exit_code": 0,
+          "label": "handoff_dispatch",
+          "normalized_stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "normalized_stdout_sha256": "a1c39dc44251e1f0babb62926cef5bde23fedb6c2ea266b2b593d5b9a5fb0a88",
+          "raw": {
+            "argv": [
+              "-B",
+              "kos_handoff.py",
+              "dispatch",
+              "--packet",
+              "mock-r1.md",
+              "--role",
+              "Executor（代码）",
+              "--task-name",
+              "SYN-001"
+            ],
+            "executed": true,
+            "exit_code": 0,
+            "normalized_stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+            "normalized_stdout_sha256": "a1c39dc44251e1f0babb62926cef5bde23fedb6c2ea266b2b593d5b9a5fb0a88",
+            "raw_files": [
+              "raw/handoff/handoff_dispatch.stdout",
+              "raw/handoff/handoff_dispatch.stderr"
+            ],
+            "timed_out": false
+          },
+          "raw_files": [
+            "raw/handoff/handoff_dispatch.stdout",
+            "raw/handoff/handoff_dispatch.stderr"
+          ],
+          "timed_out": false
+        }
+      ],
+      "file": "handoff.json",
+      "provenance": {
+        "product_archive_sha256": "d8cd169dfe77777eb23dfb5c0c31857c72bfbb06fc081a5f756e3db7186dc296",
+        "product_scripts_digest": "c5fa23148dbe29ef30e5a76990109478f4100c570d0c3ed4de35effe02244af0"
+      },
+      "raw_files_sha256": {
+        "raw/handoff/handoff_dispatch.stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "raw/handoff/handoff_dispatch.stdout": "a1c39dc44251e1f0babb62926cef5bde23fedb6c2ea266b2b593d5b9a5fb0a88"
+      },
+      "sha256": "df3469ac6dccbfdb08008d762d012430192f1e421553ce1c8be3a9b05472b277",
+      "state_files": 9,
+      "state_sha256": "e0ed5dc792204e669ee54dc465ce06430ac73fa2a599904bdbf94e198c12b1bc",
+      "surface": "handoff"
+    },
+    "report_lint.json": {
+      "commands": [
+        {
+          "argv": [
+            "-B",
+            "kos-report-lint.py",
+            "report-good.md"
+          ],
+          "artifacts_sha256": null,
+          "executed": true,
+          "exit_code": 0,
+          "label": "good",
+          "normalized_stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "normalized_stdout_sha256": "a12b7cb43c9d9134b5bb1b35e9096b66775d9e92e7611d1cc92b02edd6782a87",
+          "raw": {
+            "argv": [
+              "-B",
+              "kos-report-lint.py",
+              "report-good.md"
+            ],
+            "executed": true,
+            "exit_code": 0,
+            "normalized_stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+            "normalized_stdout_sha256": "a12b7cb43c9d9134b5bb1b35e9096b66775d9e92e7611d1cc92b02edd6782a87",
+            "raw_files": [
+              "raw/report_lint/good.stdout",
+              "raw/report_lint/good.stderr"
+            ],
+            "timed_out": false
+          },
+          "raw_files": [
+            "raw/report_lint/good.stdout",
+            "raw/report_lint/good.stderr"
+          ],
+          "timed_out": false
+        },
+        {
+          "argv": [
+            "-B",
+            "kos-report-lint.py",
+            "report-missing_badge_release.md"
+          ],
+          "artifacts_sha256": null,
+          "executed": true,
+          "exit_code": 1,
+          "label": "missing_badge_release",
+          "normalized_stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "normalized_stdout_sha256": "f69c4761a905ffe244e549985d531447813a2df184b9570f2110f4211b9fc227",
+          "raw": {
+            "argv": [
+              "-B",
+              "kos-report-lint.py",
+              "report-missing_badge_release.md"
+            ],
+            "executed": true,
+            "exit_code": 1,
+            "normalized_stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+            "normalized_stdout_sha256": "f69c4761a905ffe244e549985d531447813a2df184b9570f2110f4211b9fc227",
+            "raw_files": [
+              "raw/report_lint/missing_badge_release.stdout",
+              "raw/report_lint/missing_badge_release.stderr"
+            ],
+            "timed_out": false
+          },
+          "raw_files": [
+            "raw/report_lint/missing_badge_release.stdout",
+            "raw/report_lint/missing_badge_release.stderr"
+          ],
+          "timed_out": false
+        }
+      ],
+      "file": "report_lint.json",
+      "provenance": {
+        "product_archive_sha256": "d8cd169dfe77777eb23dfb5c0c31857c72bfbb06fc081a5f756e3db7186dc296",
+        "product_scripts_digest": "c5fa23148dbe29ef30e5a76990109478f4100c570d0c3ed4de35effe02244af0"
+      },
+      "raw_files_sha256": {
+        "raw/report_lint/good.stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "raw/report_lint/good.stdout": "a12b7cb43c9d9134b5bb1b35e9096b66775d9e92e7611d1cc92b02edd6782a87",
+        "raw/report_lint/missing_badge_release.stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "raw/report_lint/missing_badge_release.stdout": "f69c4761a905ffe244e549985d531447813a2df184b9570f2110f4211b9fc227"
+      },
+      "sha256": "dd3a8cef16185ef51ae5a7ed2a9451c05e9978af671d2184f9719dfd7fa0b4fa",
+      "state_files": 9,
+      "state_sha256": "e0ed5dc792204e669ee54dc465ce06430ac73fa2a599904bdbf94e198c12b1bc",
+      "surface": "report_lint"
+    },
+    "seat.json": {
+      "commands": [
+        {
+          "argv": [
+            "-B",
+            "kos-seat-preflight.py",
+            "--department",
+            "code",
+            "--json"
+          ],
+          "artifacts_sha256": null,
+          "executed": true,
+          "exit_code": 0,
+          "label": "seat_json",
+          "normalized_stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "normalized_stdout_sha256": "98fee78108dd4dbdbb35cb42354038e583674a7557a3bb149b590531c7ac3f3f",
+          "raw": {
+            "argv": [
+              "-B",
+              "kos-seat-preflight.py",
+              "--department",
+              "code",
+              "--json"
+            ],
+            "executed": true,
+            "exit_code": 0,
+            "normalized_stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+            "normalized_stdout_sha256": "98fee78108dd4dbdbb35cb42354038e583674a7557a3bb149b590531c7ac3f3f",
+            "raw_files": [
+              "raw/seat/seat_json.stdout",
+              "raw/seat/seat_json.stderr"
+            ],
+            "timed_out": false
+          },
+          "raw_files": [
+            "raw/seat/seat_json.stdout",
+            "raw/seat/seat_json.stderr"
+          ],
+          "timed_out": false
+        }
+      ],
+      "file": "seat.json",
+      "provenance": {
+        "product_archive_sha256": "d8cd169dfe77777eb23dfb5c0c31857c72bfbb06fc081a5f756e3db7186dc296",
+        "product_scripts_digest": "c5fa23148dbe29ef30e5a76990109478f4100c570d0c3ed4de35effe02244af0"
+      },
+      "raw_files_sha256": {
+        "raw/seat/seat_json.stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "raw/seat/seat_json.stdout": "98fee78108dd4dbdbb35cb42354038e583674a7557a3bb149b590531c7ac3f3f"
+      },
+      "sha256": "ac44312e455e8ed621a59a1b70b79fbac539dd38863d7080c21a4cdebc01b8b1",
+      "state_files": 9,
+      "state_sha256": "e0ed5dc792204e669ee54dc465ce06430ac73fa2a599904bdbf94e198c12b1bc",
+      "surface": "seat"
+    }
+  },
+  "normalizations": [
+    "work-root absolute paths -> <WORK>",
+    "script-directory absolute paths -> <SCRIPTS>",
+    "ISO-8601 timestamps -> <ISO>",
+    "minute timestamps YYYY-MM-DD HH:MM -> <MIN>",
+    "32-hex claim ids -> <CLAIM_ID>",
+    "generated block params digest -> <PARAMS_SHA> (path-derived)"
+  ],
+  "provenance": {
+    "product_archive_sha256": "d8cd169dfe77777eb23dfb5c0c31857c72bfbb06fc081a5f756e3db7186dc296",
+    "product_scripts_digest": "c5fa23148dbe29ef30e5a76990109478f4100c570d0c3ed4de35effe02244af0"
+  },
+  "schema": "kos.product_contract_fixture_manifest.v1"
+}

@@ -1,0 +1,98 @@
+{
+  "normalization": [
+    "work-root absolute paths -> <WORK>",
+    "script-directory absolute paths -> <SCRIPTS>",
+    "ISO-8601 timestamps -> <ISO>",
+    "minute timestamps YYYY-MM-DD HH:MM -> <MIN>",
+    "32-hex claim ids -> <CLAIM_ID>",
+    "generated block params digest -> <PARAMS_SHA> (path-derived)"
+  ],
+  "producer": "product",
+  "provenance": {
+    "product_archive_sha256": "d8cd169dfe77777eb23dfb5c0c31857c72bfbb06fc081a5f756e3db7186dc296",
+    "product_scripts_digest": "c5fa23148dbe29ef30e5a76990109478f4100c570d0c3ed4de35effe02244af0"
+  },
+  "result": {
+    "commands": [
+      {
+        "argv": [
+          "-B",
+          "kos-seat-preflight.py",
+          "--department",
+          "code",
+          "--json"
+        ],
+        "executed": true,
+        "exit_code": 0,
+        "label": "seat_json",
+        "normalized_stderr": "",
+        "normalized_stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "normalized_stdout": "{\"department\": \"Executor（代码）部门 (code alias)\", \"pool\": \"Executor（代码）\", \"workers\": [{\"name\": \"Ada\", \"role\": \"Executor（代码）\", \"free\": true, \"pending\": false, \"badge\": \"空闲\", \"task\": \"\", \"queue_task\": null}, {\"name\": \"Bea\", \"role\": \"Executor（代码）\", \"free\": true, \"pending\": false, \"badge\": \"空闲\", \"task\": \"\", \"queue_task\": null}, {\"name\": \"Cy\", \"role\": \"Executor（代码）\", \"free\": true, \"pending\": false, \"badge\": \"空闲\", \"task\": \"\", \"queue_task\": null}], \"free\": 3, \"total\": 3, \"require_free\": 1}\n",
+        "normalized_stdout_sha256": "98fee78108dd4dbdbb35cb42354038e583674a7557a3bb149b590531c7ac3f3f",
+        "raw": {
+          "argv": [
+            "-B",
+            "kos-seat-preflight.py",
+            "--department",
+            "code",
+            "--json"
+          ],
+          "executed": true,
+          "exit_code": 0,
+          "normalized_stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "normalized_stdout_sha256": "98fee78108dd4dbdbb35cb42354038e583674a7557a3bb149b590531c7ac3f3f",
+          "raw_files": [
+            "raw/seat/seat_json.stdout",
+            "raw/seat/seat_json.stderr"
+          ],
+          "timed_out": false
+        },
+        "raw_files": [
+          "raw/seat/seat_json.stdout",
+          "raw/seat/seat_json.stderr"
+        ],
+        "timed_out": false
+      }
+    ],
+    "state_after": {
+      "state/kanban/KOS-ROLES-001/BOARD.md": {
+        "mode": "0o644",
+        "sha256_normalized": "883d824cf4fbfee6615f70ff85879889714080816ec25c793e71630a67cf1010"
+      },
+      "state/kanban/KOS-ROLES-001/roles/ROSTER.md": {
+        "mode": "0o644",
+        "sha256_normalized": "bf47f887a7a970ca2dc806d76618aaa9ac8b8e9127a1ccb2fe43b250d54a0f82"
+      },
+      "state/kanban/tools/kos-board.py": {
+        "mode": "0o755",
+        "sha256_normalized": "aabaf1828ccc4e8cbcc84d80f05afc8f736b9f0e3332615fd5423b74f96110b6"
+      },
+      "state/kanban/tools/kos_roles.py": {
+        "mode": "0o755",
+        "sha256_normalized": "bc9beaf1975de258d781746d07a17f31853c762fd349862c4337e1625037d388"
+      },
+      "state/kanban/tools/kos_state_home.py": {
+        "mode": "0o755",
+        "sha256_normalized": "f2aca00d26082239a0d06d80604204097ef6f81b9047a02a429246b8f9c785ca"
+      },
+      "ws/SYN-001/instructions/authority.md": {
+        "mode": "0o644",
+        "sha256_normalized": "d493ef6d84660cf43d7998043e1a2714f06d0c957b2a498673605aa05f11feac"
+      },
+      "ws/SYN-001/instructions/mock-r1.md": {
+        "mode": "0o644",
+        "sha256_normalized": "45b184d3e3483efcd9750342f430ed7ba0a66520fd610604437687964a4da6dd"
+      },
+      "ws/SYN-001/instructions/params.txt": {
+        "mode": "0o644",
+        "sha256_normalized": "4ea574a26692a2916055f65fa7791de1e04218321c619c690655afc7c651f15f"
+      },
+      "ws/SYN-001/reports/mock-r1.md": {
+        "mode": "0o644",
+        "sha256_normalized": "00329bbbe6bdb0419044f01646dcbaa51ab98a375e07b255e3f33e30329093ac"
+      }
+    }
+  },
+  "schema": "kos.product_contract_fixture.v2",
+  "surface": "seat"
+}

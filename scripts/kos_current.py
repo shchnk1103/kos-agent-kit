@@ -165,9 +165,13 @@ def cmd_dispatch(args):
             "authorization_sha256": auth_sha,
             "prev_entry": prev_entry,
             "prev_claim": prev_claim,
+            "cleanup_mode": getattr(args, "cleanup_mode", None) or "manual_only",
+            "task_terminal": False,
             "updated_by": args.updated_by,
             "updated_at": _now_iso(),
         }
+        if getattr(args, "final_step", False):
+            new_data["final_step"] = True
         build_intent_type = getattr(args, "build_intent", None)
         if getattr(args, "require_explicit_intent", False) and not build_intent_type:
             print("DENIED: --build-intent (none|xcodebuild|xcode_test) is required on new managed packets", file=sys.stderr)
@@ -250,6 +254,14 @@ def cmd_claim(args):
         updated["claimed_by"] = args.claimed_by
         updated["claim_id"] = new_claim_id
         updated["claimed_at"] = now
+        updated.setdefault("cleanup_mode", "manual_only")
+        updated.setdefault("task_terminal", False)
+        if getattr(args, "session_id", None):
+            updated["session_id"] = args.session_id
+        if getattr(args, "cleanup_mode", None):
+            updated["cleanup_mode"] = args.cleanup_mode
+        if getattr(args, "final_step", False):
+            updated["final_step"] = True
         updated["updated_by"] = args.claimed_by
         updated["updated_at"] = now
         _atomic_write_json(current_path, updated)
@@ -276,6 +288,21 @@ def _finish_claimed(args, target_state):
         if not args.claim_id or current.get("claim_id") != args.claim_id:
             print("DENIED: claim_id mismatch or revoked", file=sys.stderr)
             return 4
+
+        report_path = None
+        report_sha256 = None
+        if target_state == "COMPLETED" and getattr(args, "report_path", None):
+            rp = os.path.realpath(args.report_path)
+            if not os.path.isfile(rp):
+                print(f"STOPPED: missing report_path: {rp}", file=sys.stderr)
+                return 2
+            actual_hash = _sha256(rp)
+            expected = getattr(args, "report_sha256", None)
+            if expected and actual_hash != expected:
+                print(f"STOPPED: report_sha256 mismatch for {rp}", file=sys.stderr)
+                return 8
+            report_path = rp
+            report_sha256 = actual_hash
 
         build_intent = current.get("build_intent")
         if target_state == "COMPLETED" and isinstance(build_intent, dict):
@@ -308,10 +335,43 @@ def _finish_claimed(args, target_state):
         updated["revision"] = current["revision"] + 1
         updated["state"] = target_state
         updated["claim_id"] = None
+        if target_state == "COMPLETED":
+            updated["report_path"] = report_path
+            updated["report_sha256"] = report_sha256
         updated["updated_by"] = args.updated_by
         updated["updated_at"] = _now_iso()
         if getattr(args, "reason", None):
             updated["upgrade_reason"] = args.reason
+
+        # Final step only: emit task_close (task_terminal=true) once, with the
+        # matching claim_id and chained authority record. Step completion alone
+        # never sets task_terminal.
+        final_step = bool(getattr(args, "final_step", False)) or current.get("final_step") is True
+        if target_state == "COMPLETED" and final_step and current.get("task_terminal") is not True:
+            updated["task_terminal"] = True
+            if os.environ.get("KOS_AUTHORITY_DIR") or updated.get("cleanup_mode") == "new_task_scoped":
+                import kos_authority
+                auth_dir = kos_authority.resolve_authority_dir()
+                disp_arg = getattr(args, "disposable_root", None)
+                try:
+                    rec = kos_authority.append_record(
+                        auth_dir,
+                        "task_close",
+                        task_id=str(updated.get("task_id") or ""),
+                        revision=int(updated["revision"]),
+                        active_step=str(updated.get("active_step") or ""),
+                        seat=str(updated.get("claimed_by") or args.updated_by),
+                        claim_id=args.claim_id,
+                        session_id=updated.get("session_id"),
+                        workspace_root=Path(args.task_dir),
+                        disposable_root=Path(disp_arg) if disp_arg else None,
+                        task_terminal=True,
+                    )
+                except (OSError, ValueError, PermissionError) as exc:
+                    print(f"DENIED: authority record append failed: {exc}", file=sys.stderr)
+                    return 2
+                updated["authority_ref"] = f"{rec['task_id']}:{rec['claim_id']}:{rec['authority_nonce']}"
+                updated["authority_nonce"] = rec["authority_nonce"]
         _atomic_write_json(current_path, updated)
         print(json.dumps(updated, ensure_ascii=False))
         return 0
@@ -325,6 +385,62 @@ def cmd_complete(args):
 
 def cmd_upgrade(args):
     return _finish_claimed(args, "UPGRADED_TO_PM")
+
+
+def cmd_task_close(args):
+    """Mark a task as terminally closed (`task_terminal: true`) and log to authority ledger."""
+    def _op(current_path, current):
+        if current is None:
+            print("STOPPED: CURRENT.json does not exist", file=sys.stderr)
+            return 2
+        if current.get("revision") != args.expect_rev:
+            print(
+                f"CONFLICT: revision={current.get('revision')} != expect_rev={args.expect_rev}",
+                file=sys.stderr,
+            )
+            return 3
+        if current.get("task_terminal") is True:
+            print("STOPPED: task is already terminal (task_terminal=true)", file=sys.stderr)
+            return 5
+        if current.get("claim_id") != args.claim_id:
+            print(
+                f"CONFLICT: claim_id={current.get('claim_id')} != expected={args.claim_id}",
+                file=sys.stderr,
+            )
+            return 4
+
+        updated = dict(current)
+        updated["revision"] = current["revision"] + 1
+        updated["task_terminal"] = True
+        updated["updated_by"] = args.updated_by
+        updated["updated_at"] = _now_iso()
+
+        if os.environ.get("KOS_AUTHORITY_DIR") or updated.get("cleanup_mode") == "new_task_scoped":
+            import kos_authority
+            auth_dir = kos_authority.resolve_authority_dir()
+            disp = Path(args.disposable_root) if args.disposable_root else None
+            rec = kos_authority.append_record(
+                auth_dir,
+                "task_close",
+                task_id=str(updated.get("task_id") or ""),
+                revision=int(updated["revision"]),
+                active_step=str(updated.get("active_step") or ""),
+                seat=str(updated.get("claimed_by") or args.updated_by),
+                claim_id=str(updated.get("claim_id") or ""),
+                session_id=updated.get("session_id"),
+                workspace_root=Path(args.task_dir),
+                disposable_root=disp,
+                task_terminal=True,
+            )
+            updated["authority_ref"] = (
+                f"{rec['task_id']}:{rec['claim_id']}:{rec['authority_nonce']}"
+            )
+
+        _atomic_write_json(current_path, updated)
+        print(json.dumps(updated, ensure_ascii=False))
+        return 0
+
+    return _with_lock(args.task_dir, _op)
 
 
 def cmd_recover(args):
@@ -437,12 +553,17 @@ def main(argv=None):
     p_disp.add_argument("--derived-data-path", default=None)
     p_disp.add_argument("--scheme", default=None)
     p_disp.add_argument("--destination", default=None)
+    p_disp.add_argument("--cleanup-mode", choices=("manual_only", "new_task_scoped"), default=None)
+    p_disp.add_argument("--final-step", action="store_true", default=False)
 
     p_claim = sub.add_parser("claim")
     p_claim.add_argument("--task-dir", required=True)
     p_claim.add_argument("--role", required=True)
     p_claim.add_argument("--claimed-by", required=True)
     p_claim.add_argument("--expect-rev", type=int, default=None)
+    p_claim.add_argument("--session-id", default=None)
+    p_claim.add_argument("--cleanup-mode", choices=("manual_only", "new_task_scoped"), default=None)
+    p_claim.add_argument("--final-step", action="store_true", default=False)
 
     p_comp = sub.add_parser("complete")
     p_comp.add_argument("--task-dir", required=True)
@@ -450,6 +571,10 @@ def main(argv=None):
     p_comp.add_argument("--claim-id", required=True)
     p_comp.add_argument("--updated-by", required=True)
     p_comp.add_argument("--build-receipt", default=None)
+    p_comp.add_argument("--report-path", default=None)
+    p_comp.add_argument("--report-sha256", default=None)
+    p_comp.add_argument("--final-step", action="store_true", default=False)
+    p_comp.add_argument("--disposable-root", default=None)
 
     p_upg = sub.add_parser("upgrade")
     p_upg.add_argument("--task-dir", required=True)
@@ -457,6 +582,13 @@ def main(argv=None):
     p_upg.add_argument("--claim-id", required=True)
     p_upg.add_argument("--updated-by", required=True)
     p_upg.add_argument("--reason", default="")
+
+    p_close = sub.add_parser("task-close")
+    p_close.add_argument("--task-dir", required=True)
+    p_close.add_argument("--expect-rev", type=int, required=True)
+    p_close.add_argument("--claim-id", required=True)
+    p_close.add_argument("--updated-by", required=True)
+    p_close.add_argument("--disposable-root", default=None)
 
     p_rec = sub.add_parser("recover")
     p_rec.add_argument("--task-dir", required=True)
@@ -477,6 +609,7 @@ def main(argv=None):
         "claim": cmd_claim,
         "complete": cmd_complete,
         "upgrade": cmd_upgrade,
+        "task-close": cmd_task_close,
         "recover": cmd_recover,
         "verify": cmd_verify,
     }

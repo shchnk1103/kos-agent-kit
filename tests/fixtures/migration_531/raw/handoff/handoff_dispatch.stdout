@@ -1,0 +1,7 @@
+任务：SYN-001
+角色：Executor（代码）
+包路径：<WORK>/ws/SYN-001/instructions/mock-r1.md
+SHA-256：45b184d3e3483efcd9750342f430ed7ba0a66520fd610604437687964a4da6dd
+授权，直接执行
+领取：本人原子领岗——python3 ~/.kos-work/Universe-Keyboard/tools/kos-board.py claim --role <角色行的成员表角色> --task SYN-001；实名领取，禁止代领。
+终态报告落盘后立即本人交牌：python3 ~/.kos-work/Universe-Keyboard/tools/kos-board.py set <领到的实名> idle SYN-001；即使报告要转 Quality 复核或下一步另有安排，也必须先交牌——Quality/后续步骤另行领牌，PM 不代收。
