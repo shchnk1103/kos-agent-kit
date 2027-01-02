@@ -122,6 +122,36 @@ class TestKosCasEntry(unittest.TestCase):
         self.assertNotIn("-cas-path", env["swiftpm_args"])
         self.assertFalse(any("COMPILATION_CACHE_CAS_PATH=" in a for a in env["xcodebuild_args"]))
 
+    def test_remarks_default_on_and_opt_in_off(self) -> None:
+        wt = self.base / "wt-remarks"
+        wt.mkdir()
+        cas_root = self.base / "shared-cas"
+        tc = ce.detect_toolchain_cache_support(
+            help_output=(
+                "-cache-compile-job\n-cas-path <path>\n-Rcache-compile-job\n"
+                "-file-prefix-map <p=r>\n-debug-prefix-map <p=r>\n-scanner-prefix-map <p=r>\n"
+            )
+        )
+        env_default = ce.prepare_build_env(
+            str(wt), derived_data_root=str(self.base / "dd"), cas_root=str(cas_root),
+            load1_override=1.0, avail_bytes_override=10 * 1024**3, toolchain_support=tc,
+        )
+        self.assertTrue(env_default["cas_remarks_enabled"])
+        self.assertIn("-Rcache-compile-job", env_default["swiftpm_args"])
+        self.assertTrue(any("-Rcache-compile-job" in a for a in env_default["xcodebuild_args"]))
+
+        env_quiet = ce.prepare_build_env(
+            str(wt), derived_data_root=str(self.base / "dd"), cas_root=str(cas_root),
+            load1_override=1.0, avail_bytes_override=10 * 1024**3, toolchain_support=tc,
+            emit_remarks=False,
+        )
+        self.assertFalse(env_quiet["cas_remarks_enabled"])
+        self.assertNotIn("-Rcache-compile-job", env_quiet["swiftpm_args"])
+        self.assertIn("-cache-compile-job", env_quiet["swiftpm_args"])
+        self.assertIn(str(cas_root), env_quiet["swiftpm_args"])
+        self.assertFalse(any("-Rcache-compile-job" in a for a in env_quiet["xcodebuild_args"]))
+        self.assertIn(f"COMPILATION_CACHE_CAS_PATH={cas_root}", env_quiet["xcodebuild_args"])
+
 
 if __name__ == "__main__":
     unittest.main()
