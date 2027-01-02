@@ -26,6 +26,7 @@ if str(SCRIPT_DIR) not in sys.path:
 
 import kos_cas_archive
 import kos_cas_entry
+import kos_ci_scaled_fixture
 import kos_resource_policy
 
 FIXTURE_VERSION = "kos-ci-fixture-150-v1"
@@ -204,21 +205,44 @@ public struct CodecPipeline{i}: Sendable {{
     return {"fixture_root": str(root), "file_count": file_count, "fixture_sha256": h.hexdigest()}
 
 
+
+def generate_fixture_for_profile(
+    root: Path,
+    *,
+    profile: str = "small",
+    complexity: int | None = None,
+) -> dict[str, Any]:
+    if profile == "scaled":
+        comp = kos_ci_scaled_fixture.DEFAULT_COMPLEXITY if complexity is None else int(complexity)
+        return kos_ci_scaled_fixture.generate_scaled_fixture(root, complexity=comp)
+    if profile == "small":
+        info = generate_fixture(root)
+        info.setdefault("fixture_profile", "small")
+        info.setdefault("module_count", 4)
+        info.setdefault("swift_file_count", 24)
+        info.setdefault("complexity", None)
+        return info
+    raise ValueError(f"Unknown fixture profile: {profile!r}")
+
+
 def compute_scope_hash(
     fixture_sha256: str,
     *,
     suggested_j: int | None = None,
+    fixture_profile: str = "small",
 ) -> dict[str, Any]:
     _, swift_ver = _run_text(["swift", "--version"])
     _, xcode_ver = _run_text(["xcodebuild", "-version"])
     _, sw_ver = _run_text(["sw_vers"])
     h = hashlib.sha256()
+    h.update(f"profile={fixture_profile}".encode("utf-8"))
     h.update(fixture_sha256.encode("utf-8"))
     h.update(swift_ver.encode("utf-8"))
     h.update(platform.machine().encode("utf-8"))
     if suggested_j is not None:
         h.update(f"suggested_j={int(suggested_j)}".encode("utf-8"))
     info: dict[str, Any] = {
+        "fixture_profile": fixture_profile,
         "scope_hash": h.hexdigest()[:24],
         "swift_version": swift_ver.splitlines()[0] if swift_ver else "unknown",
         "xcode_version": " / ".join(xcode_ver.splitlines()[:2]) if xcode_ver else "unknown",
@@ -345,12 +369,16 @@ def run_benchmark(
     requested_j: int | None = None,
     expected_j: int | None = None,
     run_index: int | None = None,
+    fixture_profile: str = "small",
+    fixture_complexity: int | None = None,
+    max_archive_bytes: int | None = None,
+    max_allocated_bytes: int | None = None,
 ) -> dict[str, Any]:
     t_total = time.monotonic()
     load_before = _sample_load()
 
     t_setup = time.monotonic()
-    fix = generate_fixture(fixture_root)
+    fix = generate_fixture_for_profile(fixture_root, profile=fixture_profile, complexity=fixture_complexity)
 
     if derived_data_root.exists():
         shutil.rmtree(derived_data_root)
@@ -391,6 +419,7 @@ def run_benchmark(
     scope_info = compute_scope_hash(
         fix["fixture_sha256"],
         suggested_j=suggested_j if requested_j is not None else None,
+        fixture_profile=fixture_profile,
     )
     prep = kos_cas_entry.prepare_build_env(
         str(fixture_root),
@@ -402,10 +431,19 @@ def run_benchmark(
 
     unpack_info: dict[str, Any] = {"present": False, "verified": False, "unpack_s": 0.0}
     if mode == "warm":
+        unpack_kwargs: dict[str, Any] = {"expected_scope": scope_info["scope_hash"]}
+        if max_archive_bytes is not None:
+            unpack_kwargs["max_archive_bytes"] = int(max_archive_bytes)
+        elif fixture_profile == "scaled":
+            unpack_kwargs["max_archive_bytes"] = 256 * 1024 * 1024
+        if max_allocated_bytes is not None:
+            unpack_kwargs["max_allocated_bytes"] = int(max_allocated_bytes)
+        elif fixture_profile == "scaled":
+            unpack_kwargs["max_allocated_bytes"] = 512 * 1024 * 1024
         unpack_info = kos_cas_archive.unpack_sparse_cas(
             archive_dir,
             cas_root,
-            expected_scope=scope_info["scope_hash"],
+            **unpack_kwargs,
         )
         if not unpack_info.get("verified"):
             raise RuntimeError(f"Warm mode requires verified CAS archive, got: {unpack_info}")
@@ -441,12 +479,45 @@ def run_benchmark(
         cmd.extend(args)
 
     t_comp = time.monotonic()
-    proc = subprocess.run(cmd, cwd=str(fixture_root), capture_output=True, text=True)
+    first_output_s: float | None = None
+    building_start_s: float | None = None
+    build_complete_s: float | None = None
+    swiftpm_reported_s: float | None = None
+    collected_lines: list[str] = []
+    phase_timeline: list[dict[str, Any]] = []
+    seen_milestones: set[str] = set()
+    proc = subprocess.Popen(
+        cmd,
+        cwd=str(fixture_root),
+        stdout=subprocess.PIPE,
+        stderr=subprocess.STDOUT,
+        text=True,
+        bufsize=1,
+    )
+    assert proc.stdout is not None
+    for raw_line in proc.stdout:
+        now_rel = round(time.monotonic() - t_comp, 4)
+        if first_output_s is None:
+            first_output_s = now_rel
+        if building_start_s is None and "Building for " in raw_line:
+            building_start_s = now_rel
+        if "Build complete!" in raw_line:
+            build_complete_s = now_rel
+            m_rep = re.search(r"Build complete!\s*\(([0-9.]+)s\)", raw_line)
+            if m_rep:
+                swiftpm_reported_s = float(m_rep.group(1))
+        line_clean = raw_line.rstrip("\n")
+        for key in ("Building for ", "Compiling CoreSchema", "Compiling CodecEngine", "Compiling QueryPlanner", "Compiling RuleRuntime", "Compiling AppFacade", "Compiling BenchCLI", "Linking BenchCLI", "Build complete!"):
+            if key in line_clean and key not in seen_milestones:
+                seen_milestones.add(key)
+                phase_timeline.append({"t_s": now_rel, "event": key, "line": line_clean[:120]})
+        collected_lines.append(line_clean)
+    rc = proc.wait()
     compiler_s = round(time.monotonic() - t_comp, 4)
-    combined_out = (proc.stdout or "") + "\n" + (proc.stderr or "")
-    if proc.returncode != 0:
+    combined_out = "\n".join(collected_lines)
+    if rc != 0:
         sys.stderr.write(combined_out + "\n")
-        raise RuntimeError(f"swift build failed (rc={proc.returncode})")
+        raise RuntimeError(f"swift build failed (rc={rc})")
 
     parsed_cache = parse_cache_metrics(combined_out)
     hits = parsed_cache["hits"]
@@ -475,10 +546,19 @@ def run_benchmark(
             v_rc, v_out = _run_text(["xcrun", "llvm-cas", "--cas", str(builtin_cas), "--validate"])
             if v_rc != 0:
                 print(f"pre-pack llvm-cas validate warning (rc={v_rc}): {v_out}", file=sys.stderr)
+        pack_kwargs: dict[str, Any] = {"cache_scope": scope_info["scope_hash"]}
+        if max_archive_bytes is not None:
+            pack_kwargs["max_archive_bytes"] = int(max_archive_bytes)
+        elif fixture_profile == "scaled":
+            pack_kwargs["max_archive_bytes"] = 256 * 1024 * 1024
+        if max_allocated_bytes is not None:
+            pack_kwargs["max_allocated_bytes"] = int(max_allocated_bytes)
+        elif fixture_profile == "scaled":
+            pack_kwargs["max_allocated_bytes"] = 512 * 1024 * 1024
         pack_info = kos_cas_archive.pack_sparse_cas(
             cas_root,
             archive_dir,
-            cache_scope=scope_info["scope_hash"],
+            **pack_kwargs,
         )
 
     load_after = _sample_load()
@@ -493,6 +573,10 @@ def run_benchmark(
         "xcode_version": scope_info["xcode_version"],
         "swift_version": scope_info["swift_version"],
         "scope_hash": scope_info["scope_hash"],
+        "fixture_profile": fix.get("fixture_profile", fixture_profile),
+        "fixture_module_count": fix.get("module_count"),
+        "fixture_swift_file_count": fix.get("swift_file_count"),
+        "fixture_complexity": fix.get("complexity"),
         "fixture_file_count": fix["file_count"],
         "fixture_sha256": fix["fixture_sha256"],
         "backend": "swiftpm-native",
@@ -522,6 +606,14 @@ def run_benchmark(
             "setup_s": setup_s,
             "unpack_verify_s": unpack_info.get("unpack_s", 0.0),
             "compiler_s": compiler_s,
+            "compiler_first_output_s": first_output_s,
+            "compiler_building_start_s": building_start_s,
+            "compiler_build_complete_s": build_complete_s,
+            "compiler_post_complete_s": (
+                round(compiler_s - build_complete_s, 4) if build_complete_s is not None else None
+            ),
+            "swiftpm_reported_build_s": swiftpm_reported_s,
+            "phase_timeline": phase_timeline,
             "pack_s": pack_info.get("pack_s", 0.0),
             "script_total_s": script_total_s,
         },
@@ -570,6 +662,8 @@ def main(argv: list[str] | None = None) -> int:
     p_scope = sub.add_parser("scope")
     p_scope.add_argument("--fixture-root", required=True)
     p_scope.add_argument("--requested-j", type=int, default=None)
+    p_scope.add_argument("--fixture-profile", choices=("small", "scaled"), default="small")
+    p_scope.add_argument("--fixture-complexity", type=int, default=None)
 
     p_settle = sub.add_parser("settle-load")
     p_settle.add_argument("--target-ratio", type=float, default=0.90)
@@ -586,12 +680,26 @@ def main(argv: list[str] | None = None) -> int:
     p_run.add_argument("--requested-j", type=int, default=None)
     p_run.add_argument("--expected-j", type=int, default=None)
     p_run.add_argument("--run-index", type=int, default=None)
+    p_run.add_argument("--fixture-profile", choices=("small", "scaled"), default="small")
+    p_run.add_argument("--fixture-complexity", type=int, default=None)
+    p_run.add_argument("--max-archive-bytes", type=int, default=None)
+    p_run.add_argument("--max-allocated-bytes", type=int, default=None)
 
     args = parser.parse_args(argv)
     if args.cmd == "scope":
-        fix = generate_fixture(Path(args.fixture_root))
-        info = compute_scope_hash(fix["fixture_sha256"], suggested_j=args.requested_j)
+        fix = generate_fixture_for_profile(
+            Path(args.fixture_root),
+            profile=args.fixture_profile,
+            complexity=args.fixture_complexity,
+        )
+        info = compute_scope_hash(
+            fix["fixture_sha256"],
+            suggested_j=args.requested_j,
+            fixture_profile=args.fixture_profile,
+        )
         info["fixture_sha256"] = fix["fixture_sha256"]
+        info["fixture_swift_file_count"] = fix.get("swift_file_count")
+        info["fixture_module_count"] = fix.get("module_count")
         print(json.dumps(info, indent=2, sort_keys=True))
         return 0
     if args.cmd == "settle-load":
@@ -613,6 +721,10 @@ def main(argv: list[str] | None = None) -> int:
             requested_j=args.requested_j,
             expected_j=args.expected_j,
             run_index=args.run_index,
+            fixture_profile=args.fixture_profile,
+            fixture_complexity=args.fixture_complexity,
+            max_archive_bytes=args.max_archive_bytes,
+            max_allocated_bytes=args.max_allocated_bytes,
         )
         return 0
     return 64

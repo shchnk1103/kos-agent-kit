@@ -213,19 +213,16 @@ def summarize_sustained_runs(
     }
 
     sufficient_samples = (
-        len(comparable["cold"]) >= min_runs_per_mode
+        len(comparable["baseline-nocas"]) >= min_runs_per_mode
+        and len(comparable["cold"]) >= min_runs_per_mode
         and len(comparable["warm"]) >= min_runs_per_mode
     )
     warm_hit_rate = w_med["hit_rate_pct"]
     gate_hit_rate = warm_hit_rate is not None and warm_hit_rate >= MIN_HIT_RATE_PCT
 
-    # Primary total build metric: benchmark_total_s (restore + setup + unpack + compiler + pack)
-    # compared against baseline-nocas (or cold if baseline-nocas not present).
-    primary_total_speedup = (
-        speedups["warm_vs_baseline_benchmark_total_pct"]
-        if speedups["warm_vs_baseline_benchmark_total_pct"] is not None
-        else speedups["warm_vs_cold_benchmark_total_pct"]
-    )
+    # Release gate: warm median benchmark_total_s vs baseline-nocas ONLY.
+    # Never fall back to warm-vs-cold as the release gate.
+    primary_total_speedup = speedups["warm_vs_baseline_benchmark_total_pct"]
     gate_speedup = (
         primary_total_speedup is not None
         and primary_total_speedup >= MIN_MEDIAN_SPEEDUP_PCT
@@ -244,6 +241,7 @@ def summarize_sustained_runs(
             "sufficient_samples": sufficient_samples,
             "hit_rate_ge_80_pct": gate_hit_rate,
             "median_total_speedup_ge_20_pct": gate_speedup,
+            "gate_reference": "baseline-nocas",
             "primary_total_speedup_pct": primary_total_speedup,
             "ci_speedup_proven": bool(sufficient_samples and gate_hit_rate and gate_speedup),
         },

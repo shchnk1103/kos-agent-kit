@@ -220,5 +220,73 @@ class TestKosCasArchive(unittest.TestCase):
         self.assertEqual(parsed["hit_rate_pct"], 100.0)
         self.assertEqual(parsed["metrics_source"], "swiftc_replay_remarks")
 
+    def test_scaled_fixture_and_scope_isolation(self) -> None:
+        with tempfile.TemporaryDirectory() as td:
+            root = Path(td)
+            small_info = kos_ci_real_runner_bench.generate_fixture_for_profile(root / "small", profile="small")
+            scaled_info = kos_ci_real_runner_bench.generate_fixture_for_profile(root / "scaled", profile="scaled", complexity=2)
+            scaled_info_b = kos_ci_real_runner_bench.generate_fixture_for_profile(root / "scaled_b", profile="scaled", complexity=3)
+
+            self.assertEqual(scaled_info["fixture_profile"], "scaled")
+            self.assertEqual(scaled_info["module_count"], 6)
+            self.assertEqual(scaled_info["swift_file_count"], 200)
+            self.assertEqual(scaled_info["file_count"], 201)
+            self.assertNotEqual(small_info["fixture_sha256"], scaled_info["fixture_sha256"])
+            self.assertNotEqual(scaled_info["fixture_sha256"], scaled_info_b["fixture_sha256"])
+
+            s_small = kos_ci_real_runner_bench.compute_scope_hash(
+                small_info["fixture_sha256"], suggested_j=4, fixture_profile="small"
+            )
+            s_scaled = kos_ci_real_runner_bench.compute_scope_hash(
+                scaled_info["fixture_sha256"], suggested_j=4, fixture_profile="scaled"
+            )
+            self.assertNotEqual(s_small["scope_hash"], s_scaled["scope_hash"])
+            self.assertEqual(s_scaled["fixture_profile"], "scaled")
+
+    def test_sustained_summary_requires_baseline_and_never_uses_warm_vs_cold_gate(self) -> None:
+        def make_run(mode: str, idx: int, total_s: float, hit_pct: float | None = None) -> dict:
+            return {
+                "mode": mode,
+                "run_index": idx,
+                "suggested_j": 4,
+                "policy_decision": "admit",
+                "policy_initial_decision": "admit",
+                "policy_wait_s": 0.0,
+                "timings_s": {"compiler_s": total_s - 1.0, "script_total_s": total_s},
+                "github": {"restore_s": 0.0, "job_wall_s": total_s + 2.0},
+                "cache": {"hit_rate_pct": hit_pct},
+                "bytes": {},
+                "load_before": {"load1": 1.0},
+                "load_after": {"load1": 1.0},
+            }
+
+        # Warm is 50% faster than cold (60 -> 30), but only 10% faster than baseline (33.3 -> 30)
+        runs = [
+            make_run("baseline-nocas", 1, 33.3),
+            make_run("baseline-nocas", 2, 33.3),
+            make_run("baseline-nocas", 3, 33.3),
+            make_run("cold", 1, 60.0, 0.0),
+            make_run("cold", 2, 60.0, 0.0),
+            make_run("cold", 3, 60.0, 0.0),
+            make_run("warm", 1, 30.0, 100.0),
+            make_run("warm", 2, 30.0, 100.0),
+            make_run("warm", 3, 30.0, 100.0),
+        ]
+        summary = kos_ci_sustained_summary.summarize_sustained_runs(runs, min_runs_per_mode=3)
+        self.assertTrue(summary["gates"]["sufficient_samples"])
+        self.assertTrue(summary["gates"]["hit_rate_ge_80_pct"])
+        self.assertEqual(summary["gates"]["gate_reference"], "baseline-nocas")
+        self.assertGreater(summary["speedups_pct"]["warm_vs_cold_benchmark_total_pct"], 40.0)
+        self.assertFalse(summary["gates"]["median_total_speedup_ge_20_pct"])
+        self.assertFalse(summary["gates"]["ci_speedup_proven"])
+
+        # Missing baseline-nocas runs must fail sufficient_samples and never pass via warm-vs-cold
+        no_base = [r for r in runs if r["mode"] != "baseline-nocas"]
+        s_no_base = kos_ci_sustained_summary.summarize_sustained_runs(no_base, min_runs_per_mode=3)
+        self.assertFalse(s_no_base["gates"]["sufficient_samples"])
+        self.assertFalse(s_no_base["gates"]["median_total_speedup_ge_20_pct"])
+        self.assertFalse(s_no_base["gates"]["ci_speedup_proven"])
+
+
 if __name__ == "__main__":
     unittest.main()
