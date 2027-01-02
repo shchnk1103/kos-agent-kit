@@ -136,6 +136,7 @@ def build_swiftpm_cas_args(
     canonical_prefix: str = CANONICAL_PREFIX,
     derived_data_path: str | None = None,
     canonical_dd_prefix: str = CANONICAL_DD_PREFIX,
+    emit_remarks: bool = True,
 ) -> list[str]:
     if not toolchain_support.get("supported"):
         return []
@@ -145,7 +146,7 @@ def build_swiftpm_cas_args(
         "-Xswiftc", "-cas-path",
         "-Xswiftc", cas_root,
     ]
-    if toolchain_support.get("remarks"):
+    if emit_remarks and toolchain_support.get("remarks"):
         args.extend(["-Xswiftc", "-Rcache-compile-job"])
     if toolchain_support.get("prefix_map"):
         args.extend([
@@ -225,6 +226,7 @@ def prepare_build_env(
     load1_override: float | None = None,
     avail_bytes_override: int | None = None,
     toolchain_support: dict[str, Any] | None = None,
+    emit_remarks: bool = True,
 ) -> dict[str, Any]:
     real_wt = os.path.realpath(worktree_path)
     slug = worktree_slug(real_wt)
@@ -264,9 +266,10 @@ def prepare_build_env(
         dd_path,
         "-j",
         "2",
-        *(build_swiftpm_cas_args(real_wt, resolved_cas, tc, derived_data_path=dd_path) if cas_enabled else []),
+        *(build_swiftpm_cas_args(real_wt, resolved_cas, tc, derived_data_path=dd_path, emit_remarks=emit_remarks) if cas_enabled else []),
     ]
 
+    remark_flag = "-Rcache-compile-job " if emit_remarks else ""
     xcodebuild_args = [
         "-derivedDataPath",
         dd_path,
@@ -274,7 +277,7 @@ def prepare_build_env(
             [
                 "COMPILATION_CACHE_ENABLE_CACHING=YES",
                 f"COMPILATION_CACHE_CAS_PATH={resolved_cas}",
-                f"OTHER_SWIFT_FLAGS=$(inherited) -Rcache-compile-job -file-prefix-map {real_wt}={CANONICAL_PREFIX} -debug-prefix-map {real_wt}={CANONICAL_PREFIX} -scanner-prefix-map {real_wt}={CANONICAL_PREFIX}",
+                f"OTHER_SWIFT_FLAGS=$(inherited) {remark_flag}-file-prefix-map {real_wt}={CANONICAL_PREFIX} -debug-prefix-map {real_wt}={CANONICAL_PREFIX} -scanner-prefix-map {real_wt}={CANONICAL_PREFIX}",
             ]
             if cas_enabled
             else []
@@ -288,6 +291,7 @@ def prepare_build_env(
         "cas_root": resolved_cas,
         "cache_available": cache_available,
         "cas_enabled": cas_enabled,
+        "cas_remarks_enabled": emit_remarks,
         "fallback_mode": fallback_mode,
         "toolchain_cache_support": tc,
         "prefix_map_flags": build_prefix_map_flags(real_wt),
@@ -382,6 +386,7 @@ def main(argv: list[str] | None = None) -> int:
     prep.add_argument("--cas-root", default=None)
     prep.add_argument("--min-free-bytes", type=int, default=DEFAULT_MIN_FREE_BYTES)
     prep.add_argument("--max-load-per-cpu", type=float, default=DEFAULT_MAX_LOAD_PER_CPU)
+    prep.add_argument("--no-remarks", action="store_true", help="opt-in: omit verbose -Rcache-compile-job remarks")
 
     sub.add_parser("ci-config", help="emit portable GitHub CI cache configuration JSON")
 
@@ -396,6 +401,7 @@ def main(argv: list[str] | None = None) -> int:
             cas_root=args.cas_root,
             min_free_bytes=args.min_free_bytes,
             max_load_per_cpu=args.max_load_per_cpu,
+            emit_remarks=not args.no_remarks,
         )
         sys.stdout.write(json.dumps(res, indent=2, sort_keys=True) + "\n")
         return 0 if res["resource_gate"]["admitted"] else 2
